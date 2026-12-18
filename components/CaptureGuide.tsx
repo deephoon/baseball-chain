@@ -6,7 +6,7 @@ const RULES: { title: string; body: string; must?: boolean }[] = [
   { title: "가슴이 보이는 옆에서", body: "투수–포수 선과 직각으로 찍습니다. 오른손잡이는 1루 쪽, 왼손잡이는 3루 쪽입니다.", must: true },
   { title: "전신과 발끝까지", body: "머리부터 발끝까지 화면에 들어와야 합니다. 3~5 m 떨어지세요. 팔로스루 때도 손이 잘리면 안 됩니다.", must: true },
   { title: "카메라를 고정", body: "삼각대나 벽에 기대어 허리 높이에서 찍습니다. 줌과 손떨림은 정확도를 낮춥니다.", must: true },
-  { title: "슬로모션 120~240fps", body: "일반 30fps는 한 프레임이 33 ms라 손과 팔이 번집니다. 설정 → 카메라 → 슬로모션 녹화에서 240fps를 고르세요." },
+  { title: "슬로모션 120~240fps", body: "일반 30fps는 한 프레임이 33 ms라 손과 팔이 번집니다. 아래 '휴대폰 설정'대로 슬로모션으로 찍으세요." },
   { title: "밝은 곳, 한 명만", body: "역광을 피합니다. 화면에 다른 사람이 들어오면 엉뚱한 사람을 따라갈 수 있습니다." },
   { title: "동작 1회, 빈 스윙도 가능", body: "준비 자세부터 팔로스루까지 한 번만 담습니다. 배트와 공이 없어도 됩니다. 동작 구간은 자동으로 찾습니다." },
 ];
@@ -36,7 +36,56 @@ export default function CaptureGuide({ compact = false }: { compact?: boolean })
           ))}
         </ol>
       </div>
+      <PhoneSetup />
     </Card>
+  );
+}
+
+const PHONES: { name: string; steps: string[]; note: string }[] = [
+  {
+    name: "아이폰",
+    steps: [
+      "설정 앱 → 카메라 → 슬로모션 녹화를 엽니다.",
+      "\"1080p, 240fps\"를 고릅니다.",
+      "카메라 앱에서 화면 아래 모드를 \"슬로모션\"으로 바꿉니다.",
+      "녹화 버튼을 누르고 동작 1회를 찍습니다.",
+    ],
+    note: "아이폰 8 이후 모델이 240fps를 지원합니다.",
+  },
+  {
+    name: "갤럭시",
+    steps: [
+      "카메라 앱 → 더보기를 누릅니다.",
+      "\"슬로 모션\"을 고릅니다(\"슈퍼 슬로 모션\"은 녹화가 너무 짧아서 쓰지 않습니다).",
+      "녹화 버튼을 누르고 동작 1회를 찍습니다.",
+    ],
+    note: "S·노트 시리즈는 대부분 240fps, A 시리즈는 대개 120fps 이상입니다.",
+  },
+];
+
+// 휴대폰별 슬로모션 설정 방법입니다. 메뉴 이름은 OS 버전에 따라 조금 다를 수 있습니다.
+function PhoneSetup() {
+  return (
+    <div className="border-t border-line p-4 md:p-5">
+      <p className="text-sm font-medium text-ink">휴대폰 설정</p>
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        {PHONES.map((p) => (
+          <div key={p.name} className="rounded-xl border border-line bg-raised/40 p-3">
+            <p className="text-[13px] font-semibold text-ink">{p.name}</p>
+            <ol className="mt-2 flex list-decimal flex-col gap-1 pl-4 text-xs leading-relaxed text-ink-2">
+              {p.steps.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ol>
+            <p className="mt-2 text-[11px] text-ink-3">{p.note}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 rounded-lg border border-amber-900/50 bg-amber-950/20 px-3 py-2 text-xs leading-relaxed text-amber-200">
+        영상을 옮길 때: 카카오톡 같은 메신저로 보내면 30fps의 느린 영상으로 바뀝니다. 그런 영상은 분석 설정의 &quot;영상 속도&quot;에서
+        240fps로 찍었으면 &quot;느리게 ×8&quot;, 120fps로 찍었으면 &quot;느리게 ×4&quot;를 고르세요. 원본을 쓰려면 에어드롭, 케이블, 클라우드 원본 다운로드로 옮기세요.
+      </p>
+    </div>
   );
 }
 
