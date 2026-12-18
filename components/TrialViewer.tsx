@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { BodyModel, CameraView, ColorMode } from "./TrialScene";
 import { THERMAL_CSS } from "@/lib/flow";
@@ -17,7 +16,7 @@ import {
   series,
   type Trial,
 } from "@/lib/trial";
-import { Badge, Button, Card, CardHeader, EvidenceBadge, Kbd, Segmented, cx } from "./ui";
+import { Badge, Button, ButtonLink, Card, CardHeader, EvidenceBadge, Kbd, Segmented, cx } from "./ui";
 import { CHAIN_COLORS } from "./EnergyChart";
 
 const TrialScene = dynamic(() => import("./TrialScene"), {
@@ -75,8 +74,8 @@ export default function TrialViewer({ id, meta }: { id: string; meta: TrialMeta 
   if (state.kind === "error") {
     return (
       <Card className="flex flex-col items-center gap-3 px-6 py-20 text-center">
-        <p className="text-base font-medium text-ink">이 기록을 불러오지 못했습니다.</p>
-        <p className="max-w-md text-sm text-ink-3">{state.message}</p>
+        <p className="text-base font-semibold text-ink">이 기록을 불러오지 못했습니다.</p>
+        <p className="max-w-md text-sm leading-relaxed text-ink-2">{state.message}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <Button
             variant="primary"
@@ -88,12 +87,12 @@ export default function TrialViewer({ id, meta }: { id: string; meta: TrialMeta 
           >
             다시 시도
           </Button>
-          <Link href="/explore" className="inline-flex h-8 items-center rounded-lg px-3 text-[13px] text-ink-2 hover:bg-raised hover:text-ink">
+          <ButtonLink href="/explore" variant="secondary" size="sm">
             목록으로
-          </Link>
-          <Link href="/" className="inline-flex h-8 items-center rounded-lg px-3 text-[13px] text-ink-2 hover:bg-raised hover:text-ink">
+          </ButtonLink>
+          <ButtonLink href="/" variant="ghost" size="sm">
             처음 화면으로
-          </Link>
+          </ButtonLink>
         </div>
       </Card>
     );
@@ -292,7 +291,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                   aria-pressed={follow}
                   onClick={() => setFollow((v) => !v)}
                   className={cx(
-                    "h-7 rounded-lg px-2.5 text-[11px] font-medium ring-1 ring-inset backdrop-blur transition",
+                    "h-7 rounded-lg px-2.5 text-xs font-medium ring-1 ring-inset backdrop-blur transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98]",
                     follow ? "bg-ink text-canvas ring-ink" : "bg-canvas/80 text-ink-2 ring-line hover:text-ink",
                   )}
                 >
@@ -301,16 +300,16 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
               </div>
 
               {/* 아래 왼쪽: 범례 */}
-              <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] sm:max-w-[320px]">
+              <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] sm:max-w-[340px]">
                 <Legend mode={mode} hasEnergyFlow={hasEnergyFlow} hasForce={hasForce} />
               </div>
 
               {/* 아래 오른쪽: 현재 시점 */}
-              <div className="pointer-events-none absolute bottom-3 right-3 hidden rounded-lg bg-canvas/80 px-3 py-2 text-right backdrop-blur sm:block">
+              <div className="pointer-events-none absolute bottom-3 right-3 hidden rounded-lg bg-canvas/85 px-3 py-2 text-right backdrop-blur sm:block">
                 <p className="font-mono text-lg font-medium tabular-nums leading-none text-ink">
                   {formatSignedNum(nowMs, true)} <span className="text-xs text-ink-3">ms</span>
                 </p>
-                <p className="mt-1 text-[11px] text-ink-3">
+                <p className="mt-1 text-xs text-ink-3">
                   {zeroEvent ? `${EVENT_LABELS[zeroEvent] ?? zeroEvent} 기준` : "기준 시점"}
                   {phase && phase[1] !== 0 ? ` · ${EVENT_LABELS[phase[0]] ?? phase[0]} 지남` : ""}
                 </p>
@@ -320,14 +319,14 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
             {/* 재생 막대 */}
             <div className="flex flex-col gap-3 border-t border-line p-3 md:p-4">
               <div className="flex items-center gap-2 md:gap-3">
-                <Button variant="ghost" size="sm" className="w-9 px-0 text-ink-2" onClick={() => step(-1)} aria-label="한 장면 뒤로">
+                <Button variant="ghost" size="sm" className="min-h-10 min-w-10 px-0 text-ink-2 sm:min-h-0 sm:h-8 sm:w-9" onClick={() => step(-1)} aria-label="한 장면 뒤로">
                   <Icon d="M14 6 8 12l6 6" />
                 </Button>
                 <button
                   type="button"
                   onClick={() => setPlaying((p) => !p)}
                   aria-label={playing ? "일시 정지" : "재생"}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-canvas transition hover:bg-white"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-canvas transition-[background-color,transform] duration-150 ease-out hover:bg-white active:scale-[0.96]"
                 >
                   {playing ? (
                     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor" /><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor" /></svg>
@@ -335,7 +334,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4l-9-5.5A.8.8 0 0 0 3 1.5Z" fill="currentColor" /></svg>
                   )}
                 </button>
-                <Button variant="ghost" size="sm" className="w-9 px-0 text-ink-2" onClick={() => step(1)} aria-label="한 장면 앞으로">
+                <Button variant="ghost" size="sm" className="min-h-10 min-w-10 px-0 text-ink-2 sm:min-h-0 sm:h-8 sm:w-9" onClick={() => step(1)} aria-label="한 장면 앞으로">
                   <Icon d="m10 6 6 6-6 6" />
                 </Button>
                 <Scrubber
@@ -350,7 +349,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                   }}
                 />
                 <div className="hidden shrink-0 items-center gap-2 sm:flex">
-                  <span className="text-[11px] text-ink-3">재생 속도</span>
+                  <span className="text-xs text-ink-3">재생 속도</span>
                   <Segmented
                     label="재생 속도"
                     size="xs"
@@ -361,8 +360,17 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                 </div>
               </div>
 
+              {/* 작은 화면: 현재 시점 표시 */}
+              <div className="flex items-baseline justify-between gap-2 text-xs sm:hidden">
+                <span className="font-mono font-medium tabular-nums text-ink">{formatMs(nowMs, true)}</span>
+                <span className="text-ink-3">
+                  {zeroEvent ? `${EVENT_LABELS[zeroEvent] ?? zeroEvent} 기준` : "기준 시점"}
+                  {phase && phase[1] !== 0 ? ` · ${EVENT_LABELS[phase[0]] ?? phase[0]} 지남` : ""}
+                </span>
+              </div>
+
               {/* 이벤트 바로가기 */}
-              <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+              <div className="flex flex-wrap gap-1.5">
                 {events.map(([k, v], i) => {
                   const active = phase?.[0] === k;
                   return (
@@ -375,11 +383,11 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                         seekMs(v);
                       }}
                       className={cx(
-                        "flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ring-1 ring-inset transition",
-                        active ? "bg-raised text-ink ring-line-strong" : "text-ink-3 ring-line hover:text-ink",
+                        "flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs ring-1 ring-inset transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] sm:min-h-8 sm:px-2.5",
+                        active ? "bg-raised font-medium text-ink ring-line-strong" : "text-ink-2 ring-line hover:text-ink",
                       )}
                     >
-                      <span className="font-mono text-[10px] text-ink-3">{i + 1}</span>
+                      <span className="font-mono text-xs text-ink-3">{i + 1}</span>
                       {EVENT_LABELS[k] ?? k}
                       <span className="font-mono tabular-nums text-ink-3">{formatMs(v, true)}</span>
                     </button>
@@ -405,12 +413,12 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                   type="button"
                   aria-pressed={follow}
                   onClick={() => setFollow((v) => !v)}
-                  className={cx("h-7 rounded-lg px-2.5 text-[11px] font-medium ring-1 ring-inset", follow ? "bg-ink text-canvas ring-ink" : "text-ink-2 ring-line")}
+                  className={cx("min-h-10 rounded-lg px-3 text-xs font-medium ring-1 ring-inset transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98]", follow ? "bg-ink text-canvas ring-ink" : "text-ink-2 ring-line")}
                 >
                   따라가기
                 </button>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] text-ink-3">재생 속도</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-ink-3">재생 속도</span>
                   <Segmented
                     label="재생 속도"
                     size="xs"
@@ -421,7 +429,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                 </div>
               </div>
 
-              <p className="text-[11px] leading-relaxed text-ink-3">
+              <p className="hidden text-xs leading-relaxed text-ink-3 sm:block">
                 스페이스바로 재생·멈춤, 좌우 화살표로 한 장면씩, Shift를 같이 누르면 10장면씩 이동합니다.
               </p>
             </div>
@@ -441,11 +449,12 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
             ).map(([k, label]) => (
               <button
                 key={k}
+                type="button"
                 role="tab"
                 aria-selected={tab === k}
                 onClick={() => setTab(k)}
                 className={cx(
-                  "-mb-px border-b-2 px-2.5 pb-2.5 pt-1 text-[13px] font-medium transition",
+                  "-mb-px min-h-11 border-b-2 px-3 pb-2.5 pt-1 text-[13px] font-medium transition-colors duration-150 sm:min-h-9 sm:px-2.5",
                   tab === k ? "border-ink text-ink" : "border-transparent text-ink-3 hover:text-ink-2",
                 )}
               >
@@ -507,7 +516,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
               <Info k="체중" v={`${h.body_mass_kg.toFixed(1)} kg`} />
               <Info k="측정 속도" v={`${h.sample_hz.toFixed(0)} Hz`} />
               <Info k="길이" v={`${h.frames} 프레임 · ${((h.frames / h.sample_hz) * 1000).toFixed(0)} ms`} />
-              <p className="col-span-2 border-t border-line pt-3 text-[11px] leading-relaxed text-ink-3">{h.license}</p>
+              <p className="col-span-2 border-t border-line pt-3 text-xs leading-relaxed text-ink-3">{h.license}</p>
             </dl>
           )}
         </Card>
@@ -605,7 +614,7 @@ function PeakTimeline({
   const x = (ms: number) => `${Math.min(100, Math.max(0, ((ms - lo) / (hi - lo)) * 100))}%`;
   return (
     <div className="flex flex-col gap-1">
-      <div className="grid grid-cols-[64px_1fr_50px_46px] items-center gap-2 px-2 text-[10px] text-ink-3">
+      <div className="grid grid-cols-[70px_1fr_56px_50px] items-center gap-2 px-2 text-xs text-ink-3">
         <span>부위</span>
         <span aria-hidden="true" />
         <span className="text-right">시각</span>
@@ -628,10 +637,10 @@ function PeakTimeline({
                 type="button"
                 title={hint}
                 onClick={() => onSeek(p.tMs)}
-                className="grid w-full grid-cols-[64px_1fr_50px_46px] items-center gap-2 rounded-lg px-2 py-1.5 text-left transition hover:bg-raised"
+                className="grid min-h-11 w-full grid-cols-[70px_1fr_56px_50px] items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-raised sm:min-h-9"
               >
                 <span className={cx("truncate text-[13px]", late ? "text-amber-300" : "text-ink")}>
-                  <span className="mr-1 font-mono text-[10px] text-ink-3">{i + 1}</span>
+                  <span className="mr-1 font-mono text-xs text-ink-3">{i + 1}</span>
                   {shortName}
                 </span>
                 <span className="relative h-5">
@@ -642,12 +651,12 @@ function PeakTimeline({
                     style={{ left: x(p.tMs), background: CHAIN_COLORS[i] }}
                   />
                 </span>
-                <span className="text-right font-mono text-[11px] tabular-nums text-ink-2">
+                <span className="text-right font-mono text-xs tabular-nums text-ink-2">
                   {formatMs(p.tMs, true)}
                 </span>
                 <span
                   className={cx(
-                    "text-right font-mono text-[11px] tabular-nums",
+                    "text-right font-mono text-xs tabular-nums",
                     delta === null ? "text-ink-3/60" : late ? "font-medium text-amber-300" : "text-ink-3",
                   )}
                 >
@@ -665,7 +674,7 @@ function PeakTimeline({
 function Legend({ mode, hasEnergyFlow, hasForce }: { mode: ColorMode; hasEnergyFlow: boolean; hasForce: boolean }) {
   if (mode === "plain" && !hasForce) return null;
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg bg-canvas/80 px-3 py-2 text-[11px] text-ink-2 backdrop-blur">
+    <div className="flex flex-col gap-1.5 rounded-lg bg-canvas/85 px-3 py-2 text-xs text-ink-2 backdrop-blur">
       {mode === "flow" && (
         <>
           <div className="flex items-center gap-2">
@@ -695,7 +704,7 @@ function Legend({ mode, hasEnergyFlow, hasForce }: { mode: ColorMode; hasEnergyF
 
 function EvidenceRow({ kind, children }: { kind: "실측" | "계산" | "추정"; children: ReactNode }) {
   return (
-    <li className="grid grid-cols-[44px_1fr] items-start gap-2">
+    <li className="grid grid-cols-[48px_1fr] items-start gap-2.5">
       <span className="pt-0.5"><EvidenceBadge kind={kind} /></span>
       <span>{children}</span>
     </li>
@@ -705,7 +714,7 @@ function EvidenceRow({ kind, children }: { kind: "실측" | "계산" | "추정";
 function Info({ k, v }: { k: string; v: ReactNode }) {
   return (
     <div>
-      <dt className="text-[11px] text-ink-3">{k}</dt>
+      <dt className="text-xs text-ink-3">{k}</dt>
       <dd className="mt-0.5 font-medium tabular-nums text-ink">{v}</dd>
     </div>
   );

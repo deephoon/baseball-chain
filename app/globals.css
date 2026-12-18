@@ -26,8 +26,8 @@
   --color-line-strong: #33333f;
 
   --color-ink: #ececf1;
-  --color-ink-2: #a9a9b8;
-  --color-ink-3: #6e6e80;
+  --color-ink-2: #b5b5c4;
+  --color-ink-3: #8b8b9e;
 
   --color-heat-1: #6d28d9;
   --color-heat-2: #db2777;
@@ -94,7 +94,12 @@ body {
 input[type="range"].scrub {
   appearance: none;
   background: transparent;
-  height: 28px;
+  height: 40px;
+}
+@media (min-width: 640px) {
+  input[type="range"].scrub {
+    height: 28px;
+  }
 }
 input[type="range"].scrub::-webkit-slider-runnable-track {
   height: 4px;

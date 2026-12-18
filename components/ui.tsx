@@ -1,4 +1,4 @@
-// 공통 화면 부품입니다. 모든 화면은 이 부품과 globals.css 토큰만 씁니다.
+// 공통 화면 부품 정의 (globals.css 토큰 기반)
 
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
@@ -7,7 +7,7 @@ export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
-// 12열 그리드를 담는 바깥 틀(최대 1280px, 좌우 여백 16/24/32px)
+// 12열 그리드 외부 컨테이너 (최대 1280px, 좌우 여백 16/24/32px)
 export function Container({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={cx("mx-auto w-full max-w-[1280px] px-4 md:px-6 lg:px-8", className)}>{children}</div>;
 }
@@ -29,10 +29,10 @@ export function Card({ className, children, as = "div" }: { className?: string; 
 
 export function CardHeader({ title, hint, right }: { title: ReactNode; hint?: ReactNode; right?: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3 px-4 pt-4 md:px-5">
+    <div className="flex items-start justify-between gap-3 px-4 pt-4 md:px-5 md:pt-5">
       <div className="min-w-0">
         <h2 className="text-sm font-semibold text-ink">{title}</h2>
-        {hint && <p className="mt-0.5 text-xs leading-relaxed text-ink-3">{hint}</p>}
+        {hint && <p className="mt-1 text-xs leading-relaxed text-ink-3">{hint}</p>}
       </div>
       {right}
     </div>
@@ -42,16 +42,16 @@ export function CardHeader({ title, hint, right }: { title: ReactNode; hint?: Re
 type Tone = "neutral" | "sky" | "violet" | "amber" | "emerald" | "rose";
 const TONES: Record<Tone, string> = {
   neutral: "bg-raised text-ink-2 ring-line",
-  sky: "bg-sky-500/10 text-sky-300 ring-sky-500/20",
-  violet: "bg-violet-500/10 text-violet-300 ring-violet-500/20",
-  amber: "bg-amber-500/10 text-amber-300 ring-amber-500/20",
-  emerald: "bg-emerald-500/10 text-emerald-300 ring-emerald-500/20",
-  rose: "bg-rose-500/10 text-rose-300 ring-rose-500/20",
+  sky: "bg-sky-500/12 text-sky-300 ring-sky-500/25",
+  violet: "bg-violet-500/12 text-violet-300 ring-violet-500/25",
+  amber: "bg-amber-500/12 text-amber-300 ring-amber-500/25",
+  emerald: "bg-emerald-500/12 text-emerald-300 ring-emerald-500/25",
+  rose: "bg-rose-500/12 text-rose-300 ring-rose-500/25",
 };
 
 export function Badge({ tone = "neutral", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset", TONES[tone], className)}>
+    <span className={cx("inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset", TONES[tone], className)}>
       {children}
     </span>
   );
@@ -64,10 +64,16 @@ export function EvidenceBadge({ kind }: { kind: Evidence }) {
 
 const BTN = {
   primary: "bg-ink text-canvas hover:bg-white",
-  secondary: "bg-raised text-ink ring-1 ring-inset ring-line-strong hover:bg-[#1b1b24]",
+  secondary: "bg-raised text-ink ring-1 ring-inset ring-line-strong hover:bg-[#1b1b24] hover:ring-ink-3/60",
   ghost: "text-ink-2 hover:bg-raised hover:text-ink",
 };
-const SIZE = { sm: "h-8 px-3 text-[13px]", md: "h-10 px-4 text-sm", lg: "h-12 px-5 text-[15px]" };
+const SIZE = {
+  sm: "min-h-10 px-3.5 text-[13px] sm:min-h-0 sm:h-8 sm:px-3",
+  md: "min-h-10 px-4 text-sm sm:h-10",
+  lg: "min-h-12 px-5 text-[15px]",
+};
+const INTERACTIVE_MOTION =
+  "transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98]";
 
 export function ButtonLink({
   variant = "secondary",
@@ -78,7 +84,7 @@ export function ButtonLink({
   return (
     <Link
       {...p}
-      className={cx("inline-flex items-center justify-center gap-2 rounded-lg font-medium transition", BTN[variant], SIZE[size], className)}
+      className={cx("inline-flex items-center justify-center gap-2 rounded-lg font-medium", INTERACTIVE_MOTION, BTN[variant], SIZE[size], className)}
     />
   );
 }
@@ -94,7 +100,8 @@ export function Button({
       type="button"
       {...p}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex items-center justify-center gap-2 rounded-lg font-medium disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100",
+        INTERACTIVE_MOTION,
         BTN[variant],
         SIZE[size],
         className,
@@ -103,7 +110,7 @@ export function Button({
   );
 }
 
-// 여러 값 중 하나를 고르는 묶음 버튼(재생 속도, 표시 방식 등)
+// 다중 옵션 중 단일 값 선택용 묶음 버튼 (재생 속도, 표시 방식 등)
 export function Segmented<T extends string>({
   value,
   options,
@@ -120,7 +127,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cx("inline-flex rounded-lg bg-canvas/70 p-0.5 ring-1 ring-inset ring-line", className)}>
+    <div role="radiogroup" aria-label={label} className={cx("inline-flex rounded-lg bg-canvas/75 p-0.5 ring-1 ring-inset ring-line", className)}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -132,8 +139,10 @@ export function Segmented<T extends string>({
             title={o.title}
             onClick={() => onChange(o.value)}
             className={cx(
-              "rounded-md font-medium transition",
-              size === "xs" ? "h-6 px-2 text-[11px]" : "h-7 px-2.5 text-xs",
+              "rounded-md font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97]",
+              size === "xs"
+                ? "min-h-10 px-2.5 text-xs sm:min-h-0 sm:h-7 sm:px-2"
+                : "min-h-10 px-3 text-xs sm:min-h-0 sm:h-8 sm:px-2.5",
               on ? "bg-ink text-canvas shadow-sm" : "text-ink-2 hover:text-ink",
             )}
           >
@@ -152,14 +161,14 @@ export function Stat({ value, unit, label }: { value: ReactNode; unit?: string; 
         {value}
         {unit && <span className="ml-1 text-base font-normal text-ink-3">{unit}</span>}
       </p>
-      <p className="mt-1 text-sm text-ink-3">{label}</p>
+      <p className="mt-1.5 text-sm leading-snug text-ink-2">{label}</p>
     </div>
   );
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-line-strong bg-raised px-1 font-mono text-[10px] text-ink-2">
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-line-strong bg-raised px-1.5 font-mono text-xs text-ink-2">
       {children}
     </kbd>
   );

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { LEVEL_LABELS, LEVEL_ORDER, type TrialRow } from "@/lib/levels";
+import { Badge, Button, Card } from "./ui";
 
 const STEP = 48;
 type Sort = "fast" | "slow" | "id";
@@ -78,15 +79,16 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
         {(["pitch", "swing"] as const).map((m) => (
           <button
             key={m}
+            type="button"
             role="tab"
             aria-selected={motion === m}
             onClick={() => set({ m: m === "pitch" ? null : m })}
-            className={`rounded-full px-4 py-1.5 text-sm transition ${
-              motion === m ? "bg-ink text-canvas" : "bg-raised text-ink-2 hover:bg-[#1b1b24]"
+            className={`min-h-10 rounded-full px-4 text-sm font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98] sm:min-h-9 ${
+              motion === m ? "bg-ink text-canvas" : "bg-raised text-ink-2 ring-1 ring-inset ring-line hover:bg-[#1b1b24] hover:text-ink"
             }`}
           >
             {m === "pitch" ? "투구 · 구속" : "타격 · 타구 속도"}
-            <span className={`ml-1.5 tabular-nums ${motion === m ? "text-ink-3" : "text-ink-3"}`}>{counts[m].toLocaleString()}</span>
+            <span className={`ml-1.5 tabular-nums ${motion === m ? "text-canvas/70" : "text-ink-3"}`}>{counts[m].toLocaleString()}</span>
           </button>
         ))}
       </div>
@@ -94,33 +96,35 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
       {/* 필터 */}
       <div className="sticky top-14 z-20 flex flex-col gap-3 rounded-card border border-line bg-surface/90 p-3 backdrop-blur-xl md:flex-row md:items-center md:justify-between md:p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-ink-3">수준</span>
+          <span className="text-xs font-medium text-ink-3">수준</span>
           {LEVEL_ORDER.map((lv) => {
             const on = levels.includes(lv);
             return (
               <button
                 key={lv}
+                type="button"
                 aria-pressed={on}
                 onClick={() => set({ lv: (on ? levels.filter((x) => x !== lv) : [...levels, lv]).join(",") || null })}
-                className={`rounded-md border px-2.5 py-1 text-xs transition ${
-                  on ? "border-sky-400 bg-sky-400/10 text-sky-200" : "border-line-strong text-ink-2 hover:border-ink-3"
+                className={`min-h-10 rounded-lg border px-3 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98] sm:min-h-8 sm:px-2.5 ${
+                  on ? "border-sky-400 bg-sky-400/12 text-sky-200" : "border-line-strong text-ink-2 hover:border-ink-3 hover:text-ink"
                 }`}
               >
                 {LEVEL_LABELS[lv]}
               </button>
             );
           })}
-          <span className="ml-2 text-xs text-ink-3">손</span>
+          <span className="ml-1 text-xs font-medium text-ink-3">손</span>
           {[
             ["R", "오른손"],
             ["L", "왼손"],
           ].map(([v, label]) => (
             <button
               key={v}
+              type="button"
               aria-pressed={hand === v}
               onClick={() => set({ h: hand === v ? null : v })}
-              className={`rounded-md border px-2.5 py-1 text-xs transition ${
-                hand === v ? "border-sky-400 bg-sky-400/10 text-sky-200" : "border-line-strong text-ink-2 hover:border-ink-3"
+              className={`min-h-10 rounded-lg border px-3 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98] sm:min-h-8 sm:px-2.5 ${
+                hand === v ? "border-sky-400 bg-sky-400/12 text-sky-200" : "border-line-strong text-ink-2 hover:border-ink-3 hover:text-ink"
               }`}
             >
               {label}
@@ -140,29 +144,30 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
               onBlur={() => query !== q && set({ q: query.trim() || null })}
               placeholder="선수·기록 번호 검색"
               aria-label="선수 또는 기록 번호 검색"
-              className="w-44 rounded-md border border-line-strong bg-raised px-2.5 py-1 text-sm text-ink placeholder:text-ink-3 focus:border-ink-3 focus:outline-none"
+              className="min-h-10 w-44 rounded-lg border border-line-strong bg-raised px-3 text-sm text-ink placeholder:text-ink-3 sm:min-h-8 sm:py-1"
             />
           </form>
           <select
             value={sort}
             onChange={(e) => set({ s: e.target.value === "fast" ? null : e.target.value })}
             aria-label="정렬"
-            className="rounded-md border border-line-strong bg-raised px-2 py-1 text-sm text-ink"
+            className="min-h-10 rounded-lg border border-line-strong bg-raised px-2.5 text-sm text-ink sm:min-h-8 sm:py-1"
           >
             <option value="fast">속도 빠른 순</option>
             <option value="slow">속도 느린 순</option>
             <option value="id">번호 순</option>
           </select>
           {filtered && (
-            <button
+            <Button
+              size="sm"
+              variant="ghost"
               onClick={() => {
                 setQuery("");
                 set({ lv: null, h: null, q: null });
               }}
-              className="text-xs text-ink-2 underline-offset-2 hover:text-ink hover:underline"
             >
               조건 지우기
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -192,18 +197,19 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
       </div>
 
       {list.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-line py-16 text-center">
-          <p className="text-ink-2">조건에 맞는 기록이 없습니다.</p>
-          <button
+        <Card className="flex flex-col items-center gap-3 border-dashed py-16 text-center">
+          <p className="text-sm text-ink-2">조건에 맞는 기록이 없습니다.</p>
+          <Button
+            variant="primary"
+            size="sm"
             onClick={() => {
               setQuery("");
               set({ lv: null, h: null, q: null });
             }}
-            className="rounded-md bg-ink px-3 py-1.5 text-sm text-canvas hover:bg-white"
           >
             조건 지우기
-          </button>
-        </div>
+          </Button>
+        </Card>
       ) : (
         <>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -214,12 +220,9 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
             ))}
           </ul>
           {shown < list.length && (
-            <button
-              onClick={() => setShown((s) => s + STEP)}
-              className="mx-auto rounded-lg border border-line-strong px-5 py-2 text-sm text-ink hover:border-ink-3"
-            >
+            <Button variant="secondary" size="md" onClick={() => setShown((s) => s + STEP)} className="mx-auto">
               더 보기 ({(list.length - shown).toLocaleString()}개 남음)
-            </button>
+            </Button>
           )}
         </>
       )}
@@ -233,17 +236,11 @@ function TrialCard({ r, range }: { r: TrialRow; range?: [number, number] }) {
   return (
     <Link
       href={`/trial/${r.id}`}
-      className="group flex h-full flex-col gap-3 rounded-card border border-line bg-surface p-4 transition hover:border-line-strong hover:bg-raised"
+      className="group flex h-full flex-col gap-3 rounded-card border border-line bg-surface p-4 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-line-strong hover:bg-raised active:scale-[0.99]"
     >
       <div className="flex items-center justify-between">
-        <span
-          className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
-            pitch ? "bg-violet-500/15 text-violet-300" : "bg-amber-500/15 text-amber-300"
-          }`}
-        >
-          {pitch ? "투구" : "타격"}
-        </span>
-        <span className="font-mono text-[11px] text-ink-3">{r.id.replace(/^(pitch|swing)-/, "#")}</span>
+        <Badge tone={pitch ? "violet" : "amber"}>{pitch ? "투구" : "타격"}</Badge>
+        <span className="font-mono text-xs text-ink-3">{r.id.replace(/^(pitch|swing)-/, "#")}</span>
       </div>
       <div>
         <p className="text-2xl font-semibold tabular-nums text-ink">
@@ -257,15 +254,15 @@ function TrialCard({ r, range }: { r: TrialRow; range?: [number, number] }) {
           </div>
         )}
       </div>
-      <div className="mt-auto flex flex-wrap items-center gap-1.5 text-[11px] text-ink-2">
-        {r.level && <span className="rounded bg-raised px-1.5 py-0.5">{LEVEL_LABELS[r.level] ?? r.level}</span>}
-        {r.hand && <span className="rounded bg-raised px-1.5 py-0.5">{r.hand === "R" ? "오른손" : "왼손"}</span>}
+      <div className="mt-auto flex flex-wrap items-center gap-1.5 text-xs text-ink-2">
+        {r.level && <Badge>{LEVEL_LABELS[r.level] ?? r.level}</Badge>}
+        {r.hand && <Badge>{r.hand === "R" ? "오른손" : "왼손"}</Badge>}
         {!r.force && (
-          <span className="rounded bg-raised px-1.5 py-0.5 text-ink-3" title="땅을 미는 힘(지면 반력) 데이터 없음">
+          <span className="rounded-md bg-raised px-2 py-0.5 text-xs text-ink-3" title="땅을 미는 힘(지면 반력) 데이터 없음">
             반력 없음
           </span>
         )}
-        <span className="ml-auto text-ink-3 transition group-hover:text-ink">보기 →</span>
+        <span className="ml-auto text-ink-3 transition-colors duration-150 group-hover:text-ink">보기 →</span>
       </div>
     </Link>
   );

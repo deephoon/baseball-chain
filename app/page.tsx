@@ -61,7 +61,7 @@ export default function Home() {
                   투구 샘플 보기 →
                 </ButtonLink>
               </div>
-              <p className="mt-6 flex items-center gap-1.5 text-xs text-ink-3">
+              <p className="mt-6 hidden items-center gap-1.5 text-xs text-ink-3 sm:flex">
                 뷰어에서 <Kbd>Space</Kbd> 재생, <Kbd>←</Kbd> <Kbd>→</Kbd> 한 장면 이동
               </p>
             </div>
@@ -81,10 +81,10 @@ export default function Home() {
                     <Badge tone="neutral" className="bg-canvas/80 backdrop-blur">● 힘 전달 보기</Badge>
                     <Badge tone="neutral" className="bg-canvas/80 backdrop-blur">투구 · 90.4 mph</Badge>
                   </div>
-                  <div className="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-lg bg-canvas/80 px-3 py-2 text-xs text-ink-2 backdrop-blur">
-                    <span className="heat-bar h-1.5 w-20 shrink-0 rounded-full" />
-                    <span className="truncate">밝을수록 지금 그 부위로 에너지가 들어옵니다</span>
-                    <span className="ml-auto shrink-0 text-ink-3 transition group-hover:text-ink">열기 →</span>
+                  <div className="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-lg bg-canvas/85 px-3 py-2 text-xs text-ink-2 backdrop-blur">
+                    <span className="heat-bar h-1.5 w-16 shrink-0 rounded-full sm:w-20" />
+                    <span className="truncate">밝을수록 에너지가 집중됩니다</span>
+                    <span className="ml-auto shrink-0 text-ink-3 transition-colors duration-150 group-hover:text-ink">열기 →</span>
                   </div>
                 </div>
               </Link>
@@ -96,14 +96,14 @@ export default function Home() {
       {/* 숫자 */}
       <section className="border-b border-line">
         <Container>
-          <div className="grid grid-cols-2 divide-line md:grid-cols-4 md:divide-x">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-6 py-8 md:grid-cols-4 md:gap-0 md:divide-x md:divide-line md:py-0">
             {[
               { v: "198", u: "명", l: "선수 (고교·대학·독립·마이너)" },
               { v: "1,088", u: "개", l: "기록 (투구 411 · 타격 677)" },
               { v: "28", u: "개", l: "원시 마커 (머리·몸통·손·발)" },
               { v: "360", u: "Hz", l: "측정 속도 (1초에 360장)" },
             ].map((s, i) => (
-              <div key={s.l} className={`py-8 md:px-8 ${i === 0 ? "md:pl-0" : ""}`}>
+              <div key={s.l} className={`md:px-8 md:py-8 ${i === 0 ? "md:pl-0" : ""}`}>
                 <Stat value={s.v} unit={s.u} label={s.l} />
               </div>
             ))}
@@ -174,7 +174,7 @@ export default function Home() {
                   <p className="mt-2 text-sm leading-relaxed text-ink-2">{x.d}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <ButtonLink href={`/explore?m=${x.m}`} variant="primary" size="sm">
+                  <ButtonLink href={`/explore?m=${x.m}`} variant="secondary" size="sm">
                     {x.t} 목록
                   </ButtonLink>
                   <ButtonLink href={x.s} variant="ghost" size="sm">
@@ -206,14 +206,14 @@ function ChainDiagram() {
             />
           ))}
         </div>
-        <div className="relative mx-3 mt-3 h-10">
+        <div className="relative mx-3 mt-3 h-11">
           {CHAIN.map((c, i) => (
             <div
               key={c.part}
               className={`absolute top-0 text-center ${i % 2 ? "translate-y-5" : ""} -translate-x-1/2`}
               style={{ left: `${pos(c.ms)}%` }}
             >
-              <p className="whitespace-nowrap font-mono text-[11px] tabular-nums text-ink-3">
+              <p className="whitespace-nowrap font-mono text-xs tabular-nums text-ink-3">
                 {c.ms < 0 ? `−${Math.abs(c.ms)}` : c.ms} ms
               </p>
             </div>
@@ -224,7 +224,7 @@ function ChainDiagram() {
       <ol className="grid grid-cols-5 gap-2 md:gap-3">
         {CHAIN.map((c, i) => (
           <li key={c.part} className="relative flex flex-col items-center gap-2 rounded-xl border border-line bg-raised px-1 py-3 md:py-4">
-            <span className="font-mono text-[10px] text-ink-3">{i + 1}</span>
+            <span className="font-mono text-xs text-ink-3">{i + 1}</span>
             <span className="h-2 w-2 rounded-full" style={{ background: CHAIN_COLORS[i] }} />
             <span className="text-xs font-medium text-ink md:text-sm">{c.part}</span>
             {i < CHAIN.length - 1 && (

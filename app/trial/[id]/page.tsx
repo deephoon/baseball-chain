@@ -19,10 +19,10 @@ async function Crumb({ params }: { params: Promise<{ id: string }> }) {
   const m = motionOf(id);
   return (
     <nav aria-label="위치" className="flex items-center gap-1.5 text-[13px] text-ink-3">
-      <Link href="/explore" className="hover:text-ink">기록 찾기</Link>
-      <span>/</span>
-      <Link href={`/explore?m=${m}`} className="hover:text-ink">{m === "pitch" ? "투구" : "타격"}</Link>
-      <span>/</span>
+      <Link href="/explore" className="inline-flex min-h-10 items-center transition-colors duration-150 hover:text-ink sm:min-h-0">기록 찾기</Link>
+      <span aria-hidden="true">/</span>
+      <Link href={`/explore?m=${m}`} className="inline-flex min-h-10 items-center transition-colors duration-150 hover:text-ink sm:min-h-0">{m === "pitch" ? "투구" : "타격"}</Link>
+      <span aria-hidden="true">/</span>
       <span className="font-mono text-ink-2">#{id.replace(/^(pitch|swing)-/, "")}</span>
     </nav>
   );

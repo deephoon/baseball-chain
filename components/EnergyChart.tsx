@@ -112,7 +112,7 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
         xAxis: v,
         name: text,
         lineStyle: {
-          color: isZero ? "#a9a9b8" : "#3a3a48",
+          color: isZero ? "#b5b5c4" : "#3a3a48",
           type: "dashed" as const,
           width: isZero ? 1.2 : 1,
         },
@@ -120,16 +120,16 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
           show: true,
           formatter: text,
           position: "end" as const,
-          distance: 6 + row * 16,
+          distance: 6 + row * 17,
           align,
-          color: isZero ? "#ececf1" : "#a9a9b8",
-          fontSize: 10,
+          color: isZero ? "#ececf1" : "#b5b5c4",
+          fontSize: 11,
           fontWeight: isZero ? 500 : 400,
         },
       };
     });
 
-    const topPadding = 26 + Math.max(rowLastX.length, 1) * 16;
+    const topPadding = 28 + Math.max(rowLastX.length, 1) * 17;
 
     return {
       backgroundColor: "transparent",
@@ -144,7 +144,7 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
         borderWidth: 1,
         textStyle: { color: "#ececf1", fontSize: 12 },
         axisPointer: {
-          lineStyle: { color: "#6e6e80", type: "dashed" as const },
+          lineStyle: { color: "#8b8b9e", type: "dashed" as const },
         },
         formatter: (raw: unknown) => {
           const items = (Array.isArray(raw) ? raw : [raw]) as TooltipItem[];
@@ -175,10 +175,10 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
         max: tMax,
         name: "시간(ms)",
         nameLocation: "middle" as const,
-        nameGap: 24,
-        nameTextStyle: { color: "#a9a9b8", fontSize: 11 },
+        nameGap: 26,
+        nameTextStyle: { color: "#b5b5c4", fontSize: 12 },
         axisLabel: {
-          color: "#6e6e80",
+          color: "#8b8b9e",
           fontSize: 11,
           showMinLabel: false,
           showMaxLabel: false,
@@ -197,13 +197,13 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
         nameLocation: "end" as const,
         nameGap: 10,
         nameTextStyle: {
-          color: "#a9a9b8",
-          fontSize: 11,
+          color: "#b5b5c4",
+          fontSize: 12,
           align: "left" as const,
           padding: [0, 0, 0, -34],
         },
         axisLine: { show: false, onZero: false },
-        axisLabel: { color: "#6e6e80", fontSize: 11, formatter: (v: number) => `${v * 100}%` },
+        axisLabel: { color: "#8b8b9e", fontSize: 11, formatter: (v: number) => `${v * 100}%` },
         splitLine: { lineStyle: { color: "#1c1c24" } },
       },
       series: [
