@@ -175,7 +175,7 @@ export default function Lift3D({
               </table>
             </div>
             <p className="text-[11px] leading-relaxed text-ink-3">
-              모든 값은 <EvidenceBadge kind="추정" /> 굵은 값이 검증에서 더 정확했던 쪽입니다. 검증은 렌더링한 프로 시행 2개뿐이라 확정이 아닙니다.
+              모든 값은 <EvidenceBadge kind="추정" /> 굵은 값이 검증에서 더 정확했던 쪽입니다. 검증은 렌더링한 측정 선수 기록 2개뿐이라 확정이 아닙니다.
               계산 {(state.ms / 1000).toFixed(1)}초. 모델: MotionBERT(Apache-2.0), Human3.6M 학습 가중치(비상업 연구용).
             </p>
           </div>

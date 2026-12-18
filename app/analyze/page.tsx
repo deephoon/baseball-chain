@@ -18,7 +18,7 @@ export default function AnalyzePage() {
             휴대폰 영상으로 힘 전달 순서 진단
           </h1>
           <p className="mt-2.5 text-[15px] leading-relaxed text-ink-2">
-            스윙이나 투구 영상 1개로 골반 → 몸통 → 팔 → 손의 회전 순서와 타이밍을 추정합니다. 배트와 공 없이 빈 스윙만 찍어도 되며, 사람 관절만 읽어 프로 기록 1,088개의 분포와 비교합니다. 영상은 이 기기 안에서만 분석합니다.
+            스윙이나 투구 영상 1개로 골반 → 몸통 → 팔 → 손의 회전 순서와 타이밍을 추정합니다. 배트와 공 없이 빈 스윙만 찍어도 되며, 사람 관절만 읽어 측정 선수 기록 1,088개(고교·대학·독립·마이너)의 분포와 비교합니다. 영상은 이 기기 안에서만 분석합니다.
           </p>
           <div className="mt-4 flex flex-wrap items-start gap-2.5 rounded-xl border border-line bg-surface px-4 py-3 text-xs leading-relaxed text-ink-2">
             <Badge tone="amber" className="mt-0.5">시험판 안내</Badge>

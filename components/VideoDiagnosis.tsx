@@ -493,7 +493,7 @@ function Result({
   if (res && res.footMs !== null && -res.footMs > 600) {
     extraIssues.push({
       level: "warn",
-      text: "앞발 착지에서 기준 순간까지 시간이 프로보다 훨씬 깁니다. 슬로모션 영상이라면 설정에서 '느리게 ×4/×8'로 다시 분석합니다.",
+      text: "앞발 착지에서 기준 순간까지 시간이 측정 선수보다 훨씬 깁니다. 슬로모션 영상이라면 설정에서 '느리게 ×4/×8'로 다시 분석합니다.",
     });
   }
   if (res && res.footIdx === null) {
@@ -606,26 +606,26 @@ function Verdict({ res, rows, top, motion }: { res: ChainResult; rows: RefRow[];
     : pelvisEarly
       ? footToPelvis! < 0
         ? `골반이 앞발 착지 ${fmt(-footToPelvis!)} 전에 이미 돌기 시작했습니다.`
-        : `골반이 앞발 착지 뒤 ${fmt(footToPelvis!)} 만에 돌았습니다. 프로보다 이릅니다.`
+        : `골반이 앞발 착지 뒤 ${fmt(footToPelvis!)} 만에 돌았습니다. 측정 선수보다 이릅니다.`
       : pelvisLate
-        ? `골반이 앞발 착지 뒤 ${fmt(footToPelvis!)} 뒤에 돌았습니다. 프로보다 늦습니다.`
+        ? `골반이 앞발 착지 뒤 ${fmt(footToPelvis!)} 뒤에 돌았습니다. 측정 선수보다 늦습니다.`
         : usePelvis
           ? `앞발 착지 → 골반 회전 ${fmt(footToPelvis!)} → 손 최고 속도 시점 ${fmt(footToHand!)}.`
           : `앞발 착지에서 릴리스(추정)까지 ${fmt(footToHand!)}입니다.`;
   const detail = missing
     ? "아래 장면 확인에서 앞발이 땅에 닿는 장면을 직접 지정합니다."
     : (usePelvis
-        ? `프로 기록 가운데 80%는 앞발이 닿은 뒤 ${fmt(pelvis.lo)}~${fmt(pelvis.hi)}에 골반이 45° 돌고, ${fmt(hand.lo)}~${fmt(hand.hi)}에 손이 가장 빨라집니다(상위 1/3 타구 속도 중앙값: ${fmt(pelvis.topMed)}, ${fmt(hand.topMed)}). `
-        : `프로 기록 가운데 80%는 ${fmt(hand.lo)}~${fmt(hand.hi)}입니다(상위 1/3 구속 중앙값: ${fmt(hand.topMed)}). 투구의 골반·몸통 타이밍은 영상 1개로 정확히 재지 못해 참고용으로만 보여 줍니다. `) +
+        ? `측정 선수 기록 가운데 80%는 앞발이 닿은 뒤 ${fmt(pelvis.lo)}~${fmt(pelvis.hi)}에 골반이 45° 돌고, ${fmt(hand.lo)}~${fmt(hand.hi)}에 손이 가장 빨라집니다(상위 1/3 타구 속도 중앙값: ${fmt(pelvis.topMed)}, ${fmt(hand.topMed)}). `
+        : `측정 선수 기록 가운데 80%는 ${fmt(hand.lo)}~${fmt(hand.hi)}입니다(상위 1/3 구속 중앙값: ${fmt(hand.topMed)}). 투구의 골반·몸통 타이밍은 영상 1개로 정확히 재지 못해 참고용으로만 보여 줍니다. `) +
       (pelvisEarly
         ? "골반이 일찍 열리면 몸통이 함께 돌아 힘이 미리 새어 나갑니다. 앞발이 땅을 잡은 뒤 골반을 돌리는 흐름을 확인합니다."
         : pelvisLate
           ? "골반 회전이 늦으면 팔이 먼저 나가기 쉽습니다. 앞발이 닿은 직후 골반이 이어서 도는지 확인합니다."
           : handOut
             ? footToHand! > hand.hi
-              ? "앞발 착지부터 손 최고 속도 시점까지 프로보다 오래 걸립니다."
-              : "앞발 착지부터 손 최고 속도 시점까지 프로보다 짧습니다."
-            : "타이밍이 프로 범위 안에 있습니다.");
+              ? "앞발 착지부터 손 최고 속도 시점까지 측정 선수보다 오래 걸립니다."
+              : "앞발 착지부터 손 최고 속도 시점까지 측정 선수보다 짧습니다."
+            : "타이밍이 측정 선수 범위 안에 있습니다.");
   return (
     <Card className="overflow-hidden">
       <div className="flex flex-col gap-5 p-5 md:flex-row md:items-center md:p-6">
@@ -666,7 +666,7 @@ function MiniStat({ label, value, lo, hi }: { label: string; value: number; lo: 
         <span className="ml-0.5 text-xs font-normal text-ink-3">ms</span>
       </p>
       <p className="mt-1 text-xs text-ink-2">{label}</p>
-      <p className="mt-0.5 font-mono text-xs tabular-nums text-ink-3">프로 {Math.round(lo)}~{Math.round(hi)} ms</p>
+      <p className="mt-0.5 font-mono text-xs tabular-nums text-ink-3">선수 {Math.round(lo)}~{Math.round(hi)} ms</p>
     </div>
   );
 }
@@ -692,7 +692,7 @@ function SequenceChart({ res, rows, motion }: { res: ChainResult; rows: RefRow[]
     <Card>
       <CardHeader
         title="동작 순서 타임라인"
-        hint={`${EVENT_LABEL[motion]} = 0 ms. 점은 내 영상, 막대는 프로 기록의 가운데 50%입니다. "참고"는 영상 1개로 정확히 재기 어려운 값입니다.`}
+        hint={`${EVENT_LABEL[motion]} = 0 ms. 점은 내 영상, 막대는 측정 선수 기록의 가운데 50%입니다. "참고"는 영상 1개로 정확히 재기 어려운 값입니다.`}
       />
       <div className="p-4 md:p-5">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="앞발 착지, 골반 회전, 손 최고 속도 시점의 시각 비교">
@@ -758,7 +758,7 @@ function MetricTable({ res, rows, motion }: { res: ChainResult; rows: RefRow[]; 
   return (
     <Card>
       <CardHeader
-        title="프로 분포와 비교"
+        title="측정 선수 분포와 비교"
         hint={`Driveline OpenBiomechanics ${motion === "pitch" ? "투구" : "타격"} 기록 ${rows.length}개에 같은 계산을 적용했습니다.`}
         right={<EvidenceBadge kind="추정" />}
       />
@@ -768,8 +768,8 @@ function MetricTable({ res, rows, motion }: { res: ChainResult; rows: RefRow[]; 
             <tr className="text-left text-xs text-ink-3">
               <th scope="col" className="px-3 py-2.5 font-medium">지표</th>
               <th scope="col" className="px-3 py-2.5 text-right font-medium">내 값</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">프로 중앙값</th>
-              <th scope="col" className="w-[36%] px-3 py-2.5 font-medium">프로 분포 안의 위치</th>
+              <th scope="col" className="px-3 py-2.5 text-right font-medium">선수 중앙값</th>
+              <th scope="col" className="w-[36%] px-3 py-2.5 font-medium">선수 분포 안의 위치</th>
               <th scope="col" className="px-3 py-2.5 font-medium">신뢰도</th>
             </tr>
           </thead>
@@ -965,8 +965,8 @@ function Nearest({ res, rows, motion }: { res: ChainResult; rows: RefRow[]; moti
   return (
     <Card>
       <CardHeader
-        title="타이밍이 비슷한 프로 기록"
-        hint="내 영상과 앞발 착지 뒤 타이밍이 가장 비슷한 프로 기록입니다. 3D에서 이 동작의 힘 흐름을 참고합니다(내 몸의 힘을 잰 값이 아닙니다)."
+        title="타이밍이 비슷한 선수 기록"
+        hint="내 영상과 앞발 착지 뒤 타이밍이 가장 비슷한 측정 선수 기록입니다. 3D에서 이 동작의 힘 흐름을 참고합니다(내 몸의 힘을 잰 값이 아닙니다)."
         right={<EvidenceBadge kind="추정" />}
       />
       <div className="grid gap-3 p-4 sm:grid-cols-3 md:p-5">
@@ -1036,28 +1036,28 @@ function Method({
           <li>
             기준 시점(0 ms): 손 최고 속도 시점입니다.{" "}
             {motion === "swing"
-              ? "프로 데이터에서 임팩트보다 약 70 ms 빠릅니다."
-              : "프로 데이터에서 릴리스보다 약 17 ms 빠릅니다."}{" "}
+              ? "측정 데이터에서 임팩트보다 약 70 ms 빠릅니다."
+              : "측정 데이터에서 릴리스보다 약 17 ms 빠릅니다."}{" "}
             손 속도는 골반 중심 기준, 화면 평면 성분만 씁니다.
           </li>
-          <li>프로 기준: 모션캡처 좌표에 위와 똑같은 계산을 적용해 같은 정의로 비교합니다.</li>
+          <li>선수 기준: 모션캡처 좌표에 위와 똑같은 계산을 적용해 같은 정의로 비교합니다.</li>
         </ul>
         <ul className="flex list-disc flex-col gap-2 pl-4 text-xs leading-relaxed">
           <li>
             분석 프레임 {ex.frames.length}개({ex.scannedS.toFixed(2)}초 구간), 실제 시간 기준 {Math.round(ex.hz)} Hz(1프레임 = {(1000 / ex.hz).toFixed(1)} ms), 사람 검출 {Math.round(detectRate * 100)}%.
           </li>
-          <li>빈 스윙은 배트 무게가 없어 실제 스윙보다 손이 빨리 돌 수 있습니다. 프로 기준은 실제 타격 스윙입니다.</li>
+          <li>빈 스윙은 배트 무게가 없어 실제 스윙보다 손이 빨리 돌 수 있습니다. 선수 기준은 실제 타격 스윙입니다.</li>
           <li>
-            프로 기록을 3D 사람으로 렌더링한 영상으로 검증했습니다. 앞발 착지와 손 최고 속도 시점은 모션캡처와 약 20 ms 안으로 맞았고, 타격의 골반 45° 회전도 10 ms 안으로 맞았습니다. 몸통 회전, 꼬임각, 투구의 골반 회전은 오차가 커 참고용으로만 보여 줍니다.
+            측정 선수 기록을 3D 사람으로 렌더링한 영상으로 검증했습니다. 앞발 착지와 손 최고 속도 시점은 모션캡처와 약 20 ms 안으로 맞았고, 타격의 골반 45° 회전도 10 ms 안으로 맞았습니다. 몸통 회전, 꼬임각, 투구의 골반 회전은 오차가 커 참고용으로만 보여 줍니다.
           </li>
           {errFoot.length > 0 && (
             <li>
-              앞발 착지 검출기를 프로 모션캡처에 적용했을 때 실제 이벤트와의 오차 중앙값은 {Math.round(quantile(errFoot, 0.5))} ms입니다.
+              앞발 착지 검출기를 측정 선수 모션캡처에 적용했을 때 실제 이벤트와의 오차 중앙값은 {Math.round(quantile(errFoot, 0.5))} ms입니다.
             </li>
           )}
           <li>실제 휴대폰 촬영 영상의 오차(같은 동작 반복 측정, 마커 기반 대비 오차)는 아직 검증 전입니다.</li>
           <li>힘의 크기(N, W)는 영상으로 잴 수 없어서 표시하지 않습니다.</li>
-          <li>프로 데이터: Driveline OpenBiomechanics Project, CC BY-NC-SA 4.0.</li>
+          <li>측정 데이터: Driveline OpenBiomechanics Project, CC BY-NC-SA 4.0.</li>
         </ul>
       </div>
     </details>
