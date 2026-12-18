@@ -1,0 +1,295 @@
+{
+  "swap": false,
+  "rows": 563,
+  "batters": 362,
+  "by_year": {
+    "2025": 272,
+    "2024": 291
+  },
+  "results": {
+    "whiff_by_cell": {
+      "baseline_only": {
+        "skill_R2": 0.0,
+        "skill_CI": [
+          0.0,
+          0.0
+        ],
+        "top1_model": 0.43,
+        "top1_base": 0.43,
+        "top1_gain_CI": [
+          0.0,
+          0.0
+        ],
+        "n_rows": 563
+      },
+      "bat2 (bat speed, swing length; 2024+2025)": {
+        "skill_R2": 0.0101,
+        "skill_CI": [
+          -0.0012,
+          0.0222
+        ],
+        "top1_model": 0.412,
+        "top1_base": 0.43,
+        "top1_gain_CI": [
+          -0.0407,
+          0.0053
+        ],
+        "n_rows": 563
+      },
+      "bat7 (+attack angle, direction, tilt, contact point; 2025)": {
+        "skill_R2": 0.029,
+        "skill_CI": [
+          0.0021,
+          0.0527
+        ],
+        "top1_model": 0.426,
+        "top1_base": 0.408,
+        "top1_gain_CI": [
+          -0.0257,
+          0.0625
+        ],
+        "n_rows": 272
+      },
+      "record (A-half actual outcomes)": {
+        "skill_R2": 0.2364,
+        "skill_CI": [
+          0.2039,
+          0.269
+        ],
+        "top1_model": 0.533,
+        "top1_base": 0.43,
+        "top1_gain_CI": [
+          0.0702,
+          0.1385
+        ],
+        "n_rows": 563
+      },
+      "record only (2025 rows)": {
+        "skill_R2": 0.1748,
+        "skill_CI": [
+          0.1419,
+          0.2075
+        ],
+        "top1_model": 0.478,
+        "top1_base": 0.408,
+        "top1_gain_CI": [
+          0.0221,
+          0.1176
+        ],
+        "n_rows": 272
+      },
+      "record + bat7 (2025 rows)": {
+        "skill_R2": 0.1641,
+        "skill_CI": [
+          0.1319,
+          0.197
+        ],
+        "top1_model": 0.467,
+        "top1_base": 0.408,
+        "top1_gain_CI": [
+          0.011,
+          0.1029
+        ],
+        "n_rows": 272
+      }
+    },
+    "whiff_by_pitchgroup": {
+      "baseline_only": {
+        "skill_R2": 0.0,
+        "skill_CI": [
+          0.0,
+          0.0
+        ],
+        "top1_model": 0.554,
+        "top1_base": 0.554,
+        "top1_gain_CI": [
+          0.0,
+          0.0
+        ],
+        "n_rows": 563
+      },
+      "bat2 (bat speed, swing length; 2024+2025)": {
+        "skill_R2": -0.0017,
+        "skill_CI": [
+          -0.0176,
+          0.0145
+        ],
+        "top1_model": 0.56,
+        "top1_base": 0.554,
+        "top1_gain_CI": [
+          -0.0181,
+          0.0297
+        ],
+        "n_rows": 563
+      },
+      "bat7 (+attack angle, direction, tilt, contact point; 2025)": {
+        "skill_R2": 0.024,
+        "skill_CI": [
+          -0.0272,
+          0.0708
+        ],
+        "top1_model": 0.523,
+        "top1_base": 0.545,
+        "top1_gain_CI": [
+          -0.0755,
+          0.03
+        ],
+        "n_rows": 272
+      },
+      "record (A-half actual outcomes)": {
+        "skill_R2": 0.2142,
+        "skill_CI": [
+          0.164,
+          0.2603
+        ],
+        "top1_model": 0.569,
+        "top1_base": 0.554,
+        "top1_gain_CI": [
+          -0.0184,
+          0.0483
+        ],
+        "n_rows": 563
+      },
+      "record only (2025 rows)": {
+        "skill_R2": 0.1892,
+        "skill_CI": [
+          0.1177,
+          0.2546
+        ],
+        "top1_model": 0.602,
+        "top1_base": 0.545,
+        "top1_gain_CI": [
+          0.0038,
+          0.1107
+        ],
+        "n_rows": 272
+      },
+      "record + bat7 (2025 rows)": {
+        "skill_R2": 0.1756,
+        "skill_CI": [
+          0.1166,
+          0.2359
+        ],
+        "top1_model": 0.541,
+        "top1_base": 0.545,
+        "top1_gain_CI": [
+          -0.0606,
+          0.0524
+        ],
+        "n_rows": 272
+      }
+    },
+    "xwobacon_by_cell": {
+      "baseline_only": {
+        "skill_R2": 0.0,
+        "skill_CI": [
+          0.0,
+          0.0
+        ],
+        "top1_model": 0.436,
+        "top1_base": 0.436,
+        "top1_gain_CI": [
+          0.0,
+          0.0
+        ],
+        "n_rows": 563
+      },
+      "bat2 (bat speed, swing length; 2024+2025)": {
+        "skill_R2": 0.0303,
+        "skill_CI": [
+          0.0149,
+          0.0453
+        ],
+        "top1_model": 0.434,
+        "top1_base": 0.436,
+        "top1_gain_CI": [
+          -0.0132,
+          0.0078
+        ],
+        "n_rows": 563
+      },
+      "bat7 (+attack angle, direction, tilt, contact point; 2025)": {
+        "skill_R2": 0.0043,
+        "skill_CI": [
+          -0.0169,
+          0.0238
+        ],
+        "top1_model": 0.451,
+        "top1_base": 0.447,
+        "top1_gain_CI": [
+          0.0,
+          0.0126
+        ],
+        "n_rows": 272
+      },
+      "record (A-half actual outcomes)": {
+        "skill_R2": 0.0244,
+        "skill_CI": [
+          0.0094,
+          0.0388
+        ],
+        "top1_model": 0.436,
+        "top1_base": 0.436,
+        "top1_gain_CI": [
+          -0.0162,
+          0.0142
+        ],
+        "n_rows": 563
+      },
+      "record only (2025 rows)": {
+        "skill_R2": 0.0095,
+        "skill_CI": [
+          -0.0153,
+          0.0343
+        ],
+        "top1_model": 0.447,
+        "top1_base": 0.447,
+        "top1_gain_CI": [
+          -0.0252,
+          0.0247
+        ],
+        "n_rows": 272
+      },
+      "record + bat7 (2025 rows)": {
+        "skill_R2": 0.0208,
+        "skill_CI": [
+          -0.0009,
+          0.0403
+        ],
+        "top1_model": 0.455,
+        "top1_base": 0.447,
+        "top1_gain_CI": [
+          -0.0043,
+          0.0249
+        ],
+        "n_rows": 272
+      }
+    }
+  },
+  "target_reliability": {
+    "whiff_by_cell": {
+      "split_half_r": 0.261,
+      "spearman_brown_full": 0.414,
+      "per_label": {
+        "inH": 0.218,
+        "midH": 0.307,
+        "awayH": 0.276,
+        "inM": 0.31,
+        "midM": 0.156,
+        "awayM": 0.147,
+        "inL": 0.433,
+        "midL": 0.126,
+        "awayL": 0.378
+      }
+    },
+    "whiff_by_pitchgroup": {
+      "split_half_r": 0.164,
+      "spearman_brown_full": 0.282,
+      "per_label": {
+        "FB": 0.164,
+        "BR": 0.186,
+        "OS": 0.143
+      }
+    }
+  }
+}
