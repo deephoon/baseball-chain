@@ -47,7 +47,7 @@ export default function CaptureGuide({ compact = false }: { compact?: boolean })
               <span
                 className={cx(
                   "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold",
-                  r.must ? "bg-amber-400/20 text-amber-300 ring-1 ring-inset ring-amber-400/35" : "bg-line-strong text-ink-2",
+                  r.must ? "bg-ink text-canvas" : "bg-line-strong text-ink-2",
                 )}
               >
                 {i + 1}
@@ -55,7 +55,7 @@ export default function CaptureGuide({ compact = false }: { compact?: boolean })
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <p className="text-sm font-medium text-ink">{r.title}</p>
-                  {r.must && <Badge tone="amber">필수</Badge>}
+                  {r.must && <Badge tone="strong">필수</Badge>}
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-ink-2">{r.body}</p>
               </div>
@@ -108,8 +108,8 @@ function PhoneSetup() {
           </div>
         ))}
       </div>
-      <div className="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.05] px-4 py-3 text-xs leading-relaxed text-amber-200">
-        <span className="font-medium text-amber-100">영상을 옮길 때:</span> 카카오톡 같은 메신저로 보내면 30fps의 느린 영상으로 바뀝니다. 그런 영상은 분석 설정의 &quot;영상 속도&quot;에서 240fps 촬영본이면 &quot;느리게 ×8&quot;, 120fps 촬영본이면 &quot;느리게 ×4&quot;를 고릅니다. 원본 그대로 쓰려면 에어드롭, 케이블, 클라우드 원본 다운로드로 옮깁니다.
+      <div className="mt-3 rounded-xl border border-line-strong bg-raised/60 px-4 py-3 text-xs leading-relaxed text-ink-2">
+        <span className="font-medium text-ink">영상을 옮길 때:</span> 카카오톡 같은 메신저로 보내면 30fps의 느린 영상으로 바뀝니다. 그런 영상은 분석 설정의 &quot;영상 속도&quot;에서 240fps 촬영본이면 &quot;느리게 ×8&quot;, 120fps 촬영본이면 &quot;느리게 ×4&quot;를 고릅니다. 원본 그대로 쓰려면 에어드롭, 케이블, 클라우드 원본 다운로드로 옮깁니다.
       </div>
     </div>
   );
@@ -126,26 +126,26 @@ function TopView() {
         aria-label="촬영 위치: 선수 가슴 쪽, 투수–포수 선과 직각, 3~5 m"
       >
         {/* 투수–포수 기준선 */}
-        <line x1="130" y1="14" x2="130" y2="186" stroke="#33333f" strokeDasharray="4 4" />
-        <text x="122" y="24" fill="#8b8b9e" fontSize="11" textAnchor="end">투수 쪽</text>
-        <text x="122" y="182" fill="#8b8b9e" fontSize="11" textAnchor="end">포수 쪽</text>
+        <line x1="130" y1="14" x2="130" y2="186" stroke="#3a3a3a" strokeDasharray="4 4" />
+        <text x="122" y="24" fill="#8c8c8c" fontSize="11" textAnchor="end">투수 쪽</text>
+        <text x="122" y="182" fill="#8c8c8c" fontSize="11" textAnchor="end">포수 쪽</text>
         {/* 선수 위치 */}
-        <circle cx="112" cy="110" r="11" fill="#14141b" stroke="#b5b5c4" strokeWidth="1.5" />
-        <line x1="112" y1="98" x2="112" y2="122" stroke="#b5b5c4" strokeWidth="2" />
-        <text x="64" y="140" fill="#ececf1" fontSize="11">선수(가슴 →)</text>
+        <circle cx="112" cy="110" r="11" fill="#1a1a1a" stroke="#b4b4b4" strokeWidth="1.5" />
+        <line x1="112" y1="98" x2="112" y2="122" stroke="#b4b4b4" strokeWidth="2" />
+        <text x="64" y="140" fill="#ededed" fontSize="11">선수(가슴 →)</text>
         {/* 카메라 위치 */}
-        <rect x="214" y="100" width="22" height="16" rx="3" fill="#facc15" />
-        <polygon points="214,104 204,98 204,118 214,112" fill="#facc15" />
-        <text x="196" y="136" fill="#facc15" fontSize="11">카메라</text>
+        <rect x="214" y="100" width="22" height="16" rx="3" fill="#ededed" />
+        <polygon points="214,104 204,98 204,118 214,112" fill="#ededed" />
+        <text x="196" y="136" fill="#ededed" fontSize="11">카메라</text>
         {/* 카메라 시야 */}
-        <path d="M204 108 L126 76 L126 140 Z" fill="#facc15" opacity="0.1" />
+        <path d="M204 108 L126 76 L126 140 Z" fill="#ededed" opacity="0.1" />
         {/* 거리 눈금 */}
-        <line x1="124" y1="160" x2="214" y2="160" stroke="#8b8b9e" />
-        <line x1="124" y1="155" x2="124" y2="165" stroke="#8b8b9e" />
-        <line x1="214" y1="155" x2="214" y2="165" stroke="#8b8b9e" />
-        <text x="169" y="176" fill="#b5b5c4" fontSize="11" textAnchor="middle">3~5 m</text>
+        <line x1="124" y1="160" x2="214" y2="160" stroke="#8c8c8c" />
+        <line x1="124" y1="155" x2="124" y2="165" stroke="#8c8c8c" />
+        <line x1="214" y1="155" x2="214" y2="165" stroke="#8c8c8c" />
+        <text x="169" y="176" fill="#b4b4b4" fontSize="11" textAnchor="middle">3~5 m</text>
         {/* 직각 표시 */}
-        <path d="M130 100 h8 v8" fill="none" stroke="#8b8b9e" />
+        <path d="M130 100 h8 v8" fill="none" stroke="#8c8c8c" />
       </svg>
       <figcaption className="text-xs leading-relaxed text-ink-3">
         위에서 본 그림입니다(오른손잡이 기준). 카메라는 선수 가슴 쪽, 허리 높이에 둡니다.

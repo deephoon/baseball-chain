@@ -157,13 +157,12 @@ export function flowField(trial: Trial): FlowField {
 }
 
 // 열(0..1) → 열화상 색(어두운 남색 → 보라 → 자홍 → 주황 → 노랑 → 흰색 가까운 노랑)
+// 무채색 밝기 단계 (어두운 회색 → 흰색)
 const STOPS: [number, number, number, number][] = [
-  [0, 0.05, 0.06, 0.14],
-  [0.2, 0.22, 0.08, 0.42],
-  [0.42, 0.68, 0.1, 0.42],
-  [0.62, 0.95, 0.35, 0.1],
-  [0.82, 0.99, 0.78, 0.16],
-  [1, 1, 0.97, 0.75],
+  [0, 0.1, 0.1, 0.1],
+  [0.35, 0.3, 0.3, 0.3],
+  [0.7, 0.66, 0.66, 0.66],
+  [1, 1, 1, 1],
 ];
 
 export function thermal(x: number, out: { r: number; g: number; b: number }) {
@@ -179,8 +178,8 @@ export function thermal(x: number, out: { r: number; g: number; b: number }) {
       return out;
     }
   }
-  out.r = 1; out.g = 0.97; out.b = 0.75;
+  out.r = 1; out.g = 1; out.b = 1;
   return out;
 }
 
-export const THERMAL_CSS = "linear-gradient(90deg,#0d0f24,#38146b,#ad1a6b,#f2591a,#fcc729,#fff8bf)";
+export const THERMAL_CSS = "linear-gradient(90deg,#1a1a1a,#4d4d4d,#a8a8a8,#ffffff)";

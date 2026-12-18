@@ -8,12 +8,15 @@ import { LEVEL_LABELS, type TrialRow } from "@/lib/levels";
 import {
   EVENT_HINTS,
   EVENT_LABELS,
-  SEGMENT_LABELS,
-  SEGMENT_SHORT_LABELS,
   chainPeaks,
   frameAtTime,
+  kmh,
   loadTrial,
+  relTime,
+  segmentLabel,
   series,
+  zeroLabel,
+  type MotionType,
   type Trial,
 } from "@/lib/trial";
 import { Badge, Button, ButtonLink, Card, CardHeader, EvidenceBadge, Kbd, Segmented, cx } from "./ui";
@@ -31,11 +34,8 @@ const EnergyChart = dynamic(() => import("./EnergyChart"), {
 const SPEEDS = [0.1, 0.25, 0.5, 1] as const;
 const UI_HZ = 30;
 
-// 한글 끝 글자 받침 유무에 따른 주격 조사(이/가) 선택
 function subjectParticle(word: string): string {
-  const code = word.charCodeAt(word.length - 1);
-  if (code < 0xac00 || code > 0xd7a3) return "가";
-  return (code - 0xac00) % 28 === 0 ? "가" : "이";
+  return hasBatchim(word) ? "이" : "가";
 }
 
 function formatMs(ms: number, showPlus = false): string {
@@ -45,11 +45,10 @@ function formatMs(ms: number, showPlus = false): string {
   return showPlus ? `+${rounded} ms` : `${rounded} ms`;
 }
 
-function formatSignedNum(ms: number, showPlus = false): string {
-  const rounded = Math.round(ms);
-  if (rounded === 0) return "0";
-  if (rounded < 0) return `−${Math.abs(rounded)}`;
-  return showPlus ? `+${rounded}` : `${rounded}`;
+// 받침 유무에 따른 조사 선택 (이/가, 도 등 공통)
+function hasBatchim(word: string): boolean {
+  const code = word.charCodeAt(word.length - 1);
+  return code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0;
 }
 
 export type TrialMeta = Pick<TrialRow, "mph" | "level"> | null;
@@ -181,7 +180,6 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
   const firstInversionIndex = peaks.findIndex((p, i) => i > 0 && p.tMs < peaks[i - 1].tMs);
   const inOrder = firstInversionIndex === -1;
   const events = useMemo(() => Object.entries(h.events_ms).sort((a, b) => a[1] - b[1]), [h.events_ms]);
-  const zeroEvent = events.find(([, v]) => v === 0)?.[0];
   const nowMs = t[frame] ?? 0;
   const phase = [...events].reverse().find(([, v]) => v <= nowMs + 0.5);
   const hasForce = trial.col("lead_force_z_bw") >= 0;
@@ -196,14 +194,21 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
   const torso = peaks.find((p) => p.segment === "torso");
   const hand = peaks[peaks.length - 1];
   const lag = torso && hand ? hand.tMs - torso.tMs : null;
-  let verdict = "부위별 운동 에너지 정점을 찾지 못했습니다.";
+  const label = (seg: string) => segmentLabel(seg, h.handedness);
+  // 운동 에너지 최고점 = 부위 무게중심 최고 속도 시점 (질량 일정)
+  let verdict = "부위별 최고 속도 시점을 찾지 못했습니다.";
+  const alsoInverted: string[] = [];
   if (peaks.length > 0) {
     if (inOrder) {
-      verdict = "골반부터 손까지 차례로 힘이 넘어갔습니다.";
+      verdict = "골반부터 손까지 차례로 빨라졌습니다.";
     } else {
-      const curr = SEGMENT_LABELS[peaks[firstInversionIndex].segment] ?? peaks[firstInversionIndex].segment;
-      const prev = SEGMENT_LABELS[peaks[firstInversionIndex - 1].segment] ?? peaks[firstInversionIndex - 1].segment;
-      verdict = `${curr}${subjectParticle(curr)} ${prev}보다 먼저 정점에 올라 순서가 어긋났습니다. 이 구간에서 힘이 샐 수 있습니다.`;
+      const b = peaks[firstInversionIndex];
+      const a = peaks[firstInversionIndex - 1];
+      const n = Math.round(a.tMs - b.tMs);
+      verdict = `${label(b.segment)}${subjectParticle(label(b.segment))} ${label(a.segment)}보다 ${n} ms 먼저 가장 빨라졌습니다. 이 구간에서 힘이 샐 수 있습니다.`;
+      peaks.forEach((p, i) => {
+        if (i > firstInversionIndex && p.tMs < peaks[i - 1].tMs) alsoInverted.push(label(p.segment));
+      });
     }
   }
 
@@ -216,24 +221,25 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
             <h1 className="text-title font-semibold text-ink md:text-[2rem]">
               {meta?.mph != null ? (
                 <>
-                  <span className="tabular-nums">{meta.mph.toFixed(1)}</span>
-                  <span className="ml-1 text-lg font-normal text-ink-3">mph</span>
+                  <span className="tabular-nums">{kmh(meta.mph).toFixed(1)}</span>
+                  <span className="ml-1 text-lg font-normal text-ink-3">km/h</span>
                   <span className="ml-2 text-lg font-normal text-ink-2">{isPitch ? "구속" : "타구 속도"}</span>
+                  <span className="ml-2 text-sm font-normal tabular-nums text-ink-3">{meta.mph.toFixed(1)} mph</span>
                 </>
               ) : (
                 <>{isPitch ? "투구" : "타격"} 기록</>
               )}
             </h1>
             <div className="flex flex-wrap gap-1.5">
-              {meta?.level && <Badge>{LEVEL_LABELS[meta.level] ?? meta.level}</Badge>}
+              {meta?.level && <Badge>{LEVEL_LABELS[meta.level] ?? meta.level} 선수</Badge>}
               <Badge>{h.handedness === "R" ? "오른손" : "왼손"}{isPitch ? " 투수" : " 타자"}</Badge>
               <Badge>체중 {h.body_mass_kg.toFixed(0)} kg</Badge>
-              {trial.source === "sample" && <Badge tone="amber">앱 내장 샘플</Badge>}
+              {trial.source === "sample" && <Badge>앱 내장 샘플</Badge>}
             </div>
           </div>
         </div>
-        <p className="hidden items-center gap-1.5 text-xs text-ink-3 lg:flex">
-          <Kbd>Space</Kbd> 재생 <span className="mx-1 text-line-strong">·</span> <Kbd>←</Kbd> <Kbd>→</Kbd> 한 장면
+        <p className="hidden items-center gap-1.5 text-xs text-ink-3 sm:flex">
+          <Kbd>Space</Kbd> 재생 <span className="mx-1 text-line-strong">·</span> <Kbd>←</Kbd> <Kbd>→</Kbd> 1장면
           <span className="mx-1 text-line-strong">·</span> <Kbd>Shift</Kbd> 10장면
         </p>
       </div>
@@ -242,7 +248,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
         {/* 무대 + 재생 */}
         <div className="flex flex-col gap-6 lg:col-span-8">
           <Card className="overflow-hidden">
-            <div className="relative h-[64vh] min-h-[420px] bg-[#0b0b0f] md:h-auto md:aspect-[16/10] md:min-h-0">
+            <div className="relative h-[64vh] min-h-[420px] bg-canvas md:h-auto md:aspect-[16/10] md:min-h-0">
               <TrialScene trial={trial} frameRef={frameRef} mode={mode} model={model} view={view} viewNonce={viewNonce} follow={follow} />
 
               {/* 위 왼쪽: 보기 방식 */}
@@ -252,9 +258,9 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                   value={mode}
                   onChange={setMode}
                   options={[
-                    { value: "flow", label: "힘 전달", title: "에너지가 들어오는 부위를 열지도로 표시" },
-                    { value: "energy", label: "에너지", title: "부위별 운동 에너지" },
-                    { value: "plain", label: "기본", title: "기본 옷 색으로 표시" },
+                    { value: "flow", label: "힘 전달", title: "힘이 들어오는 부위 표시" },
+                    { value: "energy", label: "에너지", title: "부위별 움직임 세기 표시" },
+                    { value: "plain", label: "기본", title: "유니폼 색 그대로" },
                   ]}
                   className="bg-canvas/80 backdrop-blur"
                 />
@@ -265,7 +271,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                   onChange={setModel}
                   options={[
                     { value: "human", label: "사람" },
-                    { value: "mannequin", label: "관절 인형" },
+                    { value: "mannequin", label: "뼈대" },
                   ]}
                   className="bg-canvas/80 backdrop-blur"
                 />
@@ -295,7 +301,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                     follow ? "bg-ink text-canvas ring-ink" : "bg-canvas/80 text-ink-2 ring-line hover:text-ink",
                   )}
                 >
-                  {follow ? "● 선수 따라가는 중" : "선수 따라가기"}
+                  선수 따라가기
                 </button>
               </div>
 
@@ -307,12 +313,9 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
               {/* 아래 오른쪽: 현재 시점 */}
               <div className="pointer-events-none absolute bottom-3 right-3 hidden rounded-lg bg-canvas/85 px-3 py-2 text-right backdrop-blur sm:block">
                 <p className="font-mono text-lg font-medium tabular-nums leading-none text-ink">
-                  {formatSignedNum(nowMs, true)} <span className="text-xs text-ink-3">ms</span>
+                  {Math.abs(Math.round(nowMs))} <span className="text-xs text-ink-3">ms</span>
                 </p>
-                <p className="mt-1 text-xs text-ink-3">
-                  {zeroEvent ? `${EVENT_LABELS[zeroEvent] ?? zeroEvent} 기준` : "기준 시점"}
-                  {phase && phase[1] !== 0 ? ` · ${EVENT_LABELS[phase[0]] ?? phase[0]} 지남` : ""}
-                </p>
+                <p className="mt-1 text-xs text-ink-3">{phaseWord(nowMs, trial.motionType)}</p>
               </div>
             </div>
 
@@ -362,16 +365,12 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
 
               {/* 작은 화면: 현재 시점 표시 */}
               <div className="flex items-baseline justify-between gap-2 text-xs sm:hidden">
-                <span className="font-mono font-medium tabular-nums text-ink">{formatMs(nowMs, true)}</span>
-                <span className="text-ink-3">
-                  {zeroEvent ? `${EVENT_LABELS[zeroEvent] ?? zeroEvent} 기준` : "기준 시점"}
-                  {phase && phase[1] !== 0 ? ` · ${EVENT_LABELS[phase[0]] ?? phase[0]} 지남` : ""}
-                </span>
+                <span className="font-mono font-medium tabular-nums text-ink">{relTime(nowMs, trial.motionType)}</span>
               </div>
 
               {/* 이벤트 바로가기 */}
               <div className="flex flex-wrap gap-1.5">
-                {events.map(([k, v], i) => {
+                {events.map(([k, v]) => {
                   const active = phase?.[0] === k;
                   return (
                     <button
@@ -387,9 +386,8 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                         active ? "bg-raised font-medium text-ink ring-line-strong" : "text-ink-2 ring-line hover:text-ink",
                       )}
                     >
-                      <span className="font-mono text-xs text-ink-3">{i + 1}</span>
                       {EVENT_LABELS[k] ?? k}
-                      <span className="font-mono tabular-nums text-ink-3">{formatMs(v, true)}</span>
+                      <span className="font-mono tabular-nums text-ink-3">{Math.round(v) === 0 ? "0 ms" : `${Math.abs(Math.round(v))} ms ${v < 0 ? "전" : "후"}`}</span>
                     </button>
                   );
                 })}
@@ -429,9 +427,6 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                 </div>
               </div>
 
-              <p className="hidden text-xs leading-relaxed text-ink-3 sm:block">
-                스페이스바로 재생·멈춤, 좌우 화살표로 한 장면씩, Shift를 같이 누르면 10장면씩 이동합니다.
-              </p>
             </div>
           </Card>
 
@@ -465,42 +460,54 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
 
           {tab === "flow" && (
             <div className="flex flex-col gap-5 p-4 md:p-5" role="tabpanel">
-              <div className={cx("rounded-xl p-4 ring-1 ring-inset", inOrder ? "bg-emerald-500/5 ring-emerald-500/20" : "bg-amber-500/5 ring-amber-500/20")}>
-                <p className={cx("text-xs font-medium", inOrder ? "text-emerald-300" : "text-amber-300")}>
-                  {inOrder ? "● 순서대로 전달" : "● 순서 어긋남"}
-                </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink">{verdict}</p>
+              <div className="rounded-xl bg-raised/60 p-4 ring-1 ring-inset ring-line">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-ink-3">힘 전달 순서 (키네틱 체인)</p>
+                  {peaks.length > 0 && <Badge tone={inOrder ? "strong" : "inverse"}>{inOrder ? "순서대로 전달" : "순서 바뀜"}</Badge>}
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-ink">{verdict}</p>
+                {alsoInverted.length > 0 && (
+                  <p className="mt-1 text-xs text-ink-2">{alsoInverted.join(", ")}도 순서 바뀜</p>
+                )}
                 {lag != null && (
-                  <p className="mt-2 text-xs text-ink-2">
-                    몸통 → {isPitch ? "던지는 손" : "앞쪽 손"} 정점 간격{" "}
-                    <span className="font-mono font-medium tabular-nums text-ink">{formatMs(lag)}</span>
+                  <p className="mt-2 text-xs text-ink-2" title="몸통 최고 속도 시점부터 손 최고 속도 시점까지">
+                    몸통 → 손 <span className="font-mono font-medium tabular-nums text-ink">{formatMs(lag)}</span>
                   </p>
                 )}
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-medium text-ink-3">에너지 정점 순서 (누르면 이동)</p>
-                <PeakTimeline peaks={peaks} nowMs={nowMs} onSeek={(ms) => { setPlaying(false); seekMs(ms); }} />
+                <p className="mb-2 text-xs font-medium text-ink-3">부위별 최고 속도 시점</p>
+                <PeakTimeline
+                  peaks={peaks}
+                  nowMs={nowMs}
+                  motion={trial.motionType}
+                  handedness={h.handedness}
+                  onSeek={(ms) => {
+                    setPlaying(false);
+                    seekMs(ms);
+                  }}
+                />
               </div>
             </div>
           )}
 
           {tab === "evidence" && (
             <ul className="flex flex-col gap-3 p-4 text-[13px] leading-relaxed text-ink-2 md:p-5" role="tabpanel">
-              <EvidenceRow kind="실측">관절 위치{hasForce ? ", 땅을 미는 힘" : ""} (360 Hz 동작 측정)</EvidenceRow>
+              <EvidenceRow kind="실측">관절 위치{hasForce ? ", 지면 반력" : ""} · 360 Hz 측정</EvidenceRow>
               {(h.markers?.length ?? 0) > 0 ? (
                 <>
-                  <EvidenceRow kind="실측">머리·가슴·골반·손·발의 위치와 방향 (원시 마커 {h.markers!.length}개)</EvidenceRow>
-                  <EvidenceRow kind="추정">몸 표면 모양, 손가락·발가락 끝 (표준 신체 비율)</EvidenceRow>
+                  <EvidenceRow kind="실측">머리·가슴·골반·손·발 위치와 방향 · 마커 {h.markers!.length}개</EvidenceRow>
+                  <EvidenceRow kind="추정">몸 표면 모양, 손가락·발가락 끝 · 표준 신체 비율</EvidenceRow>
                 </>
               ) : (
-                <EvidenceRow kind="추정">척추 마디, 쇄골, 목, 머리, 발 위치 (표준 신체 비율로 배치)</EvidenceRow>
+                <EvidenceRow kind="추정">척추·쇄골·목·머리·발 위치 · 표준 신체 비율</EvidenceRow>
               )}
-              <EvidenceRow kind="추정">부위별 운동 에너지(J) (관절 위치와 표준 질량 비율, 회전 에너지 제외)</EvidenceRow>
-              <EvidenceRow kind="추정">힘 전달 열지도 (운동 에너지가 늘어나는 속도, 부위별 정점 기준)</EvidenceRow>
+              <EvidenceRow kind="추정">부위별 운동 에너지(J) · 부위 무게중심 속도 기준, 회전 제외 · 표준 질량 비율</EvidenceRow>
+              <EvidenceRow kind="추정">힘 전달 열지도 · 운동 에너지 증가 속도 기준</EvidenceRow>
               {hasEnergyFlow && (
                 <EvidenceRow kind="계산">
-                  관절 에너지 전달량 — 원본 데이터에 함께 들어 있는 값으로, 실측값을 수식으로 계산했습니다(힘 전달 화면의 관절 빛).
+                  관절 에너지 전달량 · 원본 제공 계산값 · 힘 전달 화면의 관절 빛
                 </EvidenceRow>
               )}
             </ul>
@@ -510,12 +517,12 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
             <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-4 text-[13px] md:p-5" role="tabpanel">
               <Info k="종목" v={isPitch ? "투구" : "타격"} />
               <Info k="기록 번호" v={`#${h.source_id}`} />
-              <Info k={isPitch ? "구속" : "타구 속도"} v={meta?.mph != null ? `${meta.mph.toFixed(1)} mph` : "—"} />
-              <Info k="수준" v={meta?.level ? LEVEL_LABELS[meta.level] ?? meta.level : "—"} />
+              <Info k={isPitch ? "구속" : "타구 속도"} v={meta?.mph != null ? `${kmh(meta.mph).toFixed(1)} km/h · ${meta.mph.toFixed(1)} mph` : "—"} />
+              <Info k="선수 수준" v={meta?.level ? LEVEL_LABELS[meta.level] ?? meta.level : "—"} />
               <Info k="손 방향" v={h.handedness === "R" ? "오른손" : "왼손"} />
               <Info k="체중" v={`${h.body_mass_kg.toFixed(1)} kg`} />
               <Info k="측정 속도" v={`${h.sample_hz.toFixed(0)} Hz`} />
-              <Info k="길이" v={`${h.frames} 프레임 · ${((h.frames / h.sample_hz) * 1000).toFixed(0)} ms`} />
+              <Info k="기록 길이" v={`${h.frames}장면 · ${((h.frames / h.sample_hz) * 1000).toFixed(0)} ms`} />
               <p className="col-span-2 border-t border-line pt-3 text-xs leading-relaxed text-ink-3">{h.license}</p>
             </dl>
           )}
@@ -524,15 +531,15 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
         <div className="lg:col-span-8">
           <Card>
             <CardHeader
-              title="힘 전달 사슬 그래프"
-              hint="부위별 운동 에너지를 각 정점 대비 비율로 나타낸 값입니다. 그래프를 누르면 그 순간으로 이동합니다."
+              title="부위별 움직임 세기"
+              hint={`부위별 최고치 = 100% · ${zeroLabel(trial.motionType)} 기준 시간 · 클릭 시 해당 장면 이동`}
               right={<EvidenceBadge kind="추정" />}
             />
             <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-3 text-xs text-ink-2 md:px-5">
               {peaks.map((p, i) => (
                 <span key={p.segment} className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full" style={{ background: CHAIN_COLORS[i] }} />
-                  {SEGMENT_LABELS[p.segment] ?? p.segment}
+                  <span className="h-0.5 w-3 rounded-full" style={{ background: CHAIN_COLORS[i] }} />
+                  {label(p.segment)}
                 </span>
               ))}
             </div>
@@ -593,53 +600,62 @@ function Scrubber({
         onChange={(e) => onSeek(Number(e.target.value))}
         className="scrub relative w-full"
         aria-label="시간 이동"
-        aria-valuetext={formatMs(t[frame] ?? 0, true)}
+        aria-valuetext={relTime(t[frame] ?? 0, trial.motionType)}
       />
     </div>
   );
 }
 
+// 시간 칸 표기: 기준 시점 전·후 (부호 대신 말로 표시)
+function beforeAfter(ms: number): string {
+  const r = Math.round(ms);
+  if (r === 0) return "0 ms";
+  return r < 0 ? `${-r} ms` : `${r} ms 후`;
+}
+
 function PeakTimeline({
   peaks,
   nowMs,
+  motion,
+  handedness,
   onSeek,
 }: {
   peaks: { segment: string; tMs: number; peak: number }[];
   nowMs: number;
+  motion: MotionType;
+  handedness: string;
   onSeek: (ms: number) => void;
 }) {
-  if (peaks.length === 0) return <p className="text-sm text-ink-3">정점을 찾지 못했습니다.</p>;
+  if (peaks.length === 0) return <p className="text-sm text-ink-3">최고 속도 시점 없음</p>;
   const lo = Math.min(...peaks.map((p) => p.tMs)) - 40;
   const hi = Math.max(...peaks.map((p) => p.tMs), 0) + 20;
   const x = (ms: number) => `${Math.min(100, Math.max(0, ((ms - lo) / (hi - lo)) * 100))}%`;
+  const cols = "grid-cols-[64px_1fr_64px_72px]";
   return (
     <div className="flex flex-col gap-1">
-      <div className="grid grid-cols-[70px_1fr_56px_50px] items-center gap-2 px-2 text-xs text-ink-3">
+      <div className={cx("grid items-center gap-2 px-2 text-xs text-ink-3", cols)}>
         <span>부위</span>
         <span aria-hidden="true" />
-        <span className="text-right">시각</span>
-        <span className="text-right">간격</span>
+        <span className="whitespace-nowrap text-right">{zeroLabel(motion)} 전</span>
+        <span className="text-right">차이</span>
       </div>
       <ol className="flex flex-col gap-1">
         {peaks.map((p, i) => {
           const prev = i > 0 ? peaks[i - 1] : null;
           const delta = prev ? p.tMs - prev.tMs : null;
           const late = delta !== null && delta < 0;
-          const fullName = SEGMENT_LABELS[p.segment] ?? p.segment;
-          const shortName = SEGMENT_SHORT_LABELS[p.segment] ?? fullName;
-          const prevFullName = prev ? (SEGMENT_LABELS[prev.segment] ?? prev.segment) : null;
-          const hint = prevFullName && delta !== null
-            ? `${fullName} · ${formatMs(p.tMs, true)} · ${p.peak.toFixed(0)} J (${prevFullName} → ${formatMs(delta, true)})`
-            : `${fullName} · ${formatMs(p.tMs, true)} · ${p.peak.toFixed(0)} J`;
+          const fullName = segmentLabel(p.segment, handedness);
+          const shortName = segmentLabel(p.segment, handedness, true);
+          const hint = `${fullName} · ${relTime(p.tMs, motion)} · ${p.peak.toFixed(0)} J`;
           return (
             <li key={p.segment}>
               <button
                 type="button"
                 title={hint}
                 onClick={() => onSeek(p.tMs)}
-                className="grid min-h-11 w-full grid-cols-[70px_1fr_56px_50px] items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-raised sm:min-h-9"
+                className={cx("grid min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-raised sm:min-h-9", cols)}
               >
-                <span className={cx("truncate text-[13px]", late ? "text-amber-300" : "text-ink")}>
+                <span className={cx("truncate text-[13px]", late ? "font-semibold text-ink" : "text-ink")}>
                   <span className="mr-1 font-mono text-xs text-ink-3">{i + 1}</span>
                   {shortName}
                 </span>
@@ -647,20 +663,21 @@ function PeakTimeline({
                   <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
                   <span className="absolute top-1/2 h-3 w-px -translate-y-1/2 bg-ink/40" style={{ left: x(nowMs) }} />
                   <span
-                    className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface"
+                    className={cx(
+                      "absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface",
+                      late && "outline outline-1 outline-offset-1 outline-ink",
+                    )}
                     style={{ left: x(p.tMs), background: CHAIN_COLORS[i] }}
                   />
                 </span>
-                <span className="text-right font-mono text-xs tabular-nums text-ink-2">
-                  {formatMs(p.tMs, true)}
-                </span>
+                <span className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-2">{beforeAfter(p.tMs)}</span>
                 <span
                   className={cx(
-                    "text-right font-mono text-xs tabular-nums",
-                    delta === null ? "text-ink-3/60" : late ? "font-medium text-amber-300" : "text-ink-3",
+                    "whitespace-nowrap text-right text-xs tabular-nums",
+                    delta === null ? "text-ink-3/60" : late ? "rounded bg-ink px-1 font-semibold text-canvas" : "text-ink-3",
                   )}
                 >
-                  {delta === null ? "—" : formatMs(delta, true)}
+                  {delta === null ? "—" : late ? `${Math.round(-delta)} ms 먼저` : `${Math.round(delta)} ms 뒤`}
                 </span>
               </button>
             </li>
@@ -678,28 +695,34 @@ function Legend({ mode, hasEnergyFlow, hasForce }: { mode: ColorMode; hasEnergyF
       {mode === "flow" && (
         <>
           <div className="flex items-center gap-2">
-            <span className="h-1.5 w-20 shrink-0 rounded-full" style={{ background: THERMAL_CSS }} />
-            <span>에너지 유입 낮음 → 정점</span>
+            <span className="h-1.5 w-16 shrink-0 rounded-full" style={{ background: THERMAL_CSS }} />
+            <span>힘 유입 약 → 강</span>
           </div>
-          <p className="hidden leading-relaxed text-ink-3 sm:block">
-            빛 점은 땅 → 골반 → 몸통 → 팔 → 손으로 흐릅니다. 관절 빛은 {hasEnergyFlow ? "관절 에너지 전달량(계산)" : "다음 부위 에너지 유입(추정)"}입니다.
-          </p>
+          <p className="hidden text-ink-3 sm:block">빛 점: 힘 이동 경로</p>
+          <p className="hidden text-ink-3 sm:block">관절 빛: 다음 부위로 힘 전달 ({hasEnergyFlow ? "계산" : "추정"})</p>
         </>
       )}
       {mode === "energy" && (
         <div className="flex items-center gap-2">
-          <span className="h-1.5 w-20 shrink-0 rounded-full" style={{ background: "linear-gradient(90deg,#3b82f6,#facc15,#ef4444)" }} />
-          <span>부위 운동 에너지 낮음 → 정점</span>
+          <span className="h-1.5 w-16 shrink-0 rounded-full" style={{ background: THERMAL_CSS }} />
+          <span>부위 움직임 세기 약 → 강</span>
         </div>
       )}
       {hasForce && (
         <div className="flex items-center gap-2">
-          <span className="h-1.5 w-5 shrink-0 rounded-full bg-green-500" />
-          <span>땅을 미는 힘(지면 반력) · 체중 1배(1 BW) = 35 cm</span>
+          <span className="h-1.5 w-5 shrink-0 rounded-full bg-ink-2" />
+          <span>화살표: 지면 반력 · 35 cm = 체중 1배</span>
         </div>
       )}
     </div>
   );
+}
+
+// 큰 숫자 아래 기준 시점 전·후 표시
+function phaseWord(ms: number, motion: MotionType): string {
+  const r = Math.round(ms);
+  const z = zeroLabel(motion);
+  return r === 0 ? z : `${z} ${r < 0 ? "전" : "후"}`;
 }
 
 function EvidenceRow({ kind, children }: { kind: "실측" | "계산" | "추정"; children: ReactNode }) {

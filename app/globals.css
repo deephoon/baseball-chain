@@ -2,16 +2,17 @@
 
 /*
  * Baseball Chain 디자인 기준
- * - 어두운 테마 하나만 씁니다(3D 장면과 대비).
- * - 면(surface)은 3단계입니다: canvas < surface < raised. 경계선은 1px line 하나로 통일합니다.
- * - 강조색은 "열(heat)" 하나입니다: 보라 → 자홍 → 주황 → 노랑. 힘 전달 열지도와 같은 색입니다.
- * - 근거 색: 실측(sky), 계산(violet), 추정(amber).
- * - 간격은 4px 단위, 글자 크기는 아래 type 단계만 씁니다.
+ * - 어두운 단색 테마 하나만 사용 (3D 장면과 대비)
+ * - 색은 무채색 회색 단계만 사용. 강조는 밝기·채움·굵기로 구분
+ * - 면(surface) 3단계: canvas < surface < raised. 경계선은 1px line 하나로 통일
+ * - 열지도(heat)는 어두운 회색 → 흰색 밝기 단계
+ * - 근거 표시: 실측(채움), 계산(실선 테두리), 추정(점선 테두리)
+ * - 간격 4px 단위, 글자 크기는 아래 type 단계만 사용
  */
 
 :root {
-  --background: #07070a;
-  --foreground: #ececf1;
+  --background: #0a0a0a;
+  --foreground: #ededed;
   color-scheme: dark;
 }
 
@@ -19,20 +20,20 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  --color-canvas: #07070a;
-  --color-surface: #0d0d12;
-  --color-raised: #14141b;
-  --color-line: #22222c;
-  --color-line-strong: #33333f;
+  --color-canvas: #0a0a0a;
+  --color-surface: #111111;
+  --color-raised: #1a1a1a;
+  --color-line: #262626;
+  --color-line-strong: #3a3a3a;
 
-  --color-ink: #ececf1;
-  --color-ink-2: #b5b5c4;
-  --color-ink-3: #8b8b9e;
+  --color-ink: #ededed;
+  --color-ink-2: #b4b4b4;
+  --color-ink-3: #8c8c8c;
 
-  --color-heat-1: #6d28d9;
-  --color-heat-2: #db2777;
-  --color-heat-3: #f97316;
-  --color-heat-4: #facc15;
+  --color-heat-1: #3d3d3d;
+  --color-heat-2: #6e6e6e;
+  --color-heat-3: #a8a8a8;
+  --color-heat-4: #f5f5f5;
 
   --font-sans: var(--font-geist-sans), var(--font-noto-kr), "Apple SD Gothic Neo", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -45,7 +46,7 @@
   --text-title--letter-spacing: -0.02em;
 
   --radius-card: 14px;
-  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-card: none;
 }
 
 html {
@@ -61,25 +62,22 @@ body {
 }
 
 ::selection {
-  background: rgb(219 39 119 / 0.35);
+  background: rgb(255 255 255 / 0.22);
 }
 
 /* 키보드 초점은 항상 보이게 합니다. */
 :focus-visible {
-  outline: 2px solid #f0abfc;
+  outline: 2px solid #ededed;
   outline-offset: 2px;
   border-radius: 6px;
 }
 
 .heat-text {
-  background: linear-gradient(90deg, #a78bfa, #f472b6 40%, #fb923c 70%, #fde047);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--color-ink);
 }
 
 .heat-bar {
-  background: linear-gradient(90deg, #0d0f24, #38146b, #ad1a6b, #f2591a, #fcc729, #fff8bf);
+  background: linear-gradient(90deg, #2a2a2a, #6e6e6e, #bdbdbd, #ffffff);
 }
 
 /* 배경 격자(첫 화면): 아주 옅게 깔아 깊이를 줍니다. */

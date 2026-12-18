@@ -11,9 +11,9 @@ async function Catalog() {
   const c = await getCatalog();
   if (!c.ok) {
     return (
-      <Card className="flex flex-col items-start gap-4 border-amber-500/30 bg-amber-500/[0.04] p-5 md:p-6">
+      <Card className="flex flex-col items-start gap-4 p-5 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="amber">연결 안내</Badge>
+          <Badge tone="strong">연결 안내</Badge>
           <p className="text-base font-semibold text-ink">기록 목록을 불러오지 못했습니다.</p>
         </div>
         <p className="text-sm leading-relaxed text-ink-2">

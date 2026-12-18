@@ -38,8 +38,8 @@ export type Trial = {
 };
 
 export const SAMPLE_TRIALS: { id: string; label: string; mph: number; level: string }[] = [
-  { id: "pitch-1031_2", label: "투구 기록 샘플 · 90.4 mph", mph: 90.4, level: "college" },
-  { id: "swing-103_1", label: "타격 기록 샘플 · 타구 속도 97.2 mph", mph: 97.2, level: "high_school" },
+  { id: "pitch-1031_2", label: "투구 샘플 · 145.5 km/h", mph: 90.4, level: "college" },
+  { id: "swing-103_1", label: "타격 샘플 · 타구 156.4 km/h", mph: 97.2, level: "high_school" },
 ];
 
 export function motionOf(id: string): MotionType {
@@ -144,42 +144,61 @@ export function frameAtTime(trial: Trial, tMs: number): number {
 }
 
 export const EVENT_LABELS: Record<string, string> = {
-  peak_knee_height: "다리 들기",
-  foot_contact: "앞발 닿음",
-  foot_plant: "앞발 체중 실림",
-  max_external_rotation: "팔 뒤로 젖힘",
-  ball_release: "공 놓는 순간",
-  max_internal_rotation: "팔 안쪽 회전",
-  front_foot_contact: "앞발 닿음",
-  front_foot_plant: "앞발 체중 실림",
-  contact: "공 맞힌 순간",
+  peak_knee_height: "레그킥 최고점",
+  foot_contact: "앞발 착지",
+  foot_plant: "앞발 고정",
+  max_external_rotation: "최대 레이백",
+  ball_release: "릴리스",
+  max_internal_rotation: "팔로스루",
+  front_foot_contact: "앞발 착지",
+  front_foot_plant: "앞발 고정",
+  contact: "임팩트",
 };
 
-// 이벤트 버튼·눈금 hover 설명 및 기술 용어 병기용
+// 이벤트 hover 설명 (현장 용어 풀이)
 export const EVENT_HINTS: Record<string, string> = {
-  peak_knee_height: "다리를 가장 높이 든 순간",
-  foot_contact: "앞발이 닿은 순간 (앞발 착지)",
-  foot_plant: "앞발에 체중이 실린 순간 (앞발 고정)",
-  max_external_rotation: "팔이 가장 뒤로 젖혀진 순간 (최대 외회전)",
-  ball_release: "공 놓는 순간 (릴리스)",
-  max_internal_rotation: "팔이 가장 안쪽으로 돈 순간 (최대 내회전)",
-  front_foot_contact: "앞발이 닿은 순간 (앞발 착지)",
-  front_foot_plant: "앞발에 체중이 실린 순간 (앞발 고정)",
-  contact: "공을 맞힌 순간 (임팩트)",
+  peak_knee_height: "앞다리를 가장 높이 든 순간",
+  foot_contact: "내딛은 앞발이 땅에 닿은 순간",
+  foot_plant: "앞발에 체중이 실려 버티기 시작한 순간",
+  max_external_rotation: "던지는 팔이 가장 뒤로 젖혀진 순간 (어깨 최대 외회전)",
+  ball_release: "공이 손을 떠나는 순간",
+  max_internal_rotation: "릴리스 뒤 팔이 안쪽으로 가장 많이 돈 순간 (어깨 최대 내회전)",
+  front_foot_contact: "내딛은 앞발이 땅에 닿은 순간",
+  front_foot_plant: "앞발에 체중이 실려 버티기 시작한 순간",
+  contact: "배트에 공이 맞은 순간",
 };
 
 // 그래프 점선 겹침 방지용 축약 이벤트 라벨
 export const EVENT_SHORT_LABELS: Record<string, string> = {
-  peak_knee_height: "다리 들기",
-  foot_contact: "앞발 닿음",
-  foot_plant: "체중 실림",
-  max_external_rotation: "팔 젖힘",
-  ball_release: "공 놓음",
-  max_internal_rotation: "안쪽 회전",
-  front_foot_contact: "앞발 닿음",
-  front_foot_plant: "체중 실림",
-  contact: "공 맞힘",
+  peak_knee_height: "레그킥",
+  foot_contact: "앞발 착지",
+  foot_plant: "앞발 고정",
+  max_external_rotation: "레이백",
+  ball_release: "릴리스",
+  max_internal_rotation: "팔로스루",
+  front_foot_contact: "앞발 착지",
+  front_foot_plant: "앞발 고정",
+  contact: "임팩트",
 };
+
+// 기준 시점(0 ms) 이름: 투구 릴리스, 타격 임팩트
+export function zeroLabel(motion: MotionType): string {
+  return motion === "pitch" ? "릴리스" : "임팩트";
+}
+
+// 기준 시점 상대 시간 표기 ("임팩트 120 ms 전" 형태)
+export function relTime(ms: number, motion: MotionType): string {
+  const r = Math.round(ms);
+  const z = zeroLabel(motion);
+  if (r === 0) return z;
+  return `${z} ${Math.abs(r)} ms ${r < 0 ? "전" : "후"}`;
+}
+
+// 속도 단위 변환 (국내 표기 km/h 우선)
+export const MPH_TO_KMH = 1.609344;
+export function kmh(mph: number): number {
+  return mph * MPH_TO_KMH;
+}
 
 export const SEGMENT_LABELS: Record<string, string> = {
   pelvis: "골반",
@@ -188,32 +207,34 @@ export const SEGMENT_LABELS: Record<string, string> = {
   shank_lead: "앞다리 정강이",
   thigh_rear: "뒷다리 허벅지",
   shank_rear: "뒷다리 정강이",
-  upper_arm_throw: "던지는 쪽 위팔",
-  forearm_throw: "던지는 쪽 아래팔",
+  upper_arm_throw: "던지는 팔 위팔",
+  forearm_throw: "던지는 팔 팔뚝",
   hand_throw: "던지는 손",
-  upper_arm_glove: "글러브 쪽 위팔",
-  forearm_glove: "글러브 쪽 아래팔",
+  upper_arm_glove: "글러브 팔 위팔",
+  forearm_glove: "글러브 팔 팔뚝",
   hand_glove: "글러브 손",
-  upper_arm_lead: "앞쪽 위팔",
-  forearm_lead: "앞쪽 아래팔",
-  hand_lead: "앞쪽 손",
-  upper_arm_rear: "뒤쪽 위팔",
-  forearm_rear: "뒤쪽 아래팔",
-  hand_rear: "뒤쪽 손",
+  upper_arm_lead: "앞팔 위팔",
+  forearm_lead: "앞팔 팔뚝",
+  hand_lead: "앞손",
+  upper_arm_rear: "뒷팔 위팔",
+  forearm_rear: "뒷팔 팔뚝",
+  hand_rear: "뒷손",
   bat: "배트",
 };
 
-// 좁은 순서 타임라인 표시용 축약 부위명
-export const SEGMENT_SHORT_LABELS: Record<string, string> = {
-  pelvis: "골반",
-  torso: "몸통",
-  upper_arm_throw: "위팔",
-  forearm_throw: "아래팔",
-  hand_throw: "손",
-  upper_arm_lead: "위팔",
-  forearm_lead: "아래팔",
-  hand_lead: "손",
-};
+const ARM_PART: Record<string, string> = { upper_arm: "위팔", forearm: "팔뚝", hand: "손" };
+
+// 실제 좌우 방향을 넣은 부위 이름
+// 투구: 던지는 팔 = 주로 쓰는 손 쪽, 타격: 앞팔 = 타석 방향 반대쪽 (오른손 타자 앞팔 = 왼팔)
+export function segmentLabel(seg: string, handedness: string, short = false): string {
+  const m = /^(upper_arm|forearm|hand)_(throw|glove|lead|rear)$/.exec(seg);
+  if (!m) return SEGMENT_LABELS[seg] ?? seg;
+  const part = ARM_PART[m[1]];
+  if (short) return part;
+  const dominantSide = m[2] === "throw" || m[2] === "rear";
+  const side = dominantSide === (handedness !== "L") ? "오른" : "왼";
+  return part === "손" ? `${side}손` : `${side}쪽 ${part}`;
+}
 
 // 힘 전달 사슬 순서(몸 중심 → 끝) 반환
 export function chainSegments(motion: MotionType): string[] {

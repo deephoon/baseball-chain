@@ -7,28 +7,28 @@ const CHAIN = [
   { part: "골반", ms: -172 },
   { part: "몸통", ms: -128 },
   { part: "위팔", ms: -53 },
-  { part: "아래팔", ms: -31 },
+  { part: "팔뚝", ms: -31 },
   { part: "손", ms: -14 },
 ];
-const CHAIN_COLORS = ["#6d28d9", "#a21caf", "#db2777", "#f97316", "#facc15"];
+const CHAIN_COLORS = ["#5a5a5a", "#7d7d7d", "#a3a3a3", "#c9c9c9", "#ffffff"];
 
 const MODES = [
   {
-    title: "에너지 색",
-    body: "부위마다 지금 가진 운동 에너지를 정점 대비 비율로 칠합니다. 파랑은 낮음, 빨강은 정점입니다.",
-    bar: "linear-gradient(90deg,#3b82f6,#facc15,#ef4444)",
+    title: "에너지",
+    body: "부위마다 지금 얼마나 세게 움직이는지 밝기로 보여 줍니다. 가장 셀 때 흰색입니다.",
+    bar: "linear-gradient(90deg,#1a1a1a,#6e6e6e,#ffffff)",
     evidence: "추정" as const,
   },
   {
     title: "힘 전달",
-    body: "에너지가 들어오는 부위가 열화상처럼 밝아집니다. 투구는 관절 에너지 전달량(계산), 타격은 부위 유입량(추정)으로 보여 줍니다.",
-    bar: "linear-gradient(90deg,#0d0f24,#38146b,#ad1a6b,#f2591a,#fcc729,#fff8bf)",
+    body: "힘이 들어오는 부위가 밝아집니다. 투구는 관절 에너지 전달량(계산), 타격은 부위 유입량(추정) 기준입니다.",
+    bar: "linear-gradient(90deg,#1a1a1a,#4d4d4d,#a8a8a8,#ffffff)",
     evidence: "계산" as const,
   },
   {
-    title: "땅을 미는 힘(지면 반력)",
-    body: "발이 땅을 미는 힘을 초록 화살표로 보여 줍니다. 체중의 1배(1 BW)가 35 cm 길이입니다.",
-    bar: "linear-gradient(90deg,#14532d,#22c55e)",
+    title: "지면 반력",
+    body: "발로 땅을 미는 힘을 화살표로 보여 줍니다. 길이 35 cm가 체중 1배입니다.",
+    bar: "linear-gradient(90deg,#3a3a3a,#b4b4b4)",
     evidence: "실측" as const,
   },
 ];
@@ -39,8 +39,6 @@ export default function Home() {
       {/* 첫 화면 */}
       <section className="relative overflow-hidden border-b border-line">
         <div className="grid-bg pointer-events-none absolute inset-0" />
-        <div className="pointer-events-none absolute -right-40 -top-40 h-[560px] w-[560px] rounded-full bg-fuchsia-600/15 blur-[120px]" />
-        <div className="pointer-events-none absolute -left-40 top-40 h-[420px] w-[420px] rounded-full bg-violet-700/15 blur-[120px]" />
         <Container className="relative py-14 md:py-20 lg:py-24">
           <Grid className="items-center gap-y-10">
             <div className="col-span-4 md:col-span-8 lg:col-span-5">
@@ -51,7 +49,7 @@ export default function Home() {
                 <span className="heat-text">어디로 넘기는지</span> 봅니다.
               </h1>
               <p className="mt-5 max-w-md text-[15px] leading-relaxed text-ink-2">
-                선수 198명의 모션캡처·힘판 측정 데이터로 골반에서 손끝까지 힘이 흐르는 순서를 3D로 보여 줍니다. 모든 값에는 실측, 계산, 추정 중 어떤 근거인지 표시합니다.
+                선수 198명의 모션캡처·힘판 측정 데이터로 골반부터 손끝까지 힘이 이어지는 순서를 3D로 보여 줍니다. 모든 값에 실측·계산·추정 근거를 붙였습니다.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <ButtonLink href="/explore" variant="primary" size="lg">
@@ -62,28 +60,27 @@ export default function Home() {
                 </ButtonLink>
               </div>
               <p className="mt-6 hidden items-center gap-1.5 text-xs text-ink-3 sm:flex">
-                뷰어에서 <Kbd>Space</Kbd> 재생, <Kbd>←</Kbd> <Kbd>→</Kbd> 한 장면 이동
+                <Kbd>Space</Kbd> 재생 · <Kbd>←</Kbd> <Kbd>→</Kbd> 1장면 이동
               </p>
             </div>
             <div className="col-span-4 md:col-span-8 lg:col-span-7">
               <Link href="/trial/pitch-1031_2" className="group relative block">
-                <div className="absolute -inset-px rounded-[18px] bg-gradient-to-br from-violet-500/40 via-fuchsia-500/20 to-amber-400/30 opacity-70 blur-[2px] transition group-hover:opacity-100" />
-                <div className="relative overflow-hidden rounded-[18px] border border-line bg-[#0b0b0f]">
+                <div className="relative overflow-hidden rounded-[18px] border border-line bg-canvas">
                   <Image
                     src="/images/hero-flow.jpg"
                     alt="투구 동작에서 몸 안 힘 전달을 열지도로 표시한 3D 화면"
                     width={920}
                     height={575}
                     priority
-                    className="h-auto w-full transition duration-700 group-hover:scale-[1.015]"
+                    className="h-auto w-full grayscale transition duration-700 group-hover:scale-[1.015]"
                   />
                   <div className="absolute left-4 top-4 flex gap-2">
-                    <Badge tone="neutral" className="bg-canvas/80 backdrop-blur">● 힘 전달 보기</Badge>
-                    <Badge tone="neutral" className="bg-canvas/80 backdrop-blur">투구 · 90.4 mph</Badge>
+                    <Badge tone="neutral" className="bg-canvas/80 backdrop-blur">힘 전달 보기</Badge>
+                    <Badge tone="neutral" className="bg-canvas/80 backdrop-blur">투구 · 145.5 km/h</Badge>
                   </div>
                   <div className="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-lg bg-canvas/85 px-3 py-2 text-xs text-ink-2 backdrop-blur">
                     <span className="heat-bar h-1.5 w-16 shrink-0 rounded-full sm:w-20" />
-                    <span className="truncate">밝을수록 에너지가 집중됩니다</span>
+                    <span className="truncate">밝을수록 힘 유입 많음</span>
                     <span className="ml-auto shrink-0 text-ink-3 transition-colors duration-150 group-hover:text-ink">열기 →</span>
                   </div>
                 </div>
@@ -116,13 +113,13 @@ export default function Home() {
         <Container className="py-16 md:py-24">
           <Grid className="gap-y-10">
             <div className="col-span-4 md:col-span-8 lg:col-span-4">
-              <Eyebrow>사슬 읽는 법</Eyebrow>
-              <h2 className="mt-3 text-title font-semibold text-ink">좋은 동작은 몸 중심에서 끝으로 차례로 빨라집니다.</h2>
+              <Eyebrow>힘 전달 순서 (키네틱 체인)</Eyebrow>
+              <h2 className="mt-3 text-title font-semibold text-ink">몸 중심에서 끝으로, 차례로 빨라지는 동작</h2>
               <p className="mt-4 text-[15px] leading-relaxed text-ink-2">
-                골반이 먼저 정점에 닿고, 몸통, 위팔, 아래팔, 손이 차례로 이어받습니다. 순서가 어긋나면 그 지점에서 힘이 샙니다.
+                골반이 먼저 가장 빨라지고, 몸통·위팔·팔뚝·손이 차례로 이어받습니다. 순서가 바뀌면 그 구간에서 힘이 샙니다.
               </p>
               <p className="mt-4 flex items-center gap-2 text-xs text-ink-3">
-                <EvidenceBadge kind="추정" /> 투구 기록 샘플 #1031_2 · 부위별 운동 에너지 정점
+                <EvidenceBadge kind="추정" /> 투구 샘플 #1031_2 · 부위별 최고 속도 시점
               </p>
             </div>
             <Card className="col-span-4 p-5 md:col-span-8 md:p-8 lg:col-span-8">
@@ -137,10 +134,10 @@ export default function Home() {
         <Container className="py-16 md:py-24">
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
-              <Eyebrow>세 가지 보기</Eyebrow>
-              <h2 className="mt-3 text-title font-semibold text-ink">같은 동작을 세 겹으로 봅니다.</h2>
+              <Eyebrow>보기 방식</Eyebrow>
+              <h2 className="mt-3 text-title font-semibold text-ink">같은 동작, 세 가지 보기</h2>
             </div>
-            <p className="max-w-md text-sm text-ink-3">뷰어 왼쪽 위에서 바꿉니다. 사람 모델과 관절 인형 둘 다 같은 색을 씁니다.</p>
+            <p className="max-w-md text-sm text-ink-3">뷰어 왼쪽 위에서 전환 · 사람·뼈대 모두 같은 색</p>
           </div>
           <Grid className="mt-10 gap-y-4">
             {MODES.map((m) => (
@@ -162,8 +159,8 @@ export default function Home() {
         <Container className="py-16 md:py-24">
           <Grid className="gap-y-4">
             {[
-              { m: "pitch", t: "투구", n: "411", d: "다리 들기부터 공 놓는 순간(릴리스)까지. 관절 에너지 전달량(계산)까지 함께 봅니다.", s: "/trial/pitch-1031_2" },
-              { m: "swing", t: "타격", n: "677", d: "앞발 닿음부터 공을 맞힌 순간(임팩트)까지. 배트와 두 팔의 흐름을 함께 봅니다.", s: "/trial/swing-103_1" },
+              { m: "pitch", t: "투구", n: "411", d: "레그킥부터 릴리스까지 · 관절 에너지 전달량(계산) 포함", s: "/trial/pitch-1031_2" },
+              { m: "swing", t: "타격", n: "677", d: "앞발 착지부터 임팩트까지 · 배트와 두 팔 흐름 포함", s: "/trial/swing-103_1" },
             ].map((x) => (
               <Card key={x.m} className="col-span-4 flex flex-col justify-between gap-8 p-6 md:col-span-4 md:p-8 lg:col-span-6">
                 <div>
@@ -195,7 +192,7 @@ function ChainDiagram() {
   const pos = (ms: number) => ((ms - first) / (last - first)) * 100;
   return (
     <div className="flex flex-col gap-8">
-      {/* 시간 축 위 정점 */}
+      {/* 시간 축 위 부위별 최고 속도 시점 */}
       <div className="relative pt-2">
         <div className="relative mx-3 h-1.5 rounded-full" style={{ background: `linear-gradient(90deg, ${CHAIN_COLORS.join(",")})` }}>
           {CHAIN.map((c, i) => (
@@ -214,7 +211,7 @@ function ChainDiagram() {
               style={{ left: `${pos(c.ms)}%` }}
             >
               <p className="whitespace-nowrap font-mono text-xs tabular-nums text-ink-3">
-                {c.ms < 0 ? `−${Math.abs(c.ms)}` : c.ms} ms
+                {Math.abs(c.ms)} ms 전
               </p>
             </div>
           ))}
@@ -234,7 +231,7 @@ function ChainDiagram() {
         ))}
       </ol>
       <p className="text-sm text-ink-2">
-        몸통 정점에서 손 정점까지 <span className="font-semibold tabular-nums text-ink">{CHAIN[4].ms - CHAIN[1].ms} ms</span>입니다. 이 사이에 위팔과 아래팔이 차례로 에너지를 받습니다.
+        몸통에서 손까지 <span className="font-semibold tabular-nums text-ink">{CHAIN[4].ms - CHAIN[1].ms} ms</span>. 이 사이에 위팔과 팔뚝이 차례로 빨라집니다.
       </p>
     </div>
   );
