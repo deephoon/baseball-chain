@@ -27,12 +27,12 @@ def build(raw: Path) -> pl.DataFrame:
     meta = pl.read_csv(raw / "metadata.csv", schema_overrides={"user": pl.Utf8, "session": pl.Utf8})
     poi = pl.read_csv(raw / "poi.csv").select("session_swing", "bat_speed_mph_contact_x", "attack_angle_contact_x")
     c = at(lm, "contact_time", ["sweet_spot_x", "sweet_spot_y", "sweet_spot_z"]).rename({"d": "d_contact"})
-    body = ["lajc", "rajc", "lkjc", "rkjc", "lhjc", "rhjc", "lsjc", "rsjc"]
+    body = ["lajc", "rajc", "lkjc", "rkjc", "left_hip", "right_hip", "lsjc", "rsjc"]  # 주의: lhjc/rhjc는 손(hand)임
     f = at(lm, "fp_100_time", [f"{b}_{a}" for b in body for a in "xyz"]).rename({"d": "d_fp"})
     df = c.join(f, on="session_swing").join(meta, on="session_swing").join(poi, on="session_swing")
     h = pl.col("session_height_in") * 0.0254
     knee = (pl.col("lkjc_z") + pl.col("rkjc_z")) / 2
-    hip = (pl.col("lhjc_z") + pl.col("rhjc_z")) / 2
+    hip = (pl.col("left_hip_z") + pl.col("right_hip_z")) / 2
     sho = (pl.col("lsjc_z") + pl.col("rsjc_z")) / 2
     top = (hip + sho) / 2
     lead_x = pl.when(pl.col("hitter_side") == "R").then(pl.col("lajc_x")).otherwise(pl.col("rajc_x"))
