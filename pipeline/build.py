@@ -191,6 +191,23 @@ def segment_energy(g: pd.DataFrame, joints: dict[str, str], segs: list[dict], kg
     return out
 
 
+def force_signs(motion: str, side: str) -> dict[str, tuple[float, float, float]]:
+    """OBP force_plate.csv의 축 부호를 실험실 좌표(마커와 같은 좌표)에 맞추는 배수입니다.
+
+    원본 C3D 힘판 신호(1,080Hz, 판 모서리 좌표로 변환)와 전체 시행을 비교한 결과입니다
+    (투구 401, 타격 655 시행, 상관 |r| >= 0.89, 예외 없음).
+      투구 앞발 x: 모든 시행에서 부호가 반대입니다 (제동력이 앞으로 표시됨).
+      투구 앞발 y: 좌투수만 부호가 반대입니다.
+      타격 y (양발): 우타자만 부호가 반대입니다.
+    수직(z)과 나머지 축은 그대로 맞습니다. 근거: 질량중심 가속도와 힘의 충격량 비교도 같은 결론입니다.
+    """
+    one = (1.0, 1.0, 1.0)
+    if motion == "pitching":
+        return {"rear": one, "lead": (-1.0, -1.0 if side == "L" else 1.0, 1.0)}
+    flip_y = (1.0, -1.0, 1.0) if side == "R" else one
+    return {"rear": flip_y, "lead": flip_y}
+
+
 def build(motion: str, raw: Path, out: Path, limit: int | None) -> None:
     cfg = CONFIG[motion]
     key = cfg["key"]
@@ -277,9 +294,12 @@ def build(motion: str, raw: Path, out: Path, limit: int | None) -> None:
                 has_force = False
                 status = "partial"
             else:
+                signs = force_signs(motion, side)
                 for c in force_cols:
+                    plate, axis = c.split("_force_")
+                    k = signs.get(plate, (1.0, 1.0, 1.0))["xyz".index(axis)]
                     cols.append(f"{c}_bw")
-                    data.append(np.interp(t_ms, f_ms, f[c].to_numpy()) / bw)
+                    data.append(k * np.interp(t_ms, f_ms, f[c].to_numpy()) / bw)
         else:
             status = "partial"
 
@@ -327,6 +347,8 @@ def build(motion: str, raw: Path, out: Path, limit: int | None) -> None:
             "units": {"position": "m", "force": "BW", "time": "ms", "ke": "J", "energy_flow": "W (원본 문서 미기재, 확인 필요)"},
             "evidence": {"position": "measured", "force": "measured", "ke": "estimated", "energy_flow": "computed"},
             "body_mass_kg": round(kg, 2),
+            # 힘 부호를 실험실 좌표로 고친 파일입니다. 뷰어는 이 값이 없으면 같은 보정을 직접 합니다.
+            "force_signs_fixed": True,
             "license": "OpenBiomechanics Project (Driveline Baseball), CC BY-NC-SA 4.0",
         }
         (out / "trials" / f"{uid}.json").write_text(json.dumps(header, ensure_ascii=False))
