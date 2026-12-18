@@ -1,0 +1,2590 @@
+{
+  "rows": 252,
+  "batters": 175,
+  "flag_p": 0.8,
+  "by_N": [
+    {
+      "N": 25,
+      "noise": 0.0,
+      "draw": 0,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.131,
+      "skill_CI": [
+        0.063,
+        0.192
+      ],
+      "flag_precision": 0.4,
+      "precision_CI": [
+        0.333,
+        1.0
+      ],
+      "batters_with_flag": 0.016,
+      "flags_per_batter": 0.04,
+      "personal_precision": 0.5,
+      "personal_precision_CI": [
+        0.333,
+        1.0
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.0,
+      "draw": 0,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        80,
+        160,
+        160,
+        80,
+        80
+      ],
+      "skill_R2": 0.487,
+      "skill_CI": [
+        0.422,
+        0.551
+      ],
+      "flag_precision": 0.776,
+      "precision_CI": [
+        0.732,
+        0.818
+      ],
+      "batters_with_flag": 0.984,
+      "flags_per_batter": 1.63,
+      "personal_precision": 0.488,
+      "personal_precision_CI": [
+        0.437,
+        0.541
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.0,
+      "draw": 1,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.129,
+      "skill_CI": [
+        0.078,
+        0.181
+      ],
+      "flag_precision": 0.6,
+      "precision_CI": [
+        0.333,
+        1.0
+      ],
+      "batters_with_flag": 0.012,
+      "flags_per_batter": 0.02,
+      "personal_precision": 0.6,
+      "personal_precision_CI": [
+        0.333,
+        1.0
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.0,
+      "draw": 1,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        80,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.489,
+      "skill_CI": [
+        0.42,
+        0.546
+      ],
+      "flag_precision": 0.79,
+      "precision_CI": [
+        0.75,
+        0.825
+      ],
+      "batters_with_flag": 0.996,
+      "flags_per_batter": 1.78,
+      "personal_precision": 0.498,
+      "personal_precision_CI": [
+        0.453,
+        0.548
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.0,
+      "draw": 2,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.128,
+      "skill_CI": [
+        0.073,
+        0.179
+      ],
+      "flag_precision": 0.611,
+      "precision_CI": [
+        0.444,
+        0.75
+      ],
+      "batters_with_flag": 0.032,
+      "flags_per_batter": 0.07,
+      "personal_precision": 0.556,
+      "personal_precision_CI": [
+        0.375,
+        0.718
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.0,
+      "draw": 2,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        80,
+        160,
+        160,
+        80,
+        160
+      ],
+      "skill_R2": 0.483,
+      "skill_CI": [
+        0.407,
+        0.546
+      ],
+      "flag_precision": 0.787,
+      "precision_CI": [
+        0.744,
+        0.828
+      ],
+      "batters_with_flag": 0.972,
+      "flags_per_batter": 1.71,
+      "personal_precision": 0.502,
+      "personal_precision_CI": [
+        0.452,
+        0.556
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.0,
+      "draw": 3,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.108,
+      "skill_CI": [
+        0.042,
+        0.167
+      ],
+      "flag_precision": 0.636,
+      "precision_CI": [
+        0.429,
+        1.0
+      ],
+      "batters_with_flag": 0.02,
+      "flags_per_batter": 0.04,
+      "personal_precision": 0.455,
+      "personal_precision_CI": [
+        0.333,
+        1.0
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.0,
+      "draw": 3,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        80,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.488,
+      "skill_CI": [
+        0.416,
+        0.554
+      ],
+      "flag_precision": 0.789,
+      "precision_CI": [
+        0.749,
+        0.829
+      ],
+      "batters_with_flag": 0.996,
+      "flags_per_batter": 1.77,
+      "personal_precision": 0.483,
+      "personal_precision_CI": [
+        0.433,
+        0.534
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.0,
+      "draw": 4,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        80,
+        80,
+        40
+      ],
+      "skill_R2": 0.065,
+      "skill_CI": [
+        0.001,
+        0.11
+      ],
+      "flag_precision": 0.615,
+      "precision_CI": [
+        0.444,
+        0.778
+      ],
+      "batters_with_flag": 0.02,
+      "flags_per_batter": 0.05,
+      "personal_precision": 0.385,
+      "personal_precision_CI": [
+        0.333,
+        0.6
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.0,
+      "draw": 4,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.476,
+      "skill_CI": [
+        0.4,
+        0.535
+      ],
+      "flag_precision": 0.786,
+      "precision_CI": [
+        0.743,
+        0.823
+      ],
+      "batters_with_flag": 1.0,
+      "flags_per_batter": 1.87,
+      "personal_precision": 0.484,
+      "personal_precision_CI": [
+        0.439,
+        0.535
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.2,
+      "draw": 0,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        80,
+        40,
+        80
+      ],
+      "skill_R2": 0.052,
+      "skill_CI": [
+        0.008,
+        0.097
+      ],
+      "flag_precision": 0.571,
+      "precision_CI": [
+        0.333,
+        1.0
+      ],
+      "batters_with_flag": 0.012,
+      "flags_per_batter": 0.03,
+      "personal_precision": 0.429,
+      "personal_precision_CI": [
+        0.0,
+        0.667
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.2,
+      "draw": 1,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "skill_R2": 0.05,
+      "skill_CI": [
+        0.015,
+        0.083
+      ],
+      "flag_precision": 0.667,
+      "precision_CI": [
+        0.667,
+        0.667
+      ],
+      "batters_with_flag": 0.008,
+      "flags_per_batter": 0.02,
+      "personal_precision": 0.5,
+      "personal_precision_CI": [
+        0.333,
+        0.667
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.2,
+      "draw": 2,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        160,
+        80,
+        80,
+        80,
+        80
+      ],
+      "skill_R2": 0.02,
+      "skill_CI": [
+        -0.013,
+        0.056
+      ],
+      "flag_precision": 0.5,
+      "precision_CI": [
+        0.333,
+        0.697
+      ],
+      "batters_with_flag": 0.024,
+      "flags_per_batter": 0.06,
+      "personal_precision": 0.438,
+      "personal_precision_CI": [
+        0.333,
+        0.588
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.2,
+      "draw": 3,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        80,
+        80
+      ],
+      "skill_R2": 0.063,
+      "skill_CI": [
+        0.015,
+        0.11
+      ],
+      "flag_precision": 0.5,
+      "precision_CI": [
+        0.333,
+        0.667
+      ],
+      "batters_with_flag": 0.016,
+      "flags_per_batter": 0.05,
+      "personal_precision": 0.417,
+      "personal_precision_CI": [
+        0.333,
+        0.6
+      ]
+    },
+    {
+      "N": 25,
+      "noise": 0.2,
+      "draw": 4,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        80,
+        40,
+        80
+      ],
+      "skill_R2": 0.04,
+      "skill_CI": [
+        -0.008,
+        0.087
+      ],
+      "flag_precision": 0.538,
+      "precision_CI": [
+        0.333,
+        0.75
+      ],
+      "batters_with_flag": 0.02,
+      "flags_per_batter": 0.05,
+      "personal_precision": 0.385,
+      "personal_precision_CI": [
+        0.333,
+        0.6
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.0,
+      "draw": 0,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        40,
+        40,
+        80
+      ],
+      "skill_R2": 0.132,
+      "skill_CI": [
+        0.075,
+        0.186
+      ],
+      "flag_precision": 0.545,
+      "precision_CI": [
+        0.333,
+        0.833
+      ],
+      "batters_with_flag": 0.036,
+      "flags_per_batter": 0.04,
+      "personal_precision": 0.455,
+      "personal_precision_CI": [
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.0,
+      "draw": 0,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.5,
+      "skill_CI": [
+        0.427,
+        0.556
+      ],
+      "flag_precision": 0.792,
+      "precision_CI": [
+        0.752,
+        0.832
+      ],
+      "batters_with_flag": 1.0,
+      "flags_per_batter": 1.79,
+      "personal_precision": 0.485,
+      "personal_precision_CI": [
+        0.434,
+        0.538
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.0,
+      "draw": 1,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        40,
+        80,
+        80,
+        40
+      ],
+      "skill_R2": 0.134,
+      "skill_CI": [
+        0.08,
+        0.189
+      ],
+      "flag_precision": 0.76,
+      "precision_CI": [
+        0.593,
+        0.933
+      ],
+      "batters_with_flag": 0.099,
+      "flags_per_batter": 0.1,
+      "personal_precision": 0.72,
+      "personal_precision_CI": [
+        0.536,
+        0.889
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.0,
+      "draw": 1,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.493,
+      "skill_CI": [
+        0.41,
+        0.555
+      ],
+      "flag_precision": 0.786,
+      "precision_CI": [
+        0.743,
+        0.828
+      ],
+      "batters_with_flag": 1.0,
+      "flags_per_batter": 1.82,
+      "personal_precision": 0.498,
+      "personal_precision_CI": [
+        0.444,
+        0.542
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.0,
+      "draw": 2,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.185,
+      "skill_CI": [
+        0.11,
+        0.254
+      ],
+      "flag_precision": 0.926,
+      "precision_CI": [
+        0.813,
+        1.0
+      ],
+      "batters_with_flag": 0.107,
+      "flags_per_batter": 0.11,
+      "personal_precision": 0.704,
+      "personal_precision_CI": [
+        0.506,
+        0.865
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.0,
+      "draw": 2,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.502,
+      "skill_CI": [
+        0.426,
+        0.561
+      ],
+      "flag_precision": 0.793,
+      "precision_CI": [
+        0.752,
+        0.834
+      ],
+      "batters_with_flag": 1.0,
+      "flags_per_batter": 1.82,
+      "personal_precision": 0.476,
+      "personal_precision_CI": [
+        0.424,
+        0.524
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.0,
+      "draw": 3,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.163,
+      "skill_CI": [
+        0.085,
+        0.233
+      ],
+      "flag_precision": 0.765,
+      "precision_CI": [
+        0.545,
+        1.0
+      ],
+      "batters_with_flag": 0.06,
+      "flags_per_batter": 0.07,
+      "personal_precision": 0.412,
+      "personal_precision_CI": [
+        0.162,
+        0.636
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.0,
+      "draw": 3,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.487,
+      "skill_CI": [
+        0.413,
+        0.548
+      ],
+      "flag_precision": 0.79,
+      "precision_CI": [
+        0.749,
+        0.83
+      ],
+      "batters_with_flag": 1.0,
+      "flags_per_batter": 1.81,
+      "personal_precision": 0.479,
+      "personal_precision_CI": [
+        0.431,
+        0.527
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.0,
+      "draw": 4,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.204,
+      "skill_CI": [
+        0.126,
+        0.266
+      ],
+      "flag_precision": 0.765,
+      "precision_CI": [
+        0.556,
+        1.0
+      ],
+      "batters_with_flag": 0.06,
+      "flags_per_batter": 0.07,
+      "personal_precision": 0.529,
+      "personal_precision_CI": [
+        0.3,
+        0.786
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.0,
+      "draw": 4,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        80,
+        160,
+        160,
+        160,
+        80
+      ],
+      "skill_R2": 0.503,
+      "skill_CI": [
+        0.444,
+        0.561
+      ],
+      "flag_precision": 0.792,
+      "precision_CI": [
+        0.756,
+        0.832
+      ],
+      "batters_with_flag": 0.98,
+      "flags_per_batter": 1.66,
+      "personal_precision": 0.488,
+      "personal_precision_CI": [
+        0.443,
+        0.543
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.2,
+      "draw": 0,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "skill_R2": 0.089,
+      "skill_CI": [
+        0.04,
+        0.129
+      ],
+      "flag_precision": 0.6,
+      "precision_CI": [
+        0.385,
+        1.0
+      ],
+      "batters_with_flag": 0.024,
+      "flags_per_batter": 0.04,
+      "personal_precision": 0.4,
+      "personal_precision_CI": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.2,
+      "draw": 1,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        160,
+        80,
+        160,
+        80,
+        80
+      ],
+      "skill_R2": 0.03,
+      "skill_CI": [
+        -0.014,
+        0.077
+      ],
+      "flag_precision": 0.0,
+      "precision_CI": [
+        0.0,
+        0.0
+      ],
+      "batters_with_flag": 0.008,
+      "flags_per_batter": 0.01,
+      "personal_precision": 0.0,
+      "personal_precision_CI": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.2,
+      "draw": 2,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "skill_R2": 0.097,
+      "skill_CI": [
+        0.053,
+        0.141
+      ],
+      "flag_precision": 0.667,
+      "precision_CI": [
+        0.0,
+        1.0
+      ],
+      "batters_with_flag": 0.012,
+      "flags_per_batter": 0.01,
+      "personal_precision": 1.0,
+      "personal_precision_CI": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.2,
+      "draw": 3,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "skill_R2": 0.105,
+      "skill_CI": [
+        0.059,
+        0.153
+      ],
+      "flag_precision": 0.8,
+      "precision_CI": [
+        0.667,
+        1.0
+      ],
+      "batters_with_flag": 0.012,
+      "flags_per_batter": 0.02,
+      "personal_precision": 0.8,
+      "personal_precision_CI": [
+        0.667,
+        1.0
+      ]
+    },
+    {
+      "N": 50,
+      "noise": 0.2,
+      "draw": 4,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        80,
+        80,
+        40
+      ],
+      "skill_R2": 0.099,
+      "skill_CI": [
+        0.045,
+        0.144
+      ],
+      "flag_precision": 1.0,
+      "precision_CI": [
+        1.0,
+        1.0
+      ],
+      "batters_with_flag": 0.012,
+      "flags_per_batter": 0.01,
+      "personal_precision": 0.667,
+      "personal_precision_CI": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.0,
+      "draw": 0,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.303,
+      "skill_CI": [
+        0.231,
+        0.364
+      ],
+      "flag_precision": 0.843,
+      "precision_CI": [
+        0.75,
+        0.919
+      ],
+      "batters_with_flag": 0.254,
+      "flags_per_batter": 0.28,
+      "personal_precision": 0.7,
+      "personal_precision_CI": [
+        0.592,
+        0.799
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.0,
+      "draw": 0,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.524,
+      "skill_CI": [
+        0.459,
+        0.586
+      ],
+      "flag_precision": 0.799,
+      "precision_CI": [
+        0.758,
+        0.838
+      ],
+      "batters_with_flag": 1.0,
+      "flags_per_batter": 1.81,
+      "personal_precision": 0.49,
+      "personal_precision_CI": [
+        0.444,
+        0.542
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.0,
+      "draw": 1,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.295,
+      "skill_CI": [
+        0.225,
+        0.361
+      ],
+      "flag_precision": 0.882,
+      "precision_CI": [
+        0.794,
+        0.957
+      ],
+      "batters_with_flag": 0.266,
+      "flags_per_batter": 0.27,
+      "personal_precision": 0.662,
+      "personal_precision_CI": [
+        0.554,
+        0.787
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.0,
+      "draw": 1,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.519,
+      "skill_CI": [
+        0.451,
+        0.574
+      ],
+      "flag_precision": 0.8,
+      "precision_CI": [
+        0.768,
+        0.835
+      ],
+      "batters_with_flag": 1.0,
+      "flags_per_batter": 1.84,
+      "personal_precision": 0.487,
+      "personal_precision_CI": [
+        0.434,
+        0.537
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.0,
+      "draw": 2,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.314,
+      "skill_CI": [
+        0.246,
+        0.384
+      ],
+      "flag_precision": 0.877,
+      "precision_CI": [
+        0.783,
+        0.953
+      ],
+      "batters_with_flag": 0.25,
+      "flags_per_batter": 0.26,
+      "personal_precision": 0.615,
+      "personal_precision_CI": [
+        0.488,
+        0.744
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.0,
+      "draw": 2,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.529,
+      "skill_CI": [
+        0.467,
+        0.579
+      ],
+      "flag_precision": 0.803,
+      "precision_CI": [
+        0.767,
+        0.84
+      ],
+      "batters_with_flag": 1.0,
+      "flags_per_batter": 1.81,
+      "personal_precision": 0.49,
+      "personal_precision_CI": [
+        0.443,
+        0.547
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.0,
+      "draw": 3,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.302,
+      "skill_CI": [
+        0.221,
+        0.374
+      ],
+      "flag_precision": 0.904,
+      "precision_CI": [
+        0.831,
+        0.962
+      ],
+      "batters_with_flag": 0.27,
+      "flags_per_batter": 0.29,
+      "personal_precision": 0.726,
+      "personal_precision_CI": [
+        0.619,
+        0.824
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.0,
+      "draw": 3,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.53,
+      "skill_CI": [
+        0.467,
+        0.587
+      ],
+      "flag_precision": 0.794,
+      "precision_CI": [
+        0.75,
+        0.831
+      ],
+      "batters_with_flag": 1.0,
+      "flags_per_batter": 1.81,
+      "personal_precision": 0.5,
+      "personal_precision_CI": [
+        0.45,
+        0.551
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.0,
+      "draw": 4,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.255,
+      "skill_CI": [
+        0.188,
+        0.317
+      ],
+      "flag_precision": 0.862,
+      "precision_CI": [
+        0.771,
+        0.942
+      ],
+      "batters_with_flag": 0.254,
+      "flags_per_batter": 0.26,
+      "personal_precision": 0.6,
+      "personal_precision_CI": [
+        0.464,
+        0.733
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.0,
+      "draw": 4,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.513,
+      "skill_CI": [
+        0.447,
+        0.565
+      ],
+      "flag_precision": 0.797,
+      "precision_CI": [
+        0.752,
+        0.836
+      ],
+      "batters_with_flag": 1.0,
+      "flags_per_batter": 1.82,
+      "personal_precision": 0.481,
+      "personal_precision_CI": [
+        0.43,
+        0.526
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.2,
+      "draw": 0,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "skill_R2": 0.152,
+      "skill_CI": [
+        0.104,
+        0.196
+      ],
+      "flag_precision": 0.826,
+      "precision_CI": [
+        0.618,
+        1.0
+      ],
+      "batters_with_flag": 0.083,
+      "flags_per_batter": 0.09,
+      "personal_precision": 0.696,
+      "personal_precision_CI": [
+        0.517,
+        0.939
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.2,
+      "draw": 1,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "skill_R2": 0.173,
+      "skill_CI": [
+        0.126,
+        0.221
+      ],
+      "flag_precision": 0.85,
+      "precision_CI": [
+        0.688,
+        1.0
+      ],
+      "batters_with_flag": 0.079,
+      "flags_per_batter": 0.08,
+      "personal_precision": 0.6,
+      "personal_precision_CI": [
+        0.381,
+        0.792
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.2,
+      "draw": 2,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        80,
+        40,
+        80
+      ],
+      "skill_R2": 0.158,
+      "skill_CI": [
+        0.107,
+        0.204
+      ],
+      "flag_precision": 0.85,
+      "precision_CI": [
+        0.673,
+        1.0
+      ],
+      "batters_with_flag": 0.079,
+      "flags_per_batter": 0.08,
+      "personal_precision": 0.55,
+      "personal_precision_CI": [
+        0.294,
+        0.746
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.2,
+      "draw": 3,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        40,
+        40,
+        80
+      ],
+      "skill_R2": 0.189,
+      "skill_CI": [
+        0.123,
+        0.247
+      ],
+      "flag_precision": 0.953,
+      "precision_CI": [
+        0.897,
+        1.0
+      ],
+      "batters_with_flag": 0.163,
+      "flags_per_batter": 0.17,
+      "personal_precision": 0.767,
+      "personal_precision_CI": [
+        0.644,
+        0.879
+      ]
+    },
+    {
+      "N": 100,
+      "noise": 0.2,
+      "draw": 4,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "skill_R2": 0.198,
+      "skill_CI": [
+        0.14,
+        0.248
+      ],
+      "flag_precision": 0.909,
+      "precision_CI": [
+        0.793,
+        1.0
+      ],
+      "batters_with_flag": 0.131,
+      "flags_per_batter": 0.13,
+      "personal_precision": 0.727,
+      "personal_precision_CI": [
+        0.575,
+        0.882
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.0,
+      "draw": 0,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.405,
+      "skill_CI": [
+        0.334,
+        0.464
+      ],
+      "flag_precision": 0.861,
+      "precision_CI": [
+        0.807,
+        0.911
+      ],
+      "batters_with_flag": 0.548,
+      "flags_per_batter": 0.63,
+      "personal_precision": 0.576,
+      "personal_precision_CI": [
+        0.495,
+        0.658
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.0,
+      "draw": 0,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.545,
+      "skill_CI": [
+        0.481,
+        0.6
+      ],
+      "flag_precision": 0.802,
+      "precision_CI": [
+        0.76,
+        0.844
+      ],
+      "batters_with_flag": 0.996,
+      "flags_per_batter": 1.81,
+      "personal_precision": 0.499,
+      "personal_precision_CI": [
+        0.451,
+        0.548
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.0,
+      "draw": 1,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.453,
+      "skill_CI": [
+        0.38,
+        0.516
+      ],
+      "flag_precision": 0.865,
+      "precision_CI": [
+        0.8,
+        0.926
+      ],
+      "batters_with_flag": 0.516,
+      "flags_per_batter": 0.56,
+      "personal_precision": 0.617,
+      "personal_precision_CI": [
+        0.527,
+        0.699
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.0,
+      "draw": 1,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        80,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.564,
+      "skill_CI": [
+        0.501,
+        0.618
+      ],
+      "flag_precision": 0.806,
+      "precision_CI": [
+        0.768,
+        0.842
+      ],
+      "batters_with_flag": 0.992,
+      "flags_per_batter": 1.76,
+      "personal_precision": 0.495,
+      "personal_precision_CI": [
+        0.446,
+        0.547
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.0,
+      "draw": 2,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.42,
+      "skill_CI": [
+        0.343,
+        0.491
+      ],
+      "flag_precision": 0.844,
+      "precision_CI": [
+        0.783,
+        0.899
+      ],
+      "batters_with_flag": 0.504,
+      "flags_per_batter": 0.58,
+      "personal_precision": 0.633,
+      "personal_precision_CI": [
+        0.555,
+        0.711
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.0,
+      "draw": 2,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.555,
+      "skill_CI": [
+        0.492,
+        0.608
+      ],
+      "flag_precision": 0.806,
+      "precision_CI": [
+        0.768,
+        0.842
+      ],
+      "batters_with_flag": 0.992,
+      "flags_per_batter": 1.78,
+      "personal_precision": 0.512,
+      "personal_precision_CI": [
+        0.459,
+        0.559
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.0,
+      "draw": 3,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.41,
+      "skill_CI": [
+        0.335,
+        0.476
+      ],
+      "flag_precision": 0.903,
+      "precision_CI": [
+        0.847,
+        0.949
+      ],
+      "batters_with_flag": 0.492,
+      "flags_per_batter": 0.57,
+      "personal_precision": 0.653,
+      "personal_precision_CI": [
+        0.572,
+        0.725
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.0,
+      "draw": 3,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.548,
+      "skill_CI": [
+        0.487,
+        0.6
+      ],
+      "flag_precision": 0.806,
+      "precision_CI": [
+        0.77,
+        0.844
+      ],
+      "batters_with_flag": 0.992,
+      "flags_per_batter": 1.8,
+      "personal_precision": 0.493,
+      "personal_precision_CI": [
+        0.443,
+        0.54
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.0,
+      "draw": 4,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.424,
+      "skill_CI": [
+        0.355,
+        0.488
+      ],
+      "flag_precision": 0.926,
+      "precision_CI": [
+        0.878,
+        0.967
+      ],
+      "batters_with_flag": 0.488,
+      "flags_per_batter": 0.54,
+      "personal_precision": 0.684,
+      "personal_precision_CI": [
+        0.606,
+        0.761
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.0,
+      "draw": 4,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.55,
+      "skill_CI": [
+        0.487,
+        0.604
+      ],
+      "flag_precision": 0.8,
+      "precision_CI": [
+        0.762,
+        0.837
+      ],
+      "batters_with_flag": 0.992,
+      "flags_per_batter": 1.8,
+      "personal_precision": 0.496,
+      "personal_precision_CI": [
+        0.445,
+        0.545
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.2,
+      "draw": 0,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        80,
+        40,
+        40
+      ],
+      "skill_R2": 0.241,
+      "skill_CI": [
+        0.161,
+        0.307
+      ],
+      "flag_precision": 0.833,
+      "precision_CI": [
+        0.746,
+        0.91
+      ],
+      "batters_with_flag": 0.361,
+      "flags_per_batter": 0.38,
+      "personal_precision": 0.615,
+      "personal_precision_CI": [
+        0.522,
+        0.717
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.2,
+      "draw": 1,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        40,
+        40,
+        40,
+        80
+      ],
+      "skill_R2": 0.256,
+      "skill_CI": [
+        0.175,
+        0.327
+      ],
+      "flag_precision": 0.753,
+      "precision_CI": [
+        0.67,
+        0.828
+      ],
+      "batters_with_flag": 0.369,
+      "flags_per_batter": 0.38,
+      "personal_precision": 0.629,
+      "personal_precision_CI": [
+        0.529,
+        0.714
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.2,
+      "draw": 2,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.297,
+      "skill_CI": [
+        0.226,
+        0.351
+      ],
+      "flag_precision": 0.891,
+      "precision_CI": [
+        0.825,
+        0.943
+      ],
+      "batters_with_flag": 0.385,
+      "flags_per_batter": 0.4,
+      "personal_precision": 0.594,
+      "personal_precision_CI": [
+        0.495,
+        0.684
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.2,
+      "draw": 3,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        40,
+        40,
+        80
+      ],
+      "skill_R2": 0.246,
+      "skill_CI": [
+        0.182,
+        0.302
+      ],
+      "flag_precision": 0.854,
+      "precision_CI": [
+        0.78,
+        0.919
+      ],
+      "batters_with_flag": 0.369,
+      "flags_per_batter": 0.38,
+      "personal_precision": 0.625,
+      "personal_precision_CI": [
+        0.514,
+        0.718
+      ]
+    },
+    {
+      "N": 200,
+      "noise": 0.2,
+      "draw": 4,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        80,
+        80,
+        80,
+        40,
+        80
+      ],
+      "skill_R2": 0.254,
+      "skill_CI": [
+        0.196,
+        0.305
+      ],
+      "flag_precision": 0.848,
+      "precision_CI": [
+        0.776,
+        0.91
+      ],
+      "batters_with_flag": 0.393,
+      "flags_per_batter": 0.39,
+      "personal_precision": 0.586,
+      "personal_precision_CI": [
+        0.489,
+        0.684
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.0,
+      "draw": 0,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.54,
+      "skill_CI": [
+        0.475,
+        0.597
+      ],
+      "flag_precision": 0.889,
+      "precision_CI": [
+        0.842,
+        0.927
+      ],
+      "batters_with_flag": 0.698,
+      "flags_per_batter": 0.96,
+      "personal_precision": 0.638,
+      "personal_precision_CI": [
+        0.57,
+        0.689
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.0,
+      "draw": 0,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.598,
+      "skill_CI": [
+        0.537,
+        0.644
+      ],
+      "flag_precision": 0.809,
+      "precision_CI": [
+        0.771,
+        0.844
+      ],
+      "batters_with_flag": 0.988,
+      "flags_per_batter": 1.77,
+      "personal_precision": 0.508,
+      "personal_precision_CI": [
+        0.459,
+        0.562
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.0,
+      "draw": 1,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.536,
+      "skill_CI": [
+        0.475,
+        0.589
+      ],
+      "flag_precision": 0.888,
+      "precision_CI": [
+        0.846,
+        0.927
+      ],
+      "batters_with_flag": 0.694,
+      "flags_per_batter": 0.92,
+      "personal_precision": 0.631,
+      "personal_precision_CI": [
+        0.561,
+        0.696
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.0,
+      "draw": 1,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.595,
+      "skill_CI": [
+        0.531,
+        0.649
+      ],
+      "flag_precision": 0.812,
+      "precision_CI": [
+        0.77,
+        0.853
+      ],
+      "batters_with_flag": 0.992,
+      "flags_per_batter": 1.79,
+      "personal_precision": 0.509,
+      "personal_precision_CI": [
+        0.459,
+        0.558
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.0,
+      "draw": 2,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.534,
+      "skill_CI": [
+        0.465,
+        0.59
+      ],
+      "flag_precision": 0.87,
+      "precision_CI": [
+        0.83,
+        0.908
+      ],
+      "batters_with_flag": 0.694,
+      "flags_per_batter": 0.94,
+      "personal_precision": 0.613,
+      "personal_precision_CI": [
+        0.546,
+        0.673
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.0,
+      "draw": 2,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.594,
+      "skill_CI": [
+        0.535,
+        0.642
+      ],
+      "flag_precision": 0.807,
+      "precision_CI": [
+        0.765,
+        0.843
+      ],
+      "batters_with_flag": 0.992,
+      "flags_per_batter": 1.77,
+      "personal_precision": 0.509,
+      "personal_precision_CI": [
+        0.459,
+        0.561
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.0,
+      "draw": 3,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.521,
+      "skill_CI": [
+        0.457,
+        0.577
+      ],
+      "flag_precision": 0.889,
+      "precision_CI": [
+        0.848,
+        0.929
+      ],
+      "batters_with_flag": 0.694,
+      "flags_per_batter": 0.93,
+      "personal_precision": 0.632,
+      "personal_precision_CI": [
+        0.559,
+        0.691
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.0,
+      "draw": 3,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.583,
+      "skill_CI": [
+        0.521,
+        0.629
+      ],
+      "flag_precision": 0.809,
+      "precision_CI": [
+        0.776,
+        0.851
+      ],
+      "batters_with_flag": 0.992,
+      "flags_per_batter": 1.77,
+      "personal_precision": 0.507,
+      "personal_precision_CI": [
+        0.455,
+        0.556
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.0,
+      "draw": 4,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.541,
+      "skill_CI": [
+        0.474,
+        0.596
+      ],
+      "flag_precision": 0.883,
+      "precision_CI": [
+        0.839,
+        0.923
+      ],
+      "batters_with_flag": 0.698,
+      "flags_per_batter": 0.95,
+      "personal_precision": 0.623,
+      "personal_precision_CI": [
+        0.557,
+        0.68
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.0,
+      "draw": 4,
+      "mode": "own+population_offset (reference)",
+      "kappa_chosen": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ],
+      "skill_R2": 0.594,
+      "skill_CI": [
+        0.54,
+        0.638
+      ],
+      "flag_precision": 0.807,
+      "precision_CI": [
+        0.77,
+        0.839
+      ],
+      "batters_with_flag": 0.992,
+      "flags_per_batter": 1.77,
+      "personal_precision": 0.504,
+      "personal_precision_CI": [
+        0.456,
+        0.55
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.2,
+      "draw": 0,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        20,
+        20,
+        20,
+        40
+      ],
+      "skill_R2": 0.388,
+      "skill_CI": [
+        0.312,
+        0.45
+      ],
+      "flag_precision": 0.858,
+      "precision_CI": [
+        0.8,
+        0.907
+      ],
+      "batters_with_flag": 0.603,
+      "flags_per_batter": 0.7,
+      "personal_precision": 0.631,
+      "personal_precision_CI": [
+        0.56,
+        0.704
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.2,
+      "draw": 1,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        20,
+        20,
+        20,
+        20,
+        40
+      ],
+      "skill_R2": 0.432,
+      "skill_CI": [
+        0.366,
+        0.488
+      ],
+      "flag_precision": 0.904,
+      "precision_CI": [
+        0.857,
+        0.942
+      ],
+      "batters_with_flag": 0.667,
+      "flags_per_batter": 0.78,
+      "personal_precision": 0.635,
+      "personal_precision_CI": [
+        0.564,
+        0.704
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.2,
+      "draw": 2,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        20,
+        10,
+        20,
+        20,
+        20
+      ],
+      "skill_R2": 0.429,
+      "skill_CI": [
+        0.369,
+        0.497
+      ],
+      "flag_precision": 0.881,
+      "precision_CI": [
+        0.827,
+        0.929
+      ],
+      "batters_with_flag": 0.611,
+      "flags_per_batter": 0.7,
+      "personal_precision": 0.636,
+      "personal_precision_CI": [
+        0.565,
+        0.703
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.2,
+      "draw": 3,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        20,
+        20,
+        20,
+        20,
+        40
+      ],
+      "skill_R2": 0.385,
+      "skill_CI": [
+        0.318,
+        0.443
+      ],
+      "flag_precision": 0.844,
+      "precision_CI": [
+        0.785,
+        0.893
+      ],
+      "batters_with_flag": 0.599,
+      "flags_per_batter": 0.71,
+      "personal_precision": 0.609,
+      "personal_precision_CI": [
+        0.537,
+        0.68
+      ]
+    },
+    {
+      "N": 400,
+      "noise": 0.2,
+      "draw": 4,
+      "mode": "own_only (shippable)",
+      "kappa_chosen": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "skill_R2": 0.393,
+      "skill_CI": [
+        0.324,
+        0.449
+      ],
+      "flag_precision": 0.851,
+      "precision_CI": [
+        0.802,
+        0.904
+      ],
+      "batters_with_flag": 0.623,
+      "flags_per_batter": 0.75,
+      "personal_precision": 0.606,
+      "personal_precision_CI": [
+        0.53,
+        0.677
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "N": 25,
+      "noise": 0.0,
+      "mode": "own_only (shippable)",
+      "skill_R2": 0.112,
+      "skill_CI": [
+        0.051,
+        0.166
+      ],
+      "flag_precision": 0.572,
+      "precision_CI": [
+        0.397,
+        0.906
+      ],
+      "personal_precision": 0.499,
+      "personal_precision_CI": [
+        0.341,
+        0.864
+      ],
+      "batters_with_flag": 0.02,
+      "flags_per_batter": 0.044
+    },
+    {
+      "N": 25,
+      "noise": 0.0,
+      "mode": "own+population_offset (reference)",
+      "skill_R2": 0.485,
+      "skill_CI": [
+        0.413,
+        0.546
+      ],
+      "flag_precision": 0.786,
+      "precision_CI": [
+        0.744,
+        0.825
+      ],
+      "personal_precision": 0.491,
+      "personal_precision_CI": [
+        0.443,
+        0.543
+      ],
+      "batters_with_flag": 0.99,
+      "flags_per_batter": 1.752
+    },
+    {
+      "N": 25,
+      "noise": 0.2,
+      "mode": "own_only (shippable)",
+      "skill_R2": 0.045,
+      "skill_CI": [
+        0.003,
+        0.087
+      ],
+      "flag_precision": 0.555,
+      "precision_CI": [
+        0.4,
+        0.756
+      ],
+      "personal_precision": 0.434,
+      "personal_precision_CI": [
+        0.266,
+        0.624
+      ],
+      "batters_with_flag": 0.016,
+      "flags_per_batter": 0.042
+    },
+    {
+      "N": 50,
+      "noise": 0.0,
+      "mode": "own_only (shippable)",
+      "skill_R2": 0.164,
+      "skill_CI": [
+        0.095,
+        0.226
+      ],
+      "flag_precision": 0.752,
+      "precision_CI": [
+        0.568,
+        0.953
+      ],
+      "personal_precision": 0.564,
+      "personal_precision_CI": [
+        0.351,
+        0.785
+      ],
+      "batters_with_flag": 0.072,
+      "flags_per_batter": 0.078
+    },
+    {
+      "N": 50,
+      "noise": 0.0,
+      "mode": "own+population_offset (reference)",
+      "skill_R2": 0.497,
+      "skill_CI": [
+        0.424,
+        0.556
+      ],
+      "flag_precision": 0.791,
+      "precision_CI": [
+        0.75,
+        0.831
+      ],
+      "personal_precision": 0.485,
+      "personal_precision_CI": [
+        0.435,
+        0.535
+      ],
+      "batters_with_flag": 0.996,
+      "flags_per_batter": 1.78
+    },
+    {
+      "N": 50,
+      "noise": 0.2,
+      "mode": "own_only (shippable)",
+      "skill_R2": 0.084,
+      "skill_CI": [
+        0.037,
+        0.129
+      ],
+      "flag_precision": 0.613,
+      "precision_CI": [
+        0.41,
+        0.8
+      ],
+      "personal_precision": 0.573,
+      "personal_precision_CI": [
+        0.333,
+        0.8
+      ],
+      "batters_with_flag": 0.014,
+      "flags_per_batter": 0.018
+    },
+    {
+      "N": 100,
+      "noise": 0.0,
+      "mode": "own_only (shippable)",
+      "skill_R2": 0.294,
+      "skill_CI": [
+        0.222,
+        0.36
+      ],
+      "flag_precision": 0.874,
+      "precision_CI": [
+        0.786,
+        0.947
+      ],
+      "personal_precision": 0.661,
+      "personal_precision_CI": [
+        0.543,
+        0.777
+      ],
+      "batters_with_flag": 0.259,
+      "flags_per_batter": 0.272
+    },
+    {
+      "N": 100,
+      "noise": 0.0,
+      "mode": "own+population_offset (reference)",
+      "skill_R2": 0.523,
+      "skill_CI": [
+        0.458,
+        0.578
+      ],
+      "flag_precision": 0.799,
+      "precision_CI": [
+        0.759,
+        0.836
+      ],
+      "personal_precision": 0.49,
+      "personal_precision_CI": [
+        0.44,
+        0.541
+      ],
+      "batters_with_flag": 1.0,
+      "flags_per_batter": 1.818
+    },
+    {
+      "N": 100,
+      "noise": 0.2,
+      "mode": "own_only (shippable)",
+      "skill_R2": 0.174,
+      "skill_CI": [
+        0.12,
+        0.223
+      ],
+      "flag_precision": 0.878,
+      "precision_CI": [
+        0.734,
+        1.0
+      ],
+      "personal_precision": 0.668,
+      "personal_precision_CI": [
+        0.482,
+        0.848
+      ],
+      "batters_with_flag": 0.107,
+      "flags_per_batter": 0.11
+    },
+    {
+      "N": 200,
+      "noise": 0.0,
+      "mode": "own_only (shippable)",
+      "skill_R2": 0.422,
+      "skill_CI": [
+        0.349,
+        0.487
+      ],
+      "flag_precision": 0.88,
+      "precision_CI": [
+        0.823,
+        0.93
+      ],
+      "personal_precision": 0.633,
+      "personal_precision_CI": [
+        0.551,
+        0.711
+      ],
+      "batters_with_flag": 0.51,
+      "flags_per_batter": 0.576
+    },
+    {
+      "N": 200,
+      "noise": 0.0,
+      "mode": "own+population_offset (reference)",
+      "skill_R2": 0.552,
+      "skill_CI": [
+        0.49,
+        0.606
+      ],
+      "flag_precision": 0.804,
+      "precision_CI": [
+        0.766,
+        0.842
+      ],
+      "personal_precision": 0.499,
+      "personal_precision_CI": [
+        0.449,
+        0.548
+      ],
+      "batters_with_flag": 0.993,
+      "flags_per_batter": 1.79
+    },
+    {
+      "N": 200,
+      "noise": 0.2,
+      "mode": "own_only (shippable)",
+      "skill_R2": 0.259,
+      "skill_CI": [
+        0.188,
+        0.318
+      ],
+      "flag_precision": 0.836,
+      "precision_CI": [
+        0.759,
+        0.902
+      ],
+      "personal_precision": 0.61,
+      "personal_precision_CI": [
+        0.51,
+        0.703
+      ],
+      "batters_with_flag": 0.375,
+      "flags_per_batter": 0.386
+    },
+    {
+      "N": 400,
+      "noise": 0.0,
+      "mode": "own_only (shippable)",
+      "skill_R2": 0.534,
+      "skill_CI": [
+        0.469,
+        0.59
+      ],
+      "flag_precision": 0.884,
+      "precision_CI": [
+        0.841,
+        0.923
+      ],
+      "personal_precision": 0.627,
+      "personal_precision_CI": [
+        0.559,
+        0.686
+      ],
+      "batters_with_flag": 0.696,
+      "flags_per_batter": 0.94
+    },
+    {
+      "N": 400,
+      "noise": 0.0,
+      "mode": "own+population_offset (reference)",
+      "skill_R2": 0.593,
+      "skill_CI": [
+        0.533,
+        0.64
+      ],
+      "flag_precision": 0.809,
+      "precision_CI": [
+        0.77,
+        0.846
+      ],
+      "personal_precision": 0.507,
+      "personal_precision_CI": [
+        0.458,
+        0.557
+      ],
+      "batters_with_flag": 0.991,
+      "flags_per_batter": 1.774
+    },
+    {
+      "N": 400,
+      "noise": 0.2,
+      "mode": "own_only (shippable)",
+      "skill_R2": 0.405,
+      "skill_CI": [
+        0.338,
+        0.465
+      ],
+      "flag_precision": 0.868,
+      "precision_CI": [
+        0.814,
+        0.915
+      ],
+      "personal_precision": 0.623,
+      "personal_precision_CI": [
+        0.551,
+        0.694
+      ],
+      "batters_with_flag": 0.621,
+      "flags_per_batter": 0.728
+    }
+  ],
+  "dimension": "grp"
+}

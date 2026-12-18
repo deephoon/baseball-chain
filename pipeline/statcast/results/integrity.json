@@ -1,0 +1,120 @@
+{
+  "source": "pitches.parquet",
+  "sha256": "1dc14059e0d16c92b772133f3d83264da5133cbd1e3655f478e5ef6b9d935f3c",
+  "rows_raw": 2092232,
+  "dup_conflicts": {
+    "bat_speed": 142,
+    "swing_length": 117,
+    "attack_angle": 42,
+    "attack_direction": 54,
+    "swing_path_tilt": 42,
+    "intercept_ball_minus_batter_pos_x_inches": 117,
+    "intercept_ball_minus_batter_pos_y_inches": 117,
+    "description": 38,
+    "batter": 0
+  },
+  "dup_conflict_rows_dropped": 275,
+  "rows_dedup": 1393797,
+  "rows_by_year": {
+    "2024": 709510,
+    "2025": 684287
+  },
+  "last_date": {
+    "2024": "2024-09-30 00:00:00",
+    "2025": "2025-09-22 00:00:00"
+  },
+  "swings": 664090,
+  "ranges": {
+    "bat_speed": {
+      "n": 631369,
+      "p01": 33.9,
+      "p50": 71.1,
+      "p99": 82.8
+    },
+    "swing_length": {
+      "n": 631369,
+      "p01": 4.9,
+      "p50": 7.3,
+      "p99": 9.1
+    },
+    "attack_angle": {
+      "n": 224914,
+      "p01": -18.906527863862223,
+      "p50": 9.477330314522174,
+      "p99": 33.621535795627445
+    },
+    "attack_direction": {
+      "n": 224914,
+      "p01": -47.77880617179066,
+      "p50": 0.12650483891250774,
+      "p99": 44.65415724337202
+    },
+    "swing_path_tilt": {
+      "n": 224912,
+      "p01": 15.926724771198217,
+      "p50": 32.22021993211716,
+      "p99": 48.26431029433007
+    },
+    "intercept_ball_minus_batter_pos_x_inches": {
+      "n": 222685,
+      "p01": 20.709206826645147,
+      "p50": 36.88811138993451,
+      "p99": 53.48213639917011
+    },
+    "intercept_ball_minus_batter_pos_y_inches": {
+      "n": 222685,
+      "p01": 3.688933777207572,
+      "p50": 29.32436292794011,
+      "p99": 58.71820882911322
+    },
+    "plate_x": {
+      "n": 663835,
+      "p01": -1.31,
+      "p50": 0.02,
+      "p99": 1.41
+    },
+    "z_norm": {
+      "n": 663835,
+      "p01": -0.5228426395939086,
+      "p50": 0.4309392265193371,
+      "p99": 1.2819148936170213
+    },
+    "release_speed": {
+      "n": 663832,
+      "p01": 75.1,
+      "p50": 90.2,
+      "p99": 99.4
+    }
+  },
+  "bad_zone": 0,
+  "pull_rate_by_x": {
+    "inside(x<-0.3)": 0.674246430460074,
+    "away(x>0.3)": 0.5166934366532203
+  },
+  "attack_dir_by_x": {
+    "inside": -4.9862604984804735,
+    "away": 2.2685127142668615
+  },
+  "games_by_half": {
+    "0": 2387,
+    "1": 2384
+  },
+  "ungrouped_pitch_types": [
+    {
+      "pitch_type": "EP",
+      "count": 554
+    },
+    {
+      "pitch_type": "FA",
+      "count": 525
+    },
+    {
+      "pitch_type": "KN",
+      "count": 465
+    },
+    {
+      "pitch_type": null,
+      "count": 253
+    }
+  ]
+}

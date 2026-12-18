@@ -1,0 +1,174 @@
+{
+  "hypotheses_2025": [
+    {
+      "hypothesis": "어택 앵글이 가파를수록 몸쪽 높은 공 헛스윙↑",
+      "feature": "aa",
+      "label": "inH",
+      "r": -0.063,
+      "CI95": [
+        -0.169,
+        0.048
+      ],
+      "n": 300,
+      "verdict": "근거 부족"
+    },
+    {
+      "hypothesis": "어택 앵글이 가파를수록 가운데 높은 공 헛스윙↑",
+      "feature": "aa",
+      "label": "midH",
+      "r": 0.017,
+      "CI95": [
+        -0.083,
+        0.116
+      ],
+      "n": 300,
+      "verdict": "근거 부족"
+    },
+    {
+      "hypothesis": "어택 앵글이 가파를수록 바깥 높은 공 헛스윙↑",
+      "feature": "aa",
+      "label": "awayH",
+      "r": 0.124,
+      "CI95": [
+        0.025,
+        0.223
+      ],
+      "n": 300,
+      "verdict": "지지"
+    },
+    {
+      "hypothesis": "스윙이 길수록 몸쪽 높은 공 헛스윙↑",
+      "feature": "sl",
+      "label": "inH",
+      "r": 0.076,
+      "CI95": [
+        -0.021,
+        0.178
+      ],
+      "n": 300,
+      "verdict": "근거 부족"
+    },
+    {
+      "hypothesis": "스윙이 길수록 직구 헛스윙↑",
+      "feature": "sl",
+      "label": "FB",
+      "r": -0.076,
+      "CI95": [
+        -0.189,
+        0.036
+      ],
+      "n": 300,
+      "verdict": "근거 부족"
+    },
+    {
+      "hypothesis": "스윙 경로가 가파를수록 높은 공 헛스윙↑",
+      "feature": "tilt",
+      "label": "midH",
+      "r": -0.011,
+      "CI95": [
+        -0.109,
+        0.089
+      ],
+      "n": 300,
+      "verdict": "근거 부족"
+    },
+    {
+      "hypothesis": "접촉점이 앞일수록(일찍 열림) 브레이킹 헛스윙↑",
+      "feature": "iy",
+      "label": "BR",
+      "r": 0.102,
+      "CI95": [
+        -0.023,
+        0.239
+      ],
+      "n": 300,
+      "verdict": "근거 부족"
+    },
+    {
+      "hypothesis": "접촉점이 앞일수록 체인지업류 헛스윙↑",
+      "feature": "iy",
+      "label": "OS",
+      "r": 0.063,
+      "CI95": [
+        -0.062,
+        0.187
+      ],
+      "n": 300,
+      "verdict": "근거 부족"
+    },
+    {
+      "hypothesis": "배트 속도가 빠를수록 직구 헛스윙↓",
+      "feature": "bs",
+      "label": "FB",
+      "r": -0.136,
+      "CI95": [
+        -0.237,
+        -0.023
+      ],
+      "n": 300,
+      "verdict": "지지"
+    }
+  ],
+  "record_curve_whiff_by_cell": [
+    {
+      "swings_logged": 50,
+      "skill_R2": 0.0416,
+      "skill_CI": [
+        0.0214,
+        0.0607
+      ],
+      "top1_model": 0.464,
+      "top1_base": 0.421,
+      "top1_gain_CI": [
+        0.0135,
+        0.0695
+      ],
+      "n_rows": 558
+    },
+    {
+      "swings_logged": 100,
+      "skill_R2": 0.0976,
+      "skill_CI": [
+        0.0712,
+        0.1199
+      ],
+      "top1_model": 0.488,
+      "top1_base": 0.404,
+      "top1_gain_CI": [
+        0.0508,
+        0.1164
+      ],
+      "n_rows": 565
+    },
+    {
+      "swings_logged": 200,
+      "skill_R2": 0.1535,
+      "skill_CI": [
+        0.1281,
+        0.1821
+      ],
+      "top1_model": 0.488,
+      "top1_base": 0.411,
+      "top1_gain_CI": [
+        0.0452,
+        0.1165
+      ],
+      "n_rows": 555
+    },
+    {
+      "swings_logged": 400,
+      "skill_R2": 0.2259,
+      "skill_CI": [
+        0.1873,
+        0.2684
+      ],
+      "top1_model": 0.505,
+      "top1_base": 0.41,
+      "top1_gain_CI": [
+        0.0534,
+        0.1434
+      ],
+      "n_rows": 388
+    }
+  ]
+}
