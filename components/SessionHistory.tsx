@@ -34,10 +34,11 @@ function subscribe(cb: () => void) {
   };
 }
 
-type XKey = "gapTorsoPelvis" | "gapArmTorso" | "footMs" | "sepMaxDeg" | "kneeEventDeg";
+type XKey = "pelvisTurn" | "gapTorsoPelvis" | "gapArmTorso" | "footMs" | "sepMaxDeg" | "kneeEventDeg";
 const X_OPTS: { value: XKey; label: string; unit: string; get: (r: SessionRecord) => number | null }[] = [
   { value: "gapTorsoPelvis", label: "골반→몸통 간격", unit: "ms", get: (r) => r.metrics.gapsMs.torsoPelvis },
   { value: "gapArmTorso", label: "몸통→팔 간격", unit: "ms", get: (r) => r.metrics.gapsMs.armTorso },
+  { value: "pelvisTurn", label: "골반 45° 회전(이벤트 전)", unit: "ms", get: (r) => (r.metrics.turnMs ? -r.metrics.turnMs.pelvis : null) },
   { value: "footMs", label: "착지→이벤트", unit: "ms", get: (r) => (r.metrics.footMs === null ? null : -r.metrics.footMs) },
   { value: "sepMaxDeg", label: "최대 분리각", unit: "°", get: (r) => r.metrics.sepMaxDeg },
   { value: "kneeEventDeg", label: "이벤트 때 앞무릎", unit: "°", get: (r) => r.metrics.kneeEventDeg },
@@ -69,7 +70,7 @@ const KIND_LABEL = { ball: "실제 타격", tee: "티 배팅", empty: "빈 스�
 export default function SessionHistory() {
   const list = useSyncExternalStore(subscribe, snapshot, () => EMPTY);
   const [motion, setMotion] = useState<"swing" | "pitch">("swing");
-  const [xKey, setXKey] = useState<XKey>("gapTorsoPelvis");
+  const [xKey, setXKey] = useState<XKey>("pelvisTurn");
   const rows = useMemo(() => list.filter((r) => r.motion === motion), [list, motion]);
 
   if (list.length === 0) {
@@ -134,7 +135,7 @@ export default function SessionHistory() {
                     <td className="px-3 py-2">
                       {r.label ?? "—"}
                       {r.swingKind && <span className="ml-1 text-ink-3">· {KIND_LABEL[r.swingKind]}</span>}
-                      {r.poseModel !== "mediapipe-full" && <Badge tone="violet" className="ml-1">3D 보정</Badge>}
+                      {r.poseModel.includes("motionbert") && <Badge tone="violet" className="ml-1">3D 보정</Badge>}
                     </td>
                     <td className="px-3 py-2">
                       {r.metrics.inOrder ? <span className="text-emerald-300">순서 맞음</span> : <span className="text-amber-300">순서 다름</span>}

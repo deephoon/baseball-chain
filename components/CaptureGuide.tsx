@@ -8,7 +8,7 @@ const RULES: { title: string; body: string; must?: boolean }[] = [
   { title: "카메라를 고정", body: "삼각대나 벽에 기대어 허리 높이에서 찍습니다. 줌과 손떨림은 정확도를 낮춥니다.", must: true },
   { title: "슬로모션 120~240fps", body: "일반 30fps는 한 프레임이 33 ms라 손과 팔이 번집니다. 설정 → 카메라 → 슬로모션 녹화에서 240fps를 고르세요." },
   { title: "밝은 곳, 한 명만", body: "역광을 피합니다. 화면에 다른 사람이 들어오면 엉뚱한 사람을 따라갈 수 있습니다." },
-  { title: "동작 1회, 2~4초", body: "준비 자세부터 팔로스루까지 한 번만 담습니다. 긴 영상은 분석 구간을 잘라서 씁니다." },
+  { title: "동작 1회, 빈 스윙도 가능", body: "준비 자세부터 팔로스루까지 한 번만 담습니다. 배트와 공이 없어도 됩니다. 동작 구간은 자동으로 찾습니다." },
 ];
 
 export default function CaptureGuide({ compact = false }: { compact?: boolean }) {

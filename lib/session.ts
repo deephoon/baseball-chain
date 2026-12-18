@@ -8,7 +8,8 @@ import type { MotionKind, Side } from "./pose";
 // 계산 방식이 바뀌면 올립니다. 버전이 다른 기록끼리는 바로 비교하지 않습니다.
 export const CHAIN_ALGO_VERSION = "chain-v1";
 
-export type PoseModel = "mediapipe-full" | "mediapipe-full+motionbert-lite";
+// 자세 모델: MediaPipe lite/full, 3D 보정을 켜면 "+motionbert-lite"가 붙습니다.
+export type PoseModel = `mediapipe-${"lite" | "full"}${"" | "+motionbert-lite"}`;
 export type SwingKind = "ball" | "tee" | "empty";
 export type OutcomeSource = "radar" | "app" | "sensor" | "other";
 
@@ -17,6 +18,7 @@ export type SessionMetrics = {
   order: ChainKey[];
   inOrder: boolean;
   peaksMs: Record<ChainKey, number>;
+  turnMs: { pelvis: number; torso: number }; // 45° 돈 시각(이벤트 기준)
   ambiguous: ChainKey[];
   gapsMs: { torsoPelvis: number; armTorso: number; handArm: number };
   footMs: number | null;
@@ -60,6 +62,7 @@ export function metricsFromResult(res: ChainResult, manualEvents: boolean): Sess
     order: res.order,
     inOrder: res.inOrder,
     peaksMs: Object.fromEntries(keys.map((k) => [k, r1(res.peaks[k].ms)])) as Record<ChainKey, number>,
+    turnMs: { pelvis: r1(res.turn.pelvis), torso: r1(res.turn.torso) },
     ambiguous: keys.filter((k) => res.peaks[k].ambiguous),
     gapsMs: { torsoPelvis: r1(res.gaps.torsoPelvis), armTorso: r1(res.gaps.armTorso), handArm: r1(res.gaps.handArm) },
     footMs: r1n(res.footMs),
@@ -198,6 +201,8 @@ const CSV_COLS: [string, (r: SessionRecord) => string | number | boolean | null]
   ["torso_peak_ms", (r) => r.metrics.peaksMs.torso],
   ["arm_peak_ms", (r) => r.metrics.peaksMs.arm],
   ["hand_peak_ms", (r) => r.metrics.peaksMs.hand],
+  ["pelvis_turn45_ms", (r) => r.metrics.turnMs?.pelvis ?? null],
+  ["torso_turn45_ms", (r) => r.metrics.turnMs?.torso ?? null],
   ["gap_torso_pelvis_ms", (r) => r.metrics.gapsMs.torsoPelvis],
   ["gap_arm_torso_ms", (r) => r.metrics.gapsMs.armTorso],
   ["gap_hand_arm_ms", (r) => r.metrics.gapsMs.handArm],

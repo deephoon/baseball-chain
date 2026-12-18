@@ -18,7 +18,7 @@ create table video_sessions (
   frame_count int check (frame_count between 1 and 5000),
   detect_rate real check (detect_rate between 0 and 1),
   pose_model text not null default 'mediapipe-full'
-    check (pose_model in ('mediapipe-full', 'mediapipe-full+motionbert-lite')),
+    check (pose_model ~ '^mediapipe-(lite|full)(\+motionbert-lite)?$'),     -- 3D 보정을 켜면 +motionbert-lite
   algo_version text not null check (char_length(algo_version) <= 20),
   -- 영상에서 추정한 지표(순서, 타이밍 ms, 각도 deg). 모두 "추정"입니다.
   metrics jsonb not null check (pg_column_size(metrics) < 8000),
