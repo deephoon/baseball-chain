@@ -32,6 +32,8 @@ import {
   type Side,
 } from "@/lib/pose";
 import CaptureGuide from "./CaptureGuide";
+import Lift3D from "./Lift3D";
+import SessionRecord from "./SessionRecord";
 import { Badge, Button, Card, CardHeader, EvidenceBadge, Segmented, cx } from "./ui";
 
 type Speed = "real" | "x4" | "x8";
@@ -398,16 +400,18 @@ function Result({
   const [eventHint, setEventHint] = useState<number | undefined>(undefined);
   const [footHint, setFootHint] = useState<number | null | undefined>(undefined);
   const [picked, setFrame] = useState<number | null>(null);
+  // 3D 보정(선택): 켜면 MediaPipe의 3D 좌표 대신 시간축 모델로 다시 추정한 3D 좌표를 씁니다.
+  const [lifted, setLifted] = useState<Extraction | null>(null);
 
   const quality = useMemo(() => checkQuality(ex, realHz), [ex, realHz]);
   const res: ChainResult | null = useMemo(() => {
     if (quality.issues.some((i) => i.level === "error")) return null;
-    return computeChain(toChainInput(ex, motion, side, realHz), {
+    return computeChain(toChainInput(lifted ?? ex, motion, side, realHz), {
       eventHintIdx: eventHint,
       footHintIdx: footHint,
       postEventMs: POST_EVENT_MS[motion],
     });
-  }, [ex, motion, side, realHz, eventHint, footHint, quality]);
+  }, [ex, lifted, motion, side, realHz, eventHint, footHint, quality]);
 
   const frame = picked ?? res?.eventIdx ?? 0;
   const rows = useMemo(() => (refData ? refData[motion] : []), [refData, motion]);
@@ -470,6 +474,18 @@ function Result({
           </div>
           <MetricTable res={res} rows={rows} motion={motion} />
           <Nearest res={res} rows={rows} motion={motion} />
+          <Lift3D ex={ex} lifted={lifted} onChange={setLifted} />
+          <SessionRecord
+            res={res}
+            motion={motion}
+            side={side}
+            realHz={realHz}
+            fileFps={ex.fileFps}
+            frameCount={ex.frames.length}
+            detectRate={quality.detectRate}
+            poseModel={lifted ? "mediapipe-full+motionbert-lite" : "mediapipe-full"}
+            manualEvents={eventHint !== undefined || footHint !== undefined}
+          />
           <Method res={res} ex={ex} realHz={realHz} detectRate={quality.detectRate} motion={motion} refData={refData} />
         </>
       )}
