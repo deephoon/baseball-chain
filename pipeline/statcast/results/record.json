@@ -31,7 +31,13 @@
       "personal_precision_CI": [
         0.438,
         0.719
-      ]
+      ],
+      "strength_precision": 0.75,
+      "strength_precision_CI": [
+        0.178,
+        1.0
+      ],
+      "batters_with_strength": 0.016
     },
     {
       "N": 25,
@@ -61,7 +67,13 @@
       "personal_precision_CI": [
         0.446,
         0.516
-      ]
+      ],
+      "strength_precision": 0.912,
+      "strength_precision_CI": [
+        0.889,
+        0.935
+      ],
+      "batters_with_strength": 0.992
     },
     {
       "N": 25,
@@ -91,7 +103,13 @@
       "personal_precision_CI": [
         0.475,
         0.854
-      ]
+      ],
+      "strength_precision": 1.0,
+      "strength_precision_CI": [
+        1.0,
+        1.0
+      ],
+      "batters_with_strength": 0.004
     },
     {
       "N": 25,
@@ -121,7 +139,13 @@
       "personal_precision_CI": [
         0.432,
         0.508
-      ]
+      ],
+      "strength_precision": 0.904,
+      "strength_precision_CI": [
+        0.878,
+        0.928
+      ],
+      "batters_with_strength": 0.992
     },
     {
       "N": 25,
@@ -151,7 +175,13 @@
       "personal_precision_CI": [
         0.444,
         0.674
-      ]
+      ],
+      "strength_precision": 0.5,
+      "strength_precision_CI": [
+        0.0,
+        1.0
+      ],
+      "batters_with_strength": 0.008
     },
     {
       "N": 25,
@@ -181,7 +211,13 @@
       "personal_precision_CI": [
         0.432,
         0.508
-      ]
+      ],
+      "strength_precision": 0.906,
+      "strength_precision_CI": [
+        0.881,
+        0.931
+      ],
+      "batters_with_strength": 0.988
     },
     {
       "N": 25,
@@ -211,7 +247,13 @@
       "personal_precision_CI": [
         0.455,
         0.636
-      ]
+      ],
+      "strength_precision": 0.4,
+      "strength_precision_CI": [
+        0.0,
+        1.0
+      ],
+      "batters_with_strength": 0.02
     },
     {
       "N": 25,
@@ -241,7 +283,13 @@
       "personal_precision_CI": [
         0.439,
         0.508
-      ]
+      ],
+      "strength_precision": 0.904,
+      "strength_precision_CI": [
+        0.875,
+        0.931
+      ],
+      "batters_with_strength": 0.976
     },
     {
       "N": 25,
@@ -271,7 +319,13 @@
       "personal_precision_CI": [
         0.413,
         0.69
-      ]
+      ],
+      "strength_precision": 0.667,
+      "strength_precision_CI": [
+        0.0,
+        1.0
+      ],
+      "batters_with_strength": 0.012
     },
     {
       "N": 25,
@@ -301,7 +355,13 @@
       "personal_precision_CI": [
         0.434,
         0.505
-      ]
+      ],
+      "strength_precision": 0.912,
+      "strength_precision_CI": [
+        0.887,
+        0.934
+      ],
+      "batters_with_strength": 0.996
     },
     {
       "N": 25,
@@ -331,7 +391,13 @@
       "personal_precision_CI": [
         0.359,
         0.651
-      ]
+      ],
+      "strength_precision": 0.5,
+      "strength_precision_CI": [
+        0.0,
+        1.0
+      ],
+      "batters_with_strength": 0.008
     },
     {
       "N": 25,
@@ -361,7 +427,13 @@
       "personal_precision_CI": [
         0.442,
         0.627
-      ]
+      ],
+      "strength_precision": 1.0,
+      "strength_precision_CI": [
+        1.0,
+        1.0
+      ],
+      "batters_with_strength": 0.008
     },
     {
       "N": 25,
@@ -391,7 +463,13 @@
       "personal_precision_CI": [
         0.348,
         0.651
-      ]
+      ],
+      "strength_precision": 0.6,
+      "strength_precision_CI": [
+        0.0,
+        1.0
+      ],
+      "batters_with_strength": 0.02
     },
     {
       "N": 25,
@@ -421,7 +499,13 @@
       "personal_precision_CI": [
         0.444,
         1.0
-      ]
+      ],
+      "strength_precision": NaN,
+      "strength_precision_CI": [
+        NaN,
+        NaN
+      ],
+      "batters_with_strength": 0.0
     },
     {
       "N": 25,
@@ -451,7 +535,13 @@
       "personal_precision_CI": [
         0.3,
         0.541
-      ]
+      ],
+      "strength_precision": 0.714,
+      "strength_precision_CI": [
+        0.333,
+        1.0
+      ],
+      "batters_with_strength": 0.027
     },
     {
       "N": 25,
@@ -481,7 +571,13 @@
       "personal_precision_CI": [
         0.472,
         0.667
-      ]
+      ],
+      "strength_precision": NaN,
+      "strength_precision_CI": [
+        NaN,
+        NaN
+      ],
+      "batters_with_strength": 0.0
     },
     {
       "N": 25,
@@ -511,7 +607,13 @@
       "personal_precision_CI": [
         0.0,
         0.571
-      ]
+      ],
+      "strength_precision": NaN,
+      "strength_precision_CI": [
+        NaN,
+        NaN
+      ],
+      "batters_with_strength": 0.0
     },
     {
       "N": 25,
@@ -541,7 +643,13 @@
       "personal_precision_CI": [
         0.372,
         1.0
-      ]
+      ],
+      "strength_precision": NaN,
+      "strength_precision_CI": [
+        NaN,
+        NaN
+      ],
+      "batters_with_strength": 0.0
     },
     {
       "N": 25,
@@ -571,7 +679,13 @@
       "personal_precision_CI": [
         0.429,
         1.0
-      ]
+      ],
+      "strength_precision": NaN,
+      "strength_precision_CI": [
+        NaN,
+        NaN
+      ],
+      "batters_with_strength": 0.0
     },
     {
       "N": 25,
@@ -601,7 +715,13 @@
       "personal_precision_CI": [
         0.4,
         0.617
-      ]
+      ],
+      "strength_precision": NaN,
+      "strength_precision_CI": [
+        NaN,
+        NaN
+      ],
+      "batters_with_strength": 0.0
     },
     {
       "N": 50,
@@ -631,7 +751,13 @@
       "personal_precision_CI": [
         0.439,
         0.634
-      ]
+      ],
+      "strength_precision": 0.859,
+      "strength_precision_CI": [
+        0.781,
+        0.923
+      ],
+      "batters_with_strength": 0.306
     },
     {
       "N": 50,
@@ -661,7 +787,13 @@
       "personal_precision_CI": [
         0.445,
         0.518
-      ]
+      ],
+      "strength_precision": 0.901,
+      "strength_precision_CI": [
+        0.877,
+        0.925
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 50,
@@ -691,7 +823,13 @@
       "personal_precision_CI": [
         0.505,
         0.732
-      ]
+      ],
+      "strength_precision": 0.826,
+      "strength_precision_CI": [
+        0.724,
+        0.918
+      ],
+      "batters_with_strength": 0.251
     },
     {
       "N": 50,
@@ -721,7 +859,13 @@
       "personal_precision_CI": [
         0.443,
         0.515
-      ]
+      ],
+      "strength_precision": 0.897,
+      "strength_precision_CI": [
+        0.868,
+        0.924
+      ],
+      "batters_with_strength": 0.996
     },
     {
       "N": 50,
@@ -751,7 +895,13 @@
       "personal_precision_CI": [
         0.544,
         0.74
-      ]
+      ],
+      "strength_precision": 0.869,
+      "strength_precision_CI": [
+        0.797,
+        0.938
+      ],
+      "batters_with_strength": 0.302
     },
     {
       "N": 50,
@@ -781,7 +931,13 @@
       "personal_precision_CI": [
         0.443,
         0.515
-      ]
+      ],
+      "strength_precision": 0.911,
+      "strength_precision_CI": [
+        0.885,
+        0.932
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 50,
@@ -811,7 +967,13 @@
       "personal_precision_CI": [
         0.557,
         0.749
-      ]
+      ],
+      "strength_precision": 0.73,
+      "strength_precision_CI": [
+        0.621,
+        0.826
+      ],
+      "batters_with_strength": 0.267
     },
     {
       "N": 50,
@@ -841,7 +1003,13 @@
       "personal_precision_CI": [
         0.44,
         0.514
-      ]
+      ],
+      "strength_precision": 0.9,
+      "strength_precision_CI": [
+        0.874,
+        0.926
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 50,
@@ -871,7 +1039,13 @@
       "personal_precision_CI": [
         0.567,
         0.776
-      ]
+      ],
+      "strength_precision": 0.785,
+      "strength_precision_CI": [
+        0.688,
+        0.88
+      ],
+      "batters_with_strength": 0.29
     },
     {
       "N": 50,
@@ -901,7 +1075,13 @@
       "personal_precision_CI": [
         0.444,
         0.516
-      ]
+      ],
+      "strength_precision": 0.908,
+      "strength_precision_CI": [
+        0.883,
+        0.932
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 50,
@@ -931,7 +1111,13 @@
       "personal_precision_CI": [
         0.618,
         0.802
-      ]
+      ],
+      "strength_precision": 0.847,
+      "strength_precision_CI": [
+        0.757,
+        0.933
+      ],
+      "batters_with_strength": 0.267
     },
     {
       "N": 50,
@@ -961,7 +1147,13 @@
       "personal_precision_CI": [
         0.506,
         0.725
-      ]
+      ],
+      "strength_precision": 0.753,
+      "strength_precision_CI": [
+        0.656,
+        0.853
+      ],
+      "batters_with_strength": 0.271
     },
     {
       "N": 50,
@@ -991,7 +1183,13 @@
       "personal_precision_CI": [
         0.44,
         0.661
-      ]
+      ],
+      "strength_precision": 0.806,
+      "strength_precision_CI": [
+        0.715,
+        0.898
+      ],
+      "batters_with_strength": 0.227
     },
     {
       "N": 50,
@@ -1021,7 +1219,13 @@
       "personal_precision_CI": [
         0.552,
         0.768
-      ]
+      ],
+      "strength_precision": 0.767,
+      "strength_precision_CI": [
+        0.608,
+        0.91
+      ],
+      "batters_with_strength": 0.11
     },
     {
       "N": 50,
@@ -1051,7 +1255,13 @@
       "personal_precision_CI": [
         0.497,
         0.703
-      ]
+      ],
+      "strength_precision": 0.792,
+      "strength_precision_CI": [
+        0.667,
+        0.907
+      ],
+      "batters_with_strength": 0.188
     },
     {
       "N": 50,
@@ -1081,7 +1291,13 @@
       "personal_precision_CI": [
         0.579,
         0.933
-      ]
+      ],
+      "strength_precision": 0.75,
+      "strength_precision_CI": [
+        0.0,
+        1.0
+      ],
+      "batters_with_strength": 0.016
     },
     {
       "N": 50,
@@ -1111,7 +1327,13 @@
       "personal_precision_CI": [
         0.406,
         0.76
-      ]
+      ],
+      "strength_precision": 0.857,
+      "strength_precision_CI": [
+        0.5,
+        1.0
+      ],
+      "batters_with_strength": 0.027
     },
     {
       "N": 50,
@@ -1141,7 +1363,13 @@
       "personal_precision_CI": [
         0.5,
         0.902
-      ]
+      ],
+      "strength_precision": 1.0,
+      "strength_precision_CI": [
+        1.0,
+        1.0
+      ],
+      "batters_with_strength": 0.027
     },
     {
       "N": 50,
@@ -1171,7 +1399,13 @@
       "personal_precision_CI": [
         0.293,
         0.807
-      ]
+      ],
+      "strength_precision": 0.857,
+      "strength_precision_CI": [
+        0.5,
+        1.0
+      ],
+      "batters_with_strength": 0.027
     },
     {
       "N": 50,
@@ -1201,7 +1435,13 @@
       "personal_precision_CI": [
         0.426,
         0.8
-      ]
+      ],
+      "strength_precision": 1.0,
+      "strength_precision_CI": [
+        1.0,
+        1.0
+      ],
+      "batters_with_strength": 0.012
     },
     {
       "N": 100,
@@ -1231,7 +1471,13 @@
       "personal_precision_CI": [
         0.543,
         0.667
-      ]
+      ],
+      "strength_precision": 0.832,
+      "strength_precision_CI": [
+        0.798,
+        0.872
+      ],
+      "batters_with_strength": 0.855
     },
     {
       "N": 100,
@@ -1261,7 +1507,13 @@
       "personal_precision_CI": [
         0.45,
         0.52
-      ]
+      ],
+      "strength_precision": 0.914,
+      "strength_precision_CI": [
+        0.892,
+        0.938
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 100,
@@ -1291,7 +1543,13 @@
       "personal_precision_CI": [
         0.551,
         0.683
-      ]
+      ],
+      "strength_precision": 0.831,
+      "strength_precision_CI": [
+        0.79,
+        0.869
+      ],
+      "batters_with_strength": 0.847
     },
     {
       "N": 100,
@@ -1321,7 +1579,13 @@
       "personal_precision_CI": [
         0.45,
         0.52
-      ]
+      ],
+      "strength_precision": 0.901,
+      "strength_precision_CI": [
+        0.876,
+        0.924
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 100,
@@ -1351,7 +1615,13 @@
       "personal_precision_CI": [
         0.574,
         0.715
-      ]
+      ],
+      "strength_precision": 0.842,
+      "strength_precision_CI": [
+        0.807,
+        0.88
+      ],
+      "batters_with_strength": 0.824
     },
     {
       "N": 100,
@@ -1381,7 +1651,13 @@
       "personal_precision_CI": [
         0.453,
         0.523
-      ]
+      ],
+      "strength_precision": 0.909,
+      "strength_precision_CI": [
+        0.884,
+        0.929
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 100,
@@ -1411,7 +1687,13 @@
       "personal_precision_CI": [
         0.618,
         0.727
-      ]
+      ],
+      "strength_precision": 0.841,
+      "strength_precision_CI": [
+        0.808,
+        0.874
+      ],
+      "batters_with_strength": 0.851
     },
     {
       "N": 100,
@@ -1441,7 +1723,13 @@
       "personal_precision_CI": [
         0.462,
         0.533
-      ]
+      ],
+      "strength_precision": 0.913,
+      "strength_precision_CI": [
+        0.888,
+        0.936
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 100,
@@ -1471,7 +1759,13 @@
       "personal_precision_CI": [
         0.561,
         0.687
-      ]
+      ],
+      "strength_precision": 0.834,
+      "strength_precision_CI": [
+        0.79,
+        0.874
+      ],
+      "batters_with_strength": 0.835
     },
     {
       "N": 100,
@@ -1501,7 +1795,13 @@
       "personal_precision_CI": [
         0.45,
         0.531
-      ]
+      ],
+      "strength_precision": 0.904,
+      "strength_precision_CI": [
+        0.88,
+        0.926
+      ],
+      "batters_with_strength": 0.996
     },
     {
       "N": 100,
@@ -1531,7 +1831,13 @@
       "personal_precision_CI": [
         0.558,
         0.689
-      ]
+      ],
+      "strength_precision": 0.783,
+      "strength_precision_CI": [
+        0.738,
+        0.83
+      ],
+      "batters_with_strength": 0.745
     },
     {
       "N": 100,
@@ -1561,7 +1867,13 @@
       "personal_precision_CI": [
         0.612,
         0.741
-      ]
+      ],
+      "strength_precision": 0.777,
+      "strength_precision_CI": [
+        0.732,
+        0.823
+      ],
+      "batters_with_strength": 0.769
     },
     {
       "N": 100,
@@ -1591,7 +1903,13 @@
       "personal_precision_CI": [
         0.543,
         0.69
-      ]
+      ],
+      "strength_precision": 0.808,
+      "strength_precision_CI": [
+        0.768,
+        0.852
+      ],
+      "batters_with_strength": 0.753
     },
     {
       "N": 100,
@@ -1621,7 +1939,13 @@
       "personal_precision_CI": [
         0.503,
         0.646
-      ]
+      ],
+      "strength_precision": 0.807,
+      "strength_precision_CI": [
+        0.761,
+        0.847
+      ],
+      "batters_with_strength": 0.784
     },
     {
       "N": 100,
@@ -1651,7 +1975,13 @@
       "personal_precision_CI": [
         0.514,
         0.653
-      ]
+      ],
+      "strength_precision": 0.791,
+      "strength_precision_CI": [
+        0.751,
+        0.833
+      ],
+      "batters_with_strength": 0.796
     },
     {
       "N": 100,
@@ -1681,7 +2011,13 @@
       "personal_precision_CI": [
         0.564,
         0.733
-      ]
+      ],
+      "strength_precision": 0.769,
+      "strength_precision_CI": [
+        0.708,
+        0.833
+      ],
+      "batters_with_strength": 0.576
     },
     {
       "N": 100,
@@ -1711,7 +2047,13 @@
       "personal_precision_CI": [
         0.505,
         0.683
-      ]
+      ],
+      "strength_precision": 0.807,
+      "strength_precision_CI": [
+        0.727,
+        0.881
+      ],
+      "batters_with_strength": 0.384
     },
     {
       "N": 100,
@@ -1741,7 +2083,13 @@
       "personal_precision_CI": [
         0.57,
         0.782
-      ]
+      ],
+      "strength_precision": 0.825,
+      "strength_precision_CI": [
+        0.742,
+        0.902
+      ],
+      "batters_with_strength": 0.337
     },
     {
       "N": 100,
@@ -1771,7 +2119,13 @@
       "personal_precision_CI": [
         0.541,
         0.738
-      ]
+      ],
+      "strength_precision": 0.874,
+      "strength_precision_CI": [
+        0.805,
+        0.941
+      ],
+      "batters_with_strength": 0.306
     },
     {
       "N": 100,
@@ -1801,7 +2155,13 @@
       "personal_precision_CI": [
         0.559,
         0.76
-      ]
+      ],
+      "strength_precision": 0.833,
+      "strength_precision_CI": [
+        0.755,
+        0.901
+      ],
+      "batters_with_strength": 0.325
     },
     {
       "N": 200,
@@ -1831,7 +2191,13 @@
       "personal_precision_CI": [
         0.556,
         0.648
-      ]
+      ],
+      "strength_precision": 0.855,
+      "strength_precision_CI": [
+        0.828,
+        0.884
+      ],
+      "batters_with_strength": 0.984
     },
     {
       "N": 200,
@@ -1861,7 +2227,13 @@
       "personal_precision_CI": [
         0.465,
         0.529
-      ]
+      ],
+      "strength_precision": 0.91,
+      "strength_precision_CI": [
+        0.888,
+        0.932
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 200,
@@ -1891,7 +2263,13 @@
       "personal_precision_CI": [
         0.605,
         0.7
-      ]
+      ],
+      "strength_precision": 0.865,
+      "strength_precision_CI": [
+        0.839,
+        0.892
+      ],
+      "batters_with_strength": 0.988
     },
     {
       "N": 200,
@@ -1921,7 +2299,13 @@
       "personal_precision_CI": [
         0.469,
         0.54
-      ]
+      ],
+      "strength_precision": 0.914,
+      "strength_precision_CI": [
+        0.891,
+        0.935
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 200,
@@ -1951,7 +2335,13 @@
       "personal_precision_CI": [
         0.579,
         0.677
-      ]
+      ],
+      "strength_precision": 0.848,
+      "strength_precision_CI": [
+        0.817,
+        0.874
+      ],
+      "batters_with_strength": 0.969
     },
     {
       "N": 200,
@@ -1981,7 +2371,13 @@
       "personal_precision_CI": [
         0.464,
         0.535
-      ]
+      ],
+      "strength_precision": 0.897,
+      "strength_precision_CI": [
+        0.873,
+        0.916
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 200,
@@ -2011,7 +2407,13 @@
       "personal_precision_CI": [
         0.577,
         0.677
-      ]
+      ],
+      "strength_precision": 0.886,
+      "strength_precision_CI": [
+        0.862,
+        0.906
+      ],
+      "batters_with_strength": 0.973
     },
     {
       "N": 200,
@@ -2041,7 +2443,13 @@
       "personal_precision_CI": [
         0.468,
         0.539
-      ]
+      ],
+      "strength_precision": 0.917,
+      "strength_precision_CI": [
+        0.895,
+        0.936
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 200,
@@ -2071,7 +2479,13 @@
       "personal_precision_CI": [
         0.584,
         0.683
-      ]
+      ],
+      "strength_precision": 0.865,
+      "strength_precision_CI": [
+        0.834,
+        0.896
+      ],
+      "batters_with_strength": 0.969
     },
     {
       "N": 200,
@@ -2101,7 +2515,13 @@
       "personal_precision_CI": [
         0.47,
         0.543
-      ]
+      ],
+      "strength_precision": 0.903,
+      "strength_precision_CI": [
+        0.878,
+        0.925
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 200,
@@ -2131,7 +2551,13 @@
       "personal_precision_CI": [
         0.63,
         0.728
-      ]
+      ],
+      "strength_precision": 0.816,
+      "strength_precision_CI": [
+        0.782,
+        0.851
+      ],
+      "batters_with_strength": 0.953
     },
     {
       "N": 200,
@@ -2161,7 +2587,13 @@
       "personal_precision_CI": [
         0.595,
         0.702
-      ]
+      ],
+      "strength_precision": 0.79,
+      "strength_precision_CI": [
+        0.753,
+        0.828
+      ],
+      "batters_with_strength": 0.941
     },
     {
       "N": 200,
@@ -2191,7 +2623,13 @@
       "personal_precision_CI": [
         0.545,
         0.652
-      ]
+      ],
+      "strength_precision": 0.82,
+      "strength_precision_CI": [
+        0.784,
+        0.855
+      ],
+      "batters_with_strength": 0.953
     },
     {
       "N": 200,
@@ -2221,7 +2659,13 @@
       "personal_precision_CI": [
         0.586,
         0.698
-      ]
+      ],
+      "strength_precision": 0.831,
+      "strength_precision_CI": [
+        0.795,
+        0.866
+      ],
+      "batters_with_strength": 0.965
     },
     {
       "N": 200,
@@ -2251,7 +2695,13 @@
       "personal_precision_CI": [
         0.593,
         0.696
-      ]
+      ],
+      "strength_precision": 0.804,
+      "strength_precision_CI": [
+        0.771,
+        0.838
+      ],
+      "batters_with_strength": 0.941
     },
     {
       "N": 200,
@@ -2281,7 +2731,13 @@
       "personal_precision_CI": [
         0.544,
         0.66
-      ]
+      ],
+      "strength_precision": 0.796,
+      "strength_precision_CI": [
+        0.751,
+        0.838
+      ],
+      "batters_with_strength": 0.792
     },
     {
       "N": 200,
@@ -2311,7 +2767,13 @@
       "personal_precision_CI": [
         0.54,
         0.663
-      ]
+      ],
+      "strength_precision": 0.793,
+      "strength_precision_CI": [
+        0.756,
+        0.831
+      ],
+      "batters_with_strength": 0.898
     },
     {
       "N": 200,
@@ -2341,7 +2803,13 @@
       "personal_precision_CI": [
         0.537,
         0.658
-      ]
+      ],
+      "strength_precision": 0.776,
+      "strength_precision_CI": [
+        0.735,
+        0.817
+      ],
+      "batters_with_strength": 0.945
     },
     {
       "N": 200,
@@ -2371,7 +2839,13 @@
       "personal_precision_CI": [
         0.566,
         0.668
-      ]
+      ],
+      "strength_precision": 0.774,
+      "strength_precision_CI": [
+        0.739,
+        0.813
+      ],
+      "batters_with_strength": 0.894
     },
     {
       "N": 200,
@@ -2401,7 +2875,13 @@
       "personal_precision_CI": [
         0.548,
         0.667
-      ]
+      ],
+      "strength_precision": 0.784,
+      "strength_precision_CI": [
+        0.74,
+        0.825
+      ],
+      "batters_with_strength": 0.863
     },
     {
       "N": 400,
@@ -2431,7 +2911,13 @@
       "personal_precision_CI": [
         0.588,
         0.672
-      ]
+      ],
+      "strength_precision": 0.885,
+      "strength_precision_CI": [
+        0.864,
+        0.907
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 400,
@@ -2461,7 +2947,13 @@
       "personal_precision_CI": [
         0.496,
         0.568
-      ]
+      ],
+      "strength_precision": 0.903,
+      "strength_precision_CI": [
+        0.882,
+        0.923
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 400,
@@ -2491,7 +2983,13 @@
       "personal_precision_CI": [
         0.605,
         0.688
-      ]
+      ],
+      "strength_precision": 0.882,
+      "strength_precision_CI": [
+        0.858,
+        0.905
+      ],
+      "batters_with_strength": 0.996
     },
     {
       "N": 400,
@@ -2521,7 +3019,13 @@
       "personal_precision_CI": [
         0.488,
         0.562
-      ]
+      ],
+      "strength_precision": 0.896,
+      "strength_precision_CI": [
+        0.871,
+        0.921
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 400,
@@ -2551,7 +3055,13 @@
       "personal_precision_CI": [
         0.596,
         0.677
-      ]
+      ],
+      "strength_precision": 0.88,
+      "strength_precision_CI": [
+        0.854,
+        0.904
+      ],
+      "batters_with_strength": 0.996
     },
     {
       "N": 400,
@@ -2581,7 +3091,13 @@
       "personal_precision_CI": [
         0.496,
         0.569
-      ]
+      ],
+      "strength_precision": 0.904,
+      "strength_precision_CI": [
+        0.883,
+        0.925
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 400,
@@ -2611,7 +3127,13 @@
       "personal_precision_CI": [
         0.58,
         0.666
-      ]
+      ],
+      "strength_precision": 0.886,
+      "strength_precision_CI": [
+        0.865,
+        0.907
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 400,
@@ -2641,7 +3163,13 @@
       "personal_precision_CI": [
         0.497,
         0.566
-      ]
+      ],
+      "strength_precision": 0.893,
+      "strength_precision_CI": [
+        0.867,
+        0.914
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 400,
@@ -2671,7 +3199,13 @@
       "personal_precision_CI": [
         0.576,
         0.664
-      ]
+      ],
+      "strength_precision": 0.881,
+      "strength_precision_CI": [
+        0.86,
+        0.899
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 400,
@@ -2701,7 +3235,13 @@
       "personal_precision_CI": [
         0.503,
         0.57
-      ]
+      ],
+      "strength_precision": 0.908,
+      "strength_precision_CI": [
+        0.889,
+        0.928
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 400,
@@ -2731,7 +3271,13 @@
       "personal_precision_CI": [
         0.589,
         0.675
-      ]
+      ],
+      "strength_precision": 0.843,
+      "strength_precision_CI": [
+        0.817,
+        0.868
+      ],
+      "batters_with_strength": 0.988
     },
     {
       "N": 400,
@@ -2761,7 +3307,13 @@
       "personal_precision_CI": [
         0.585,
         0.672
-      ]
+      ],
+      "strength_precision": 0.852,
+      "strength_precision_CI": [
+        0.827,
+        0.879
+      ],
+      "batters_with_strength": 0.988
     },
     {
       "N": 400,
@@ -2791,7 +3343,13 @@
       "personal_precision_CI": [
         0.581,
         0.674
-      ]
+      ],
+      "strength_precision": 0.872,
+      "strength_precision_CI": [
+        0.849,
+        0.895
+      ],
+      "batters_with_strength": 0.992
     },
     {
       "N": 400,
@@ -2821,7 +3379,13 @@
       "personal_precision_CI": [
         0.602,
         0.684
-      ]
+      ],
+      "strength_precision": 0.87,
+      "strength_precision_CI": [
+        0.844,
+        0.894
+      ],
+      "batters_with_strength": 0.996
     },
     {
       "N": 400,
@@ -2851,7 +3415,13 @@
       "personal_precision_CI": [
         0.602,
         0.684
-      ]
+      ],
+      "strength_precision": 0.837,
+      "strength_precision_CI": [
+        0.809,
+        0.862
+      ],
+      "batters_with_strength": 0.992
     },
     {
       "N": 400,
@@ -2881,7 +3451,13 @@
       "personal_precision_CI": [
         0.58,
         0.664
-      ]
+      ],
+      "strength_precision": 0.816,
+      "strength_precision_CI": [
+        0.787,
+        0.843
+      ],
+      "batters_with_strength": 0.988
     },
     {
       "N": 400,
@@ -2911,7 +3487,13 @@
       "personal_precision_CI": [
         0.59,
         0.686
-      ]
+      ],
+      "strength_precision": 0.805,
+      "strength_precision_CI": [
+        0.774,
+        0.836
+      ],
+      "batters_with_strength": 0.973
     },
     {
       "N": 400,
@@ -2941,7 +3523,13 @@
       "personal_precision_CI": [
         0.587,
         0.678
-      ]
+      ],
+      "strength_precision": 0.799,
+      "strength_precision_CI": [
+        0.768,
+        0.828
+      ],
+      "batters_with_strength": 0.976
     },
     {
       "N": 400,
@@ -2971,7 +3559,13 @@
       "personal_precision_CI": [
         0.598,
         0.684
-      ]
+      ],
+      "strength_precision": 0.814,
+      "strength_precision_CI": [
+        0.779,
+        0.845
+      ],
+      "batters_with_strength": 0.984
     },
     {
       "N": 400,
@@ -3001,7 +3595,13 @@
       "personal_precision_CI": [
         0.604,
         0.693
-      ]
+      ],
+      "strength_precision": 0.808,
+      "strength_precision_CI": [
+        0.772,
+        0.842
+      ],
+      "batters_with_strength": 0.98
     }
   ],
   "summary": [
@@ -3025,7 +3625,13 @@
         0.715
       ],
       "batters_with_flag": 0.115,
-      "flags_per_batter": 0.202
+      "flags_per_batter": 0.202,
+      "strength_precision": 0.663,
+      "strength_precision_CI": [
+        0.236,
+        1.0
+      ],
+      "batters_with_strength": 0.012
     },
     {
       "N": 25,
@@ -3047,7 +3653,13 @@
         0.509
       ],
       "batters_with_flag": 0.998,
-      "flags_per_batter": 2.68
+      "flags_per_batter": 2.68,
+      "strength_precision": 0.908,
+      "strength_precision_CI": [
+        0.882,
+        0.932
+      ],
+      "batters_with_strength": 0.989
     },
     {
       "N": 25,
@@ -3069,7 +3681,13 @@
         0.694
       ],
       "batters_with_flag": 0.076,
-      "flags_per_batter": 0.168
+      "flags_per_batter": 0.168,
+      "strength_precision": NaN,
+      "strength_precision_CI": [
+        NaN,
+        NaN
+      ],
+      "batters_with_strength": 0.013
     },
     {
       "N": 25,
@@ -3091,7 +3709,13 @@
         0.771
       ],
       "batters_with_flag": 0.024,
-      "flags_per_batter": 0.11
+      "flags_per_batter": 0.11,
+      "strength_precision": NaN,
+      "strength_precision_CI": [
+        NaN,
+        NaN
+      ],
+      "batters_with_strength": 0.0
     },
     {
       "N": 50,
@@ -3113,7 +3737,13 @@
         0.726
       ],
       "batters_with_flag": 0.333,
-      "flags_per_batter": 0.354
+      "flags_per_batter": 0.354,
+      "strength_precision": 0.814,
+      "strength_precision_CI": [
+        0.722,
+        0.897
+      ],
+      "batters_with_strength": 0.283
     },
     {
       "N": 50,
@@ -3135,7 +3765,13 @@
         0.516
       ],
       "batters_with_flag": 1.0,
-      "flags_per_batter": 2.692
+      "flags_per_batter": 2.692,
+      "strength_precision": 0.903,
+      "strength_precision_CI": [
+        0.877,
+        0.928
+      ],
+      "batters_with_strength": 0.999
     },
     {
       "N": 50,
@@ -3157,7 +3793,13 @@
         0.732
       ],
       "batters_with_flag": 0.292,
-      "flags_per_batter": 0.308
+      "flags_per_batter": 0.308,
+      "strength_precision": 0.793,
+      "strength_precision_CI": [
+        0.681,
+        0.9
+      ],
+      "batters_with_strength": 0.213
     },
     {
       "N": 50,
@@ -3179,7 +3821,13 @@
         0.84
       ],
       "batters_with_flag": 0.085,
-      "flags_per_batter": 0.094
+      "flags_per_batter": 0.094,
+      "strength_precision": 0.893,
+      "strength_precision_CI": [
+        0.6,
+        1.0
+      ],
+      "batters_with_strength": 0.022
     },
     {
       "N": 100,
@@ -3201,7 +3849,13 @@
         0.696
       ],
       "batters_with_flag": 0.695,
-      "flags_per_batter": 0.86
+      "flags_per_batter": 0.86,
+      "strength_precision": 0.836,
+      "strength_precision_CI": [
+        0.799,
+        0.874
+      ],
+      "batters_with_strength": 0.842
     },
     {
       "N": 100,
@@ -3223,7 +3877,13 @@
         0.525
       ],
       "batters_with_flag": 1.0,
-      "flags_per_batter": 2.71
+      "flags_per_batter": 2.71,
+      "strength_precision": 0.908,
+      "strength_precision_CI": [
+        0.884,
+        0.931
+      ],
+      "batters_with_strength": 0.999
     },
     {
       "N": 100,
@@ -3245,7 +3905,13 @@
         0.684
       ],
       "batters_with_flag": 0.596,
-      "flags_per_batter": 0.72
+      "flags_per_batter": 0.72,
+      "strength_precision": 0.793,
+      "strength_precision_CI": [
+        0.75,
+        0.837
+      ],
+      "batters_with_strength": 0.769
     },
     {
       "N": 100,
@@ -3267,7 +3933,13 @@
         0.739
       ],
       "batters_with_flag": 0.338,
-      "flags_per_batter": 0.362
+      "flags_per_batter": 0.362,
+      "strength_precision": 0.822,
+      "strength_precision_CI": [
+        0.747,
+        0.892
+      ],
+      "batters_with_strength": 0.386
     },
     {
       "N": 200,
@@ -3289,7 +3961,13 @@
         0.677
       ],
       "batters_with_flag": 0.9,
-      "flags_per_batter": 1.422
+      "flags_per_batter": 1.422,
+      "strength_precision": 0.864,
+      "strength_precision_CI": [
+        0.836,
+        0.89
+      ],
+      "batters_with_strength": 0.977
     },
     {
       "N": 200,
@@ -3311,7 +3989,13 @@
         0.537
       ],
       "batters_with_flag": 1.0,
-      "flags_per_batter": 2.812
+      "flags_per_batter": 2.812,
+      "strength_precision": 0.908,
+      "strength_precision_CI": [
+        0.885,
+        0.929
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 200,
@@ -3333,7 +4017,13 @@
         0.695
       ],
       "batters_with_flag": 0.842,
-      "flags_per_batter": 1.262
+      "flags_per_batter": 1.262,
+      "strength_precision": 0.812,
+      "strength_precision_CI": [
+        0.777,
+        0.848
+      ],
+      "batters_with_strength": 0.951
     },
     {
       "N": 200,
@@ -3355,7 +4045,13 @@
         0.663
       ],
       "batters_with_flag": 0.76,
-      "flags_per_batter": 1.03
+      "flags_per_batter": 1.03,
+      "strength_precision": 0.785,
+      "strength_precision_CI": [
+        0.744,
+        0.825
+      ],
+      "batters_with_strength": 0.878
     },
     {
       "N": 400,
@@ -3377,7 +4073,13 @@
         0.673
       ],
       "batters_with_flag": 0.989,
-      "flags_per_batter": 2.102
+      "flags_per_batter": 2.102,
+      "strength_precision": 0.883,
+      "strength_precision_CI": [
+        0.86,
+        0.904
+      ],
+      "batters_with_strength": 0.998
     },
     {
       "N": 400,
@@ -3399,7 +4101,13 @@
         0.567
       ],
       "batters_with_flag": 1.0,
-      "flags_per_batter": 2.95
+      "flags_per_batter": 2.95,
+      "strength_precision": 0.901,
+      "strength_precision_CI": [
+        0.878,
+        0.922
+      ],
+      "batters_with_strength": 1.0
     },
     {
       "N": 400,
@@ -3421,7 +4129,13 @@
         0.678
       ],
       "batters_with_flag": 0.961,
-      "flags_per_batter": 1.836
+      "flags_per_batter": 1.836,
+      "strength_precision": 0.855,
+      "strength_precision_CI": [
+        0.829,
+        0.88
+      ],
+      "batters_with_strength": 0.991
     },
     {
       "N": 400,
@@ -3443,7 +4157,14 @@
         0.681
       ],
       "batters_with_flag": 0.941,
-      "flags_per_batter": 1.648
+      "flags_per_batter": 1.648,
+      "strength_precision": 0.808,
+      "strength_precision_CI": [
+        0.776,
+        0.839
+      ],
+      "batters_with_strength": 0.98
     }
-  ]
+  ],
+  "dimension": "cell"
 }
