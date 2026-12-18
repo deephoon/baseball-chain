@@ -46,6 +46,7 @@ export default function SessionRecord({
   detectRate,
   poseModel,
   manualEvents,
+  liftedRes,
 }: {
   res: ChainResult;
   motion: MotionKind;
@@ -56,6 +57,7 @@ export default function SessionRecord({
   detectRate: number;
   poseModel: PoseModel;
   manualEvents: boolean;
+  liftedRes: ChainResult | null;
 }) {
   // 같은 결과를 고쳐 저장하면 같은 기록을 덮어씁니다.
   const [id] = useState(newId);
@@ -104,7 +106,7 @@ export default function SessionRecord({
       detectRate: Math.round(detectRate * 1000) / 1000,
       poseModel,
       algoVersion: CHAIN_ALGO_VERSION,
-      metrics: metricsFromResult(res, manualEvents),
+      metrics: metricsFromResult(res, manualEvents, liftedRes),
       pitchSpeedKmh: showPitch ? ps.v : null,
       exitVeloKmh: showExit ? ev.v : null,
       batSpeedKmh: showBat ? bs.v : null,
@@ -186,7 +188,7 @@ export default function SessionRecord({
           )}
           {anyBad && <p className="text-xs text-rose-300">값이 범위를 벗어났습니다. 단위(km/h, mph)를 확인하세요.</p>}
           <p className="text-[11px] leading-relaxed text-ink-3">
-            함께 저장하는 영상 지표: 회전 순서, 최고점 시각(ms), 분리각, 앞무릎 각도. 모두 <EvidenceBadge kind="추정" /> 값입니다.
+            함께 저장하는 영상 지표: 착지→손 시각, 골반·몸통 회전 시각(ms), 분리각, 앞무릎 각도. 모두 <EvidenceBadge kind="추정" /> 값입니다.
           </p>
         </div>
       </div>

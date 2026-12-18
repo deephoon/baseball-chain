@@ -116,7 +116,7 @@ export default function SessionHistory() {
               <tr>
                 <th className="px-3 py-2 font-medium">날짜</th>
                 <th className="px-3 py-2 font-medium">이름</th>
-                <th className="px-3 py-2 font-medium">순서</th>
+                <th className="px-3 py-2 text-right font-medium">착지→손</th>
                 <th className="px-3 py-2 text-right font-medium">결과(km/h)</th>
                 <th className="px-3 py-2" />
               </tr>
@@ -137,9 +137,7 @@ export default function SessionHistory() {
                       {r.swingKind && <span className="ml-1 text-ink-3">· {KIND_LABEL[r.swingKind]}</span>}
                       {r.poseModel.includes("motionbert") && <Badge tone="violet" className="ml-1">3D 보정</Badge>}
                     </td>
-                    <td className="px-3 py-2">
-                      {r.metrics.inOrder ? <span className="text-emerald-300">순서 맞음</span> : <span className="text-amber-300">순서 다름</span>}
-                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">{r.metrics.footMs === null ? "—" : `${Math.round(-r.metrics.footMs)} ms`}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{o ? `${o.label} ${o.v}` : "—"}</td>
                     <td className="px-3 py-2 text-right">
                       <button
@@ -173,7 +171,7 @@ function Relation({ rows, xKey, setXKey }: { rows: SessionRecord[]; xKey: XKey; 
     return all.filter((p) => p.o.label === label).map((p) => ({ x: p.x, y: p.o.v, label: p.o.label }));
   }, [rows, opt]);
 
-  const W = 320, H = 180, P = 28;
+  const W = 560, H = 240, P = 36;
   const n = pts.length;
   const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
   const [x0, x1] = n ? [Math.min(...xs), Math.max(...xs)] : [0, 1];
@@ -201,19 +199,21 @@ function Relation({ rows, xKey, setXKey }: { rows: SessionRecord[]; xKey: XKey; 
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-lg bg-canvas/50 ring-1 ring-inset ring-line" role="img" aria-label={`${opt.label}와 결과값의 관계`}>
         <line x1={P} y1={H - P} x2={W - P} y2={H - P} stroke="currentColor" className="text-line-strong" />
         <line x1={P} y1={P} x2={P} y2={H - P} stroke="currentColor" className="text-line-strong" />
-        {n > 0 && (
+        {n >= 3 && (
           <>
-            <text x={P} y={H - 8} className="fill-ink-3 text-[9px]">{x0.toFixed(0)}{opt.unit}</text>
-            <text x={W - P} y={H - 8} textAnchor="end" className="fill-ink-3 text-[9px]">{x1.toFixed(0)}{opt.unit}</text>
-            <text x={4} y={P} className="fill-ink-3 text-[9px]">{y1.toFixed(0)}</text>
-            <text x={4} y={H - P} className="fill-ink-3 text-[9px]">{y0.toFixed(0)}</text>
+            <text x={P} y={H - 8} className="fill-ink-3 text-[11px]">{x0.toFixed(0)}{opt.unit}</text>
+            <text x={W - P} y={H - 8} textAnchor="end" className="fill-ink-3 text-[11px]">{x1.toFixed(0)}{opt.unit}</text>
+            <text x={4} y={P} className="fill-ink-3 text-[11px]">{y1.toFixed(0)}</text>
+            <text x={4} y={H - P} className="fill-ink-3 text-[11px]">{y0.toFixed(0)}</text>
           </>
         )}
-        {pts.map((p, i) => (
-          <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={4} className="fill-sky-400/80" />
+        {n >= 3 && pts.map((p, i) => (
+          <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={5} className="fill-sky-400/80" />
         ))}
-        {n === 0 && (
-          <text x={W / 2} y={H / 2} textAnchor="middle" className="fill-ink-3 text-[11px]">결과값을 적은 기록이 쌓이면 여기에 점이 찍힙니다.</text>
+        {n < 3 && (
+          <text x={W / 2} y={H / 2} textAnchor="middle" className="fill-ink-3 text-[13px]">
+            결과값을 적은 기록이 3개 이상이면 점그림이 나타납니다.
+          </text>
         )}
       </svg>
       <p className="text-[11px] leading-relaxed text-ink-3">

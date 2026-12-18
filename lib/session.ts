@@ -8,10 +8,18 @@ import type { MotionKind, Side } from "./pose";
 // 계산 방식이 바뀌면 올립니다. 버전이 다른 기록끼리는 바로 비교하지 않습니다.
 export const CHAIN_ALGO_VERSION = "chain-v1";
 
-// 자세 모델: MediaPipe lite/full, 3D 보정을 켜면 "+motionbert-lite"가 붙습니다.
-export type PoseModel = `mediapipe-${"lite" | "full"}${"" | "+motionbert-lite"}`;
+// 자세 모델: MediaPipe lite/full. 3D 보정을 켜면 "+motionbert-full"이 붙고 metrics.lifted에 보정 결과가 들어갑니다.
+export type PoseModel = `mediapipe-${"lite" | "full"}${"" | "+motionbert-full"}`;
 export type SwingKind = "ball" | "tee" | "empty";
 export type OutcomeSource = "radar" | "app" | "sensor" | "other";
+// 투구 상황(선택, 타격만). 존은 타자 기준 3×3 칸: 1 = 높은 몸쪽 … 9 = 낮은 바깥쪽.
+export type PitchContext = {
+  setting: "machine" | "live" | "game" | null;
+  zone: `in-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}` | "out" | null;
+  pitchType: "fastball" | "breaking" | "offspeed" | "unknown" | null;
+  swingResult: "take" | "whiff" | "foul" | "in_play" | null;
+  contactQuality: "weak" | "medium" | "hard" | null;
+};
 
 // 영상에서 추정한 지표입니다. 곡선(curve)은 크기 때문에 저장하지 않습니다.
 export type SessionMetrics = {
@@ -28,6 +36,7 @@ export type SessionMetrics = {
   kneeEventDeg: number;
   cutoffHz: number;
   manualEvents: boolean; // 사용자가 이벤트나 착지를 직접 지정했는지
+  lifted?: Omit<SessionMetrics, "lifted" | "manualEvents">; // 3D 보정(MotionBERT)으로 다시 계산한 값
 };
 
 export type SessionRecord = {
@@ -49,6 +58,7 @@ export type SessionRecord = {
   exitVeloKmh: number | null;
   batSpeedKmh: number | null;
   outcomeSource: OutcomeSource | null;
+  context?: PitchContext; // 아직 입력 화면 없음. "약점 지도" 실험에서 채웁니다.
   note: string | null;
   cloud: "saved" | "local"; // 클라우드에 올라갔는지
 };
@@ -56,7 +66,12 @@ export type SessionRecord = {
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const r1n = (v: number | null) => (v === null || !Number.isFinite(v) ? null : r1(v));
 
-export function metricsFromResult(res: ChainResult, manualEvents: boolean): SessionMetrics {
+export function metricsFromResult(res: ChainResult, manualEvents: boolean, lifted?: ChainResult | null): SessionMetrics {
+  const base = core(res);
+  return lifted ? { ...base, manualEvents, lifted: core(lifted) } : { ...base, manualEvents };
+}
+
+function core(res: ChainResult): Omit<SessionMetrics, "lifted" | "manualEvents"> {
   const keys = Object.keys(res.peaks) as ChainKey[];
   return {
     order: res.order,
@@ -71,7 +86,6 @@ export function metricsFromResult(res: ChainResult, manualEvents: boolean): Sess
     kneeFootDeg: r1n(res.kneeFootDeg),
     kneeEventDeg: r1(res.kneeEventDeg),
     cutoffHz: r1(res.cutoffHz),
-    manualEvents,
   };
 }
 
@@ -137,6 +151,11 @@ function toRow(r: SessionRecord) {
     exit_velo_kmh: r.exitVeloKmh,
     bat_speed_kmh: r.batSpeedKmh,
     outcome_source: r.outcomeSource,
+    setting: r.context?.setting ?? null,
+    zone: r.context?.zone ?? null,
+    pitch_type: r.context?.pitchType ?? null,
+    swing_result: r.context?.swingResult ?? null,
+    contact_quality: r.context?.contactQuality ?? null,
     note: r.note,
   };
 }
@@ -203,6 +222,9 @@ const CSV_COLS: [string, (r: SessionRecord) => string | number | boolean | null]
   ["hand_peak_ms", (r) => r.metrics.peaksMs.hand],
   ["pelvis_turn45_ms", (r) => r.metrics.turnMs?.pelvis ?? null],
   ["torso_turn45_ms", (r) => r.metrics.turnMs?.torso ?? null],
+  ["lifted_pelvis_turn45_ms", (r) => r.metrics.lifted?.turnMs.pelvis ?? null],
+  ["lifted_torso_turn45_ms", (r) => r.metrics.lifted?.turnMs.torso ?? null],
+  ["lifted_sep_max_deg", (r) => r.metrics.lifted?.sepMaxDeg ?? null],
   ["gap_torso_pelvis_ms", (r) => r.metrics.gapsMs.torsoPelvis],
   ["gap_arm_torso_ms", (r) => r.metrics.gapsMs.armTorso],
   ["gap_hand_arm_ms", (r) => r.metrics.gapsMs.handArm],
@@ -215,6 +237,11 @@ const CSV_COLS: [string, (r: SessionRecord) => string | number | boolean | null]
   ["exit_velo_kmh", (r) => r.exitVeloKmh],
   ["bat_speed_kmh", (r) => r.batSpeedKmh],
   ["outcome_source", (r) => r.outcomeSource],
+  ["setting", (r) => r.context?.setting ?? null],
+  ["zone", (r) => r.context?.zone ?? null],
+  ["pitch_type", (r) => r.context?.pitchType ?? null],
+  ["swing_result", (r) => r.context?.swingResult ?? null],
+  ["contact_quality", (r) => r.context?.contactQuality ?? null],
   ["note", (r) => r.note],
 ];
 

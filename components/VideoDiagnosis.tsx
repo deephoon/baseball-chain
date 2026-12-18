@@ -420,18 +420,18 @@ function Result({
   const [eventHint, setEventHint] = useState<number | undefined>(undefined);
   const [footHint, setFootHint] = useState<number | null | undefined>(undefined);
   const [picked, setFrame] = useState<number | null>(null);
-  // 3D 보정(선택): 켜면 MediaPipe의 3D 좌표 대신 시간축 모델로 다시 추정한 3D 좌표를 씁니다.
-  const [lifted, setLifted] = useState<Extraction | null>(null);
+  // 3D 보정(실험, 선택): 기본 결과는 그대로 두고, 보정한 3D로 계산한 결과를 따로 보여 주고 기록합니다.
+  const [liftedRes, setLiftedRes] = useState<ChainResult | null>(null);
 
   const quality = useMemo(() => checkQuality(ex), [ex]);
   const res: ChainResult | null = useMemo(() => {
     if (quality.issues.some((i) => i.level === "error")) return null;
-    return computeChain(toChainInput(lifted ?? ex, motion, side), {
+    return computeChain(toChainInput(ex, motion, side), {
       eventHintIdx: eventHint,
       footHintIdx: footHint,
       postEventMs: POST_EVENT_MS[motion],
     });
-  }, [ex, lifted, motion, side, eventHint, footHint, quality]);
+  }, [ex, motion, side, eventHint, footHint, quality]);
 
   const frame = picked ?? res?.eventIdx ?? 0;
   const rows = useMemo(() => (refData ? refData[motion] : []), [refData, motion]);
@@ -494,7 +494,7 @@ function Result({
           </div>
           <MetricTable res={res} rows={rows} motion={motion} />
           <Nearest res={res} rows={rows} motion={motion} />
-          <Lift3D ex={ex} lifted={lifted} onChange={setLifted} />
+          <Lift3D ex={ex} motion={motion} side={side} base={res} onResult={setLiftedRes} />
           <SessionRecord
             res={res}
             motion={motion}
@@ -503,7 +503,8 @@ function Result({
             fileFps={ex.fileFps}
             frameCount={ex.frames.length}
             detectRate={quality.detectRate}
-            poseModel={`mediapipe-${ex.model}${lifted ? "+motionbert-lite" : ""}`}
+            poseModel={`mediapipe-${ex.model}${liftedRes ? "+motionbert-full" : ""}`}
+            liftedRes={liftedRes}
             manualEvents={eventHint !== undefined || footHint !== undefined}
           />
           <Method res={res} ex={ex} detectRate={quality.detectRate} motion={motion} refData={refData} />

@@ -46,3 +46,4 @@ next-env.d.ts
 /pipeline/out/
 __pycache__/
 /public/mediapipe/wasm/
+/public/ort/

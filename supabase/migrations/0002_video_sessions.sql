@@ -18,7 +18,7 @@ create table video_sessions (
   frame_count int check (frame_count between 1 and 5000),
   detect_rate real check (detect_rate between 0 and 1),
   pose_model text not null default 'mediapipe-full'
-    check (pose_model ~ '^mediapipe-(lite|full)(\+motionbert-lite)?$'),     -- 3D 보정을 켜면 +motionbert-lite
+    check (pose_model ~ '^mediapipe-(lite|full)(\+motionbert-full)?$'),     -- 3D 보정을 켜면 +motionbert-full
   algo_version text not null check (char_length(algo_version) <= 20),
   -- 영상에서 추정한 지표(순서, 타이밍 ms, 각도 deg). 모두 "추정"입니다.
   metrics jsonb not null check (pg_column_size(metrics) < 8000),
@@ -26,6 +26,12 @@ create table video_sessions (
   pitch_speed_kmh real check (pitch_speed_kmh between 30 and 180),
   exit_velo_kmh real check (exit_velo_kmh between 20 and 220),
   bat_speed_kmh real check (bat_speed_kmh between 20 and 180),
+  -- 투구 상황과 결과(선택). "기록 기반 약점 지도" 실험에 씁니다. 타격 기록만 채웁니다.
+  setting text check (setting in ('machine', 'live', 'game')),            -- 배팅 머신, 라이브, 경기
+  zone text check (zone ~ '^(in-[1-9]|out)$'),                             -- 3×3 존 칸(타자 기준: 행 = 높/중/낮, 열 = 몸쪽/가운데/바깥쪽, 1 = 높은 몸쪽, 9 = 낮은 바깥쪽) 또는 존 밖
+  pitch_type text check (pitch_type in ('fastball', 'breaking', 'offspeed', 'unknown')),
+  swing_result text check (swing_result in ('take', 'whiff', 'foul', 'in_play')),
+  contact_quality text check (contact_quality in ('weak', 'medium', 'hard')), -- 타구일 때만
   outcome_source text check (outcome_source in ('radar', 'app', 'sensor', 'other')),
   note text check (char_length(note) <= 500)
 );
