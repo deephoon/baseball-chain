@@ -34,7 +34,7 @@ def main(motion: str, raw: Path, out: Path, n: int) -> int:
     sample = trials[trials.quality_status == "ok"].sample(n, random_state=7)["id"]
     for tid in sample:
         h, a = load(out, tid)
-        src = lm[lm[key].astype(str) == tid].sort_values("time")
+        src = lm[lm[key].astype(str) == h["source_id"]].sort_values("time")
         zero = src[[c for c in src.columns if c.endswith("_time")]].iloc[0]
         cols = [c for c in h["columns"] if c in src.columns and c != "time"]
         t_src = (src["time"].to_numpy() - zero.get("contact_time", zero.get("BR_time"))) * 1000.0

@@ -2,10 +2,9 @@
 -- 종목(투구/타격)에 공통으로 씁니다. trials.motion_type으로 구분합니다.
 
 create table athletes (
-  id text primary key,                 -- OBP user id
+  id text primary key,                 -- 'obp-{OBP user id}'
   source text not null default 'obp',
   level text,
-  handedness text,                     -- L / R
   height_in real,
   mass_lbs real,
   best_trial_id text,
@@ -13,15 +12,16 @@ create table athletes (
 );
 
 create table trials (
-  id text primary key,                 -- OBP session_pitch 또는 session_swing
+  id text primary key,                 -- '{pitch|swing}-{OBP session id}'
   athlete_id text not null references athletes(id),
   motion_type text not null check (motion_type in ('pitch', 'swing')),
+  handedness text,                     -- 투구: 던지는 손, 타격: 타석 방향 (L/R)
   result_mph real,                     -- 구속 또는 타구 속도
   events jsonb not null default '{}',  -- 기준 이벤트 0ms 상대시간 (ms)
   has_force boolean not null default false,
   has_energy boolean not null default false,
   quality_status text not null default 'ok' check (quality_status in ('ok', 'partial')),
-  file_path text not null,             -- Storage 경로 (trials/{id})
+  file_path text not null,             -- Storage 객체 경로 ({motion_type}/{id}), 버킷 trials
   frame_count int not null,
   sample_hz real not null default 360
 );

@@ -226,7 +226,8 @@ def build(motion: str, raw: Path, out: Path, limit: int | None) -> None:
             status = "partial"
         if energy and np.isnan(matrix[:, energy]).mean() > 0.05:
             status = "partial"
-        matrix.tofile(out / "trials" / f"{tid}.bin")
+        uid = f"{cfg['motion_type']}-{tid}"  # 종목 간 원본 ID 충돌을 막습니다.
+        matrix.tofile(out / "trials" / f"{uid}.bin")
 
         events = {
             name: round(float((g[col].iloc[0] - zero) * 1000.0), 2)
@@ -234,7 +235,8 @@ def build(motion: str, raw: Path, out: Path, limit: int | None) -> None:
             if not pd.isna(g[col].iloc[0])
         }
         header = {
-            "id": str(tid),
+            "id": uid,
+            "source_id": str(tid),
             "motion": cfg["motion_type"],
             "handedness": side,
             "columns": cols,
@@ -248,24 +250,38 @@ def build(motion: str, raw: Path, out: Path, limit: int | None) -> None:
             "body_mass_kg": round(kg, 2),
             "license": "OpenBiomechanics Project (Driveline Baseball), CC BY-NC-SA 4.0",
         }
-        (out / "trials" / f"{tid}.json").write_text(json.dumps(header, ensure_ascii=False))
+        (out / "trials" / f"{uid}.json").write_text(json.dumps(header, ensure_ascii=False))
 
         result = m.get(cfg["result_col"])
         rows.append({
-            "id": str(tid),
-            "athlete_id": str(m["user"]),
+            "id": uid,
+            "athlete_id": f"obp-{m['user']}",
+            "handedness": side,
             "motion_type": cfg["motion_type"],
             "result_mph": None if pd.isna(result) else float(result),
+            "level": m.get("playing_level", m.get("highest_playing_level")),
+            "height_in": float(m["session_height_in"]) if "session_height_in" in m else round(float(m["session_height_m"]) / 0.0254, 1),
+            "mass_lbs": round(kg / LBS_TO_KG, 1),
             "events": json.dumps(events),
             "has_force": has_force,
             "has_energy": has_energy,
             "quality_status": status,
-            "file_path": f"trials/{tid}",
+            "file_path": f"{cfg['motion_type']}/{uid}",
             "frame_count": int(matrix.shape[0]),
             "sample_hz": MOCAP_HZ,
         })
 
-    pd.DataFrame(rows).to_csv(out / "trials.csv", index=False)
+    trials = pd.DataFrame(rows)
+    trials.to_csv(out / "trials.csv", index=False)
+    athletes = (
+        trials.sort_values("result_mph", ascending=False)
+        .groupby("athlete_id")
+        .agg(level=("level", "first"), height_in=("height_in", "median"), mass_lbs=("mass_lbs", "median"),
+             best_trial_id=("id", "first"), trial_count=("id", "size"))
+        .reset_index()
+        .rename(columns={"athlete_id": "id"})
+    )
+    athletes.to_csv(out / "athletes.csv", index=False)
     print(f"{motion}: {len(rows)} trials written, {skipped} skipped -> {out}")
 
 
