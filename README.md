@@ -14,7 +14,8 @@ lib/supabase/          Supabase 클라이언트
 public/models/         Blender에서 내보낸 glTF (chain.glb)
 pipeline/              로컬 전처리 (배포하지 않음)
   download.sh          공개 데이터 내려받기
-  build.py             시행별 재생 파일(.bin/.json) 생성
+  build.py             시행별 재생 파일(.bin/.json) 생성 (투구·타격)
+  validate.py          결과를 원본 CSV와 대조
 supabase/migrations/   DB 스키마, RLS, Storage 버킷
 data/                  원본·중간 데이터 (git 제외)
 ```
@@ -49,7 +50,23 @@ data/                  원본·중간 데이터 (git 제외)
    ```bash
    python -I pipeline/build.py --motion hitting --limit 20
    ```
-4. 결과는 `pipeline/out/hitting/`에 생깁니다. 시행 1개는 약 145KB입니다.
+4. 결과를 원본과 대조합니다.
+   ```bash
+   python -I pipeline/validate.py --motion hitting
+   ```
+5. 결과는 `pipeline/out/{motion}/`에 생깁니다. 전체 결과는 투구 411개 약 110MB, 타격 677개 약 111MB입니다.
+
+### 재생 파일에 들어 있는 값
+
+| 열 | 내용 | 근거 라벨 |
+| --- | --- | --- |
+| `t_ms` | 기준 이벤트(투구=릴리스, 타격=임팩트) 기준 시간 | - |
+| 관절 좌표 `*_x/_y/_z` | 관절 중심 위치 (m) | 실측 |
+| `ke_*` | 분절 병진 운동에너지 (J). de Leva 질량비, 관절 중점 근사 | 추정 |
+| `*_force_*_bw` | 지면반력 ÷ 체중 (BW) | 실측 |
+| `*_energy_transfer_*`, `*_generated`, `*_seg_pwr` | 관절 에너지 흐름 (투구만, W로 추정. 원본 문서에 단위 없음) | 계산 |
+
+앞발 최대 수직력이 0.5 BW 미만인 시행은 앞발이 힘판 밖에 착지한 것으로 보고 힘 데이터를 넣지 않습니다(`quality_status = partial`).
 
 ## Supabase 설정
 
