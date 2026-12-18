@@ -150,13 +150,107 @@ def main(mpfb: Path, out: Path):
             c = np.array(SOCK)
         col[i] = c
 
-    # 정점 법선
-    nrm = np.zeros_like(pos)
-    a, b, c = pos[tri[:, 0]], pos[tri[:, 1]], pos[tri[:, 2]]
-    fn = np.cross(b - a, c - a)
+
+    # 옷 부피: 부위별로 몸 표면을 법선 방향으로 띄웁니다(저지 6 mm, 바지 12 mm, 신발 10 mm).
+    # 신발 부위는 라플라스 평활화로 발가락 굴곡을 없애 신발 모양으로 만듭니다.
+    OFFSET = {"jersey": 0.006, "pants": 0.012, "shoe": 0.010, "skin": 0.0}
+    region_name = {PANTS: "pants", SOCK: "pants", SHOE: "shoe", JERSEY: "jersey"}
+    def region_offset(bone: str) -> float:
+        return OFFSET[region_name.get(region_of(bone), "skin")]
+    off = np.zeros(len(pos), dtype=np.float32)
+    shoe_w = np.zeros(len(pos), dtype=np.float32)
+    for i in range(len(pos)):
+        if i in eye_verts:
+            continue
+        for k in range(4):
+            bname = order[joints[i, k]]
+            off[i] += wts[i, k] * region_offset(bname)
+            if bname.startswith(("foot", "ball")):
+                shoe_w[i] += wts[i, k]
+    # 이웃 정점 목록(평활화용)
+    nbr = [set() for _ in range(len(pos))]
+    for a_, b_, c_ in tri:
+        nbr[a_].update((b_, c_)); nbr[b_].update((a_, c_)); nbr[c_].update((a_, b_))
+    shoe_idx = np.where(shoe_w > 0.5)[0]
+    for _ in range(12):
+        newp = pos.copy()
+        for i in shoe_idx:
+            nb_ = list(nbr[i])
+            newp[i] = pos[i] * 0.5 + pos[nb_].mean(axis=0) * 0.5
+        pos = newp
+    # 평활화 후 법선을 다시 구하고 옷 두께를 더합니다.
+    def normals(pos_):
+        n_ = np.zeros_like(pos_)
+        a, b, c = pos_[tri[:, 0]], pos_[tri[:, 1]], pos_[tri[:, 2]]
+        fn_ = np.cross(b - a, c - a)
+        for k in range(3):
+            np.add.at(n_, tri[:, k], fn_)
+        return n_ / (np.linalg.norm(n_, axis=1, keepdims=True) + 1e-12)
+    nrm = normals(pos)
+    pos = (pos + nrm * off[:, None]).astype(np.float32)
+    nrm = normals(pos).astype(np.float32)
+
+    # 벨트: 바지 위쪽 끝 4 cm 띠를 검정으로 칠합니다. 골반·허리 뼈 정점만 칠합니다(손 제외).
+    pelvis_y = heads["pelvis"][1]
+    for i in range(len(pos)):
+        if i in eye_verts:
+            continue
+        top_bone = order[joints[i, 0]]
+        if top_bone.startswith(("pelvis", "spine_01", "thigh")) and abs(pos[i, 1] - (pelvis_y + 0.075)) < 0.02:
+            col[i] = np.array((0.06, 0.06, 0.07))
+
+    # 모자: 두개골 윗부분 삼각형을 복제해 법선 방향으로 9 mm 띄웁니다(머리 모양에 맞는 크라운).
+    # 절단선은 앞쪽(이마)이 높고 뒤쪽이 낮습니다. 앞에는 챙을 붙입니다. 머리 뼈에만 붙습니다.
+    eye_pts = pos[list(eye_verts)]
+    eye_y = float(eye_pts[:, 1].mean())
+    hv = np.array([i for i in range(len(pos)) if order[joints[i, 0]] in ("head",) and wts[i, 0] > 0.9 and i not in eye_verts])
+    hp = pos[hv]
+    z_front, z_back = float(hp[:, 2].max()), float(hp[:, 2].min())
+    def y_cut(z):
+        t = np.clip((z - z_back) / (z_front - z_back), 0, 1)
+        return eye_y - 0.01 + t * 0.045  # 뒤 eye-1 cm, 앞 eye+3.5 cm
+    is_hv = np.zeros(len(pos), dtype=bool); is_hv[hv] = True
+    above = is_hv & (pos[:, 1] > y_cut(pos[:, 2]))
+    ctri = np.array([t for t in tri if above[t].any() and is_hv[t].all()], dtype=np.uint32)
+    cidx = np.unique(ctri)
+    cmap = {int(v): k for k, v in enumerate(cidx)}
+    cap_v = (pos[cidx] + nrm[cidx] * 0.009).astype(np.float32)
+    # 테두리를 절단선 높이로 맞춰 가장자리를 매끈하게 합니다.
+    yc = y_cut(cap_v[:, 2])
+    cap_v[:, 1] = np.maximum(cap_v[:, 1], yc)
+    cap_f = [(cmap[int(a)], cmap[int(b)], cmap[int(c)]) for a, b, c in ctri]
+    # 이마 높이 단면에서 머리 중심과 반지름을 구해 챙을 만듭니다.
+    yf = eye_y + 0.035
+    band = hp[np.abs(hp[:, 1] - yf) < 0.012]
+    cx = float((band[:, 0].max() + band[:, 0].min()) / 2)
+    cz = float((band[:, 2].max() + band[:, 2].min()) / 2)
+    rx = float((band[:, 0].max() - band[:, 0].min()) / 2) + 0.011
+    rz = float((band[:, 2].max() - band[:, 2].min()) / 2) + 0.011
+    base = len(cap_v)
+    ph_ = np.linspace(0.08 * np.pi, 0.92 * np.pi, 21)  # 앞쪽 반원(+z)
+    extra = []
+    for ph in ph_:
+        inner = np.array([cx + rx * np.cos(ph), yf, cz + rz * np.sin(ph)])
+        reach = 0.075 * np.sin(ph) ** 1.5
+        outer = inner + np.array([0.15 * reach * np.cos(ph), -0.022 * np.sin(ph) ** 2, reach])
+        extra += [inner, outer]
+    cap_v = np.vstack([cap_v, np.array(extra, dtype=np.float32)])
+    for k in range(len(ph_) - 1):
+        a = base + 2 * k; b = a + 1; c = a + 2; d = a + 3
+        cap_f += [(a, c, b), (b, c, d)]
+    cap_tri = np.array(cap_f, dtype=np.uint32) + len(pos)
+    cap_n = np.zeros_like(cap_v)
+    a, b, c = cap_v[cap_tri[:, 0] - len(pos)], cap_v[cap_tri[:, 1] - len(pos)], cap_v[cap_tri[:, 2] - len(pos)]
+    fn_ = np.cross(b - a, c - a)
     for k in range(3):
-        np.add.at(nrm, tri[:, k], fn)
-    nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
+        np.add.at(cap_n, cap_tri[:, k] - len(pos), fn_)
+    cap_n /= np.linalg.norm(cap_n, axis=1, keepdims=True) + 1e-12
+    pos = np.vstack([pos, cap_v]).astype(np.float32)
+    nrm = np.vstack([nrm, cap_n]).astype(np.float32)
+    col = np.vstack([col, np.tile(np.array(JERSEY, dtype=np.float32) * 0.85, (len(cap_v), 1))])
+    joints = np.vstack([joints, np.tile(np.array([bidx["head"], 0, 0, 0], dtype=np.uint16), (len(cap_v), 1))])
+    wts = np.vstack([wts, np.tile(np.array([1, 0, 0, 0], dtype=np.float32), (len(cap_v), 1))])
+    tri = np.vstack([tri, cap_tri]).astype(np.uint32)
 
     # glTF 버퍼
     blobs, views, accessors = [], [], []
@@ -209,7 +303,7 @@ def main(mpfb: Path, out: Path):
         "meshes": [{"name": "body", "primitives": [{
             "attributes": {"POSITION": a_pos, "NORMAL": a_nrm, "COLOR_0": a_col, "JOINTS_0": a_jnt, "WEIGHTS_0": a_wts},
             "indices": a_idx, "material": 0}]}],
-        "materials": [{"name": "skin", "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 0.62}}],
+        "materials": [{"name": "body", "doubleSided": True, "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 0.7}}],
         "skins": [{"joints": [1 + i for i in range(len(order))], "inverseBindMatrices": a_ibm, "skeleton": roots[0]}],
         "extras": {"bone_tails": {b: [float(x) for x in tails[b]] for b in order}},
         "accessors": accessors,

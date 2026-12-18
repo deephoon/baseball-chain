@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { jointAt, markerAt, series, value, type Trial } from "@/lib/trial";
 import { add, avg, cross, dot, len, mid, mul, norm, ortho, sides, sub, type V3 } from "@/lib/rig";
 import { heatColor, type ColorMode } from "./TrialScene";
+import { thermal, type FlowField } from "@/lib/flow";
 
 const URL = "/models/human.glb";
 const CURL_SIGN = -1;
@@ -28,6 +29,7 @@ type Rest = {
   colors: Float32Array;
   mesh: THREE.SkinnedMesh;
   curlAxis: Map<string, THREE.Vector3>; // 손가락 굽힘 축(쉬는 자세 기준)
+  glow: { value: number }; // 정점 색을 빛(자체 발광)으로도 더하는 세기. 힘 전달 모드에서만 켭니다.
 };
 
 const v3 = (p: V3) => new THREE.Vector3(p[0], p[1], p[2]);
@@ -98,6 +100,17 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
     }
     const mat = sm.material as THREE.MeshStandardMaterial;
     mat.vertexColors = true;
+    const glow = { value: 0 };
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uGlow = glow;
+      sh.fragmentShader = sh.fragmentShader
+        .replace("void main() {", "uniform float uGlow;\nvoid main() {")
+        .replace(
+          "#include <emissivemap_fragment>",
+          "#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * uGlow;\n#endif",
+        );
+    };
+    mat.customProgramCacheKey = () => "bc-glow";
     mat.needsUpdate = true;
     const colors = (sm.geometry.getAttribute("color").array as Float32Array).slice();
     sm.frustumCulled = false;
@@ -109,7 +122,7 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
       const axis = t.clone().sub(p).normalize().multiplyScalar(s === "l" ? CURL_SIGN : -CURL_SIGN);
       for (const b of bones) if (/^(index|middle|ring|pinky)_0[123]_/.test(b.name) && b.name.endsWith(s)) curlAxis.set(b.name, axis);
     }
-    const rest: Rest = { bones, head, tail, localT, basisInv, colors, mesh: sm, curlAxis };
+    const rest: Rest = { bones, head, tail, localT, basisInv, colors, mesh: sm, curlAxis, glow };
     restCache.set(scene, rest);
     return rest;
   }
@@ -122,6 +135,9 @@ type Ctx = {
   mode: ColorMode;
   segStats: { name: string; col: number; max: number }[];
   boneSegIdx: number[];
+  flow: FlowField;
+  boneFlowIdx: number[]; // 뼈 → flow.segs 번호(-1 = 없음)
+  vJoint: { idx: Uint16Array; w: Float32Array; start: Uint32Array }; // 정점별 관절 열 가중치(희소)
   tmp: { q: THREE.Quaternion; qi: THREE.Quaternion; p: THREE.Vector3; c: THREE.Color };
 };
 
@@ -257,6 +273,14 @@ function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32
         Q = basisQuat(sub(pos.__neckBase, arr(P)), spec.ref).multiply(inv!);
       } else if (spec && inv && spec.dir.every(Number.isFinite) && len(spec.dir) > 1e-6) {
         Q = basisQuat(spec.dir, spec.ref).multiply(inv);
+        if (n.startsWith("lowerarm_")) {
+          // 아래팔 비틀림 나누기: 실제 몸에서는 비틀림이 아래팔 전체에 퍼집니다(요골·척골).
+          // 아래팔 뼈는 비틀림의 절반만 받고, 손 뼈가 나머지를 받습니다. 팔꿈치 피부 꼬임을 줄입니다.
+          const restDir = rest.tail.get(n)!.clone().sub(rest.head.get(n)!).normalize().applyQuaternion(pq);
+          const aim = new THREE.Quaternion().setFromUnitVectors(restDir, v3(norm(spec.dir))).multiply(pq);
+          if (aim.dot(Q) < 0) aim.set(-aim.x, -aim.y, -aim.z, -aim.w);
+          Q = aim.slerp(Q, 0.5);
+        }
       } else if (n === "spine_01" || n === "spine_02" || n === "neck_01") {
         const a = wq.get("pelvis") ?? pq;
         const sp = target.spine_03;
@@ -333,7 +357,90 @@ function paint(ctx: Ctx, f: number) {
         out[i * 3 + 2] = bl;
       }
       col.needsUpdate = true;
+    } else if (mode === "flow") {
+      const { flow, boneFlowIdx, vJoint } = ctx;
+      const ns = flow.segs.length, nj = flow.joints.length;
+      const geo = rest.mesh.geometry;
+      const si = geo.getAttribute("skinIndex") as THREE.BufferAttribute;
+      const sw = geo.getAttribute("skinWeight") as THREE.BufferAttribute;
+      const col = geo.getAttribute("color") as THREE.BufferAttribute;
+      const out = col.array as Float32Array;
+      const c = { r: 0, g: 0, b: 0 };
+      for (let i = 0; i < col.count; i++) {
+        let hs = 0;
+        for (let k = 0; k < 4; k++) {
+          const w = sw.getComponent(i, k);
+          if (w <= 0) continue;
+          const j = boneFlowIdx[si.getComponent(i, k)];
+          if (j >= 0) hs += w * flow.seg[f * ns + j];
+        }
+        let hj = 0;
+        for (let q = vJoint.start[i]; q < vJoint.start[i + 1]; q++) hj = Math.max(hj, vJoint.w[q] * flow.joint[f * nj + vJoint.idx[q]]);
+        // 중간값을 눌러(제곱 1.6) 뜨거운 부위만 두드러지게 합니다.
+        const h = Math.pow(1 - (1 - 0.85 * hs) * (1 - 0.8 * hj), 1.6);
+        thermal(h, c);
+        const keep = 0.3 * (1 - h); // 낮은 열에서는 원래 옷 색을 어둡게 비춰 몸 윤곽을 남깁니다.
+        out[i * 3] = c.r * (1 - keep) + rest.colors[i * 3] * 0.4 * keep;
+        out[i * 3 + 1] = c.g * (1 - keep) + rest.colors[i * 3 + 1] * 0.4 * keep;
+        out[i * 3 + 2] = c.b * (1 - keep) + rest.colors[i * 3 + 2] * 0.4 * keep;
+      }
+      col.needsUpdate = true;
     }
+}
+
+// 색 모드가 바뀔 때: 발광 세기를 정하고, 기본 모습이면 원래 색으로 되돌립니다.
+function setLook(rest: Rest, mode: ColorMode) {
+  rest.glow.value = mode === "flow" ? 0.55 : 0;
+  if (mode === "plain") {
+    const c = rest.mesh.geometry.getAttribute("color") as THREE.BufferAttribute;
+    (c.array as Float32Array).set(rest.colors);
+    c.needsUpdate = true;
+  }
+}
+
+// 관절 키(데이터) → 모델 뼈 이름입니다. 관절 열의 중심 위치로 씁니다.
+function boneOfJoint(key: string, sd: ReturnType<typeof sides>): string | null {
+  const [pre, ...rest_] = key.split("_");
+  const part = rest_.join("_");
+  if (key === "thorax_prox") return "spine_02";
+  if (key === "thorax_dist") return "neck_01";
+  const legS = sd.legR === pre ? "r" : sd.legL === pre ? "l" : null;
+  const armS = sd.armR === pre ? "r" : sd.armL === pre ? "l" : null;
+  if (part === "hip" && legS) return `thigh_${legS}`;
+  if (part === "knee" && legS) return `calf_${legS}`;
+  if (part === "ankle" && legS) return `foot_${legS}`;
+  if (part === "shoulder" && armS) return `upperarm_${armS}`;
+  if (part === "elbow" && armS) return `lowerarm_${armS}`;
+  if (part === "wrist" && armS) return `hand_${armS}`;
+  if (part === "hand" && armS) return `middle_01_${armS}`;
+  return null;
+}
+
+// 정점마다 가까운 관절의 열 가중치(가우시안, 반지름 7 cm)를 미리 구합니다.
+function jointWeights(rest: Rest, flow: FlowField, sd: ReturnType<typeof sides>) {
+  const pos = rest.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+  const centers = flow.joints.map((j) => {
+    const b = boneOfJoint(j.key, sd);
+    return b ? rest.head.get(b) ?? null : null;
+  });
+  const r2 = 2 * 0.07 * 0.07;
+  const idx: number[] = [], w: number[] = [];
+  const start = new Uint32Array(pos.count + 1);
+  const p = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    start[i] = idx.length;
+    p.fromBufferAttribute(pos, i);
+    centers.forEach((c, j) => {
+      if (!c) return;
+      const g = Math.exp(-p.distanceToSquared(c) / r2);
+      if (g > 0.05) {
+        idx.push(j);
+        w.push(g);
+      }
+    });
+  }
+  start[pos.count] = idx.length;
+  return { idx: Uint16Array.from(idx), w: Float32Array.from(w), start };
 }
 
 type Motion = { S: number; Q: Float32Array; P: Float32Array; ok: Uint8Array; nb: number };
@@ -424,9 +531,9 @@ function apply(ctx: Ctx, motion: Motion, f: number) {
   }
 }
 
-type Props = { trial: Trial; frameRef: RefObject<number>; mode: ColorMode };
+type Props = { trial: Trial; frameRef: RefObject<number>; mode: ColorMode; flow: FlowField };
 
-export default function HumanBody({ trial, frameRef, mode }: Props) {
+export default function HumanBody({ trial, frameRef, mode, flow }: Props) {
   const gltf = useGLTF(URL);
   const rest = useMemo(
     () => getRest(gltf.scene, (gltf.parser.json.extras?.bone_tails ?? {}) as Record<string, number[]>),
@@ -461,12 +568,11 @@ export default function HumanBody({ trial, frameRef, mode }: Props) {
   }, [boneSeg, trial]);
   const boneSegIdx = useMemo(() => boneSeg.map((n) => segStats.findIndex((s) => s.name === n)), [boneSeg, segStats]);
 
+  const boneFlowIdx = useMemo(() => boneSeg.map((n) => flow.segs.indexOf(n)), [boneSeg, flow]);
+  const vJoint = useMemo(() => jointWeights(rest, flow, sd), [rest, flow, sd]);
+
   useEffect(() => {
-    if (mode === "plain") {
-      const c = rest.mesh.geometry.getAttribute("color") as THREE.BufferAttribute;
-      (c.array as Float32Array).set(rest.colors);
-      c.needsUpdate = true;
-    }
+    setLook(rest, mode);
   }, [mode, rest]);
 
   const tmp = useMemo(
@@ -475,13 +581,13 @@ export default function HumanBody({ trial, frameRef, mode }: Props) {
   );
 
   const ctx = useMemo<Ctx>(
-    () => ({ trial, sd, rest, mode, segStats, boneSegIdx, tmp }),
-    [trial, sd, rest, mode, segStats, boneSegIdx, tmp],
+    () => ({ trial, sd, rest, mode, segStats, boneSegIdx, flow, boneFlowIdx, vJoint, tmp }),
+    [trial, sd, rest, mode, segStats, boneSegIdx, flow, boneFlowIdx, vJoint, tmp],
   );
   // 자세 계산은 색 모드와 무관합니다. 시행이 바뀔 때만 다시 계산합니다.
   const motion = useMemo(
-    () => precompute({ trial, sd, rest, mode: "plain", segStats, boneSegIdx, tmp }),
-    [trial, sd, rest, segStats, boneSegIdx, tmp],
+    () => precompute({ trial, sd, rest, mode: "plain", segStats, boneSegIdx, flow, boneFlowIdx, vJoint, tmp }),
+    [trial, sd, rest, segStats, boneSegIdx, flow, boneFlowIdx, vJoint, tmp],
   );
   useFrame(() => {
     const f = Math.round(frameRef.current ?? 0);

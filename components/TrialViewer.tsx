@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BodyModel, ColorMode } from "./TrialScene";
+import { THERMAL_CSS } from "@/lib/flow";
 import {
   EVENT_LABELS,
   SEGMENT_LABELS,
@@ -122,14 +123,15 @@ function Player({ trial }: { trial: Trial }) {
         <div className="relative h-[56vh] min-h-[380px] overflow-hidden rounded-xl border border-zinc-800">
           <TrialScene trial={trial} frameRef={frameRef} mode={mode} model={model} />
           {mode === "energy" && <Legend hasForce={trial.col("lead_force_z_bw") >= 0} />}
+          {mode === "flow" && <FlowLegend isPitch={isPitch} />}
           <div className="absolute left-3 top-3 flex gap-1 rounded-lg bg-zinc-900/80 p-1 text-xs" role="group" aria-label="표시 방식">
-            {(["energy", "plain"] as const).map((m) => (
+            {(["energy", "flow", "plain"] as const).map((m) => (
               <button
                 key={m}
                 onClick={() => setMode(m)}
                 className={`rounded px-2 py-1 ${m === mode ? "bg-zinc-200 text-zinc-900" : "text-zinc-300 hover:bg-zinc-800"}`}
               >
-                {m === "energy" ? "에너지 색" : "기본 모습"}
+                {m === "energy" ? "에너지 색" : m === "flow" ? "힘 전달" : "기본 모습"}
               </button>
             ))}
             <span className="mx-1 w-px bg-zinc-700" />
@@ -260,7 +262,8 @@ function Player({ trial }: { trial: Trial }) {
             ) : (
               <li><Badge kind="추정" /> 척추 마디, 쇄골, 목, 머리, 발 위치 (측정값 없음, 표준 신체 비율로 배치)</li>
             )}
-            {h.evidence.energy_flow && <li><Badge kind="계산" /> 관절 에너지 흐름 (원본 데이터 제공)</li>}
+            {h.evidence.energy_flow && <li><Badge kind="계산" /> 관절 에너지 전달량 (원본 데이터 제공, 힘 전달 화면의 관절 빛)</li>}
+            <li><Badge kind="추정" /> 힘 전달 열지도 (분절 운동 에너지가 늘어나는 속도, 분절별 최고값 기준)</li>
           </ul>
           <p className="mt-2 text-zinc-600">{h.license}</p>
         </div>
@@ -272,6 +275,21 @@ function Player({ trial }: { trial: Trial }) {
 function Badge({ kind }: { kind: "실측" | "계산" | "추정" }) {
   const c = kind === "실측" ? "bg-sky-900/60 text-sky-300" : kind === "계산" ? "bg-violet-900/60 text-violet-300" : "bg-amber-900/60 text-amber-300";
   return <span className={`mr-1 rounded px-1.5 py-0.5 ${c}`}>{kind}</span>;
+}
+
+function FlowLegend({ isPitch }: { isPitch: boolean }) {
+  return (
+    <div className="pointer-events-none absolute bottom-3 left-3 flex max-w-[300px] flex-col gap-1 rounded-lg bg-zinc-900/85 px-3 py-2 text-xs text-zinc-300">
+      <div className="flex items-center gap-2">
+        <span className="h-2 w-24 shrink-0 rounded" style={{ background: THERMAL_CSS }} />
+        <span>에너지 유입 (낮음 → 최고)</span>
+      </div>
+      <p className="leading-relaxed text-zinc-400">
+        밝은 부위로 에너지가 지금 들어옵니다. 몸 안의 점은 땅 → 골반 → 몸통 → 팔 → 손 방향으로 흐릅니다.
+        {isPitch ? " 관절 빛은 관절 에너지 전달량(계산)입니다." : " 관절 빛은 다음 분절의 에너지 유입(추정)입니다."}
+      </p>
+    </div>
+  );
 }
 
 function Legend({ hasForce }: { hasForce: boolean }) {

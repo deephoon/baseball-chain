@@ -5,9 +5,11 @@
 // 화살표: 지면 반력(체중 배수). 1 BW = 0.35 m 길이입니다.
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows, Grid, OrbitControls } from "@react-three/drei";
+import { ContactShadows, Environment, Grid, Lightformer, OrbitControls } from "@react-three/drei";
 import { Suspense, useMemo, useRef, type RefObject } from "react";
 import HumanBody from "./HumanBody";
+import FlowPath from "./FlowPath";
+import { flowField, thermal, type FlowField } from "@/lib/flow";
 import * as THREE from "three";
 import { jointAt, series, value, type Trial } from "@/lib/trial";
 import { buildRig, type Pose, type Shape, type V3 } from "@/lib/rig";
@@ -67,7 +69,7 @@ function apply(obj: THREE.Object3D, p: Pose) {
   obj.scale.set(...p.scale);
 }
 
-export type ColorMode = "energy" | "plain";
+export type ColorMode = "energy" | "flow" | "plain";
 export type BodyModel = "human" | "mannequin";
 
 type Props = {
@@ -76,7 +78,7 @@ type Props = {
   mode: ColorMode;
 };
 
-function Body({ trial, frameRef, mode, showParts }: Props & { showParts: boolean }) {
+function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: boolean; flow: FlowField }) {
   const rig = useMemo(() => buildRig(trial), [trial]);
   const geos = useMemo(() => {
     const m = new Map<Shape, THREE.BufferGeometry>();
@@ -125,7 +127,13 @@ function Body({ trial, frameRef, mode, showParts }: Props & { showParts: boolean
         return;
       }
       const k = part.keSegment ? ke.get(part.keSegment) : undefined;
-      if (mode === "energy" && k && k.max > 0) {
+      const fj = part.keSegment ? flow.segs.indexOf(part.keSegment) : -1;
+      if (mode === "flow") {
+        const h = fj >= 0 ? flow.seg[f * flow.segs.length + fj] : 0;
+        thermal(h, color);
+        mat.color.copy(color);
+        mat.emissive.copy(color).multiplyScalar(0.5);
+      } else if (mode === "energy" && k && k.max > 0) {
         const ratio = value(trial, f, k.col) / k.max;
         heatColor(Number.isNaN(ratio) ? 0 : ratio, color);
         mat.color.copy(color);
@@ -202,38 +210,51 @@ function Body({ trial, frameRef, mode, showParts }: Props & { showParts: boolean
   );
 }
 
-// 카메라 중심: 전체 프레임의 무게중심 평균입니다. 동작 전체가 화면에 들어옵니다.
+// 카메라 중심: 주요 동작 구간(기준 이벤트 250 ms 전 ~ 50 ms 후)의 무게중심 평균입니다.
+// 힘 전달이 일어나는 순간이 화면 가운데에 옵니다.
 function useCenter(trial: Trial): V3 {
   return useMemo(() => {
+    const t = series(trial, "t_ms");
     let x = 0, z = 0, n = 0;
-    for (let f = 0; f < trial.header.frames; f += 5) {
+    for (let f = 0; f < trial.header.frames; f += 2) {
+      if (t && (t[f] < -250 || t[f] > 50)) continue;
       const c = jointAt(trial, f, "com") ?? jointAt(trial, f, "lead_hip");
       if (!c) continue;
       x += c[0];
       z += c[2];
       n++;
     }
-    return n ? [x / n, 0.95, z / n] : [0, 0.95, 0];
+    return n ? [x / n, 0.9, z / n] : [0, 0.9, 0];
   }, [trial]);
 }
 
 export default function TrialScene({ trial, frameRef, mode, model }: Props & { model: BodyModel }) {
   const center = useCenter(trial);
+  const flow = useMemo(() => flowField(trial), [trial]);
   return (
     <Canvas
       shadows
-      camera={{ position: [center[0] + 1.0, 1.35, center[2] + 3.4], fov: 38 }}
+      camera={{ position: [center[0] + 1.2, 1.4, center[2] + 4.2], fov: 38 }}
       dpr={[1, 2]}
     >
       <color attach="background" args={["#0b0b0f"]} />
-      <hemisphereLight args={["#ffffff", "#1f2937", 0.6]} />
-      <directionalLight position={[4, 6, 3]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]} />
-      <Body trial={trial} frameRef={frameRef} mode={mode} showParts={model === "mannequin"} />
+      <hemisphereLight args={["#ffffff", "#1f2937", 0.45]} />
+      <directionalLight position={[4, 6, 3]} intensity={1.5} castShadow shadow-mapSize={[1024, 1024]} />
+      {/* 뒤쪽 테 조명: 어두운 배경에서 몸 윤곽을 살립니다. */}
+      <directionalLight position={[-3, 3, -4]} intensity={0.9} color="#a5b4fc" />
+      {/* 스튜디오 반사광(외부 파일 없이 장면 안에서 만듭니다): 피부·옷에 부드러운 반사를 줍니다. */}
+      <Environment resolution={128} frames={1}>
+        <Lightformer form="rect" intensity={2} position={[0, 4, 2]} scale={[6, 2, 1]} />
+        <Lightformer form="rect" intensity={1} position={[-4, 1.5, 0]} rotation-y={Math.PI / 2} scale={[4, 2, 1]} />
+        <Lightformer form="rect" intensity={0.6} color="#93c5fd" position={[4, 1.5, -2]} rotation-y={-Math.PI / 2} scale={[4, 2, 1]} />
+      </Environment>
+      <Body trial={trial} frameRef={frameRef} mode={mode} showParts={model === "mannequin"} flow={flow} />
       {model === "human" && (
         <Suspense fallback={null}>
-          <HumanBody trial={trial} frameRef={frameRef} mode={mode} />
+          <HumanBody trial={trial} frameRef={frameRef} mode={mode} flow={flow} />
         </Suspense>
       )}
+      {mode === "flow" && <FlowPath trial={trial} frameRef={frameRef} flow={flow} />}
       <ContactShadows position={[center[0], 0.001, center[2]]} scale={8} blur={2.2} opacity={0.55} far={3} />
       <Grid
         position={[center[0], 0, center[2]]}
