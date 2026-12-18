@@ -58,11 +58,18 @@ def main(motion: str, out: Path, dry_run: bool) -> None:
     prefix = trials["motion_type"].iloc[0]
     for n, f in enumerate(files, 1):
         ctype = "application/json" if f.suffix == ".json" else "application/octet-stream"
-        bucket.upload(f"{prefix}/{f.name}", f.read_bytes(), content_type=ctype,
-                      cache_control="31536000", upsert=True)
+        put(bucket, f"{prefix}/{f.name}", f.read_bytes(), ctype)
         if n % 100 == 0:
             print(f"  uploaded {n}/{len(files)}")
     print("done")
+
+
+def put(bucket, path: str, body: bytes, ctype: str) -> None:
+    """supabase-py 새 API(키워드 인자)와 storage3 2.x(file_options) 모두에서 동작합니다."""
+    try:
+        bucket.upload(path, body, content_type=ctype, cache_control="31536000", upsert=True)
+    except TypeError:
+        bucket.upload(path, body, file_options={"content-type": ctype, "cache-control": "31536000", "upsert": "true"})
 
 
 if __name__ == "__main__":

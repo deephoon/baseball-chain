@@ -6,7 +6,8 @@
 
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Grid, OrbitControls } from "@react-three/drei";
-import { useMemo, useRef, type RefObject } from "react";
+import { Suspense, useMemo, useRef, type RefObject } from "react";
+import HumanBody from "./HumanBody";
 import * as THREE from "three";
 import { jointAt, series, value, type Trial } from "@/lib/trial";
 import { buildRig, type Pose, type Shape, type V3 } from "@/lib/rig";
@@ -67,6 +68,7 @@ function apply(obj: THREE.Object3D, p: Pose) {
 }
 
 export type ColorMode = "energy" | "plain";
+export type BodyModel = "human" | "mannequin";
 
 type Props = {
   trial: Trial;
@@ -74,7 +76,7 @@ type Props = {
   mode: ColorMode;
 };
 
-function Body({ trial, frameRef, mode }: Props) {
+function Body({ trial, frameRef, mode, showParts }: Props & { showParts: boolean }) {
   const rig = useMemo(() => buildRig(trial), [trial]);
   const geos = useMemo(() => {
     const m = new Map<Shape, THREE.BufferGeometry>();
@@ -115,6 +117,7 @@ function Body({ trial, frameRef, mode }: Props) {
       const m = meshes.current[i];
       if (!m) return;
       apply(m, poses[i]);
+      if (!showParts && part.shape !== "bat") m.visible = false;
       const mat = m.material as THREE.MeshStandardMaterial;
       if (part.shape === "bat") return;
       if (part.shape === "joint") {
@@ -214,7 +217,7 @@ function useCenter(trial: Trial): V3 {
   }, [trial]);
 }
 
-export default function TrialScene({ trial, frameRef, mode }: Props) {
+export default function TrialScene({ trial, frameRef, mode, model }: Props & { model: BodyModel }) {
   const center = useCenter(trial);
   return (
     <Canvas
@@ -225,7 +228,12 @@ export default function TrialScene({ trial, frameRef, mode }: Props) {
       <color attach="background" args={["#0b0b0f"]} />
       <hemisphereLight args={["#ffffff", "#1f2937", 0.6]} />
       <directionalLight position={[4, 6, 3]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]} />
-      <Body trial={trial} frameRef={frameRef} mode={mode} />
+      <Body trial={trial} frameRef={frameRef} mode={mode} showParts={model === "mannequin"} />
+      {model === "human" && (
+        <Suspense fallback={null}>
+          <HumanBody trial={trial} frameRef={frameRef} mode={mode} />
+        </Suspense>
+      )}
       <ContactShadows position={[center[0], 0.001, center[2]]} scale={8} blur={2.2} opacity={0.55} far={3} />
       <Grid
         position={[center[0], 0, center[2]]}

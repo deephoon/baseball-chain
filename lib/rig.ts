@@ -42,30 +42,30 @@ export type Pose = {
   scale: V3; // x 반폭, y 길이, z 반두께
 };
 
-const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
-const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V3, b: V3): V3 => [
+export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
+export const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const cross = (a: V3, b: V3): V3 => [
   a[1] * b[2] - a[2] * b[1],
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0],
 ];
-const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
-const norm = (a: V3): V3 => {
+export const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
+export const norm = (a: V3): V3 => {
   const l = len(a);
   return l > 1e-9 ? mul(a, 1 / l) : [0, 1, 0];
 };
-const mid = (a: V3, b: V3): V3 => mul(add(a, b), 0.5);
+export const mid = (a: V3, b: V3): V3 => mul(add(a, b), 0.5);
 // a에서 b 방향 성분을 뺀 단위 벡터입니다.
-const ortho = (a: V3, b: V3): V3 => norm(sub(a, mul(b, dot(a, b))));
+export const ortho = (a: V3, b: V3): V3 => norm(sub(a, mul(b, dot(a, b))));
 
 const HIDDEN: Pose = { visible: false, origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], scale: [1, 1, 1] };
 
 type Side = "lead" | "rear" | "throw" | "glove";
 
 // 몸 오른쪽/왼쪽이 데이터의 어느 쪽인지 정합니다.
-function sides(trial: Trial) {
+export function sides(trial: Trial) {
   const right = trial.header.handedness !== "L";
   const pitch = trial.motionType === "pitch";
   const armR: Side = pitch ? (right ? "throw" : "glove") : right ? "rear" : "lead";
@@ -81,7 +81,7 @@ export type Rig = {
   pose: (frame: number, out: Pose[]) => void;
 };
 
-const avg = (...pts: (V3 | null)[]): V3 | null => {
+export const avg = (...pts: (V3 | null)[]): V3 | null => {
   if (pts.length === 0 || pts.some((p) => !p)) return null;
   const n = pts.length;
   return (pts as V3[]).reduce<V3>((a, p) => [a[0] + p[0] / n, a[1] + p[1] / n, a[2] + p[2] / n], [0, 0, 0]);
@@ -181,7 +181,7 @@ export function buildRig(trial: Trial): Rig {
     if (asi && psi && lasi && rasi) {
       const r = norm(sub(rasi, lasi));
       const fw = ortho(sub(asi, psi), r);
-      const up = cross(fw, r);
+      const up = cross(r, fw);
       const c = avg(asi, psi)!;
       set("pelvis", {
         visible: true,
@@ -209,7 +209,7 @@ export function buildRig(trial: Trial): Rig {
     if (top && low && c7 && clav && t10 && strn) {
       cUp = norm(sub(top, low));
       cFwd = ortho(sub(add(clav, strn), add(c7, t10)), cUp);
-      cRight = cross(cUp, cFwd);
+      cRight = cross(cFwd, cUp);
       depth = len(sub(clav, c7)) / 2 + 0.01;
       chestBase = add(low, mul(cUp, -0.07 * scale));
       chestTop = add(top, mul(cUp, -0.01 * scale));
@@ -235,7 +235,7 @@ export function buildRig(trial: Trial): Rig {
     if (hc && lf && rf && lb && rb) {
       const hr = norm(sub(add(rf, rb), add(lf, lb)));
       const hf = ortho(sub(add(lf, rf), add(lb, rb)), hr);
-      const hu = cross(hf, hr);
+      const hu = cross(hr, hf);
       const halfW = len(sub(rf, lf)) / 2;
       const chin = add(hc, add(mul(hu, -0.15 * scale), mul(hf, 0.01)));
       set("head", { visible: true, origin: chin, x: hr, y: hu, z: hf, scale: [halfW * 0.95, 0.235 * scale, halfW * 1.2] });

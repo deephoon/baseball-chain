@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ColorMode } from "./TrialScene";
+import type { BodyModel, ColorMode } from "./TrialScene";
 import {
   EVENT_LABELS,
   SEGMENT_LABELS,
@@ -61,6 +61,7 @@ function Player({ trial }: { trial: Trial }) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(0.25);
   const [mode, setMode] = useState<ColorMode>("energy");
+  const [model, setModel] = useState<BodyModel>("human");
 
   // 재생: 실제 시간 × 배속만큼 프레임을 넘깁니다. 화면 표시는 30 Hz로 갱신합니다.
   useEffect(() => {
@@ -119,7 +120,7 @@ function Player({ trial }: { trial: Trial }) {
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
       <section className="flex flex-col gap-3">
         <div className="relative h-[56vh] min-h-[380px] overflow-hidden rounded-xl border border-zinc-800">
-          <TrialScene trial={trial} frameRef={frameRef} mode={mode} />
+          <TrialScene trial={trial} frameRef={frameRef} mode={mode} model={model} />
           {mode === "energy" && <Legend hasForce={trial.col("lead_force_z_bw") >= 0} />}
           <div className="absolute left-3 top-3 flex gap-1 rounded-lg bg-zinc-900/80 p-1 text-xs" role="group" aria-label="표시 방식">
             {(["energy", "plain"] as const).map((m) => (
@@ -129,6 +130,16 @@ function Player({ trial }: { trial: Trial }) {
                 className={`rounded px-2 py-1 ${m === mode ? "bg-zinc-200 text-zinc-900" : "text-zinc-300 hover:bg-zinc-800"}`}
               >
                 {m === "energy" ? "에너지 색" : "기본 모습"}
+              </button>
+            ))}
+            <span className="mx-1 w-px bg-zinc-700" />
+            {(["human", "mannequin"] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => setModel(m)}
+                className={`rounded px-2 py-1 ${m === model ? "bg-zinc-200 text-zinc-900" : "text-zinc-300 hover:bg-zinc-800"}`}
+              >
+                {m === "human" ? "사람" : "관절 인형"}
               </button>
             ))}
           </div>
