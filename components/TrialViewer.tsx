@@ -177,7 +177,9 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
   }, [step]);
 
   const peaks = useMemo(() => chainPeaks(trial), [trial]);
-  const firstInversionIndex = peaks.findIndex((p, i) => i > 0 && p.tMs < peaks[i - 1].tMs);
+  // 한 장면(1/측정 속도) 이내 차이는 측정 해상도로 순서를 가를 수 없어 동시로 처리
+  const sameTol = 1000 / trial.header.sample_hz + 0.5;
+  const firstInversionIndex = peaks.findIndex((p, i) => i > 0 && peaks[i - 1].tMs - p.tMs > sameTol);
   const inOrder = firstInversionIndex === -1;
   const events = useMemo(() => Object.entries(h.events_ms).sort((a, b) => a[1] - b[1]), [h.events_ms]);
   const nowMs = t[frame] ?? 0;
@@ -207,7 +209,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
       const n = Math.round(a.tMs - b.tMs);
       verdict = `${label(b.segment)}${subjectParticle(label(b.segment))} ${label(a.segment)}보다 ${n} ms 먼저 가장 빨라졌습니다. 이 구간에서 힘이 샐 수 있습니다.`;
       peaks.forEach((p, i) => {
-        if (i > firstInversionIndex && p.tMs < peaks[i - 1].tMs) alsoInverted.push(label(p.segment));
+        if (i > firstInversionIndex && peaks[i - 1].tMs - p.tMs > sameTol) alsoInverted.push(label(p.segment));
       });
     }
   }
@@ -483,6 +485,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                   nowMs={nowMs}
                   motion={trial.motionType}
                   handedness={h.handedness}
+                  sameTol={sameTol}
                   onSeek={(ms) => {
                     setPlaying(false);
                     seekMs(ms);
@@ -618,12 +621,14 @@ function PeakTimeline({
   nowMs,
   motion,
   handedness,
+  sameTol,
   onSeek,
 }: {
   peaks: { segment: string; tMs: number; peak: number }[];
   nowMs: number;
   motion: MotionType;
   handedness: string;
+  sameTol: number;
   onSeek: (ms: number) => void;
 }) {
   if (peaks.length === 0) return <p className="text-sm text-ink-3">최고 속도 시점 없음</p>;
@@ -643,7 +648,8 @@ function PeakTimeline({
         {peaks.map((p, i) => {
           const prev = i > 0 ? peaks[i - 1] : null;
           const delta = prev ? p.tMs - prev.tMs : null;
-          const late = delta !== null && delta < 0;
+          const late = delta !== null && delta < -sameTol;
+          const same = delta !== null && Math.abs(delta) <= sameTol;
           const fullName = segmentLabel(p.segment, handedness);
           const shortName = segmentLabel(p.segment, handedness, true);
           const hint = `${fullName} · ${relTime(p.tMs, motion)} · ${p.peak.toFixed(0)} J`;
@@ -677,7 +683,7 @@ function PeakTimeline({
                     delta === null ? "text-ink-3/60" : late ? "rounded bg-ink px-1 font-semibold text-canvas" : "text-ink-3",
                   )}
                 >
-                  {delta === null ? "—" : late ? `${Math.round(-delta)} ms 먼저` : `${Math.round(delta)} ms 뒤`}
+                  {delta === null ? "—" : same ? "동시" : late ? `${Math.round(-delta)} ms 먼저` : `${Math.round(delta)} ms 뒤`}
                 </span>
               </button>
             </li>
