@@ -26,6 +26,7 @@ export type TrialHeader = {
   units: Record<string, string>;
   evidence: Record<string, string>;
   body_mass_kg: number;
+  force_signs_fixed?: boolean;
   license: string;
 };
 

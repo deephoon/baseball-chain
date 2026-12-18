@@ -77,3 +77,24 @@ def test_validate_passes_on_build_output(tmp_path: Path) -> None:
     make_hitting(raw)
     build.build("hitting", raw, out, None)
     assert validate.main("hitting", raw, out, 1) == 0
+
+
+def test_force_signs_match_lab_frame() -> None:
+    # 원본 C3D 힘판과 비교해 찾은 부호 규칙입니다 (투구 401, 타격 655 시행 전수).
+    assert build.force_signs("pitching", "R") == {"rear": (1, 1, 1), "lead": (-1, 1, 1)}
+    assert build.force_signs("pitching", "L") == {"rear": (1, 1, 1), "lead": (-1, -1, 1)}
+    assert build.force_signs("hitting", "R") == {"rear": (1, -1, 1), "lead": (1, -1, 1)}
+    assert build.force_signs("hitting", "L") == {"rear": (1, 1, 1), "lead": (1, 1, 1)}
+
+
+def test_build_applies_force_signs(tmp_path: Path) -> None:
+    raw, out = tmp_path / "raw", tmp_path / "out"
+    make_hitting(raw)
+    fp = pd.read_csv(raw / "force_plate.csv")
+    fp["lead_force_y"] = 100.0  # 우타자: y 부호가 바뀌어야 합니다.
+    fp.to_csv(raw / "force_plate.csv", index=False)
+    build.build("hitting", raw, out, None)
+    h = json.loads((out / "trials" / "swing-1_1.json").read_text())
+    a = np.fromfile(out / "trials" / "swing-1_1.bin", dtype="<f4").reshape(-1, len(h["columns"]))
+    assert h["force_signs_fixed"] is True
+    assert (a[:, h["columns"].index("lead_force_y_bw")] < 0).all()

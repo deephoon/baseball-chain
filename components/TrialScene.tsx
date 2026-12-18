@@ -11,7 +11,8 @@ import HumanBody from "./HumanBody";
 import FlowPath from "./FlowPath";
 import { flowField, thermal, type FlowField } from "@/lib/flow";
 import * as THREE from "three";
-import { jointAt, series, value, type Trial } from "@/lib/trial";
+import { jointAt, markerAt, series, value, type Trial } from "@/lib/trial";
+import { COP_ALONG, footPrefix, forceSigns, SOLE_BELOW_MARKER } from "@/lib/grf";
 import { buildRig, type Pose, type Shape, type V3 } from "@/lib/rig";
 
 const COLD = new THREE.Color("#3b82f6");
@@ -198,6 +199,8 @@ function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: b
       (["rear", "lead"] as const).map((side) => ({
         joint: `${side}_ankle`,
         col: trial.col(`${side}_force_x_bw`),
+        signs: forceSigns(trial.header, side),
+        foot: footPrefix(trial.header, side),
       })),
     [trial],
   );
@@ -244,9 +247,9 @@ function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: b
         g.visible = false;
         return;
       }
-      const fx = value(trial, f, pl.col);
-      const fy = value(trial, f, pl.col + 1);
-      const fz = value(trial, f, pl.col + 2);
+      const fx = pl.signs[0] * value(trial, f, pl.col);
+      const fy = pl.signs[1] * value(trial, f, pl.col + 1);
+      const fz = pl.signs[2] * value(trial, f, pl.col + 2);
       const v = new THREE.Vector3(fx, fz, -fy);
       const mag = v.length();
       if (Number.isNaN(mag) || mag < 0.05) {
@@ -254,7 +257,18 @@ function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: b
         return;
       }
       g.visible = true;
-      g.position.set(ankle[0], 0, ankle[2]);
+      // 작용점: 발 마커가 있으면 뒤꿈치→발끝 70% 지점, 발바닥 높이(추정). 없으면 발목 아래 바닥.
+      const heel = markerAt(trial, f, `${pl.foot}HEE`);
+      const toe = markerAt(trial, f, `${pl.foot}TOE`);
+      if (heel && toe) {
+        g.position.set(
+          heel[0] + COP_ALONG * (toe[0] - heel[0]),
+          toe[1] - SOLE_BELOW_MARKER,
+          heel[2] + COP_ALONG * (toe[2] - heel[2]),
+        );
+      } else {
+        g.position.set(ankle[0], 0, ankle[2]);
+      }
       g.quaternion.setFromUnitVectors(UP, v.clone().divideScalar(mag));
       g.scale.setScalar(mag * N_PER_BW);
     });
@@ -288,13 +302,14 @@ function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: b
           visible={false}
         >
           {/* 지면 반력 화살표 (초록) */}
-          <mesh position={[0, 0.4, 0]}>
+          {/* 반력은 다리 안쪽을 지나므로 몸에 가리지 않게 맨 위에 그립니다. */}
+          <mesh position={[0, 0.4, 0]} renderOrder={10}>
             <cylinderGeometry args={[0.04, 0.04, 0.8, 12]} />
-            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.88} />
+            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.88} depthTest={false} />
           </mesh>
-          <mesh position={[0, 0.9, 0]}>
+          <mesh position={[0, 0.9, 0]} renderOrder={10}>
             <coneGeometry args={[0.1, 0.2, 16]} />
-            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.88} />
+            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.88} depthTest={false} />
           </mesh>
         </group>
       ))}
