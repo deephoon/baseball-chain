@@ -7,7 +7,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  CHAIN_KEYS,
   POST_EVENT_MS,
   computeChain,
   nearestTrials,
@@ -590,68 +589,63 @@ function MiniStat({ label, value, lo, hi }: { label: string; value: number; lo: 
   );
 }
 
-// 각 분절 최고점 시각: 나(점) vs 프로(중앙값 선, 25~75% 막대)
+// 동작 순서 타임라인: 나(점) vs 프로(가운데 50% 막대, 중앙값 선). 손 최고 속도 = 0 ms.
 function SequenceChart({ res, rows, motion }: { res: ChainResult; rows: RefRow[]; motion: MotionKind }) {
-  const proMs = (k: ChainKey) => (k === "hand" ? rows.map(() => 0) : rows.map((r) => r[k]));
-  const lo = Math.min(-300, ...CHAIN_KEYS.map((k) => res.peaks[k].ms)) - 20;
-  const hi = Math.max(POST_EVENT_MS[motion] + 20, ...CHAIN_KEYS.map((k) => res.peaks[k].ms)) + 20;
-  const W = 520, L = 96, R = 16, rowH = 34, top = 18;
+  const pelvisOk = motion === "swing";
+  const items: { label: string; color: string; mine: number | null; pro: (number | null)[]; note?: string }[] = [
+    { label: "앞발 착지", color: "#38bdf8", mine: res.footMs, pro: rows.map((r) => r.footMs) },
+    { label: "골반 45°", color: KEY_COLOR.pelvis, mine: Number.isFinite(res.turn.pelvis) ? res.turn.pelvis : null, pro: rows.map((r) => r.pelvisTurn), note: pelvisOk ? undefined : "참고" },
+    { label: "몸통 45°", color: KEY_COLOR.torso, mine: Number.isFinite(res.turn.torso) ? res.turn.torso : null, pro: rows.map((r) => r.torsoTurn), note: "참고" },
+    { label: motion === "pitch" ? "릴리스(추정)" : "손 최고 속도", color: KEY_COLOR.hand, mine: 0, pro: [] },
+  ];
+  const all = items.flatMap((it) => (it.mine !== null ? [it.mine] : []));
+  const lo = Math.min(-300, ...all) - 20;
+  const hi = Math.max(60, ...all) + 20;
+  const W = 520, L = 104, R = 16, rowH = 34, top = 14;
   const x = (ms: number) => L + ((ms - lo) / (hi - lo)) * (W - L - R);
-  const H = top + rowH * 4 + 50;
+  const H = top + rowH * items.length + 22;
   const ticks: number[] = [];
   for (let t = Math.ceil(lo / 100) * 100; t <= hi; t += 100) ticks.push(t);
-  // 정규화 곡선(아래)
-  const cy0 = top + rowH * 4 + 6, cH = 36;
   return (
     <Card>
       <CardHeader
-        title="최고 속도 타이밍"
-        hint={`${EVENT_LABEL[motion]} = 0 ms. 점은 내 영상, 막대는 프로 시행의 가운데 50%입니다. 골반과 손은 믿을 만하고, 몸통과 팔은 참고용입니다.`}
+        title="동작 순서 타임라인"
+        hint={`${EVENT_LABEL[motion]} = 0 ms. 점은 내 영상, 막대는 프로 시행의 가운데 50%입니다. "참고"는 영상으로 정확히 재지 못하는 값입니다.`}
       />
       <div className="p-4 md:p-5">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="분절별 최고 속도 시각 비교">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="앞발 착지, 골반 회전, 손 최고 속도의 시각 비교">
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={x(t)} x2={x(t)} y1={top - 6} y2={top + rowH * 4} stroke={t === 0 ? "#6e6e80" : "#22222c"} strokeDasharray={t === 0 ? "" : "2 3"} />
+              <line x1={x(t)} x2={x(t)} y1={top - 4} y2={top + rowH * items.length} stroke={t === 0 ? "#6e6e80" : "#22222c"} strokeDasharray={t === 0 ? "" : "2 3"} />
               <text x={x(t)} y={H - 4} fill="#6e6e80" fontSize="10" textAnchor="middle">{t}</text>
             </g>
           ))}
-          {CHAIN_KEYS.map((k, i) => {
+          {items.map((it, i) => {
             const y = top + i * rowH + rowH / 2;
-            const p = proMs(k);
-            const q1 = quantile(p, 0.25), q2 = quantile(p, 0.5), q3 = quantile(p, 0.75);
+            const p = it.pro.filter((v): v is number => v !== null);
+            const faded = it.note === "참고";
             return (
-              <g key={k}>
-                <text x={0} y={y + 4} fill="#a9a9b8" fontSize="11">{KEY_LABEL[motion][k]}</text>
-                {rows.length > 0 && k !== "hand" && (
+              <g key={it.label} opacity={faded ? 0.55 : 1}>
+                <text x={0} y={y + 4} fill="#a9a9b8" fontSize="11">
+                  {it.label}
+                  {it.note && <tspan fill="#6e6e80" fontSize="9"> {it.note}</tspan>}
+                </text>
+                {p.length > 0 && (
                   <>
-                    <rect x={x(q1)} y={y - 6} width={Math.max(2, x(q3) - x(q1))} height={12} rx={3} fill={KEY_COLOR[k]} opacity={0.18} />
-                    <line x1={x(q2)} x2={x(q2)} y1={y - 8} y2={y + 8} stroke={KEY_COLOR[k]} strokeWidth={2} opacity={0.6} />
+                    <rect x={x(quantile(p, 0.25))} y={y - 6} width={Math.max(2, x(quantile(p, 0.75)) - x(quantile(p, 0.25)))} height={12} rx={3} fill={it.color} opacity={0.2} />
+                    <line x1={x(quantile(p, 0.5))} x2={x(quantile(p, 0.5))} y1={y - 8} y2={y + 8} stroke={it.color} strokeWidth={2} opacity={0.6} />
                   </>
                 )}
-                <circle cx={x(res.peaks[k].ms)} cy={y} r={6} fill={KEY_COLOR[k]} stroke="#07070a" strokeWidth={2} />
-                <text x={x(res.peaks[k].ms)} y={y - 10} fill="#ececf1" fontSize="10" textAnchor="middle">{Math.round(res.peaks[k].ms)}</text>
+                {it.mine !== null && (
+                  <>
+                    <circle cx={x(it.mine)} cy={y} r={6} fill={it.color} stroke="#07070a" strokeWidth={2} />
+                    <text x={x(it.mine)} y={y - 10} fill="#ececf1" fontSize="10" textAnchor="middle">{Math.round(it.mine)}</text>
+                  </>
+                )}
               </g>
             );
           })}
-          {/* 내 영상의 정규화 곡선 */}
-          {CHAIN_KEYS.map((k) => {
-            const pts = res.curve.ms
-              .map((ms, i) => (ms >= lo && ms <= hi ? `${x(ms).toFixed(1)},${(cy0 + cH - res.curve.values[k][i] * cH).toFixed(1)}` : null))
-              .filter(Boolean)
-              .join(" ");
-            return <polyline key={k} points={pts} fill="none" stroke={KEY_COLOR[k]} strokeWidth={1.5} opacity={0.85} />;
-          })}
-          {res.footMs !== null && (
-            <g>
-              <line x1={x(res.footMs)} x2={x(res.footMs)} y1={top - 6} y2={cy0 + cH} stroke="#38bdf8" strokeDasharray="3 3" />
-              <text x={x(res.footMs) + 3} y={top - 8} fill="#38bdf8" fontSize="10">앞발 착지</text>
-            </g>
-          )}
         </svg>
-        <p className="mt-2 text-[11px] leading-relaxed text-ink-3">
-          아래 곡선은 내 영상의 회전 속도를 각자의 최고값으로 나눈 값입니다. 크기가 아니라 언제 최고가 되는지 보는 그림입니다.
-        </p>
       </div>
     </Card>
   );
@@ -706,7 +700,7 @@ function MetricTable({ res, rows, motion }: { res: ChainResult; rows: RefRow[]; 
                     {vals.length > 0 && <p className="text-[10px] text-ink-3">{Math.round(q(0.25))}~{Math.round(q(0.75))}</p>}
                   </td>
                   <td className="px-3 py-3">
-                    {vals.length > 0 && m.mine !== null ? <RangeBar vals={vals} mine={m.mine} pct={pct} /> : <span className="text-xs text-ink-3">비교할 수 없습니다</span>}
+                    {vals.length > 0 && m.mine !== null ? <RangeBar vals={vals} mine={m.mine} pct={pct} muted={m.reliability === "낮음"} /> : <span className="text-xs text-ink-3">비교할 수 없습니다</span>}
                   </td>
                   <td className="px-3 py-3">
                     <Badge tone={m.reliability === "높음" ? "emerald" : m.reliability === "중간" ? "amber" : "rose"}>{m.reliability}</Badge>
@@ -721,7 +715,7 @@ function MetricTable({ res, rows, motion }: { res: ChainResult; rows: RefRow[]; 
   );
 }
 
-function RangeBar({ vals, mine, pct }: { vals: number[]; mine: number; pct: number }) {
+function RangeBar({ vals, mine, pct, muted = false }: { vals: number[]; mine: number; pct: number; muted?: boolean }) {
   const lo = quantile(vals, 0.02), hi = quantile(vals, 0.98);
   const pos = (v: number) => Math.min(100, Math.max(0, ((v - lo) / (hi - lo || 1)) * 100));
   const q1 = pos(quantile(vals, 0.25)), q3 = pos(quantile(vals, 0.75)), med = pos(quantile(vals, 0.5));
@@ -732,7 +726,7 @@ function RangeBar({ vals, mine, pct }: { vals: number[]; mine: number; pct: numb
         <div className="absolute inset-y-0 rounded-full bg-ink-3/40" style={{ left: `${q1}%`, width: `${q3 - q1}%` }} />
         <div className="absolute -inset-y-1 w-px bg-ink-2" style={{ left: `${med}%` }} />
         <div
-          className={cx("absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-canvas", out ? "bg-rose-400" : "bg-heat-4")}
+          className={cx("absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-canvas", muted ? "bg-ink-3" : out ? "bg-rose-400" : "bg-heat-4")}
           style={{ left: `${pos(mine)}%` }}
         />
       </div>
@@ -809,8 +803,7 @@ function FrameReview({
 
   const jumps: { label: string; i: number | null }[] = [
     { label: "앞발 착지", i: res.footIdx },
-    { label: "골반 최고", i: res.eventIdx + Math.round((res.peaks.pelvis.ms * res.hz) / 1000) },
-    { label: "몸통 최고", i: res.eventIdx + Math.round((res.peaks.torso.ms * res.hz) / 1000) },
+    { label: "골반 45°", i: Number.isFinite(res.turn.pelvis) ? res.eventIdx + Math.round((res.turn.pelvis * res.hz) / 1000) : null },
     { label: EVENT_LABEL[motion], i: res.eventIdx },
   ];
 
@@ -857,13 +850,13 @@ function FrameReview({
 }
 
 function Nearest({ res, rows, motion }: { res: ChainResult; rows: RefRow[]; motion: MotionKind }) {
-  const near = useMemo(() => (rows.length ? nearestTrials(rows, res, 3) : []), [rows, res]);
+  const near = useMemo(() => (rows.length ? nearestTrials(rows, res, 3, motion === "swing") : []), [rows, res, motion]);
   if (!near.length) return null;
   return (
     <Card>
       <CardHeader
         title="타이밍이 비슷한 프로 동작"
-        hint="내 영상과 회전 타이밍이 가장 비슷한 프로 시행입니다. 3D에서 이 동작의 힘 흐름을 봅니다. 내 몸의 힘을 잰 값이 아닙니다."
+        hint="내 영상과 착지 후 타이밍이 가장 비슷한 프로 시행입니다. 3D에서 이 동작의 힘 흐름을 봅니다. 내 몸의 힘을 잰 값이 아닙니다."
         right={<EvidenceBadge kind="추정" />}
       />
       <div className="grid gap-3 p-4 sm:grid-cols-3 md:p-5">
@@ -882,7 +875,8 @@ function Nearest({ res, rows, motion }: { res: ChainResult; rows: RefRow[]; moti
               <span className="ml-1 text-xs font-normal text-ink-3">{motion === "pitch" ? "구속" : "타구 속도"}</span>
             </p>
             <p className="text-xs text-ink-3">
-              골반 → 몸통 {Math.round(r.tp)} ms · 분리각 {Math.round(r.sepMax)}°
+              착지 → 손 {r.footMs !== null ? Math.round(-r.footMs) : "—"} ms
+              {motion === "swing" && r.footMs !== null && r.pelvisTurn !== null && <> · 착지 → 골반 {Math.round(r.pelvisTurn - r.footMs)} ms</>}
             </p>
             <span className="mt-auto text-xs font-medium text-ink-2 group-hover:text-ink">3D 힘 흐름 보기 →</span>
           </Link>

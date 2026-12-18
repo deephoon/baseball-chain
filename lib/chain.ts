@@ -449,19 +449,25 @@ export function quantile(values: number[], q: number): number {
   return xs[lo] + (xs[hi] - xs[lo]) * (p - lo);
 }
 
-// 타이밍이 가장 비슷한 프로 시행을 찾습니다. 간격 3개와 분리각을 표준화해서 거리를 잽니다.
-export function nearestTrials(rows: RefRow[], r: ChainResult, k = 3): RefRow[] {
-  const feats = (x: { tp: number; at: number; ha: number; sep: number }) => [x.tp, x.at, x.ha, x.sep];
-  const all = rows.map((row) => feats({ tp: row.tp, at: row.at, ha: row.ha, sep: row.sepMax }));
-  const sd = [0, 1, 2, 3].map((j) => {
-    const v = all.map((f) => f[j]);
-    const m = v.reduce((a, b) => a + b, 0) / v.length;
-    return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length) || 1;
+// 타이밍이 가장 비슷한 프로 시행을 찾습니다. 영상으로 검증된 값만 씁니다:
+// 앞발 착지 → 손 최고 속도, (타격만) 앞발 착지 → 골반 45° 회전. 표준화한 거리로 잽니다.
+export function nearestTrials(rows: RefRow[], r: ChainResult, k = 3, usePelvis = true): RefRow[] {
+  if (r.footMs === null) return [];
+  const feat = (foot: number | null, pelvis: number | null) =>
+    foot === null ? null : usePelvis ? (pelvis === null ? null : [-foot, pelvis - foot]) : [-foot];
+  const me = feat(r.footMs, Number.isFinite(r.turn.pelvis) ? r.turn.pelvis : null);
+  if (!me) return [];
+  const cand = rows.flatMap((row) => {
+    const f = feat(row.footMs, row.pelvisTurn);
+    return f ? [{ row, f }] : [];
   });
-  const me = feats({ tp: r.gaps.torsoPelvis, at: r.gaps.armTorso, ha: r.gaps.handArm, sep: r.sepMaxDeg });
-  const w = [1, 1, 1, 0.5];
-  return rows
-    .map((row, i) => ({ row, d: all[i].reduce((s, f, j) => s + w[j] * ((f - me[j]) / sd[j]) ** 2, 0) }))
+  const sd = me.map((_, j) => {
+    const v = cand.map((c) => c.f[j]);
+    const m = v.reduce((a, b) => a + b, 0) / (v.length || 1);
+    return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length || 1)) || 1;
+  });
+  return cand
+    .map((c) => ({ row: c.row, d: c.f.reduce((s, x, j) => s + ((x - me[j]) / sd[j]) ** 2, 0) }))
     .sort((a, b) => a.d - b.d)
     .slice(0, k)
     .map((x) => x.row);
