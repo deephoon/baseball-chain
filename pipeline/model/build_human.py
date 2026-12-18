@@ -17,10 +17,12 @@ from pathlib import Path
 
 import numpy as np
 
-# 체형 타깃(macrodetails): 키 약 183 cm, 근육 많은 젊은 남성. 인종 타깃은 세 가지를 같은 비율로 섞습니다.
+# 체형 타깃(macrodetails): 근육과 체중이 많은 젊은 남성 운동선수. 인종 타깃은 세 가지를 같은 비율로 섞습니다.
 MACRO = {
-    "universal-male-young-maxmuscle-averageweight": 0.6,
-    "universal-male-young-averagemuscle-averageweight": 0.4,
+    # 야구 선수 평균(키 185 cm, 95~110 kg)에 맞춰 근육과 체중을 함께 올립니다.
+    "universal-male-young-maxmuscle-averageweight": 0.45,
+    "universal-male-young-maxmuscle-maxweight": 0.35,
+    "universal-male-young-averagemuscle-averageweight": 0.2,
     "caucasian-male-young": 1 / 3,
     "african-male-young": 1 / 3,
     "asian-male-young": 1 / 3,

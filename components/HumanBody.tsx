@@ -49,7 +49,7 @@ function restRef(name: string, head: Map<string, THREE.Vector3>, dir: V3): V3 | 
     const t = head.get(`thumb_01_${s}`), p = head.get(`pinky_01_${s}`);
     return t && p ? ortho(arr(t.clone().sub(p)), dir) : null;
   };
-  if (name === "pelvis" || name === "spine_03" || name === "head") return [1, 0, 0];
+  if (name === "pelvis" || name === "spine_03" || name === "neck_01" || name === "head") return [1, 0, 0];
   if (name.startsWith("clavicle_")) return [0, 1, 0];
   if (name.startsWith("upperarm_")) return [0, 0, 1];
   if (name.startsWith("lowerarm_") || name.startsWith("hand_")) return radial();
@@ -87,6 +87,12 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
         const m = head.get(`middle_01_${b.name.slice(-1)}`);
         if (m) dir = arr(m.clone().sub(head.get(b.name)!));
       }
+      // 몸통·목·머리는 "다음 지점을 겨누는" 방향으로 정의합니다(마커 축과 모델 축의 기울기 차이를 없앱니다).
+      if (b.name === "spine_03") dir = arr(head.get("neck_01")!.clone().sub(head.get("spine_03")!));
+      if (b.name === "neck_01" || b.name === "head") {
+        const hc = head.get("head")!.clone().add(tail.get("head")!).multiplyScalar(0.5);
+        dir = arr(hc.sub(head.get("neck_01")!));
+      }
       const ref = restRef(b.name, head, dir);
       if (ref) basisInv.set(b.name, basisQuat(dir, ref).invert());
     }
@@ -120,19 +126,16 @@ type Ctx = {
 };
 
 // 한 프레임의 자세를 뼈대에 적용합니다(렌더 밖에서 three.js 객체를 바꿉니다).
-function drive(ctx: Ctx, f: number) {
-  const { trial, sd, rest, mode, segStats, boneSegIdx, tmp } = ctx;
+// 한 프레임의 뼈 월드 회전(outQ, 뼈마다 xyzw)과 월드 위치(outP, 뼈마다 xyz)를 구합니다.
+function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32Array): boolean {
+  const { trial, sd, rest, tmp } = ctx;
     const J = (n: string) => jointAt(trial, f, n);
     const M = (n: string) => markerAt(trial, f, n);
 
     const hipR = J(`${sd.legR}_hip`), hipL = J(`${sd.legL}_hip`);
     const shR = J(`${sd.armR}_shoulder`), shL = J(`${sd.armL}_shoulder`);
     const tp = J("thorax_prox"), td = J("thorax_dist");
-    if (!hipR || !hipL || !shR || !shL || !tp || !td) {
-      rest.mesh.visible = false;
-      return;
-    }
-    rest.mesh.visible = true;
+    if (!hipR || !hipL || !shR || !shL || !tp || !td) return false;
 
     // 가슴 좌표(마커 우선)
     const c7 = M("C7"), clav = M("CLAV"), t10 = M("T10"), strn = M("STRN");
@@ -161,12 +164,17 @@ function drive(ctx: Ctx, f: number) {
     const target: Record<string, Spec> = {};
     const pos: Record<string, V3 | null> = {};
     target.pelvis = { dir: pUp, ref: mul(pRight, -1) };
-    target.spine_03 = { dir: cUp, ref: mul(cRight, -1) };
+    // 몸통 위 끝(목 아래): C7·CLAV 중점. 없으면 흉곽 위 끝.
+    const neckBase = top ?? tp;
+    pos.__neckBase = neckBase;
+    target.spine_03 = { dir: [NaN, 0, 0], ref: mul(cRight, -1) }; // 방향은 현재 위치 → 목 아래로 계산
     const lf = M("LFHD"), rf = M("RFHD"), lb = M("LBHD"), rb = M("RBHD");
-    if (lf && rf && lb && rb) {
+    const hcen = avg(lf, rf, lb, rb);
+    if (hcen && lf && rf && lb && rb) {
       const hr = norm(sub(add(rf, rb), add(lf, lb)));
-      const hf = ortho(sub(add(lf, rf), add(lb, rb)), hr);
-      target.head = { dir: cross(hr, hf), ref: mul(hr, -1) };
+      const nh = sub(hcen, neckBase);
+      target.neck_01 = { dir: nh, ref: mul(cRight, -1) };
+      target.head = { dir: nh, ref: mul(hr, -1) };
     }
 
     for (const s of ["l", "r"] as const) {
@@ -219,18 +227,19 @@ function drive(ctx: Ctx, f: number) {
     const wq = new Map<string, THREE.Quaternion>();
     const wp = new Map<string, THREE.Vector3>();
     const hipMid = mid(hipR, hipL);
-    for (const b of rest.bones) {
+    for (let bi = 0; bi < rest.bones.length; bi++) {
+      const b = rest.bones[bi];
       const parent = b.parent as THREE.Bone;
       const pq = (parent && wq.get(parent.name)) || new THREE.Quaternion();
       const pp = (parent && wp.get(parent.name)) || new THREE.Vector3();
       const n = b.name;
 
-      // 위치
-      let P = pp.clone().add(rest.localT.get(n)!.clone().applyQuaternion(pq));
+      // 위치(모델 전체를 선수 크기 S배로 키웁니다)
+      let P = pp.clone().add(rest.localT.get(n)!.clone().multiplyScalar(S).applyQuaternion(pq));
       if (n === "pelvis") {
         // 골반 뼈 시작점: 측정 엉덩관절 중점 + 쉬는 자세에서의 차이(골반 회전 적용)
         const restHipMid = rest.head.get("thigh_l")!.clone().add(rest.head.get("thigh_r")!).multiplyScalar(0.5);
-        const off = rest.head.get("pelvis")!.clone().sub(restHipMid);
+        const off = rest.head.get("pelvis")!.clone().sub(restHipMid).multiplyScalar(S);
         const q = target.pelvis ? basisQuat(target.pelvis.dir, target.pelvis.ref).multiply(rest.basisInv.get("pelvis")!) : pq;
         P = v3(hipMid).add(off.applyQuaternion(q));
       } else if (pos[n]) {
@@ -244,6 +253,8 @@ function drive(ctx: Ctx, f: number) {
       if (n.startsWith("clavicle_") && spec) {
         const sh = pos[`upperarm_${n.slice(-1)}`]!;
         Q = basisQuat(sub(sh, arr(P)), spec.ref).multiply(inv!);
+      } else if (n === "spine_03" && spec && pos.__neckBase) {
+        Q = basisQuat(sub(pos.__neckBase, arr(P)), spec.ref).multiply(inv!);
       } else if (spec && inv && spec.dir.every(Number.isFinite) && len(spec.dir) > 1e-6) {
         Q = basisQuat(spec.dir, spec.ref).multiply(inv);
       } else if (n === "spine_01" || n === "spine_02" || n === "neck_01") {
@@ -278,12 +289,16 @@ function drive(ctx: Ctx, f: number) {
 
       wq.set(n, Q);
       wp.set(n, P);
-      tmp.qi.copy(pq).invert();
-      b.quaternion.copy(tmp.qi).multiply(Q);
-      b.position.copy(P.clone().sub(pp).applyQuaternion(tmp.qi));
+      outQ.set([Q.x, Q.y, Q.z, Q.w], bi * 4);
+      outP.set([P.x, P.y, P.z], bi * 3);
     }
 
-    // 에너지 색: 정점 색 = 스킨 가중치로 섞은 분절 에너지 색
+    return true;
+}
+
+// 에너지 색: 정점 색 = 스킨 가중치로 섞은 분절 에너지 색
+function paint(ctx: Ctx, f: number) {
+  const { trial, rest, mode, segStats, boneSegIdx, tmp } = ctx;
     if (mode === "energy") {
       const ratios = segStats.map((s) => {
         if (s.col < 0 || s.max <= 0) return -1;
@@ -319,7 +334,94 @@ function drive(ctx: Ctx, f: number) {
       }
       col.needsUpdate = true;
     }
-  
+}
+
+type Motion = { S: number; Q: Float32Array; P: Float32Array; ok: Uint8Array; nb: number };
+
+// 모든 프레임의 자세를 미리 구하고, 시간 방향으로 부드럽게(가우시안, σ = 2프레임 = 5.6 ms) 만듭니다.
+// 측정 잡음 때문에 생기는 프레임 간 떨림과 비틀림 흔들림을 없앱니다.
+function precompute(ctx: Ctx): Motion {
+  const { trial, rest, sd } = ctx;
+  const n = trial.header.frames;
+  const nb = rest.bones.length;
+  // 선수 크기 배율: 측정 다리 길이(엉덩–무릎–발목) ÷ 모델 다리 길이.
+  const legLen = (h: V3 | null, k: V3 | null, a: V3 | null) => (h && k && a ? len(sub(h, k)) + len(sub(k, a)) : NaN);
+  const model = rest.head.get("thigh_l")!.distanceTo(rest.head.get("calf_l")!) + rest.head.get("calf_l")!.distanceTo(rest.head.get("foot_l")!);
+  const samples: number[] = [];
+  for (let f = 0; f < n; f += 10) {
+    for (const side of [sd.legL, sd.legR]) {
+      const L = legLen(jointAt(trial, f, `${side}_hip`), jointAt(trial, f, `${side}_knee`), jointAt(trial, f, `${side}_ankle`));
+      if (Number.isFinite(L)) samples.push(L);
+    }
+  }
+  samples.sort((a, b) => a - b);
+  const S = samples.length ? Math.min(1.3, Math.max(0.85, samples[samples.length >> 1] / model)) : 1;
+
+  const rawQ = new Float32Array(n * nb * 4);
+  const rawP = new Float32Array(n * nb * 3);
+  const ok = new Uint8Array(n);
+  for (let f = 0; f < n; f++) {
+    ok[f] = solve(ctx, f, S, rawQ.subarray(f * nb * 4, (f + 1) * nb * 4), rawP.subarray(f * nb * 3, (f + 1) * nb * 3)) ? 1 : 0;
+  }
+  const sigma = 2;
+  const R = 5;
+  const w = Array.from({ length: 2 * R + 1 }, (_, k) => Math.exp(-((k - R) ** 2) / (2 * sigma * sigma)));
+  const Q = new Float32Array(rawQ.length);
+  const P = new Float32Array(rawP.length);
+  for (let f = 0; f < n; f++) {
+    if (!ok[f]) continue;
+    for (let b = 0; b < nb; b++) {
+      const c = (f * nb + b) * 4;
+      let qx = 0, qy = 0, qz = 0, qw = 0, px = 0, py = 0, pz = 0, ws = 0;
+      for (let k = -R; k <= R; k++) {
+        const g = f + k;
+        if (g < 0 || g >= n || !ok[g]) continue;
+        const wk = w[k + R];
+        const o = (g * nb + b) * 4;
+        // 쿼터니언 부호를 가운데 프레임과 맞춘 뒤 평균합니다.
+        const sgn = rawQ[o] * rawQ[c] + rawQ[o + 1] * rawQ[c + 1] + rawQ[o + 2] * rawQ[c + 2] + rawQ[o + 3] * rawQ[c + 3] < 0 ? -1 : 1;
+        qx += sgn * wk * rawQ[o]; qy += sgn * wk * rawQ[o + 1]; qz += sgn * wk * rawQ[o + 2]; qw += sgn * wk * rawQ[o + 3];
+        const op = (g * nb + b) * 3;
+        px += wk * rawP[op]; py += wk * rawP[op + 1]; pz += wk * rawP[op + 2];
+        ws += wk;
+      }
+      const qn = Math.hypot(qx, qy, qz, qw) || 1;
+      Q.set([qx / qn, qy / qn, qz / qn, qw / qn], c);
+      P.set([px / ws, py / ws, pz / ws], (f * nb + b) * 3);
+    }
+  }
+  return { S, Q, P, ok, nb };
+}
+
+// 미리 구한 월드 자세를 뼈의 부모 기준 값으로 바꿔 넣습니다.
+function apply(ctx: Ctx, motion: Motion, f: number) {
+  const { rest } = ctx;
+  if (!motion.ok[f]) {
+    rest.mesh.visible = false;
+    return;
+  }
+  rest.mesh.visible = true;
+  const { Q, P, nb, S } = motion;
+  const q = new THREE.Quaternion(), pq = new THREE.Quaternion(), p = new THREE.Vector3(), pp = new THREE.Vector3();
+  const index = new Map(rest.bones.map((b, i) => [b, i]));
+  for (let bi = 0; bi < nb; bi++) {
+    const b = rest.bones[bi];
+    const o = (f * nb + bi);
+    q.fromArray(Q, o * 4);
+    p.fromArray(P, o * 3);
+    const pi = index.get(b.parent as THREE.Bone);
+    if (pi === undefined) {
+      b.quaternion.copy(q);
+      b.position.copy(p);
+      b.scale.setScalar(S);
+      continue;
+    }
+    const po = f * nb + pi;
+    pq.fromArray(Q, po * 4).invert();
+    pp.fromArray(P, po * 3);
+    b.quaternion.copy(pq).multiply(q);
+    b.position.copy(p.sub(pp).applyQuaternion(pq).divideScalar(S));
+  }
 }
 
 type Props = { trial: Trial; frameRef: RefObject<number>; mode: ColorMode };
@@ -376,7 +478,16 @@ export default function HumanBody({ trial, frameRef, mode }: Props) {
     () => ({ trial, sd, rest, mode, segStats, boneSegIdx, tmp }),
     [trial, sd, rest, mode, segStats, boneSegIdx, tmp],
   );
-  useFrame(() => drive(ctx, Math.round(frameRef.current ?? 0)));
+  // 자세 계산은 색 모드와 무관합니다. 시행이 바뀔 때만 다시 계산합니다.
+  const motion = useMemo(
+    () => precompute({ trial, sd, rest, mode: "plain", segStats, boneSegIdx, tmp }),
+    [trial, sd, rest, segStats, boneSegIdx, tmp],
+  );
+  useFrame(() => {
+    const f = Math.round(frameRef.current ?? 0);
+    apply(ctx, motion, f);
+    paint(ctx, f);
+  });
 
   return <primitive object={gltf.scene} />;
 }
