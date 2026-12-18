@@ -11,7 +11,7 @@
 ```text
 app/                   Next.js App Router 화면
 lib/supabase/          Supabase 클라이언트
-public/models/         Blender에서 내보낸 glTF (chain.glb)
+public/models/         기본 몸(human.glb) 및 선수 모델(player.glb)
 pipeline/              로컬 전처리 (배포하지 않음)
   download.sh          공개 데이터 내려받기
   build.py             시행별 재생 파일(.bin/.json) 생성 (투구·타격)
@@ -76,6 +76,17 @@ data/                  원본·중간 데이터 (git 제외)
 - 계산: `lib/chain.ts`. 폰 영상과 프로 모션캡처에 같은 코드를 씁니다.
 - 프로 기준표: `public/data/chain-ref.json`. 다시 만들려면 `pnpm chain-ref --catalog catalog.json`을 실행합니다(약 3분, Storage에서 시행 1,088개를 읽음). `NEXT_PUBLIC_SUPABASE_ANON_KEY`가 있으면 `--catalog` 없이 DB에서 목록을 읽습니다.
 - 힘의 크기는 표시하지 않습니다. 모든 결과는 "추정"입니다.
+
+## 3D 선수 모델 다시 만들기
+
+`public/models/human.glb`를 기본 입력으로 삼아 Blender(5.2+)에서 유니폼·클리트·헤어·글러브·야구공·배트·비틀림 보조 뼈를 절차적으로 입혀 `public/models/player.glb`를 생성합니다(외부 에셋 불필요).
+
+```bash
+/opt/homebrew/bin/blender -b --python-exit-code 1 \
+  -P pipeline/model/dress_human.py -- \
+  --in public/models/human.glb \
+  --out public/models/player.glb
+```
 
 ## Supabase 설정
 

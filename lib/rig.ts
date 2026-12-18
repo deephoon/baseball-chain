@@ -81,6 +81,20 @@ export type Rig = {
   pose: (frame: number, out: Pose[]) => void;
 };
 
+// 실측 배트 관절(bat_handle·bat_sweet_spot) 기준 배트 위치·방향 계산함
+export function batPose(trial: Trial, frame: number): Pose | null {
+  const bh = jointAt(trial, frame, "bat_handle");
+  const bs = jointAt(trial, frame, "bat_sweet_spot");
+  if (!bh || !bs) return null;
+  const d = norm(sub(bs, bh));
+  const knob = add(bh, mul(d, -0.12));
+  const end = add(bs, mul(d, 0.14));
+  const l = len(sub(end, knob));
+  if (l < 1e-4) return null;
+  const x = ortho(Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], d);
+  return { visible: true, origin: knob, x, y: d, z: cross(x, d), scale: [1, l, 1] };
+}
+
 export const avg = (...pts: (V3 | null)[]): V3 | null => {
   if (pts.length === 0 || pts.some((p) => !p)) return null;
   const n = pts.length;
@@ -318,16 +332,9 @@ export function buildRig(trial: Trial): Rig {
       limb(`foot_${lr}`, heel, toe, 0.045, 0.035, [0, 1, 0]);
     }
 
-    // 배트: 손잡이 끝(노브)부터 배럴 끝까지입니다.
-    const bh = J(f, "bat_handle"), bs = J(f, "bat_sweet_spot");
-    if (bh && bs) {
-      const d = norm(sub(bs, bh));
-      const knob = add(bh, mul(d, -0.12));
-      const end = add(bs, mul(d, 0.14));
-      const l = len(sub(end, knob));
-      const x = ortho(Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], d);
-      set("bat", { visible: true, origin: knob, x, y: d, z: cross(x, d), scale: [1, l, 1] });
-    }
+    // 실측 배트 위치 적용함
+    const bp = batPose(trial, f);
+    if (bp) set("bat", bp);
   };
 
   return { parts, hasMarkers, pose };
