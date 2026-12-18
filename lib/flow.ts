@@ -157,11 +157,12 @@ export function flowField(trial: Trial): FlowField {
 }
 
 // 열(0..1) → 열화상 색(어두운 남색 → 보라 → 자홍 → 주황 → 노랑 → 흰색 가까운 노랑)
-// 무채색 밝기 단계 (어두운 회색 → 흰색)
+// 무채색 밝기 단계 (어두운 회색 → 흰색). 값은 three.js 선형 색 공간 기준
+// 화면(sRGB) 표시값: 0.02 ≈ #272727, 0.06 ≈ #454545, 0.3 ≈ #959595, 1 = #ffffff
 const STOPS: [number, number, number, number][] = [
-  [0, 0.1, 0.1, 0.1],
-  [0.35, 0.3, 0.3, 0.3],
-  [0.7, 0.66, 0.66, 0.66],
+  [0, 0.02, 0.02, 0.02],
+  [0.35, 0.06, 0.06, 0.06],
+  [0.7, 0.3, 0.3, 0.3],
   [1, 1, 1, 1],
 ];
 
@@ -182,4 +183,4 @@ export function thermal(x: number, out: { r: number; g: number; b: number }) {
   return out;
 }
 
-export const THERMAL_CSS = "linear-gradient(90deg,#1a1a1a,#4d4d4d,#a8a8a8,#ffffff)";
+export const THERMAL_CSS = "linear-gradient(90deg,#272727 0%,#454545 35%,#959595 70%,#ffffff 100%)";

@@ -14,15 +14,14 @@ import * as THREE from "three";
 import { jointAt, series, value, type Trial } from "@/lib/trial";
 import { buildRig, type Pose, type Shape, type V3 } from "@/lib/rig";
 
-const COLD = new THREE.Color("#3b82f6");
-const WARM = new THREE.Color("#facc15");
-const HOT = new THREE.Color("#ef4444");
 const UP = new THREE.Vector3(0, 1, 0);
 const N_PER_BW = 0.35;
 
 export function heatColor(ratio: number, out: THREE.Color) {
   const r = Math.min(1, Math.max(0, ratio));
-  return r < 0.5 ? out.copy(COLD).lerp(WARM, r * 2) : out.copy(WARM).lerp(HOT, (r - 0.5) * 2);
+  // 무채색 밝기 단계 (lib/flow thermal과 같은 색)
+  thermal(r, out);
+  return out;
 }
 
 const SKIN = new THREE.Color("#cdbba7");
@@ -287,11 +286,11 @@ function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: b
           {/* 길이 1 기준 화살표: 몸통 0.8 + 머리 0.2 */}
           <mesh position={[0, 0.4, 0]}>
             <cylinderGeometry args={[0.04, 0.04, 0.8, 12]} />
-            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.85} />
+            <meshStandardMaterial color="#d4d4d4" emissive="#8c8c8c" emissiveIntensity={0.3} transparent opacity={0.85} />
           </mesh>
           <mesh position={[0, 0.9, 0]}>
             <coneGeometry args={[0.1, 0.2, 16]} />
-            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.85} />
+            <meshStandardMaterial color="#d4d4d4" emissive="#8c8c8c" emissiveIntensity={0.3} transparent opacity={0.85} />
           </mesh>
         </group>
       ))}
@@ -334,16 +333,16 @@ export default function TrialScene({
       camera={{ position: [center[0] + 0.9, 1.4, center[2] + 4.4], fov: 38 }}
       dpr={[1, 2]}
     >
-      <color attach="background" args={["#0b0b0f"]} />
-      <hemisphereLight args={["#ffffff", "#1f2937", 0.45]} />
+      <color attach="background" args={["#0a0a0a"]} />
+      <hemisphereLight args={["#ffffff", "#262626", 0.45]} />
       <directionalLight position={[4, 6, 3]} intensity={1.5} castShadow shadow-mapSize={[1024, 1024]} />
       {/* 뒤쪽 테 조명: 어두운 배경에서 몸 윤곽을 살립니다. */}
-      <directionalLight position={[-3, 3, -4]} intensity={0.9} color="#a5b4fc" />
+      <directionalLight position={[-3, 3, -4]} intensity={0.9} color="#d4d4d4" />
       {/* 스튜디오 반사광(외부 파일 없이 장면 안에서 만듭니다): 피부·옷에 부드러운 반사를 줍니다. */}
       <Environment resolution={128} frames={1}>
         <Lightformer form="rect" intensity={2} position={[0, 4, 2]} scale={[6, 2, 1]} />
         <Lightformer form="rect" intensity={1} position={[-4, 1.5, 0]} rotation-y={Math.PI / 2} scale={[4, 2, 1]} />
-        <Lightformer form="rect" intensity={0.6} color="#93c5fd" position={[4, 1.5, -2]} rotation-y={-Math.PI / 2} scale={[4, 2, 1]} />
+        <Lightformer form="rect" intensity={0.6} color="#e5e5e5" position={[4, 1.5, -2]} rotation-y={-Math.PI / 2} scale={[4, 2, 1]} />
       </Environment>
       <Body trial={trial} frameRef={frameRef} mode={mode} showParts={model === "mannequin"} flow={flow} />
       {model === "human" && (
@@ -358,8 +357,8 @@ export default function TrialScene({
         args={[10, 10]}
         cellSize={0.25}
         sectionSize={1}
-        cellColor="#27272a"
-        sectionColor="#3f3f46"
+        cellColor="#262626"
+        sectionColor="#3a3a3a"
         fadeDistance={14}
         infiniteGrid
       />

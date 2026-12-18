@@ -29,7 +29,7 @@ type Rest = {
   colors: Float32Array;
   mesh: THREE.SkinnedMesh;
   curlAxis: Map<string, THREE.Vector3>; // 손가락 굽힘 축(쉬는 자세 기준)
-  glow: { value: number }; // 정점 색을 빛(자체 발광)으로도 더하는 세기. 힘 전달 모드에서만 켭니다.
+  glow: { value: number }; // 정점 색을 빛(자체 발광)으로도 더하는 세기. 힘 전달·에너지 모드에서 켬
 };
 
 const v3 = (p: V3) => new THREE.Vector3(p[0], p[1], p[2]);
@@ -390,7 +390,8 @@ function paint(ctx: Ctx, f: number) {
 
 // 색 모드가 바뀔 때: 발광 세기를 정하고, 기본 모습이면 원래 색으로 되돌립니다.
 function setLook(rest: Rest, mode: ColorMode) {
-  rest.glow.value = mode === "flow" ? 0.55 : 0;
+  // 단색 열지도 대비 확보용 발광 (힘 전달 0.55, 에너지 0.35)
+  rest.glow.value = mode === "flow" ? 0.55 : mode === "energy" ? 0.35 : 0;
   if (mode === "plain") {
     const c = rest.mesh.geometry.getAttribute("color") as THREE.BufferAttribute;
     (c.array as Float32Array).set(rest.colors);
