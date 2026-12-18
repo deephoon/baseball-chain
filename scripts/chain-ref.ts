@@ -113,6 +113,8 @@ async function one(row: CatRow): Promise<RefRow | null> {
     kneeFoot: r1n(res.kneeFootDeg),
     kneeEvent: r1(res.kneeEventDeg),
     footMs: r1n(res.footMs),
+    pelvisTurn: Number.isFinite(res.turn.pelvis) ? r1(res.turn.pelvis) : null,
+    torsoTurn: Number.isFinite(res.turn.torso) ? r1(res.turn.torso) : null,
     errEvent: r1(eventMs),
     errFoot: footAbs === null || trueFoot === undefined ? null : r1(footAbs - trueFoot),
   };

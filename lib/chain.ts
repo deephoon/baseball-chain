@@ -27,6 +27,9 @@ export type ChainInput = {
   // 바닥 기준 앞발목 높이(m)입니다. 폰 영상의 3D 좌표는 골반 중심 기준이라 높이를 따로 줍니다.
   // 없으면 leadAnkle의 y를 씁니다(모션캡처).
   leadAnkleHeight?: Float64Array;
+  // 수평면 회전각(rad)을 따로 줄 때 씁니다. 폰 영상은 깊이 잡음 때문에 화면상 폭으로 구합니다.
+  pelvisYaw?: Float64Array;
+  torsoYaw?: Float64Array;
 };
 
 export type ChainKey = "pelvis" | "torso" | "arm" | "hand";
@@ -41,6 +44,9 @@ export type ChainResult = {
   footMs: number | null; // 이벤트 기준 시각(음수)
   // 이벤트 기준 시각. ambiguous = 30 ms 넘게 떨어진 곳에 최고값의 85% 넘는 봉우리가 또 있음(판정 불안정)
   peaks: Record<ChainKey, { ms: number; value: number; ambiguous: boolean }>;
+  // 창 시작 방향에서 45° 돈 시각(이벤트 기준 ms). 각속도 최고점보다 잡음에 강합니다.
+  // 검증 영상에서 골반은 모션캡처와 25 ms 안으로 맞았습니다. 몸통은 맞지 않았습니다(어깨가 골반을 따라가는 경향).
+  turn: { pelvis: number; torso: number };
   order: ChainKey[]; // 최고점이 빠른 순서
   inOrder: boolean;
   gaps: { torsoPelvis: number; armTorso: number; handArm: number };
@@ -281,8 +287,10 @@ export function computeChain(
   const as = s(input.armShoulder), ae = s(input.armElbow), aw = s(input.armWrist);
   const lk = s(input.leadKnee), la = s(input.leadAnkle);
 
-  const pelvisYaw = yaw(rh, lh);
-  const torsoYaw = yaw(rs, ls);
+  const yawOf = (given: Float64Array | undefined, a: Vec3Series, b: Vec3Series) =>
+    given ? lowpass(unwrap(fillGaps(given)), fc, hz) : yaw(a, b);
+  const pelvisYaw = yawOf(input.pelvisYaw, rh, lh);
+  const torsoYaw = yawOf(input.torsoYaw, rs, ls);
   const abs = (x: Float64Array) => x.map(Math.abs);
   const sig: Record<ChainKey, Float64Array> = {
     pelvis: abs(deriv(pelvisYaw, hz)).map((v) => v * DEG),
@@ -326,6 +334,22 @@ export function computeChain(
     const i = k === "hand" ? eventIdx : argmax(sig[k], start, end);
     peaks[k] = { ms: ms(i) - ms(eventIdx), value: sig[k][i], ambiguous: k !== "hand" && hasRival(sig[k], start, end, i, Math.round(0.03 * hz)) };
   }
+  // 창 시작 방향에서 TURN_DEG만큼 돈 첫 시각입니다(회전 방향은 창 끝 값으로 정합니다).
+  const TURN_DEG = 45;
+  const turnOf = (y: Float64Array) => {
+    const a = Math.max(0, start), b = Math.min(n - 1, end);
+    const dir = Math.sign(y[b] - y[a]) || 1;
+    const target = (TURN_DEG / DEG) * dir;
+    for (let i = a + 1; i <= b; i++) {
+      const d0 = (y[i - 1] - y[a]) * dir, d1 = (y[i] - y[a]) * dir;
+      if (d1 >= Math.abs(target) && d0 < Math.abs(target)) {
+        const f = d1 === d0 ? 0 : (Math.abs(target) - d0) / (d1 - d0);
+        return ms(i - 1 + f) - ms(eventIdx);
+      }
+    }
+    return NaN;
+  };
+  const turn = { pelvis: turnOf(pelvisYaw), torso: turnOf(torsoYaw) };
   const order = [...CHAIN_KEYS].sort((a, b) => peaks[a].ms - peaks[b].ms);
   // 순서 판정은 골반 → 몸통 → 팔만 봅니다. 손은 시간 기준점(0 ms)입니다.
   const inOrder = peaks.pelvis.ms <= peaks.torso.ms && peaks.torso.ms <= peaks.arm.ms;
@@ -363,6 +387,7 @@ export function computeChain(
     footIdx,
     footMs: footIdx !== null ? ms(footIdx) - ms(eventIdx) : null,
     peaks,
+    turn,
     order,
     inOrder,
     gaps: {
@@ -393,6 +418,8 @@ export type RefRow = {
   kneeFoot: number | null;
   kneeEvent: number;
   footMs: number | null;
+  pelvisTurn: number | null; // 골반 45° 회전 시각(이벤트 기준 ms)
+  torsoTurn: number | null;
   // 검출기 검증용: 모션캡처의 실제 이벤트와 비교한 오차(ms)
   errEvent: number;
   errFoot: number | null;
