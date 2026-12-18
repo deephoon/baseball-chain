@@ -49,7 +49,7 @@ const KEY_LABEL: Record<MotionKind, Record<ChainKey, string>> = {
   swing: { pelvis: "골반", torso: "몸통(어깨선)", arm: "앞팔", hand: "손" },
   pitch: { pelvis: "골반", torso: "몸통(어깨선)", arm: "팔꿈치 펴짐", hand: "손" },
 };
-const KEY_COLOR: Record<ChainKey, string> = { pelvis: "#8c8c8c", torso: "#b4b4b4", arm: "#d4d4d4", hand: "#ffffff" };
+const KEY_COLOR: Record<ChainKey, string> = { pelvis: "#7c3aed", torso: "#db2777", arm: "#f97316", hand: "#facc15" };
 const EVENT_LABEL: Record<MotionKind, string> = { swing: "손 최고 속도 시점", pitch: "릴리스(추정)" };
 const EVENT_SHORT: Record<MotionKind, string> = { swing: "손 최고 속도 시점", pitch: "릴리스(추정)" };
 const MAX_SECONDS = 10; // 긴 영상도 동작 구간(약 1.3초)만 정밀 분석함
@@ -434,8 +434,8 @@ function Notice({ level, text }: QualityIssue) {
       className={cx(
         "rounded-xl border px-4 py-3 text-xs leading-relaxed",
         level === "error"
-          ? "border-ink-3 bg-raised text-ink"
-          : "border-line-strong bg-raised/60 text-ink-2",
+          ? "border-rose-500/30 bg-rose-500/[0.06] text-rose-200"
+          : "border-amber-500/30 bg-amber-500/[0.05] text-amber-200",
       )}
     >
       {text}
@@ -638,7 +638,7 @@ function Verdict({ res, rows, top, motion }: { res: ChainResult; rows: RefRow[];
         <div
           className={cx(
             "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl font-semibold",
-            missing ? "bg-raised text-ink-2 ring-1 ring-inset ring-line-strong" : ok ? "bg-ink text-canvas" : "bg-raised text-ink ring-1 ring-inset ring-ink",
+            missing ? "bg-amber-500/15 text-amber-300" : ok ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300",
           )}
           aria-hidden="true"
         >
@@ -667,7 +667,7 @@ function MiniStat({ label, value, lo, hi }: { label: string; value: number; lo: 
   const out = value < lo || value > hi;
   return (
     <div className="rounded-xl border border-line bg-raised/50 p-3">
-      <p className={cx("text-2xl font-semibold tabular-nums", out ? "text-ink underline decoration-dotted underline-offset-4" : "text-ink")}>
+      <p className={cx("text-2xl font-semibold tabular-nums", out ? "text-rose-300" : "text-ink")}>
         {Math.round(value)}
         <span className="ml-0.5 text-xs font-normal text-ink-3">ms</span>
       </p>
@@ -681,7 +681,7 @@ function MiniStat({ label, value, lo, hi }: { label: string; value: number; lo: 
 function SequenceChart({ res, rows, motion }: { res: ChainResult; rows: RefRow[]; motion: MotionKind }) {
   const pelvisOk = motion === "swing";
   const items: { label: string; color: string; mine: number | null; pro: (number | null)[]; note?: string }[] = [
-    { label: "앞발 착지", color: "#6e6e6e", mine: res.footMs, pro: rows.map((r) => r.footMs) },
+    { label: "앞발 착지", color: "#38bdf8", mine: res.footMs, pro: rows.map((r) => r.footMs) },
     { label: "골반 45°", color: KEY_COLOR.pelvis, mine: Number.isFinite(res.turn.pelvis) ? res.turn.pelvis : null, pro: rows.map((r) => r.pelvisTurn), note: pelvisOk ? undefined : "참고" },
     { label: "몸통 45°", color: KEY_COLOR.torso, mine: Number.isFinite(res.turn.torso) ? res.turn.torso : null, pro: rows.map((r) => r.torsoTurn), note: "참고" },
     { label: EVENT_SHORT[motion], color: KEY_COLOR.hand, mine: 0, pro: [] },
@@ -704,8 +704,8 @@ function SequenceChart({ res, rows, motion }: { res: ChainResult; rows: RefRow[]
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="앞발 착지, 골반 회전, 손 최고 속도 시점의 시각 비교">
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={x(t)} x2={x(t)} y1={top - 4} y2={top + rowH * items.length} stroke={t === 0 ? "#8c8c8c" : "#262626"} strokeDasharray={t === 0 ? "" : "2 3"} />
-              <text x={x(t)} y={H - 4} fill="#8c8c8c" fontSize="11" textAnchor="middle">
+              <line x1={x(t)} x2={x(t)} y1={top - 4} y2={top + rowH * items.length} stroke={t === 0 ? "#8b8b9e" : "#22222c"} strokeDasharray={t === 0 ? "" : "2 3"} />
+              <text x={x(t)} y={H - 4} fill="#8b8b9e" fontSize="11" textAnchor="middle">
                 {t < 0 ? `−${Math.abs(t)}` : t}
               </text>
             </g>
@@ -716,9 +716,9 @@ function SequenceChart({ res, rows, motion }: { res: ChainResult; rows: RefRow[]
             const faded = it.note === "참고";
             return (
               <g key={it.label} opacity={faded ? 0.65 : 1}>
-                <text x={0} y={y + 4} fill="#b4b4b4" fontSize="11.5">
+                <text x={0} y={y + 4} fill="#b5b5c4" fontSize="11.5">
                   {it.label}
-                  {it.note && <tspan fill="#8c8c8c" fontSize="10.5"> ({it.note})</tspan>}
+                  {it.note && <tspan fill="#8b8b9e" fontSize="10.5"> ({it.note})</tspan>}
                 </text>
                 {p.length > 0 && (
                   <>
@@ -728,8 +728,8 @@ function SequenceChart({ res, rows, motion }: { res: ChainResult; rows: RefRow[]
                 )}
                 {it.mine !== null && (
                   <>
-                    <circle cx={x(it.mine)} cy={y} r={6} fill={it.color} stroke="#0a0a0a" strokeWidth={2} />
-                    <text x={x(it.mine)} y={y - 10} fill="#ededed" fontSize="11" textAnchor="middle">
+                    <circle cx={x(it.mine)} cy={y} r={6} fill={it.color} stroke="#07070a" strokeWidth={2} />
+                    <text x={x(it.mine)} y={y - 10} fill="#ececf1" fontSize="11" textAnchor="middle">
                       {it.mine < 0 ? `−${Math.abs(Math.round(it.mine))}` : Math.round(it.mine)}
                     </text>
                   </>
@@ -809,7 +809,7 @@ function MetricTable({ res, rows, motion }: { res: ChainResult; rows: RefRow[]; 
                     )}
                   </td>
                   <td className="px-3 py-3.5">
-                    <Badge tone={m.reliability === "높음" ? "strong" : "neutral"}>
+                    <Badge tone={m.reliability === "높음" ? "emerald" : m.reliability === "중간" ? "amber" : "rose"}>
                       {m.reliability}
                     </Badge>
                   </td>
@@ -836,7 +836,7 @@ function RangeBar({ vals, mine, pct, muted = false }: { vals: number[]; mine: nu
         <div
           className={cx(
             "absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-canvas",
-            muted ? "bg-ink-3" : out ? "bg-canvas ring-2 ring-ink" : "bg-ink",
+            muted ? "bg-ink-3" : out ? "bg-rose-400" : "bg-heat-4",
           )}
           style={{ left: `${pos(mine)}%` }}
         />
@@ -894,7 +894,7 @@ function FrameReview({
     ctx.lineCap = "round";
     for (const [a, b] of BONES) {
       const va = f.image[a * 3 + 2], vb = f.image[b * 3 + 2];
-      ctx.strokeStyle = va < 0.5 || vb < 0.5 ? "rgba(237,237,237,0.35)" : "rgba(237,237,237,0.95)";
+      ctx.strokeStyle = va < 0.5 || vb < 0.5 ? "rgba(250,204,21,0.35)" : "rgba(250,204,21,0.95)";
       const [x1, y1] = P(a), [x2, y2] = P(b);
       ctx.beginPath();
       ctx.moveTo(x1, y1);
@@ -924,7 +924,7 @@ function FrameReview({
     <Card>
       <CardHeader
         title="장면 확인"
-        hint="자동으로 찾은 시점이 다르면 직접 지정합니다. 흰 선은 추정한 관절 뼈대입니다."
+        hint="자동으로 찾은 시점이 다르면 직접 지정합니다. 노란 선은 추정한 관절 뼈대입니다."
         right={edited ? <Button size="sm" variant="ghost" onClick={onAuto}>자동으로 되돌리기</Button> : undefined}
       />
       <div className="flex flex-col gap-3 p-4 md:p-5">

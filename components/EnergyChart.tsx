@@ -15,8 +15,7 @@ import {
   type Trial,
 } from "@/lib/trial";
 
-// 사슬 순서대로 밝아지는 무채색 (골반 어두움 → 손 흰색)
-export const CHAIN_COLORS = ["#5a5a5a", "#7d7d7d", "#a3a3a3", "#c9c9c9", "#ffffff"];
+export const CHAIN_COLORS = ["#8b5cf6", "#c026d3", "#ec4899", "#f97316", "#facc15"];
 
 type Props = {
   trial: Trial;
@@ -73,7 +72,7 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
           type: "line" as const,
           showSymbol: false,
           smooth: true,
-          lineStyle: { width: i === segs.length - 1 ? 2.2 : 1.6, color: CHAIN_COLORS[i] },
+          lineStyle: { width: 2, color: CHAIN_COLORS[i] },
           itemStyle: { color: CHAIN_COLORS[i] },
           data,
         },
@@ -108,7 +107,7 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
         xAxis: v,
         name: text,
         lineStyle: {
-          color: isZero ? "#b4b4b4" : "#3a3a3a",
+          color: isZero ? "#b5b5c4" : "#3a3a48",
           type: "dashed" as const,
           width: isZero ? 1.2 : 1,
         },
@@ -118,7 +117,7 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
           position: "end" as const,
           distance: 6 + row * 17,
           align,
-          color: isZero ? "#ededed" : "#b4b4b4",
+          color: isZero ? "#ececf1" : "#b5b5c4",
           fontSize: 11,
           fontWeight: isZero ? 500 : 400,
         },
@@ -135,12 +134,12 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
       tooltip: {
         trigger: "axis" as const,
         confine: true,
-        backgroundColor: "rgba(17, 17, 17, 0.96)",
-        borderColor: "#3a3a3a",
+        backgroundColor: "rgba(13, 13, 18, 0.96)",
+        borderColor: "#33333f",
         borderWidth: 1,
-        textStyle: { color: "#ededed", fontSize: 12 },
+        textStyle: { color: "#ececf1", fontSize: 12 },
         axisPointer: {
-          lineStyle: { color: "#8c8c8c", type: "dashed" as const },
+          lineStyle: { color: "#8b8b9e", type: "dashed" as const },
         },
         formatter: (raw: unknown) => {
           const items = (Array.isArray(raw) ? raw : [raw]) as TooltipItem[];
@@ -150,7 +149,7 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
           const tVal = first && Array.isArray(first.value) ? Number(first.value[0]) : null;
           const header =
             tVal !== null
-              ? `<div style="margin-bottom:6px;font-weight:600;color:#ededed;font-variant-numeric:tabular-nums">${relTime(tVal, trial.motionType)}</div>`
+              ? `<div style="margin-bottom:6px;font-weight:600;color:#ececf1;font-variant-numeric:tabular-nums">${relTime(tVal, trial.motionType)}</div>`
               : "";
           const rows = visible
             .map((p) => {
@@ -159,7 +158,7 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
                   ? `${Math.round(p.value[1] * 100)}%`
                   : "-";
               const name = escapeHtml(p.seriesName ?? "");
-              return `<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;line-height:1.5"><span>${p.marker ?? ""}${name}</span><span style="font-family:monospace;font-variant-numeric:tabular-nums;color:#ededed">${val}</span></div>`;
+              return `<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;line-height:1.5"><span>${p.marker ?? ""}${name}</span><span style="font-family:monospace;font-variant-numeric:tabular-nums;color:#ececf1">${val}</span></div>`;
             })
             .join("");
           return header + rows;
@@ -172,15 +171,15 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
         name: `${zeroLabel(trial.motionType)} 기준(ms)`,
         nameLocation: "middle" as const,
         nameGap: 26,
-        nameTextStyle: { color: "#b4b4b4", fontSize: 12 },
+        nameTextStyle: { color: "#b5b5c4", fontSize: 12 },
         axisLabel: {
-          color: "#8c8c8c",
+          color: "#8b8b9e",
           fontSize: 11,
           showMinLabel: false,
           showMaxLabel: false,
           formatter: (v: number) => (v < 0 ? `−${Math.abs(Math.round(v))}` : `${Math.round(v)}`),
         },
-        axisLine: { lineStyle: { color: "#3a3a3a" } },
+        axisLine: { lineStyle: { color: "#33333f" } },
         axisTick: { show: false },
         splitLine: { show: false },
       },
@@ -193,14 +192,14 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
         nameLocation: "end" as const,
         nameGap: 10,
         nameTextStyle: {
-          color: "#b4b4b4",
+          color: "#b5b5c4",
           fontSize: 12,
           align: "left" as const,
           padding: [0, 0, 0, -34],
         },
         axisLine: { show: false, onZero: false },
-        axisLabel: { color: "#8c8c8c", fontSize: 11, formatter: (v: number) => `${v * 100}` },
-        splitLine: { lineStyle: { color: "#1f1f1f" } },
+        axisLabel: { color: "#8b8b9e", fontSize: 11, formatter: (v: number) => `${v * 100}` },
+        splitLine: { lineStyle: { color: "#1c1c24" } },
       },
       series: [
         ...lines,
@@ -222,7 +221,7 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
             symbol: "none",
             silent: true,
             animation: false,
-            lineStyle: { color: "#ededed", width: 1.5 },
+            lineStyle: { color: "#ececf1", width: 1.5 },
             label: { show: false },
             data: [{ xAxis: 0 }],
           },

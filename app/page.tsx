@@ -10,25 +10,25 @@ const CHAIN = [
   { part: "팔뚝", ms: -31 },
   { part: "손", ms: -14 },
 ];
-const CHAIN_COLORS = ["#5a5a5a", "#7d7d7d", "#a3a3a3", "#c9c9c9", "#ffffff"];
+const CHAIN_COLORS = ["#6d28d9", "#a21caf", "#db2777", "#f97316", "#facc15"];
 
 const MODES = [
   {
     title: "에너지",
-    body: "부위마다 지금 얼마나 세게 움직이는지 밝기로 보여 줍니다. 가장 셀 때 흰색입니다.",
-    bar: "linear-gradient(90deg,#1a1a1a,#6e6e6e,#ffffff)",
+    body: "부위마다 지금 얼마나 세게 움직이는지 색으로 보여 줍니다. 파랑은 약함, 빨강은 가장 셀 때입니다.",
+    bar: "linear-gradient(90deg,#3b82f6,#facc15,#ef4444)",
     evidence: "추정" as const,
   },
   {
     title: "힘 전달",
-    body: "힘이 들어오는 부위가 밝아집니다. 투구는 관절 에너지 전달량(계산), 타격은 부위 유입량(추정) 기준입니다.",
-    bar: "linear-gradient(90deg,#1a1a1a,#4d4d4d,#a8a8a8,#ffffff)",
+    body: "힘이 들어오는 부위가 열화상처럼 밝아집니다. 투구는 관절 에너지 전달량(계산), 타격은 부위 유입량(추정) 기준입니다.",
+    bar: "linear-gradient(90deg,#0d0f24,#38146b,#ad1a6b,#f2591a,#fcc729,#fff8bf)",
     evidence: "계산" as const,
   },
   {
     title: "지면 반력",
-    body: "발로 땅을 미는 힘을 화살표로 보여 줍니다. 길이 35 cm가 체중 1배입니다.",
-    bar: "linear-gradient(90deg,#3a3a3a,#b4b4b4)",
+    body: "발로 땅을 미는 힘을 초록 화살표로 보여 줍니다. 길이 35 cm가 체중 1배입니다.",
+    bar: "linear-gradient(90deg,#14532d,#22c55e)",
     evidence: "실측" as const,
   },
 ];
@@ -39,6 +39,8 @@ export default function Home() {
       {/* 첫 화면 */}
       <section className="relative overflow-hidden border-b border-line">
         <div className="grid-bg pointer-events-none absolute inset-0" />
+        <div className="pointer-events-none absolute -right-40 -top-40 h-[560px] w-[560px] rounded-full bg-fuchsia-600/15 blur-[120px]" />
+        <div className="pointer-events-none absolute -left-40 top-40 h-[420px] w-[420px] rounded-full bg-violet-700/15 blur-[120px]" />
         <Container className="relative py-14 md:py-20 lg:py-24">
           <Grid className="items-center gap-y-10">
             <div className="col-span-4 md:col-span-8 lg:col-span-5">
@@ -65,14 +67,15 @@ export default function Home() {
             </div>
             <div className="col-span-4 md:col-span-8 lg:col-span-7">
               <Link href="/trial/pitch-1031_2" className="group relative block">
-                <div className="relative overflow-hidden rounded-[18px] border border-line bg-canvas">
+                <div className="absolute -inset-px rounded-[18px] bg-gradient-to-br from-violet-500/40 via-fuchsia-500/20 to-amber-400/30 opacity-70 blur-[2px] transition group-hover:opacity-100" />
+                <div className="relative overflow-hidden rounded-[18px] border border-line bg-[#0b0b0f]">
                   <Image
                     src="/images/hero-flow.jpg"
                     alt="투구 동작에서 몸 안 힘 전달을 열지도로 표시한 3D 화면"
                     width={920}
                     height={575}
                     priority
-                    className="h-auto w-full grayscale transition duration-700 group-hover:scale-[1.015]"
+                    className="h-auto w-full transition duration-700 group-hover:scale-[1.015]"
                   />
                   <div className="absolute left-4 top-4 flex gap-2">
                     <Badge tone="neutral" className="bg-canvas/80 backdrop-blur">힘 전달 보기</Badge>

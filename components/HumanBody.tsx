@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { frameAtTime, jointAt, markerAt, series, value, type Trial } from "@/lib/trial";
 import { add, avg, batPose, cross, dot, len, mid, mul, norm, ortho, sides, sub, type V3 } from "@/lib/rig";
-import type { ColorMode } from "./TrialScene";
+import { heatColor, type ColorMode } from "./TrialScene";
 import { thermal, type FlowField } from "@/lib/flow";
 
 const URL = "/models/player.glb";
@@ -583,7 +583,7 @@ function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32
   return true;
 }
 
-// 에너지/힘 전달 열색 모두 lib/flow.ts의 thermal()을 사용해 피부 및 의류 메시에 적용함
+// 에너지 모드는 heatColor(파랑→노랑→빨강), 힘 전달 모드는 lib/flow.ts thermal()로 피부·의류 메시를 칠함
 function paint(ctx: Ctx, f: number) {
   const { trial, mode, segStats, flow, paintMaps } = ctx;
   if (mode === "plain") return;
@@ -594,7 +594,7 @@ function paint(ctx: Ctx, f: number) {
       const r = value(trial, f, s.col) / s.max;
       return Number.isNaN(r) ? 0 : r;
     });
-    const c = { r: 0, g: 0, b: 0 };
+    const c = new THREE.Color();
     for (const pm of paintMaps) {
       const geo = pm.mesh.geometry;
       const si = geo.getAttribute("skinIndex") as THREE.BufferAttribute;
@@ -615,7 +615,7 @@ function paint(ctx: Ctx, f: number) {
             g += w * 0.22;
             bl += w * 0.22;
           } else {
-            thermal(Math.min(1, Math.max(0, ratio)), c);
+            heatColor(ratio, c);
             r += w * c.r;
             g += w * c.g;
             bl += w * c.b;
@@ -666,8 +666,7 @@ function paint(ctx: Ctx, f: number) {
 // 색 모드 전환 시 셰이더 유니폼 및 원단 sheen·금속성 토글함
 function setLook(rest: Rest, mode: ColorMode) {
   rest.uHeatMix.value = mode === "plain" ? 0 : 1;
-  // 단색 열지도 대비 확보용 발광 (힘 전달 0.55, 에너지 0.35)
-  rest.uGlow.value = mode === "flow" ? 0.55 : mode === "energy" ? 0.35 : 0;
+  rest.uGlow.value = mode === "flow" ? 0.55 : 0;
   rest.uBaseKeep.value = mode === "flow" ? 0.14 : 0;
   for (const hm of rest.heatMats) {
     const phys = hm.mat as THREE.MeshPhysicalMaterial;

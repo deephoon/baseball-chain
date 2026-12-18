@@ -43,9 +43,9 @@ export default function SiteHeader() {
 export function ChainMark({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="1.5" y="8" width="9" height="8" rx="4" fill="none" stroke="#6e6e6e" strokeWidth="2.2" />
-      <rect x="7.5" y="8" width="9" height="8" rx="4" fill="none" stroke="#a8a8a8" strokeWidth="2.2" />
-      <rect x="13.5" y="8" width="9" height="8" rx="4" fill="none" stroke="#ededed" strokeWidth="2.2" />
+      <rect x="1.5" y="8" width="9" height="8" rx="4" fill="none" stroke="#8b5cf6" strokeWidth="2.2" />
+      <rect x="7.5" y="8" width="9" height="8" rx="4" fill="none" stroke="#ec4899" strokeWidth="2.2" />
+      <rect x="13.5" y="8" width="9" height="8" rx="4" fill="none" stroke="#fbbf24" strokeWidth="2.2" />
     </svg>
   );
 }

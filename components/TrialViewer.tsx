@@ -236,7 +236,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
               {meta?.level && <Badge>{LEVEL_LABELS[meta.level] ?? meta.level} 선수</Badge>}
               <Badge>{h.handedness === "R" ? "오른손" : "왼손"}{isPitch ? " 투수" : " 타자"}</Badge>
               <Badge>체중 {h.body_mass_kg.toFixed(0)} kg</Badge>
-              {trial.source === "sample" && <Badge>앱 내장 샘플</Badge>}
+              {trial.source === "sample" && <Badge tone="amber">앱 내장 샘플</Badge>}
             </div>
           </div>
         </div>
@@ -250,7 +250,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
         {/* 무대 + 재생 */}
         <div className="flex flex-col gap-6 lg:col-span-8">
           <Card className="overflow-hidden">
-            <div className="relative h-[64vh] min-h-[420px] bg-canvas md:h-auto md:aspect-[16/10] md:min-h-0">
+            <div className="relative h-[64vh] min-h-[420px] bg-[#0b0b0f] md:h-auto md:aspect-[16/10] md:min-h-0">
               <TrialScene trial={trial} frameRef={frameRef} mode={mode} model={model} view={view} viewNonce={viewNonce} follow={follow} />
 
               {/* 위 왼쪽: 보기 방식 */}
@@ -462,10 +462,10 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
 
           {tab === "flow" && (
             <div className="flex flex-col gap-5 p-4 md:p-5" role="tabpanel">
-              <div className="rounded-xl bg-raised/60 p-4 ring-1 ring-inset ring-line">
+              <div className={cx("rounded-xl p-4 ring-1 ring-inset", peaks.length === 0 ? "bg-raised/60 ring-line" : inOrder ? "bg-emerald-500/5 ring-emerald-500/20" : "bg-amber-500/5 ring-amber-500/20")}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-medium text-ink-3">힘 전달 순서 (키네틱 체인)</p>
-                  {peaks.length > 0 && <Badge tone={inOrder ? "strong" : "inverse"}>{inOrder ? "순서대로 전달" : "순서 바뀜"}</Badge>}
+                  {peaks.length > 0 && <Badge tone={inOrder ? "emerald" : "amber"}>{inOrder ? "순서대로 전달" : "순서 바뀜"}</Badge>}
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-ink">{verdict}</p>
                 {alsoInverted.length > 0 && (
@@ -661,7 +661,7 @@ function PeakTimeline({
                 onClick={() => onSeek(p.tMs)}
                 className={cx("grid min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-raised sm:min-h-9", cols)}
               >
-                <span className={cx("truncate text-[13px]", late ? "font-semibold text-ink" : "text-ink")}>
+                <span className={cx("truncate text-[13px]", late ? "font-medium text-amber-300" : "text-ink")}>
                   <span className="mr-1 font-mono text-xs text-ink-3">{i + 1}</span>
                   {shortName}
                 </span>
@@ -671,7 +671,7 @@ function PeakTimeline({
                   <span
                     className={cx(
                       "absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface",
-                      late && "outline outline-1 outline-offset-1 outline-ink",
+                      late && "outline outline-1 outline-offset-1 outline-amber-300",
                     )}
                     style={{ left: x(p.tMs), background: CHAIN_COLORS[i] }}
                   />
@@ -680,7 +680,7 @@ function PeakTimeline({
                 <span
                   className={cx(
                     "whitespace-nowrap text-right text-xs tabular-nums",
-                    delta === null ? "text-ink-3/60" : late ? "rounded bg-ink px-1 font-semibold text-canvas" : "text-ink-3",
+                    delta === null ? "text-ink-3/60" : late ? "rounded bg-amber-500/15 px-1 font-semibold text-amber-300" : "text-ink-3",
                   )}
                 >
                   {delta === null ? "—" : same ? "동시" : late ? `${Math.round(-delta)} ms 먼저` : `${Math.round(delta)} ms 뒤`}
@@ -710,13 +710,13 @@ function Legend({ mode, hasEnergyFlow, hasForce }: { mode: ColorMode; hasEnergyF
       )}
       {mode === "energy" && (
         <div className="flex items-center gap-2">
-          <span className="h-1.5 w-16 shrink-0 rounded-full" style={{ background: THERMAL_CSS }} />
+          <span className="h-1.5 w-16 shrink-0 rounded-full" style={{ background: "linear-gradient(90deg,#3b82f6,#facc15,#ef4444)" }} />
           <span>부위 움직임 세기 약 → 강</span>
         </div>
       )}
       {hasForce && (
         <div className="flex items-center gap-2">
-          <span className="h-1.5 w-5 shrink-0 rounded-full bg-ink-2" />
+          <span className="h-1.5 w-5 shrink-0 rounded-full bg-green-500" />
           <span>화살표: 지면 반력 · 35 cm = 체중 1배</span>
         </div>
       )}

@@ -85,7 +85,7 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
             aria-selected={motion === m}
             onClick={() => set({ m: m === "pitch" ? null : m })}
             className={`min-h-10 rounded-full px-4 text-sm font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98] sm:min-h-9 ${
-              motion === m ? "bg-ink text-canvas" : "bg-raised text-ink-2 ring-1 ring-inset ring-line hover:bg-[#222222] hover:text-ink"
+              motion === m ? "bg-ink text-canvas" : "bg-raised text-ink-2 ring-1 ring-inset ring-line hover:bg-[#1b1b24] hover:text-ink"
             }`}
           >
             {m === "pitch" ? "투구 · 구속" : "타격 · 타구 속도"}
@@ -107,7 +107,7 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
                 aria-pressed={on}
                 onClick={() => set({ lv: (on ? levels.filter((x) => x !== lv) : [...levels, lv]).join(",") || null })}
                 className={`min-h-10 rounded-lg border px-3 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98] sm:min-h-8 sm:px-2.5 ${
-                  on ? "border-ink bg-ink text-canvas" : "border-line-strong text-ink-2 hover:border-ink-3 hover:text-ink"
+                  on ? "border-sky-400 bg-sky-400/12 text-sky-200" : "border-line-strong text-ink-2 hover:border-ink-3 hover:text-ink"
                 }`}
               >
                 {LEVEL_LABELS[lv]}
@@ -125,7 +125,7 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
               aria-pressed={hand === v}
               onClick={() => set({ h: hand === v ? null : v })}
               className={`min-h-10 rounded-lg border px-3 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98] sm:min-h-8 sm:px-2.5 ${
-                hand === v ? "border-ink bg-ink text-canvas" : "border-line-strong text-ink-2 hover:border-ink-3 hover:text-ink"
+                hand === v ? "border-sky-400 bg-sky-400/12 text-sky-200" : "border-line-strong text-ink-2 hover:border-ink-3 hover:text-ink"
               }`}
             >
               {label}
@@ -240,7 +240,7 @@ function TrialCard({ r, range }: { r: TrialRow; range?: [number, number] }) {
       className="group flex h-full flex-col gap-3 rounded-card border border-line bg-surface p-4 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-line-strong hover:bg-raised active:scale-[0.99]"
     >
       <div className="flex items-center justify-between">
-        <Badge>{pitch ? "투구" : "타격"}</Badge>
+        <Badge tone={pitch ? "violet" : "amber"}>{pitch ? "투구" : "타격"}</Badge>
         <span className="font-mono text-xs text-ink-3">{r.id.replace(/^(pitch|swing)-/, "#")}</span>
       </div>
       <div>

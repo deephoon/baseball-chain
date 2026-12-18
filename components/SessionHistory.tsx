@@ -145,7 +145,7 @@ export default function SessionHistory() {
                     <td className="px-3 py-2">
                       {r.label ?? "—"}
                       {r.swingKind && <span className="ml-1 text-ink-3">· {KIND_LABEL[r.swingKind]}</span>}
-                      {r.poseModel.includes("motionbert") && <Badge tone="strong" className="ml-1">3D 보정</Badge>}
+                      {r.poseModel.includes("motionbert") && <Badge tone="violet" className="ml-1">3D 보정</Badge>}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{r.metrics.footMs === null ? "—" : `${Math.round(-r.metrics.footMs)} ms`}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{o ? `${o.label} ${o.v}` : "—"}</td>

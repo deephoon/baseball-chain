@@ -14,14 +14,16 @@ import * as THREE from "three";
 import { jointAt, series, value, type Trial } from "@/lib/trial";
 import { buildRig, type Pose, type Shape, type V3 } from "@/lib/rig";
 
+const COLD = new THREE.Color("#3b82f6");
+const WARM = new THREE.Color("#facc15");
+const HOT = new THREE.Color("#ef4444");
 const UP = new THREE.Vector3(0, 1, 0);
 const N_PER_BW = 0.35;
 
-// 에너지/흐름 모드 모두 lib/flow.ts의 thermal() 단일 램프로 통일함
+// 에너지 모드 색: 파랑 → 노랑 → 빨강 (힘 전달 모드는 lib/flow.ts thermal 사용)
 export function heatColor(ratio: number, out: THREE.Color) {
   const r = Math.min(1, Math.max(0, ratio));
-  thermal(r, out);
-  return out;
+  return r < 0.5 ? out.copy(COLD).lerp(WARM, r * 2) : out.copy(WARM).lerp(HOT, (r - 0.5) * 2);
 }
 
 const SKIN = new THREE.Color("#cdbba7");
@@ -225,7 +227,7 @@ function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: b
       } else if (mode === "energy" && k && k.max > 0) {
         const ratio = value(trial, f, k.col) / k.max;
         const clamped = Number.isNaN(ratio) ? 0 : Math.min(1, Math.max(0, ratio));
-        thermal(clamped, color);
+        heatColor(clamped, color);
         mat.color.copy(color);
         mat.emissive.copy(color).multiplyScalar(0.3 * clamped);
       } else {
@@ -285,14 +287,14 @@ function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: b
           }}
           visible={false}
         >
-          {/* 지면 반력 화살표: 무채색 라이트 그레이/화이트 톤 적용함 */}
+          {/* 지면 반력 화살표 (초록) */}
           <mesh position={[0, 0.4, 0]}>
             <cylinderGeometry args={[0.04, 0.04, 0.8, 12]} />
-            <meshStandardMaterial color="#e4e4e7" emissive="#d4d4d8" emissiveIntensity={0.35} transparent opacity={0.88} />
+            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.88} />
           </mesh>
           <mesh position={[0, 0.9, 0]}>
             <coneGeometry args={[0.1, 0.2, 16]} />
-            <meshStandardMaterial color="#e4e4e7" emissive="#d4d4d8" emissiveIntensity={0.35} transparent opacity={0.88} />
+            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.88} />
           </mesh>
         </group>
       ))}
@@ -331,7 +333,7 @@ function StudioLights({ center }: { center: V3 }) {
   return (
     <>
       <primitive object={targetObj} />
-      <hemisphereLight args={["#f4f4f5", "#27272a", 0.55]} />
+      <hemisphereLight args={["#ffffff", "#1f2937", 0.55]} />
       <directionalLight
         ref={keyRef}
         position={[center[0] + 3.2, 5.4, center[2] + 3.6]}
@@ -350,13 +352,13 @@ function StudioLights({ center }: { center: V3 }) {
       />
       {/* 보조 필 라이트: 무채색 라이트 그레이로 그림자 쪽 윤곽 보강함 */}
       <directionalLight position={[center[0] - 3.6, 2.6, center[2] + 2.8]} intensity={0.72} color="#e4e4e7" />
-      {/* 뒤쪽 림 라이트: 무채색 화이트/라이트 그레이로 어두운 배경에서 실루엣 분리함 */}
-      <directionalLight position={[center[0] - 2.4, 3.4, center[2] - 3.8]} intensity={1.15} color="#f4f4f5" />
-      {/* 절차적 무채색 스튜디오 환경광 */}
+      {/* 뒤쪽 림 라이트: 푸른 보라 톤으로 어두운 배경에서 실루엣 분리함 */}
+      <directionalLight position={[center[0] - 2.4, 3.4, center[2] - 3.8]} intensity={1.15} color="#a5b4fc" />
+      {/* 절차적 스튜디오 환경광 */}
       <Environment resolution={256} frames={1}>
         <Lightformer form="rect" intensity={2.1} color="#ffffff" position={[0, 4.5, 2]} scale={[6, 2.5, 1]} />
         <Lightformer form="rect" intensity={1.1} color="#f4f4f5" position={[4, 2.0, 2]} rotation-y={-Math.PI / 3} scale={[4, 2.5, 1]} />
-        <Lightformer form="rect" intensity={0.85} color="#d4d4d8" position={[-4, 1.8, 0]} rotation-y={Math.PI / 2} scale={[4, 2.2, 1]} />
+        <Lightformer form="rect" intensity={0.85} color="#93c5fd" position={[-4, 1.8, 0]} rotation-y={Math.PI / 2} scale={[4, 2.2, 1]} />
         <Lightformer form="ring" intensity={0.45} color="#3f3f46" position={[0, -2, 0]} rotation-x={-Math.PI / 2} scale={[6, 6, 1]} />
       </Environment>
     </>
@@ -381,7 +383,7 @@ export default function TrialScene({
       camera={{ position: [center[0] + 0.9, 1.4, center[2] + 4.4], fov: 38 }}
       dpr={[1, 2]}
     >
-      <color attach="background" args={["#0a0a0a"]} />
+      <color attach="background" args={["#0b0b0f"]} />
       <StudioLights center={center} />
       <Body trial={trial} frameRef={frameRef} mode={mode} showParts={model === "mannequin"} flow={flow} />
       {model === "human" && (
@@ -401,8 +403,8 @@ export default function TrialScene({
         args={[10, 10]}
         cellSize={0.25}
         sectionSize={1}
-        cellColor="#262626"
-        sectionColor="#3a3a3a"
+        cellColor="#27272a"
+        sectionColor="#3f3f46"
         fadeDistance={14}
         infiniteGrid
       />

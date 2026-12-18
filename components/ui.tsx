@@ -39,12 +39,15 @@ export function CardHeader({ title, hint, right }: { title: ReactNode; hint?: Re
   );
 }
 
-// 무채색 배지 단계: neutral(기본), strong(강조 테두리), inverse(반전 채움, 주의 표시용)
-type Tone = "neutral" | "strong" | "inverse";
+type Tone = "neutral" | "sky" | "violet" | "amber" | "emerald" | "rose" | "fuchsia";
 const TONES: Record<Tone, string> = {
   neutral: "bg-raised text-ink-2 ring-line",
-  strong: "bg-transparent text-ink ring-line-strong",
-  inverse: "bg-ink text-canvas ring-ink",
+  sky: "bg-sky-500/12 text-sky-300 ring-sky-500/25",
+  violet: "bg-violet-500/12 text-violet-300 ring-violet-500/25",
+  amber: "bg-amber-500/12 text-amber-300 ring-amber-500/25",
+  emerald: "bg-emerald-500/12 text-emerald-300 ring-emerald-500/25",
+  rose: "bg-rose-500/12 text-rose-300 ring-rose-500/25",
+  fuchsia: "bg-fuchsia-500/12 text-fuchsia-300 ring-fuchsia-500/25",
 };
 
 export function Badge({ tone = "neutral", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
@@ -56,23 +59,14 @@ export function Badge({ tone = "neutral", children, className }: { tone?: Tone; 
 }
 
 export type Evidence = "실측" | "계산" | "추정";
-// 근거 종류는 색 대신 모양으로 구분: 실측 채움, 계산 실선, 추정 점선
-const EVIDENCE_STYLE: Record<Evidence, string> = {
-  실측: "bg-ink text-canvas border-ink",
-  계산: "bg-transparent text-ink border-ink-3",
-  추정: "bg-transparent text-ink-2 border-dashed border-ink-3",
-};
+// 근거 색: 실측(sky), 계산(violet), 추정(amber)
 export function EvidenceBadge({ kind }: { kind: Evidence }) {
-  return (
-    <span className={cx("inline-flex shrink-0 items-center rounded-md border px-1.5 py-px text-xs font-medium", EVIDENCE_STYLE[kind])}>
-      {kind}
-    </span>
-  );
+  return <Badge tone={kind === "실측" ? "sky" : kind === "계산" ? "violet" : "amber"}>{kind}</Badge>;
 }
 
 const BTN = {
   primary: "bg-ink text-canvas hover:bg-white",
-  secondary: "bg-raised text-ink ring-1 ring-inset ring-line-strong hover:bg-[#222222] hover:ring-ink-3/60",
+  secondary: "bg-raised text-ink ring-1 ring-inset ring-line-strong hover:bg-[#1b1b24] hover:ring-ink-3/60",
   ghost: "text-ink-2 hover:bg-raised hover:text-ink",
 };
 const SIZE = {
