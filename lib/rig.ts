@@ -1,0 +1,334 @@
+// 측정 관절로 사람 형태의 몸 부위(part)를 만듭니다.
+// 실측 관절: 엉덩·무릎·발목·어깨·팔꿈치·손목·손, 흉곽 3점(thorax_prox/dist/ap).
+// 원시 마커(C3D)가 있으면 실측으로 씁니다: 머리 4점(위치·방향), C7·T10·CLAV·STRN(가슴 방향·두께),
+// 골반 ASIS·PSIS(골반 방향), 발 HEE·TOE·ANK(발 방향), 손 WRA·WRB·FIN(손 방향).
+// 마커가 없거나 가려진 프레임은 표준 신체 비율로 추정합니다.
+// 좌표: three.js(y 위쪽). jointAt()이 이미 바꾼 좌표를 씁니다.
+
+import { jointAt, markerAt, type Trial } from "./trial";
+
+export type V3 = [number, number, number];
+
+export type Shape =
+  | "pelvis"
+  | "abdomen"
+  | "chest"
+  | "neck"
+  | "head"
+  | "clavicle"
+  | "upper_arm"
+  | "forearm"
+  | "hand"
+  | "thigh"
+  | "shank"
+  | "foot"
+  | "joint"
+  | "bat";
+
+export type Part = {
+  key: string;
+  shape: Shape;
+  // 색 기준이 되는 운동 에너지 분절 이름입니다. 없으면 기본 색입니다.
+  keSegment?: string;
+  estimated: boolean;
+};
+
+export type Pose = {
+  visible: boolean;
+  origin: V3; // 부위 아래쪽 끝(모양의 y = 0)
+  x: V3; // 옆 방향(단위 벡터)
+  y: V3; // 길이 방향(단위 벡터)
+  z: V3; // 앞 방향(단위 벡터)
+  scale: V3; // x 반폭, y 길이, z 반두께
+};
+
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: V3, b: V3): V3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
+const norm = (a: V3): V3 => {
+  const l = len(a);
+  return l > 1e-9 ? mul(a, 1 / l) : [0, 1, 0];
+};
+const mid = (a: V3, b: V3): V3 => mul(add(a, b), 0.5);
+// a에서 b 방향 성분을 뺀 단위 벡터입니다.
+const ortho = (a: V3, b: V3): V3 => norm(sub(a, mul(b, dot(a, b))));
+
+const HIDDEN: Pose = { visible: false, origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], scale: [1, 1, 1] };
+
+type Side = "lead" | "rear" | "throw" | "glove";
+
+// 몸 오른쪽/왼쪽이 데이터의 어느 쪽인지 정합니다.
+function sides(trial: Trial) {
+  const right = trial.header.handedness !== "L";
+  const pitch = trial.motionType === "pitch";
+  const armR: Side = pitch ? (right ? "throw" : "glove") : right ? "rear" : "lead";
+  const armL: Side = pitch ? (right ? "glove" : "throw") : right ? "lead" : "rear";
+  const legR: Side = right ? "rear" : "lead";
+  const legL: Side = right ? "lead" : "rear";
+  return { armR, armL, legR, legL };
+}
+
+export type Rig = {
+  parts: Part[];
+  hasMarkers: boolean;
+  pose: (frame: number, out: Pose[]) => void;
+};
+
+const avg = (...pts: (V3 | null)[]): V3 | null => {
+  if (pts.length === 0 || pts.some((p) => !p)) return null;
+  const n = pts.length;
+  return (pts as V3[]).reduce<V3>((a, p) => [a[0] + p[0] / n, a[1] + p[1] / n, a[2] + p[2] / n], [0, 0, 0]);
+};
+
+export function buildRig(trial: Trial): Rig {
+  const s = sides(trial);
+  const J = (f: number, name: string) => jointAt(trial, f, name);
+  const M = (f: number, name: string) => markerAt(trial, f, name);
+  const hasMarkers = (trial.header.markers?.length ?? 0) > 0;
+
+  // 신체 크기 배율: 다리 길이(허벅지+정강이) ÷ 0.88 m(키 180 cm 기준).
+  const scale = (() => {
+    const f = 0;
+    const h = J(f, "lead_hip"), k = J(f, "lead_knee"), a = J(f, "lead_ankle");
+    if (!h || !k || !a) return 1;
+    return Math.min(1.15, Math.max(0.85, (len(sub(h, k)) + len(sub(k, a))) / 0.88));
+  })();
+
+  const arm = (side: Side, lr: "R" | "L") => {
+    const seg = (n: string) => (trial.col(`ke_${n}_${side}`) >= 0 ? `${n}_${side}` : undefined);
+    return [
+      { key: `clavicle_${lr}`, shape: "clavicle" as const, keSegment: "torso", estimated: !hasMarkers },
+      { key: `upper_arm_${lr}`, shape: "upper_arm" as const, keSegment: seg("upper_arm"), estimated: false },
+      { key: `forearm_${lr}`, shape: "forearm" as const, keSegment: seg("forearm"), estimated: false },
+      { key: `hand_${lr}`, shape: "hand" as const, keSegment: seg("hand"), estimated: false },
+    ];
+  };
+  const leg = (side: "lead" | "rear", lr: "R" | "L") => [
+    { key: `thigh_${lr}`, shape: "thigh" as const, keSegment: `thigh_${side}`, estimated: false },
+    { key: `shank_${lr}`, shape: "shank" as const, keSegment: `shank_${side}`, estimated: false },
+    { key: `foot_${lr}`, shape: "foot" as const, keSegment: `shank_${side}`, estimated: !hasMarkers },
+  ];
+  const jointNames = [
+    "shoulder_R", "shoulder_L", "elbow_R", "elbow_L", "wrist_R", "wrist_L",
+    "hip_R", "hip_L", "knee_R", "knee_L", "ankle_R", "ankle_L",
+  ];
+  const hasBat = !!trial.header.joints.bat_handle;
+
+  const parts: Part[] = [
+    { key: "pelvis", shape: "pelvis", keSegment: "pelvis", estimated: false },
+    { key: "abdomen", shape: "abdomen", keSegment: "pelvis", estimated: !hasMarkers },
+    { key: "chest", shape: "chest", keSegment: "torso", estimated: false },
+    { key: "neck", shape: "neck", keSegment: "torso", estimated: !hasMarkers },
+    { key: "head", shape: "head", keSegment: "torso", estimated: !hasMarkers },
+    ...arm(s.armR, "R"),
+    ...arm(s.armL, "L"),
+    ...leg(s.legR as "lead" | "rear", "R"),
+    ...leg(s.legL as "lead" | "rear", "L"),
+    ...jointNames.map((k) => ({ key: `joint_${k}`, shape: "joint" as const, estimated: false })),
+    ...(hasBat ? [{ key: "bat", shape: "bat" as const, estimated: false }] : []),
+  ];
+  const index = new Map(parts.map((p, i) => [p.key, i]));
+
+  const pose = (f: number, out: Pose[]) => {
+    for (let i = 0; i < parts.length; i++) out[i] = HIDDEN;
+    const set = (key: string, p: Pose) => {
+      const i = index.get(key);
+      if (i !== undefined) out[i] = p;
+    };
+    // a → b 방향의 길쭉한 부위입니다. side는 옆 방향 기준(없으면 임의)입니다.
+    const limb = (key: string, a: V3, b: V3, rx: number, rz: number, side?: V3, extend = 0) => {
+      const d = sub(b, a);
+      const l = len(d);
+      if (l < 1e-4) return;
+      const y = mul(d, 1 / l);
+      let x = side ? ortho(side, y) : ortho(Math.abs(y[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], y);
+      if (!Number.isFinite(x[0])) x = [1, 0, 0];
+      const z = cross(x, y);
+      set(key, { visible: true, origin: sub(a, mul(y, extend * l)), x, y, z, scale: [rx * scale, l * (1 + 2 * extend), rz * scale] });
+    };
+    const ball = (key: string, p: V3 | null, r: number) => {
+      if (!p) return;
+      set(key, { visible: true, origin: p, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], scale: [r * scale, r * scale, r * scale] });
+    };
+
+    const hipR = J(f, `${s.legR}_hip`), hipL = J(f, `${s.legL}_hip`);
+    const shR = J(f, `${s.armR}_shoulder`), shL = J(f, `${s.armL}_shoulder`);
+    const tp = J(f, "thorax_prox"), td = J(f, "thorax_dist");
+    if (!hipR || !hipL || !shR || !shL || !tp || !td) return;
+
+    // 몸통 좌표: 위(흉곽 축), 오른쪽(어깨 선), 앞(위 × 오른쪽).
+    const tUp = norm(sub(tp, td));
+    const tRight = ortho(sub(shR, shL), tUp);
+    const tFwd = cross(tUp, tRight);
+    // 골반 좌표: 오른쪽(엉덩 선), 위(몸통 위 방향을 직교화), 앞.
+    const pc = mid(hipR, hipL);
+    const pRight = norm(sub(hipR, hipL));
+    const pUp = ortho(tUp, pRight);
+    const pFwd = cross(pUp, pRight);
+    const hipW = len(sub(hipR, hipL));
+    const shW = len(sub(shR, shL));
+
+    // 골반: 마커(ASIS·PSIS)가 있으면 실제 골반 방향·폭·두께를 씁니다.
+    const lasi = M(f, "LASI"), rasi = M(f, "RASI"), lpsi = M(f, "LPSI"), rpsi = M(f, "RPSI");
+    const asi = avg(lasi, rasi), psi = avg(lpsi, rpsi);
+    if (asi && psi && lasi && rasi) {
+      const r = norm(sub(rasi, lasi));
+      const fw = ortho(sub(asi, psi), r);
+      const up = cross(fw, r);
+      const c = avg(asi, psi)!;
+      set("pelvis", {
+        visible: true,
+        origin: add(c, mul(up, -0.13 * scale)),
+        x: r, y: up, z: fw,
+        scale: [len(sub(rasi, lasi)) / 2 + 0.035, 0.21 * scale, len(sub(asi, psi)) / 2 + 0.015],
+      });
+    } else {
+      set("pelvis", {
+        visible: true,
+        origin: add(pc, mul(pUp, -0.07 * scale)),
+        x: pRight, y: pUp, z: pFwd,
+        scale: [hipW / 2 + 0.06 * scale, 0.2 * scale, 0.1 * scale],
+      });
+    }
+
+    // 가슴: 마커(C7·CLAV 위, T10·STRN 아래)가 있으면 실제 가슴 방향과 앞뒤 두께를 씁니다.
+    const c7 = M(f, "C7"), clav = M(f, "CLAV"), t10 = M(f, "T10"), strn = M(f, "STRN");
+    const top = avg(c7, clav), low = avg(t10, strn);
+    let cUp = tUp, cRight = tRight, cFwd = tFwd;
+    let chestBase = add(td, mul(tUp, -0.1 * scale));
+    let chestTop = add(tp, mul(tUp, 0.02 * scale));
+    let depth = 0.115 * scale;
+    let neckBase = add(tp, mul(tFwd, 0.01 * scale));
+    if (top && low && c7 && clav && t10 && strn) {
+      cUp = norm(sub(top, low));
+      cFwd = ortho(sub(add(clav, strn), add(c7, t10)), cUp);
+      cRight = cross(cUp, cFwd);
+      depth = len(sub(clav, c7)) / 2 + 0.01;
+      chestBase = add(low, mul(cUp, -0.07 * scale));
+      chestTop = add(top, mul(cUp, -0.01 * scale));
+      neckBase = add(top, mul(cUp, -0.02 * scale));
+    }
+    // 어깨 폭: 견봉 마커(LSHO·RSHO)가 있으면 씁니다.
+    const lsho = M(f, "LSHO"), rsho = M(f, "RSHO");
+    const chestHalfW = lsho && rsho ? len(sub(rsho, lsho)) * 0.42 : Math.max(0.15 * scale, shW * 0.5);
+    set("chest", {
+      visible: true,
+      origin: chestBase,
+      x: cRight, y: cUp, z: cFwd,
+      scale: [chestHalfW, len(sub(chestTop, chestBase)), depth],
+    });
+
+    // 허리: 골반 위 → 가슴 아래. 옆 방향은 골반과 가슴의 중간입니다.
+    const absBase = add(pc, mul(pUp, 0.06 * scale));
+    limb("abdomen", absBase, add(chestBase, mul(cUp, 0.06 * scale)), 0.135, Math.min(0.11 * scale, depth * 0.95), add(pRight, cRight), 0.06);
+
+    // 머리: 머리 마커 4점이 있으면 실제 위치와 방향(앞·옆·위)을 씁니다.
+    const lf = M(f, "LFHD"), rf = M(f, "RFHD"), lb = M(f, "LBHD"), rb = M(f, "RBHD");
+    const hc = avg(lf, rf, lb, rb);
+    if (hc && lf && rf && lb && rb) {
+      const hr = norm(sub(add(rf, rb), add(lf, lb)));
+      const hf = ortho(sub(add(lf, rf), add(lb, rb)), hr);
+      const hu = cross(hf, hr);
+      const halfW = len(sub(rf, lf)) / 2;
+      const chin = add(hc, add(mul(hu, -0.15 * scale), mul(hf, 0.01)));
+      set("head", { visible: true, origin: chin, x: hr, y: hu, z: hf, scale: [halfW * 0.95, 0.235 * scale, halfW * 1.2] });
+      limb("neck", neckBase, add(chin, mul(hu, 0.04 * scale)), 0.05, 0.052, hr, 0.05);
+    } else {
+      const neckTop = add(neckBase, mul(cUp, 0.11 * scale));
+      limb("neck", neckBase, neckTop, 0.05, 0.05, cRight);
+      set("head", {
+        visible: true,
+        origin: add(neckTop, mul(cFwd, 0.015 * scale)),
+        x: cRight, y: cUp, z: cFwd,
+        scale: [0.078 * scale, 0.23 * scale, 0.1 * scale],
+      });
+    }
+
+    // 팔: 쇄골(추정) → 위팔 → 아래팔 → 손.
+    for (const [side, lr] of [[s.armR, "R"], [s.armL, "L"]] as const) {
+      const sh = lr === "R" ? shR : shL;
+      const el = J(f, `${side}_elbow`), wr = J(f, `${side}_wrist`), hd = J(f, `${side}_hand`);
+      const clavStart = clav ? add(clav, mul(cFwd, -0.03 * scale)) : add(tp, mul(tUp, -0.03 * scale));
+      limb(`clavicle_${lr}`, clavStart, sh, 0.03, 0.025, tFwd);
+      ball(`joint_shoulder_${lr}`, sh, 0.05);
+      if (!el) continue;
+      limb(`upper_arm_${lr}`, sh, el, 0.05, 0.048, tFwd, 0.04);
+      ball(`joint_elbow_${lr}`, el, 0.038);
+      if (!wr) continue;
+      limb(`forearm_${lr}`, el, wr, 0.042, 0.036, sub(sh, el), 0.03);
+      ball(`joint_wrist_${lr}`, wr, 0.028);
+      const P = lr === "R" ? "R" : "L";
+      const wa = M(f, `${P}WRA`), wb = M(f, `${P}WRB`), fin = M(f, `${P}FIN`);
+      if (wa && wb && fin) {
+        // 손(마커 실측): 손목 두 점의 중점 → 손가락 마커(3번째 손허리뼈 머리) 방향.
+        // 손가락은 마커보다 앞으로 0.85배 더 늘려 덮습니다(손가락 길이는 추정).
+        const wc = mid(wa, wb);
+        const tip = add(wc, mul(sub(fin, wc), 1.85));
+        limb(`hand_${lr}`, wc, tip, len(sub(wa, wb)) / 2 + 0.012, 0.017, sub(wa, wb));
+      } else if (hd) {
+        // 손: 손목 → 손 중심 방향으로 2.1배 늘려 손가락 끝까지 덮습니다.
+        const tip = add(wr, mul(sub(hd, wr), 2.1));
+        const palmSide = cross(sub(wr, el), sub(hd, wr));
+        limb(`hand_${lr}`, wr, tip, 0.042, 0.018, len(palmSide) > 1e-6 ? palmSide : undefined);
+      }
+    }
+
+    // 다리: 허벅지 → 정강이 → 발(추정).
+    for (const [side, lr] of [[s.legR, "R"], [s.legL, "L"]] as const) {
+      const hp = lr === "R" ? hipR : hipL;
+      const kn = J(f, `${side}_knee`), an = J(f, `${side}_ankle`);
+      ball(`joint_hip_${lr}`, hp, 0.065);
+      if (!kn) continue;
+      // 옆 방향: 무릎이 굽는 면의 법선입니다. 다리가 펴지면 골반 오른쪽을 씁니다.
+      const bend = an ? cross(sub(hp, kn), sub(an, kn)) : pRight;
+      const legSide = len(bend) > 1e-4 ? bend : pRight;
+      limb(`thigh_${lr}`, hp, kn, 0.075, 0.08, legSide, 0.03);
+      ball(`joint_knee_${lr}`, kn, 0.052);
+      if (!an) continue;
+      limb(`shank_${lr}`, kn, an, 0.055, 0.06, legSide, 0.03);
+      ball(`joint_ankle_${lr}`, an, 0.04);
+      const LR = lr === "R" ? "R" : "L";
+      const hee = M(f, `${LR}HEE`), toeM = M(f, `${LR}TOE`);
+      if (hee && toeM) {
+        // 발(마커 실측): 뒤꿈치 → 발가락 마커. 마커는 피부 위에 있으므로 발바닥 쪽으로 조금 내립니다.
+        const fd = norm(sub(toeM, hee));
+        const lat = M(f, `${LR}ANK`), med = M(f, `${LR}MANK`);
+        const side = lat && med ? sub(lat, med) : cross(fd, [0, 1, 0]);
+        const down = norm(cross(fd, ortho(side, fd)));
+        const sole = mul(down[1] < 0 ? down : mul(down, -1), 0.025);
+        limb(`foot_${lr}`, add(add(hee, mul(fd, -0.01)), sole), add(add(toeM, mul(fd, 0.06)), sole), 0.047, 0.035, side);
+        continue;
+      }
+      // 발 앞 방향: 무릎이 향한 방향(엉덩–발목 선에서 무릎까지)을 바닥에 투영합니다.
+      // 다리가 거의 펴져 있으면 골반 앞 방향과 섞습니다.
+      const axis = norm(sub(an, hp));
+      const toKnee = sub(sub(kn, hp), mul(axis, dot(sub(kn, hp), axis)));
+      const w = Math.min(1, len(toKnee) / 0.06);
+      let fwd: V3 = add(mul(norm(toKnee), w), mul(pFwd, 1 - w));
+      fwd = norm([fwd[0], 0, fwd[2]]);
+      const heel = add(an, add(mul(fwd, -0.06 * scale), [0, -0.06 * scale, 0]));
+      const toe = add(heel, add(mul(fwd, 0.26 * scale), [0, -0.01 * scale, 0]));
+      limb(`foot_${lr}`, heel, toe, 0.045, 0.035, [0, 1, 0]);
+    }
+
+    // 배트: 손잡이 끝(노브)부터 배럴 끝까지입니다.
+    const bh = J(f, "bat_handle"), bs = J(f, "bat_sweet_spot");
+    if (bh && bs) {
+      const d = norm(sub(bs, bh));
+      const knob = add(bh, mul(d, -0.12));
+      const end = add(bs, mul(d, 0.14));
+      const l = len(sub(end, knob));
+      const x = ortho(Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], d);
+      set("bat", { visible: true, origin: knob, x, y: d, z: cross(x, d), scale: [1, l, 1] });
+    }
+  };
+
+  return { parts, hasMarkers, pose };
+}

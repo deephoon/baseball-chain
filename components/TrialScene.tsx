@@ -1,6 +1,6 @@
 "use client";
 
-// 3D 장면입니다. 몸 분절을 관절 사이에 놓은 원기둥으로 그립니다.
+// 3D 장면입니다. lib/rig.ts가 만든 사람 형태 부위(근육 윤곽 회전체)를 관절 위치에 맞춰 놓습니다.
 // 분절 색: 그 시점의 운동 에너지 ÷ 그 분절의 최고 운동 에너지(파랑 → 노랑 → 빨강).
 // 화살표: 지면 반력(체중 배수). 1 BW = 0.35 m 길이입니다.
 
@@ -9,22 +9,11 @@ import { ContactShadows, Grid, OrbitControls } from "@react-three/drei";
 import { useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { jointAt, series, value, type Trial } from "@/lib/trial";
-
-const RADIUS: Record<string, number> = {
-  pelvis: 0.09,
-  torso: 0.13,
-  thigh: 0.07,
-  shank: 0.05,
-  upper_arm: 0.045,
-  forearm: 0.038,
-  hand: 0.032,
-  bat: 0.022,
-};
+import { buildRig, type Pose, type Shape, type V3 } from "@/lib/rig";
 
 const COLD = new THREE.Color("#3b82f6");
 const WARM = new THREE.Color("#facc15");
 const HOT = new THREE.Color("#ef4444");
-const NEUTRAL = new THREE.Color("#a1a1aa");
 const UP = new THREE.Vector3(0, 1, 0);
 const N_PER_BW = 0.35;
 
@@ -33,59 +22,83 @@ export function heatColor(ratio: number, out: THREE.Color) {
   return r < 0.5 ? out.copy(COLD).lerp(WARM, r * 2) : out.copy(WARM).lerp(HOT, (r - 0.5) * 2);
 }
 
-type V3 = [number, number, number];
+const SKIN = new THREE.Color("#cdbba7");
+const JOINT = new THREE.Color("#52525b");
 
-function mid(...pts: (V3 | null)[]): V3 | null {
-  if (pts.length === 0 || pts.some((p) => !p)) return null;
-  const n = pts.length;
-  return (pts as V3[]).reduce<V3>((acc, p) => [acc[0] + p[0] / n, acc[1] + p[1] / n, acc[2] + p[2] / n], [0, 0, 0]);
+type Profile = [number, number][];
+const PROFILES: Record<Shape, Profile> = {
+  pelvis: [[0, 0], [0.7, 0.05], [0.95, 0.3], [1, 0.6], [0.85, 0.9], [0, 1]],
+  abdomen: [[0, 0], [0.95, 0.04], [0.88, 0.5], [0.95, 0.96], [0, 1]],
+  chest: [[0, 0], [0.8, 0.02], [0.88, 0.2], [1, 0.6], [0.95, 0.85], [0.7, 0.97], [0, 1]],
+  neck: [[0, 0], [1, 0.02], [0.9, 0.5], [1, 0.98], [0, 1]],
+  head: [[0, 0], [0.45, 0.02], [0.62, 0.14], [0.74, 0.3], [1, 0.55], [0.95, 0.8], [0.6, 0.96], [0, 1]],
+  clavicle: [[0, 0], [0.9, 0.05], [1, 0.5], [0.9, 0.95], [0, 1]],
+  upper_arm: [[0, 0], [0.75, 0.03], [0.95, 0.15], [1, 0.4], [0.85, 0.75], [0.7, 0.95], [0, 1]],
+  forearm: [[0, 0], [0.8, 0.03], [1, 0.2], [0.85, 0.55], [0.6, 0.9], [0.5, 0.98], [0, 1]],
+  hand: [[0, 0], [0.7, 0.05], [1, 0.3], [0.95, 0.7], [0.6, 0.95], [0, 1]],
+  thigh: [[0, 0], [0.8, 0.03], [1, 0.12], [0.98, 0.35], [0.82, 0.7], [0.66, 0.92], [0.45, 0.99], [0, 1]],
+  shank: [[0, 0], [0.7, 0.02], [0.9, 0.1], [1, 0.28], [0.8, 0.55], [0.55, 0.85], [0.45, 0.97], [0, 1]],
+  foot: [[0, 0], [0.7, 0.05], [0.9, 0.2], [1, 0.6], [0.85, 0.9], [0, 1]],
+  joint: [],
+  bat: [[0, 0], [0.02, 0.001], [0.02, 0.02], [0.012, 0.05], [0.012, 0.3], [0.018, 0.5], [0.03, 0.75], [0.033, 0.95], [0.03, 0.999], [0, 1]],
+};
+
+function makeGeometry(shape: Shape): THREE.BufferGeometry {
+  if (shape === "joint") return new THREE.SphereGeometry(1, 20, 14);
+  const pts = PROFILES[shape].map(([r, y]) => new THREE.Vector2(r, y));
+  return new THREE.LatheGeometry(pts, shape === "bat" ? 16 : 28);
 }
 
-function place(
-  obj: THREE.Object3D,
-  a: [number, number, number],
-  b: [number, number, number],
-  radius: number,
-) {
-  const va = new THREE.Vector3(...a);
-  const vb = new THREE.Vector3(...b);
-  const dir = vb.clone().sub(va);
-  const len = dir.length();
-  if (len < 1e-6) {
-    obj.visible = false;
-    return;
-  }
-  obj.visible = true;
-  obj.position.copy(va).add(vb).multiplyScalar(0.5);
-  obj.quaternion.setFromUnitVectors(UP, dir.divideScalar(len));
-  obj.scale.set(radius, len, radius);
+const tmpM = new THREE.Matrix4();
+const vx = new THREE.Vector3();
+const vy = new THREE.Vector3();
+const vz = new THREE.Vector3();
+
+function apply(obj: THREE.Object3D, p: Pose) {
+  obj.visible = p.visible;
+  if (!p.visible) return;
+  vx.set(...p.x);
+  vy.set(...p.y);
+  vz.set(...p.z);
+  tmpM.makeBasis(vx, vy, vz);
+  obj.quaternion.setFromRotationMatrix(tmpM);
+  obj.position.set(...p.origin);
+  obj.scale.set(...p.scale);
 }
+
+export type ColorMode = "energy" | "plain";
 
 type Props = {
   trial: Trial;
   frameRef: RefObject<number>;
+  mode: ColorMode;
 };
 
-function Body({ trial, frameRef }: Props) {
-  const segs = trial.header.segments;
+function Body({ trial, frameRef, mode }: Props) {
+  const rig = useMemo(() => buildRig(trial), [trial]);
+  const geos = useMemo(() => {
+    const m = new Map<Shape, THREE.BufferGeometry>();
+    for (const p of rig.parts) if (!m.has(p.shape)) m.set(p.shape, makeGeometry(p.shape));
+    return m;
+  }, [rig]);
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
-  const head = useRef<THREE.Mesh>(null);
+  const poses = useMemo<Pose[]>(() => new Array(rig.parts.length), [rig]);
   const arrows = useRef<(THREE.Group | null)[]>([]);
   const color = useMemo(() => new THREE.Color(), []);
 
-  // 분절별 최고 운동 에너지(색 기준값)입니다.
-  const keMax = useMemo(
-    () =>
-      segs.map((s) => {
-        const ke = series(trial, `ke_${s.name}`);
-        if (!ke) return 0;
-        let m = 0;
-        for (const v of ke) if (!Number.isNaN(v) && v > m) m = v;
-        return m;
-      }),
-    [trial, segs],
-  );
-  const keCol = useMemo(() => segs.map((s) => trial.col(`ke_${s.name}`)), [trial, segs]);
+  // 분절별 운동 에너지 열과 최고값(색 기준)입니다.
+  const ke = useMemo(() => {
+    const m = new Map<string, { col: number; max: number }>();
+    for (const p of rig.parts) {
+      if (!p.keSegment || m.has(p.keSegment)) continue;
+      const sr = series(trial, `ke_${p.keSegment}`);
+      if (!sr) continue;
+      let max = 0;
+      for (const v of sr) if (!Number.isNaN(v) && v > max) max = v;
+      m.set(p.keSegment, { col: trial.col(`ke_${p.keSegment}`), max });
+    }
+    return m;
+  }, [rig, trial]);
   const plates = useMemo(
     () =>
       (["rear", "lead"] as const).map((side) => ({
@@ -95,46 +108,30 @@ function Body({ trial, frameRef }: Props) {
     [trial],
   );
 
-  const shoulders = useMemo(
-    () => Object.keys(trial.header.joints).filter((j) => j.endsWith("_shoulder")),
-    [trial],
-  );
-
   useFrame(() => {
     const f = Math.round(frameRef.current ?? 0);
-    // 몸통은 두 엉덩관절 중점 → 두 어깨 중점으로 그립니다(원본 thorax 축은 가슴 부분만 덮습니다).
-    const hipMid = mid(jointAt(trial, f, "lead_hip"), jointAt(trial, f, "rear_hip"));
-    const shoulderMid = mid(...shoulders.map((j) => jointAt(trial, f, j)));
-    segs.forEach((s, i) => {
+    rig.pose(f, poses);
+    rig.parts.forEach((part, i) => {
       const m = meshes.current[i];
       if (!m) return;
-      const torso = s.mesh === "torso" && hipMid && shoulderMid;
-      const a = torso ? hipMid : jointAt(trial, f, s.from);
-      const b = torso ? shoulderMid : jointAt(trial, f, s.to);
-      if (!a || !b) {
-        m.visible = false;
+      apply(m, poses[i]);
+      const mat = m.material as THREE.MeshStandardMaterial;
+      if (part.shape === "bat") return;
+      if (part.shape === "joint") {
+        mat.color.copy(JOINT);
         return;
       }
-      place(m, a, b, RADIUS[s.mesh] ?? 0.04);
-      const mat = m.material as THREE.MeshStandardMaterial;
-      if (keCol[i] >= 0 && keMax[i] > 0) {
-        const ratio = value(trial, f, keCol[i]) / keMax[i];
+      const k = part.keSegment ? ke.get(part.keSegment) : undefined;
+      if (mode === "energy" && k && k.max > 0) {
+        const ratio = value(trial, f, k.col) / k.max;
         heatColor(Number.isNaN(ratio) ? 0 : ratio, color);
         mat.color.copy(color);
-        mat.emissive.copy(color).multiplyScalar(0.35 * Math.max(0, ratio));
+        mat.emissive.copy(color).multiplyScalar(0.3 * Math.max(0, ratio));
       } else {
-        mat.color.copy(NEUTRAL);
+        mat.color.copy(SKIN);
         mat.emissive.setRGB(0, 0, 0);
       }
     });
-
-    // 머리: 어깨 중점에서 몸통 방향으로 0.22 m 위에 둡니다(추정 위치).
-    if (head.current && hipMid && shoulderMid) {
-      const p = new THREE.Vector3(...shoulderMid);
-      const d = p.clone().sub(new THREE.Vector3(...hipMid)).normalize();
-      head.current.position.copy(p.add(d.multiplyScalar(0.22)));
-      head.current.visible = true;
-    }
 
     plates.forEach((pl, i) => {
       const g = arrows.current[i];
@@ -162,22 +159,23 @@ function Body({ trial, frameRef }: Props) {
 
   return (
     <group>
-      {segs.map((s, i) => (
+      {rig.parts.map((p, i) => (
         <mesh
-          key={s.name}
+          key={p.key}
           ref={(el) => {
             meshes.current[i] = el;
           }}
+          geometry={geos.get(p.shape)}
+          visible={false}
           castShadow
         >
-          <cylinderGeometry args={[1, 1, 1, 20]} />
-          <meshStandardMaterial roughness={0.45} metalness={0.05} />
+          <meshStandardMaterial
+            color={p.shape === "bat" ? "#b08355" : "#cdbba7"}
+            roughness={p.shape === "bat" ? 0.35 : 0.55}
+            metalness={0.02}
+          />
         </mesh>
       ))}
-      <mesh ref={head} visible={false} castShadow>
-        <sphereGeometry args={[0.1, 24, 16]} />
-        <meshStandardMaterial color="#d4d4d8" roughness={0.5} />
-      </mesh>
       {plates.map((pl, i) => (
         <group
           key={pl.joint}
@@ -189,11 +187,11 @@ function Body({ trial, frameRef }: Props) {
           {/* 길이 1 기준 화살표: 몸통 0.8 + 머리 0.2 */}
           <mesh position={[0, 0.4, 0]}>
             <cylinderGeometry args={[0.04, 0.04, 0.8, 12]} />
-            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} />
+            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.85} />
           </mesh>
           <mesh position={[0, 0.9, 0]}>
             <coneGeometry args={[0.1, 0.2, 16]} />
-            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} />
+            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.85} />
           </mesh>
         </group>
       ))}
@@ -216,18 +214,18 @@ function useCenter(trial: Trial): V3 {
   }, [trial]);
 }
 
-export default function TrialScene({ trial, frameRef }: Props) {
+export default function TrialScene({ trial, frameRef, mode }: Props) {
   const center = useCenter(trial);
   return (
     <Canvas
       shadows
-      camera={{ position: [center[0] + 1.4, 1.5, center[2] + 4.6], fov: 38 }}
+      camera={{ position: [center[0] + 1.0, 1.35, center[2] + 3.4], fov: 38 }}
       dpr={[1, 2]}
     >
       <color attach="background" args={["#0b0b0f"]} />
       <hemisphereLight args={["#ffffff", "#1f2937", 0.6]} />
       <directionalLight position={[4, 6, 3]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]} />
-      <Body trial={trial} frameRef={frameRef} />
+      <Body trial={trial} frameRef={frameRef} mode={mode} />
       <ContactShadows position={[center[0], 0.001, center[2]]} scale={8} blur={2.2} opacity={0.55} far={3} />
       <Grid
         position={[center[0], 0, center[2]]}

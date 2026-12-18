@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ColorMode } from "./TrialScene";
 import {
   EVENT_LABELS,
   SEGMENT_LABELS,
@@ -59,6 +60,7 @@ function Player({ trial }: { trial: Trial }) {
   const [frame, setFrame] = useState(zeroFrame);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(0.25);
+  const [mode, setMode] = useState<ColorMode>("energy");
 
   // 재생: 실제 시간 × 배속만큼 프레임을 넘깁니다. 화면 표시는 30 Hz로 갱신합니다.
   useEffect(() => {
@@ -117,8 +119,19 @@ function Player({ trial }: { trial: Trial }) {
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
       <section className="flex flex-col gap-3">
         <div className="relative h-[56vh] min-h-[380px] overflow-hidden rounded-xl border border-zinc-800">
-          <TrialScene trial={trial} frameRef={frameRef} />
-          <Legend hasForce={trial.col("lead_force_z_bw") >= 0} />
+          <TrialScene trial={trial} frameRef={frameRef} mode={mode} />
+          {mode === "energy" && <Legend hasForce={trial.col("lead_force_z_bw") >= 0} />}
+          <div className="absolute left-3 top-3 flex gap-1 rounded-lg bg-zinc-900/80 p-1 text-xs" role="group" aria-label="표시 방식">
+            {(["energy", "plain"] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => setMode(m)}
+                className={`rounded px-2 py-1 ${m === mode ? "bg-zinc-200 text-zinc-900" : "text-zinc-300 hover:bg-zinc-800"}`}
+              >
+                {m === "energy" ? "에너지 색" : "기본 모습"}
+              </button>
+            ))}
+          </div>
           {trial.source === "sample" && (
             <span className="absolute right-3 top-3 rounded bg-zinc-800/80 px-2 py-1 text-xs text-zinc-300">앱 내장 샘플</span>
           )}
@@ -228,6 +241,14 @@ function Player({ trial }: { trial: Trial }) {
           <ul className="flex flex-col gap-1">
             <li><Badge kind="실측" /> 관절 위치, 지면 반력</li>
             <li><Badge kind="추정" /> 분절 운동 에너지 (관절 위치와 표준 질량 비율로 계산, 회전 에너지 제외)</li>
+            {(h.markers?.length ?? 0) > 0 ? (
+              <>
+                <li><Badge kind="실측" /> 머리·가슴·골반·손·발의 위치와 방향 (원시 마커 {h.markers!.length}개)</li>
+                <li><Badge kind="추정" /> 몸 표면 모양, 손가락·발가락 끝 (표준 신체 비율)</li>
+              </>
+            ) : (
+              <li><Badge kind="추정" /> 척추 마디, 쇄골, 목, 머리, 발 위치 (측정값 없음, 표준 신체 비율로 배치)</li>
+            )}
             {h.evidence.energy_flow && <li><Badge kind="계산" /> 관절 에너지 흐름 (원본 데이터 제공)</li>}
           </ul>
           <p className="mt-2 text-zinc-600">{h.license}</p>

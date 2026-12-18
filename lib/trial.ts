@@ -21,6 +21,7 @@ export type TrialHeader = {
   sample_hz: number;
   events_ms: Record<string, number>;
   joints: Record<string, string>;
+  markers?: string[];
   segments: SegmentDef[];
   units: Record<string, string>;
   evidence: Record<string, string>;
@@ -103,6 +104,17 @@ export function jointAt(
   const base = trial.header.joints[joint];
   if (!base) return null;
   const ix = trial.col(`${base}_x`);
+  if (ix < 0) return null;
+  const x = value(trial, frame, ix);
+  const y = value(trial, frame, ix + 1);
+  const z = value(trial, frame, ix + 2);
+  if (Number.isNaN(x) || Number.isNaN(y) || Number.isNaN(z)) return null;
+  return [x, z, -y];
+}
+
+// 원시 마커(C3D, 실측) 좌표입니다. 없거나 가려진 프레임이면 null입니다.
+export function markerAt(trial: Trial, frame: number, name: string): [number, number, number] | null {
+  const ix = trial.col(`mk_${name}_x`);
   if (ix < 0) return null;
   const x = value(trial, frame, ix);
   const y = value(trial, frame, ix + 1);

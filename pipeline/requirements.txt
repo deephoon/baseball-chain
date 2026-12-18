@@ -3,3 +3,4 @@ numpy>=2.0
 pyarrow>=17
 supabase>=2.10
 python-dotenv>=1.0
+ezc3d

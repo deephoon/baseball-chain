@@ -113,6 +113,63 @@ CONFIG = {
 }
 
 
+# 원시 마커(C3D)에서 추가로 쓰는 마커입니다. 모두 실측입니다.
+# 머리 4점, 척추·흉골 4점, 골반 4점, 발 8점, 손 6점, 어깨(견봉) 2점.
+MARKERS = [
+    "LFHD", "RFHD", "LBHD", "RBHD",
+    "C7", "T10", "CLAV", "STRN",
+    "LASI", "RASI", "LPSI", "RPSI",
+    "LHEE", "LTOE", "LANK", "LMANK", "RHEE", "RTOE", "RANK", "RMANK",
+    "LWRA", "LWRB", "LFIN", "RWRA", "RWRB", "RFIN",
+    "LSHO", "RSHO",
+]
+
+
+def c3d_index(raw: Path) -> dict[str, Path]:
+    """raw/c3d 아래 C3D 파일을 파일 이름으로 찾을 수 있게 모읍니다. 정적 모델 파일은 뺍니다."""
+    root = raw / "c3d"
+    if not root.exists():
+        return {}
+    return {p.name: p for p in root.rglob("*.c3d") if not p.name.endswith("_model.c3d")}
+
+
+def c3d_candidates(index: dict[str, Path], meta_row: pd.Series, result: float | None) -> list[Path]:
+    """시행에 맞는 C3D 후보입니다.
+    투구: 메타데이터의 filename_new로 바로 찾습니다.
+    타격: 메타데이터에 파일 이름이 없습니다. 파일 이름 규칙(USER_SESSION_HEIGHT_WEIGHT_SIDE_NUMBER_EV)으로
+    같은 선수·세션 파일을 모으고, 타구 속도(EV×10)가 같은 파일을 앞에 둡니다. 최종 확인은 프레임 수로 합니다."""
+    name = meta_row.get("filename_new")
+    if isinstance(name, str):
+        return [index[name]] if name in index else []
+    user, session = str(meta_row["user"]), str(meta_row["session"])
+    same = [p for n, p in index.items() if n.split("_")[:2] == [user, session]]
+    if result is not None and not pd.isna(result):
+        ev = f"{round(float(result) * 10):d}"
+        same.sort(key=lambda p: p.stem.split("_")[-1] != ev)
+    return same
+
+
+def read_markers(path: Path, n_frames: int) -> dict[str, np.ndarray] | None:
+    """C3D 마커 좌표(m)를 읽습니다. 프레임 수가 full-signal과 다르면 쓰지 않습니다."""
+    import ezc3d  # 선택 의존성: C3D가 있을 때만 필요합니다.
+
+    c = ezc3d.c3d(str(path))
+    labels = c["parameters"]["POINT"]["LABELS"]["value"]
+    unit = c["parameters"]["POINT"]["UNITS"]["value"][0].strip().lower()
+    k = 0.001 if unit == "mm" else 1.0
+    pts = c["data"]["points"]
+    if pts.shape[2] != n_frames:
+        return None
+    out = {}
+    for m in MARKERS:
+        if m not in labels:
+            continue
+        xyz = pts[:3, labels.index(m), :].T * k
+        xyz[np.all(xyz == 0, axis=1)] = np.nan  # 0,0,0은 가려진 프레임입니다.
+        out[m] = xyz
+    return out
+
+
 def mass_kg(meta_row: pd.Series) -> float:
     if "session_mass_kg" in meta_row:
         return float(meta_row["session_mass_kg"])
@@ -147,6 +204,10 @@ def build(motion: str, raw: Path, out: Path, limit: int | None) -> None:
     skip = {key, "time", *event_cols}
     force_cols = [c for c in fp.columns if "force" in c and c.endswith(("_x", "_y", "_z"))]
     segs = segments(motion)
+    c3ds = c3d_index(raw)
+    if c3ds:
+        print(f"{motion}: C3D {len(c3ds)} files found, adding {len(MARKERS)} markers")
+    marker_miss = 0
 
     (out / "trials").mkdir(parents=True, exist_ok=True)
     rows = []
@@ -181,6 +242,23 @@ def build(motion: str, raw: Path, out: Path, limit: int | None) -> None:
         value_cols = [c for c in g.columns if c not in skip]
         cols += value_cols
         data += [g.loc[mask, c].to_numpy() for c in value_cols]
+
+        # 원시 마커(실측): 같은 360Hz, 같은 프레임 순서입니다. 좌표계도 같습니다.
+        markers_added: list[str] = []
+        if c3ds:
+            mk = None
+            for path in c3d_candidates(c3ds, m, m.get(cfg["result_col"])):
+                mk = read_markers(path, len(g))
+                if mk is not None:
+                    break
+            if mk is None:
+                marker_miss += 1
+            else:
+                for name, xyz in mk.items():
+                    for i, ax in enumerate("xyz"):
+                        cols.append(f"mk_{name}_{ax}")
+                        data.append(xyz[mask, i])
+                    markers_added.append(name)
 
         # 분절 운동에너지 (추정): 창을 자르기 전에 미분해 경계 오차를 줄입니다.
         for name, arr in segment_energy(g, joints, segs, kg).items():
@@ -220,7 +298,7 @@ def build(motion: str, raw: Path, out: Path, limit: int | None) -> None:
 
         matrix = np.column_stack(data).astype("<f4")
         # 위치·힘에 결측이 있으면 partial입니다. 에너지 흐름은 경계 몇 프레임의 결측을 허용합니다.
-        core = [i for i, c in enumerate(cols) if i > 0 and not c.endswith(("_stp", "_jfp", "_generated", "_pwr"))]
+        core = [i for i, c in enumerate(cols) if i > 0 and not c.startswith("mk_") and not c.endswith(("_stp", "_jfp", "_generated", "_pwr"))]
         energy = [i for i, c in enumerate(cols) if c.endswith(("_stp", "_jfp", "_generated", "_pwr"))]
         if np.isnan(matrix[:, core]).any():
             status = "partial"
@@ -244,6 +322,7 @@ def build(motion: str, raw: Path, out: Path, limit: int | None) -> None:
             "sample_hz": MOCAP_HZ,
             "events_ms": events,
             "joints": joints,
+            "markers": markers_added,
             "segments": segs,
             "units": {"position": "m", "force": "BW", "time": "ms", "ke": "J", "energy_flow": "W (원본 문서 미기재, 확인 필요)"},
             "evidence": {"position": "measured", "force": "measured", "ke": "estimated", "energy_flow": "computed"},
@@ -283,6 +362,8 @@ def build(motion: str, raw: Path, out: Path, limit: int | None) -> None:
     )
     athletes.to_csv(out / "athletes.csv", index=False)
     print(f"{motion}: {len(rows)} trials written, {skipped} skipped -> {out}")
+    if c3ds:
+        print(f"{motion}: markers missing for {marker_miss} trials (no C3D or frame mismatch)")
 
 
 if __name__ == "__main__":
