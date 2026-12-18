@@ -91,7 +91,10 @@ def score(idx, rel, prob, truth, wt, pers=None):
     per = float(f.sum(1).mean())
     # 개인 약점 정밀도: 표시 칸이 "보통 타자보다도" 그 칸에서 더 약한가 (모집단 차이를 뺀 정답 기준)
     pp = float((pers[idx][f] > 0).mean()) if f.any() else np.nan
-    return skill, prec, cover, per, pp
+    # 강점(헛스윙이 적은 칸): P(칸 < 내 평균) ≥ 0.8 → 정답도 평균보다 적은가
+    g = (prob[idx] <= 1 - FLAG_P) & (wt[idx] > 0)
+    sp = float((truth[idx][g] < 0).mean()) if g.any() else np.nan
+    return skill, prec, cover, per, pp, sp, float(g.any(1).mean())
 
 
 def main(src, out):
@@ -137,7 +140,8 @@ def main(src, out):
                                 "skill_R2": round(s0[0], 3), "skill_CI": ci(0),
                                 "flag_precision": round(s0[1], 3), "precision_CI": ci(1),
                                 "batters_with_flag": round(s0[2], 3), "flags_per_batter": round(s0[3], 2),
-                                "personal_precision": round(s0[4], 3), "personal_precision_CI": ci(4)})
+                                "personal_precision": round(s0[4], 3), "personal_precision_CI": ci(4),
+                                "strength_precision": round(s0[5], 3), "strength_precision_CI": ci(5), "batters_with_strength": round(s0[6], 3)})
     # 정답 잡음 때문에 정밀도의 상한이 어디인지: B 반 안에서 다시 반으로 나눈 상대 헛스윙 부호 일치율(참고)
     # 추출 반복 평균 (점추정), CI는 각 반복 CI의 평균
     summ = []
@@ -152,13 +156,15 @@ def main(src, out):
             summ.append({"N": N, "noise": noise, "mode": mode, "skill_R2": avg("skill_R2"), "skill_CI": avgci("skill_CI"),
                          "flag_precision": avg("flag_precision"), "precision_CI": avgci("precision_CI"),
                          "personal_precision": avg("personal_precision"), "personal_precision_CI": avgci("personal_precision_CI"),
-                         "batters_with_flag": avg("batters_with_flag"), "flags_per_batter": avg("flags_per_batter")})
+                         "batters_with_flag": avg("batters_with_flag"), "flags_per_batter": avg("flags_per_batter"),
+                         "strength_precision": avg("strength_precision"), "strength_precision_CI": avgci("strength_precision_CI"),
+                         "batters_with_strength": avg("batters_with_strength")})
     rep["summary"] = summ
     rep["dimension"] = DIM
     (Path(out) / ("record_pitch.json" if DIM == "grp" else "record.json")).write_text(json.dumps(rep, indent=2, ensure_ascii=False))
     for r in rep["summary"]:
         print(r["N"], r["noise"], r["mode"][:12], "R2", r["skill_R2"], r["skill_CI"],
-              "prec", r["flag_precision"], r["precision_CI"], "cover", r["batters_with_flag"], "flags", r["flags_per_batter"], "pers", r["personal_precision"], r["personal_precision_CI"])
+              "prec", r["flag_precision"], r["precision_CI"], "cover", r["batters_with_flag"], "flags", r["flags_per_batter"], "pers", r["personal_precision"], r["personal_precision_CI"], "STR", r["strength_precision"], r["strength_precision_CI"], r["batters_with_strength"])
     print(rep["rows"], rep["batters"])
 
 
