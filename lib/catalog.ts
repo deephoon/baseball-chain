@@ -1,5 +1,5 @@
-// 시행 목록(Supabase trials + athletes.level)을 읽습니다. 서버에서만 부릅니다.
-// 결과는 1시간 동안 캐시합니다. 데이터는 업로드할 때만 바뀝니다.
+// 기록 목록(Supabase trials + athletes.level) 서버 조회 유틸리티
+// 결과 1시간 캐시 적용 (데이터 업로드 시 갱신)
 
 import { cacheLife } from "next/cache";
 import type { TrialRow } from "./levels";
@@ -37,7 +37,7 @@ export async function getCatalog(): Promise<Catalog> {
         `${url}/rest/v1/trials?select=${select}&order=id.asc&limit=${PAGE}&offset=${offset}`,
         { headers: { apikey: key, Authorization: `Bearer ${key}` } },
       );
-      if (!res.ok) return { ok: false, reason: `목록 요청 실패 (HTTP ${res.status})` };
+      if (!res.ok) return { ok: false, reason: `목록을 불러오지 못했습니다 (HTTP ${res.status})` };
       const page = (await res.json()) as Raw[];
       for (const r of page) {
         seen.set(r.id, {
@@ -54,7 +54,7 @@ export async function getCatalog(): Promise<Catalog> {
       if (page.length < PAGE) break;
     }
   } catch (e) {
-    return { ok: false, reason: `목록을 읽지 못했습니다. ${(e as Error).message}` };
+    return { ok: false, reason: `목록을 불러오지 못했습니다. ${(e as Error).message}` };
   }
   return { ok: true, rows: [...seen.values()] };
 }

@@ -14,18 +14,18 @@ export default function SiteFooter() {
         <div className="md:col-span-4">
           <p className="mb-2 font-medium text-ink-2">데이터와 모델</p>
           <p>
-            OpenBiomechanics Project (Driveline Baseball), CC BY-NC-SA 4.0. 프로 구단 직원의 사용은 원본 라이선스가 금지합니다.
+            OpenBiomechanics Project (Driveline Baseball), CC BY-NC-SA 4.0. 원본 라이선스상 프로 구단 직원은 별도 허가 없이 쓸 수 없습니다.
           </p>
           <p className="mt-1">3D 사람 모델: MakeHuman (CC0).</p>
         </div>
         <div className="md:col-span-3">
           <p className="mb-2 font-medium text-ink-2">근거 표시</p>
           <ul className="flex flex-col gap-1.5">
-            <li><EvidenceBadge kind="실측" /> 측정한 값</li>
-            <li><EvidenceBadge kind="계산" /> 원본이 계산한 값</li>
-            <li><EvidenceBadge kind="추정" /> 표준 비율로 구한 값</li>
+            <li><EvidenceBadge kind="실측" /> 장비로 직접 잰 값</li>
+            <li><EvidenceBadge kind="계산" /> 실측값으로 계산한 값</li>
+            <li><EvidenceBadge kind="추정" /> 표준 비율로 어림잡은 값</li>
           </ul>
-          <Link href="/explore" className="mt-3 inline-block text-ink-2 hover:text-ink">시행 탐색 →</Link>
+          <Link href="/explore" className="mt-3 inline-block text-ink-2 hover:text-ink">기록 찾기 →</Link>
         </div>
       </Container>
     </footer>

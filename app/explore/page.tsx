@@ -6,14 +6,14 @@ import { Container, Eyebrow } from "@/components/ui";
 import { getCatalog } from "@/lib/catalog";
 import { SAMPLE_TRIALS } from "@/lib/trial";
 
-export const metadata: Metadata = { title: "시행 탐색 · Baseball Chain" };
+export const metadata: Metadata = { title: "기록 찾기 · Baseball Chain" };
 
 async function Catalog() {
   const c = await getCatalog();
   if (!c.ok) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-card border border-amber-900/60 bg-amber-950/20 p-6">
-        <p className="font-medium text-amber-200">시행 목록을 불러오지 못했습니다.</p>
+        <p className="font-medium text-amber-200">기록 목록을 불러오지 못했습니다.</p>
         <p className="text-sm text-ink-2">{c.reason} 아래 샘플은 바로 볼 수 있습니다.</p>
         <div className="flex flex-wrap gap-2">
           {SAMPLE_TRIALS.map((s) => (
@@ -52,9 +52,9 @@ export default function ExplorePage() {
       <Container className="flex flex-col gap-8 py-10 md:py-14">
         <div>
           <Eyebrow>탐색</Eyebrow>
-          <h1 className="mt-3 text-title font-semibold text-ink md:text-[2.25rem]">시행 탐색</h1>
+          <h1 className="mt-3 text-title font-semibold text-ink md:text-[2.25rem]">기록 찾기</h1>
           <p className="mt-2 max-w-xl text-[15px] text-ink-2">
-            투구와 타격 시행을 고릅니다. 카드를 누르면 3D로 힘의 흐름을 봅니다.
+            투구와 타격 기록을 고릅니다. 카드를 누르면 3D로 힘의 흐름을 봅니다.
           </p>
         </div>
         <Suspense fallback={<Skeleton />}>

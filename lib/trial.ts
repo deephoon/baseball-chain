@@ -1,6 +1,6 @@
-// 시행(trial) 파일을 읽고, 프레임별 값을 꺼내는 도구입니다.
-// 파일 형식: {id}.json(헤더) + {id}.bin(float32, little-endian, frames × columns, 행 우선).
-// 좌표계: 원본은 z가 위쪽(m)입니다. three.js는 y가 위쪽이므로 (x, y, z) → (x, z, -y)로 바꿉니다.
+// 기록(trial) 파일 읽기 및 프레임별 값 추출 유틸리티
+// 파일 형식: {id}.json(헤더) + {id}.bin(float32, little-endian, frames × columns, 행 우선)
+// 좌표계 변환: 원본 z-up(m) → three.js y-up (x, y, z) → (x, z, -y)
 
 export type MotionType = "pitch" | "swing";
 
@@ -38,8 +38,8 @@ export type Trial = {
 };
 
 export const SAMPLE_TRIALS: { id: string; label: string; mph: number; level: string }[] = [
-  { id: "pitch-1031_2", label: "투구 샘플 · 90.4 mph", mph: 90.4, level: "college" },
-  { id: "swing-103_1", label: "타격 샘플 · 타구 속도 97.2 mph", mph: 97.2, level: "high_school" },
+  { id: "pitch-1031_2", label: "투구 기록 샘플 · 90.4 mph", mph: 90.4, level: "college" },
+  { id: "swing-103_1", label: "타격 기록 샘플 · 타구 속도 97.2 mph", mph: 97.2, level: "high_school" },
 ];
 
 export function motionOf(id: string): MotionType {
@@ -56,11 +56,11 @@ async function fetchPair(base: string, motion: MotionType, id: string) {
     fetch(`${base}/${motion}/${id}.json`),
     fetch(`${base}/${motion}/${id}.bin`),
   ]);
-  if (!h.ok || !b.ok) throw new Error(`시행 파일을 찾지 못했습니다: ${id}`);
+  if (!h.ok || !b.ok) throw new Error(`기록 파일을 찾지 못했습니다: ${id}`);
   const header = (await h.json()) as TrialHeader;
   const data = new Float32Array(await b.arrayBuffer());
   if (data.length !== header.frames * header.columns.length) {
-    throw new Error(`시행 파일 크기가 헤더와 다릅니다: ${id}`);
+    throw new Error(`기록 파일 크기가 헤더와 다릅니다: ${id}`);
   }
   return { header, data };
 }
@@ -144,15 +144,41 @@ export function frameAtTime(trial: Trial, tMs: number): number {
 }
 
 export const EVENT_LABELS: Record<string, string> = {
-  peak_knee_height: "다리 최고점",
-  foot_contact: "앞발 착지",
-  foot_plant: "앞발 고정",
-  max_external_rotation: "최대 외회전",
-  ball_release: "릴리스",
-  max_internal_rotation: "최대 내회전",
-  front_foot_contact: "앞발 착지",
-  front_foot_plant: "앞발 고정",
-  contact: "임팩트",
+  peak_knee_height: "다리 들기",
+  foot_contact: "앞발 닿음",
+  foot_plant: "앞발 체중 실림",
+  max_external_rotation: "팔 뒤로 젖힘",
+  ball_release: "공 놓는 순간",
+  max_internal_rotation: "팔 안쪽 회전",
+  front_foot_contact: "앞발 닿음",
+  front_foot_plant: "앞발 체중 실림",
+  contact: "공 맞힌 순간",
+};
+
+// 이벤트 버튼·눈금 hover 설명 및 기술 용어 병기용
+export const EVENT_HINTS: Record<string, string> = {
+  peak_knee_height: "다리를 가장 높이 든 순간",
+  foot_contact: "앞발이 닿은 순간 (앞발 착지)",
+  foot_plant: "앞발에 체중이 실린 순간 (앞발 고정)",
+  max_external_rotation: "팔이 가장 뒤로 젖혀진 순간 (최대 외회전)",
+  ball_release: "공 놓는 순간 (릴리스)",
+  max_internal_rotation: "팔이 가장 안쪽으로 돈 순간 (최대 내회전)",
+  front_foot_contact: "앞발이 닿은 순간 (앞발 착지)",
+  front_foot_plant: "앞발에 체중이 실린 순간 (앞발 고정)",
+  contact: "공을 맞힌 순간 (임팩트)",
+};
+
+// 그래프 점선 겹침 방지용 축약 이벤트 라벨
+export const EVENT_SHORT_LABELS: Record<string, string> = {
+  peak_knee_height: "다리 들기",
+  foot_contact: "앞발 닿음",
+  foot_plant: "체중 실림",
+  max_external_rotation: "팔 젖힘",
+  ball_release: "공 놓음",
+  max_internal_rotation: "안쪽 회전",
+  front_foot_contact: "앞발 닿음",
+  front_foot_plant: "체중 실림",
+  contact: "공 맞힘",
 };
 
 export const SEGMENT_LABELS: Record<string, string> = {
@@ -162,22 +188,34 @@ export const SEGMENT_LABELS: Record<string, string> = {
   shank_lead: "앞다리 정강이",
   thigh_rear: "뒷다리 허벅지",
   shank_rear: "뒷다리 정강이",
-  upper_arm_throw: "던지는 팔 위팔",
-  forearm_throw: "던지는 팔 아래팔",
+  upper_arm_throw: "던지는 쪽 위팔",
+  forearm_throw: "던지는 쪽 아래팔",
   hand_throw: "던지는 손",
-  upper_arm_glove: "글러브 팔 위팔",
-  forearm_glove: "글러브 팔 아래팔",
+  upper_arm_glove: "글러브 쪽 위팔",
+  forearm_glove: "글러브 쪽 아래팔",
   hand_glove: "글러브 손",
-  upper_arm_lead: "앞팔 위팔",
-  forearm_lead: "앞팔 아래팔",
-  hand_lead: "앞손",
-  upper_arm_rear: "뒷팔 위팔",
-  forearm_rear: "뒷팔 아래팔",
-  hand_rear: "뒷손",
+  upper_arm_lead: "앞쪽 위팔",
+  forearm_lead: "앞쪽 아래팔",
+  hand_lead: "앞쪽 손",
+  upper_arm_rear: "뒤쪽 위팔",
+  forearm_rear: "뒤쪽 아래팔",
+  hand_rear: "뒤쪽 손",
   bat: "배트",
 };
 
-// 힘 전달 사슬(몸 중심 → 끝)입니다. 순서대로 운동 에너지 최고점이 오면 전달이 좋습니다.
+// 좁은 순서 타임라인 표시용 축약 부위명
+export const SEGMENT_SHORT_LABELS: Record<string, string> = {
+  pelvis: "골반",
+  torso: "몸통",
+  upper_arm_throw: "위팔",
+  forearm_throw: "아래팔",
+  hand_throw: "손",
+  upper_arm_lead: "위팔",
+  forearm_lead: "아래팔",
+  hand_lead: "손",
+};
+
+// 힘 전달 사슬 순서(몸 중심 → 끝) 반환
 export function chainSegments(motion: MotionType): string[] {
   return motion === "pitch"
     ? ["pelvis", "torso", "upper_arm_throw", "forearm_throw", "hand_throw"]
@@ -186,8 +224,7 @@ export function chainSegments(motion: MotionType): string[] {
 
 export type ChainPeak = { segment: string; tMs: number; peak: number };
 
-// 동작 구간(첫 착지 300 ms 전 ~ 기준 이벤트 50 ms 후) 안에서 최고점을 찾습니다.
-// 동작 뒤 팔로스루의 큰 값은 제외합니다.
+// 동작 구간(첫 착지 300 ms 전 ~ 기준 이벤트 50 ms 후) 내 정점 탐색 (팔로스루 제외)
 export function chainPeaks(trial: Trial): ChainPeak[] {
   const t = series(trial, "t_ms");
   if (!t) return [];

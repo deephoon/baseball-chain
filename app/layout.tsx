@@ -10,8 +10,8 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 const notoKr = Noto_Sans_KR({ variable: "--font-noto-kr", weight: ["400", "500", "600", "700"], preload: false, display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Baseball Chain · 힘의 흐름을 보는 야구 분석",
-  description: "투구와 타격에서 힘이 어디서 만들어지고, 어디로 넘어가고, 어디서 새는지 3D로 봅니다.",
+  title: "Baseball Chain · 힘의 흐름을 보는 야구 동작 분석",
+  description: "모션캡처와 힘판 측정 데이터로 투구와 타격에서 힘이 어디서 만들어지고, 어디로 넘어가고, 어디서 새는지 3D로 보여 줍니다.",
 };
 
 export const viewport: Viewport = { themeColor: "#07070a" };

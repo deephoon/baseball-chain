@@ -11,7 +11,7 @@ async function Viewer({ params }: { params: Promise<{ id: string }> }) {
   const row = c.ok ? c.rows.find((r) => r.id === id) : undefined;
   const sample = SAMPLE_TRIALS.find((s) => s.id === id);
   const meta: TrialMeta = row ? { mph: row.mph, level: row.level } : sample ? { mph: sample.mph, level: sample.level } : null;
-  return <TrialViewer id={id} meta={meta} />;
+  return <TrialViewer key={id} id={id} meta={meta} />;
 }
 
 async function Crumb({ params }: { params: Promise<{ id: string }> }) {
@@ -19,7 +19,7 @@ async function Crumb({ params }: { params: Promise<{ id: string }> }) {
   const m = motionOf(id);
   return (
     <nav aria-label="위치" className="flex items-center gap-1.5 text-[13px] text-ink-3">
-      <Link href="/explore" className="hover:text-ink">시행 탐색</Link>
+      <Link href="/explore" className="hover:text-ink">기록 찾기</Link>
       <span>/</span>
       <Link href={`/explore?m=${m}`} className="hover:text-ink">{m === "pitch" ? "투구" : "타격"}</Link>
       <span>/</span>

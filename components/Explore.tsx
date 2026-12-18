@@ -1,6 +1,6 @@
 "use client";
 
-// 시행 탐색: 종목·수준·손 방향으로 거르고, 속도로 정렬합니다. 조건은 주소(URL)에 남습니다.
+// 기록 찾기: 종목·수준·손 방향 필터링 및 속도 정렬, 조건을 URL 쿼리에 반영함
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -112,8 +112,8 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
           })}
           <span className="ml-2 text-xs text-ink-3">손</span>
           {[
-            ["R", "오른쪽"],
-            ["L", "왼쪽"],
+            ["R", "오른손"],
+            ["L", "왼손"],
           ].map(([v, label]) => (
             <button
               key={v}
@@ -138,8 +138,8 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onBlur={() => query !== q && set({ q: query.trim() || null })}
-              placeholder="선수·시행 번호 검색"
-              aria-label="선수 또는 시행 번호 검색"
+              placeholder="선수·기록 번호 검색"
+              aria-label="선수 또는 기록 번호 검색"
               className="w-44 rounded-md border border-line-strong bg-raised px-2.5 py-1 text-sm text-ink placeholder:text-ink-3 focus:border-ink-3 focus:outline-none"
             />
           </form>
@@ -170,7 +170,7 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
       {/* 요약 + 분포 */}
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <p className="text-sm text-ink-2">
-          <span className="text-lg font-semibold tabular-nums text-ink">{list.length.toLocaleString()}</span>개 시행
+          <span className="text-lg font-semibold tabular-nums text-ink">{list.length.toLocaleString()}</span>개 기록
           {hist && (
             <span className="ml-2 text-ink-3">
               · {hist.min.toFixed(1)}–{hist.max.toFixed(1)} mph · 중간값 {hist.median.toFixed(1)} mph
@@ -193,7 +193,7 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
 
       {list.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-line py-16 text-center">
-          <p className="text-ink-2">조건에 맞는 시행이 없습니다.</p>
+          <p className="text-ink-2">조건에 맞는 기록이 없습니다.</p>
           <button
             onClick={() => {
               setQuery("");
@@ -259,8 +259,12 @@ function TrialCard({ r, range }: { r: TrialRow; range?: [number, number] }) {
       </div>
       <div className="mt-auto flex flex-wrap items-center gap-1.5 text-[11px] text-ink-2">
         {r.level && <span className="rounded bg-raised px-1.5 py-0.5">{LEVEL_LABELS[r.level] ?? r.level}</span>}
-        {r.hand && <span className="rounded bg-raised px-1.5 py-0.5">{r.hand === "R" ? "오른쪽" : "왼쪽"}</span>}
-        {!r.force && <span className="rounded bg-raised px-1.5 py-0.5 text-ink-3">반력 없음</span>}
+        {r.hand && <span className="rounded bg-raised px-1.5 py-0.5">{r.hand === "R" ? "오른손" : "왼손"}</span>}
+        {!r.force && (
+          <span className="rounded bg-raised px-1.5 py-0.5 text-ink-3" title="땅을 미는 힘(지면 반력) 데이터 없음">
+            반력 없음
+          </span>
+        )}
         <span className="ml-auto text-ink-3 transition group-hover:text-ink">보기 →</span>
       </div>
     </Link>
