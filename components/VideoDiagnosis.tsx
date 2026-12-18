@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   POST_EVENT_MS,
   computeChain,
+  loadChainRef,
   nearestTrials,
   percentileOf,
   quantile,
@@ -60,14 +61,7 @@ function formatMs(ms: number): string {
   return r < 0 ? `−${Math.abs(r)} ms` : `${r} ms`;
 }
 
-let refPromise: Promise<ChainRef> | null = null;
-function loadRef() {
-  refPromise ??= fetch("/data/chain-ref.json").then((r) => {
-    if (!r.ok) throw new Error("프로 기준표를 불러오지 못했습니다.");
-    return r.json() as Promise<ChainRef>;
-  });
-  return refPromise;
-}
+const loadRef = loadChainRef;
 
 export default function VideoDiagnosis() {
   const [file, setFile] = useState<File | null>(null);

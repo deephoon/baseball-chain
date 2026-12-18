@@ -8,7 +8,7 @@
 // 출력: public/data/chain-ref.json
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { POST_EVENT_MS, computeChain, type ChainInput, type ChainRef, type RefRow } from "../lib/chain.ts";
+import { POST_EVENT_MS, computeChain, inputFromTrial, type ChainRef, type RefRow } from "../lib/chain.ts";
 
 type Header = {
   id: string;
@@ -45,39 +45,6 @@ async function catalog(): Promise<CatRow[]> {
     if (page.length < 1000) break;
   }
   return out;
-}
-
-// 원본 좌표(z 위쪽)를 y 위쪽으로 바꿉니다: (x, y, z) → (x, z, -y)
-function joint(h: Header, data: Float32Array, name: string): Float64Array {
-  const base = h.joints[name];
-  const w = h.columns.length;
-  const ix = h.columns.indexOf(`${base}_x`);
-  const out = new Float64Array(h.frames * 3).fill(NaN);
-  if (ix < 0) return out;
-  for (let f = 0; f < h.frames; f++) {
-    out[f * 3] = data[f * w + ix];
-    out[f * 3 + 1] = data[f * w + ix + 2];
-    out[f * 3 + 2] = -data[f * w + ix + 1];
-  }
-  return out;
-}
-
-export function inputFromTrial(h: Header, data: Float32Array, motion: "pitch" | "swing"): ChainInput {
-  const j = (n: string) => joint(h, data, n);
-  const arm = motion === "pitch" ? "throw" : "lead";
-  return {
-    hz: h.sample_hz,
-    leadHip: j("lead_hip"),
-    rearHip: j("rear_hip"),
-    leadShoulder: j(motion === "pitch" ? "glove_shoulder" : "lead_shoulder"),
-    rearShoulder: j(motion === "pitch" ? "throw_shoulder" : "rear_shoulder"),
-    armShoulder: j(`${arm}_shoulder`),
-    armElbow: j(`${arm}_elbow`),
-    armWrist: j(`${arm}_wrist`),
-    leadKnee: j("lead_knee"),
-    leadAnkle: j("lead_ankle"),
-    armMode: motion === "pitch" ? "elbowExtension" : "upperArm",
-  };
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;

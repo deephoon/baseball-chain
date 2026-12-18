@@ -19,6 +19,7 @@ import {
   type MotionType,
   type Trial,
 } from "@/lib/trial";
+import { POST_EVENT_MS, computeChain, inputFromTrial, loadChainRef, quantile, type ChainKey, type ChainResult, type RefRow } from "@/lib/chain";
 import { Badge, Button, ButtonLink, Card, CardHeader, EvidenceBadge, Kbd, Segmented, cx } from "./ui";
 import { CHAIN_COLORS } from "./EnergyChart";
 
@@ -36,13 +37,6 @@ const UI_HZ = 30;
 
 function subjectParticle(word: string): string {
   return hasBatchim(word) ? "이" : "가";
-}
-
-function formatMs(ms: number, showPlus = false): string {
-  const rounded = Math.round(ms);
-  if (rounded === 0) return "0 ms";
-  if (rounded < 0) return `−${Math.abs(rounded)} ms`;
-  return showPlus ? `+${rounded} ms` : `${rounded} ms`;
 }
 
 // 받침 유무에 따른 조사 선택 (이/가, 도 등 공통)
@@ -179,8 +173,6 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
   const peaks = useMemo(() => chainPeaks(trial), [trial]);
   // 한 장면(1/측정 속도) 이내 차이는 측정 해상도로 순서를 가를 수 없어 동시로 처리
   const sameTol = 1000 / trial.header.sample_hz + 0.5;
-  const firstInversionIndex = peaks.findIndex((p, i) => i > 0 && peaks[i - 1].tMs - p.tMs > sameTol);
-  const inOrder = firstInversionIndex === -1;
   const events = useMemo(() => Object.entries(h.events_ms).sort((a, b) => a[1] - b[1]), [h.events_ms]);
   const nowMs = t[frame] ?? 0;
   const phase = [...events].reverse().find(([, v]) => v <= nowMs + 0.5);
@@ -193,26 +185,26 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
     setViewNonce((n) => n + 1);
   };
 
-  const torso = peaks.find((p) => p.segment === "torso");
-  const hand = peaks[peaks.length - 1];
-  const lag = torso && hand ? hand.tMs - torso.tMs : null;
   const label = (seg: string) => segmentLabel(seg, h.handedness);
-  // 운동 에너지 최고점 = 부위 무게중심 최고 속도 시점 (질량 일정)
-  let verdict = "부위별 최고 속도 시점을 찾지 못했습니다.";
-  const alsoInverted: string[] = [];
-  if (peaks.length > 0) {
-    if (inOrder) {
-      verdict = "골반부터 손까지 차례로 빨라졌습니다.";
-    } else {
-      const b = peaks[firstInversionIndex];
-      const a = peaks[firstInversionIndex - 1];
-      const n = Math.round(a.tMs - b.tMs);
-      verdict = `${label(b.segment)}${subjectParticle(label(b.segment))} ${label(a.segment)}보다 ${n} ms 먼저 가장 빨라졌습니다. 이 구간에서 힘이 샐 수 있습니다.`;
-      peaks.forEach((p, i) => {
-        if (i > firstInversionIndex && peaks[i - 1].tMs - p.tMs > sameTol) alsoInverted.push(label(p.segment));
-      });
-    }
-  }
+  // 회전 순서 판정: 영상 진단·선수 기준표와 같은 계산(lib/chain.ts)
+  const chain = useMemo(
+    () => computeChain(inputFromTrial(h, trial.data, trial.motionType), { postEventMs: POST_EVENT_MS[trial.motionType] }),
+    [h, trial.data, trial.motionType],
+  );
+  const [refRows, setRefRows] = useState<RefRow[] | "error" | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadChainRef()
+      .then((r) => alive && setRefRows(r[trial.motionType].filter((x) => x.id !== h.id)))
+      .catch(() => alive && setRefRows("error"));
+    return () => {
+      alive = false;
+    };
+  }, [trial.motionType, h.id]);
+  const seq = useMemo(
+    () => sequenceGaps(chain, Array.isArray(refRows) ? refRows : null, trial.motionType, h.handedness),
+    [chain, refRows, trial.motionType, h.handedness],
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -462,24 +454,10 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
 
           {tab === "flow" && (
             <div className="flex flex-col gap-5 p-4 md:p-5" role="tabpanel">
-              <div className={cx("rounded-xl p-4 ring-1 ring-inset", peaks.length === 0 ? "bg-raised/60 ring-line" : inOrder ? "bg-emerald-500/5 ring-emerald-500/20" : "bg-amber-500/5 ring-amber-500/20")}>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-ink-3">힘 전달 순서 (키네틱 체인)</p>
-                  {peaks.length > 0 && <Badge tone={inOrder ? "emerald" : "amber"}>{inOrder ? "순서대로 전달" : "순서 바뀜"}</Badge>}
-                </div>
-                <p className="mt-2 text-sm leading-relaxed text-ink">{verdict}</p>
-                {alsoInverted.length > 0 && (
-                  <p className="mt-1 text-xs text-ink-2">{alsoInverted.join(", ")}도 순서 바뀜</p>
-                )}
-                {lag != null && (
-                  <p className="mt-2 text-xs text-ink-2" title="몸통 최고 속도 시점부터 손 최고 속도 시점까지">
-                    몸통 → 손 <span className="font-mono font-medium tabular-nums text-ink">{formatMs(lag)}</span>
-                  </p>
-                )}
-              </div>
+              <SequenceCard seq={seq} refState={refRows === null ? "loading" : refRows === "error" ? "error" : "ready"} motion={trial.motionType} />
 
               <div>
-                <p className="mb-2 text-xs font-medium text-ink-3">부위별 최고 속도 시점</p>
+                <p className="mb-2 text-xs font-medium text-ink-3">부위별 최고 속도 시점 (무게중심 이동)</p>
                 <PeakTimeline
                   peaks={peaks}
                   nowMs={nowMs}
@@ -506,6 +484,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
               ) : (
                 <EvidenceRow kind="추정">척추·쇄골·목·머리·발 위치 · 표준 신체 비율</EvidenceRow>
               )}
+              <EvidenceRow kind="계산">힘 전달 순서 · 골반선·어깨선 회전 속도, 팔 각속도, 손 속도 · 측정 선수 1,088명 분포 비교</EvidenceRow>
               <EvidenceRow kind="추정">부위별 운동 에너지(J) · 부위 무게중심 속도 기준, 회전 제외 · 표준 질량 비율</EvidenceRow>
               <EvidenceRow kind="추정">힘 전달 열지도 · 운동 에너지 증가 속도 기준</EvidenceRow>
               {hasEnergyFlow && (
@@ -609,6 +588,99 @@ function Scrubber({
   );
 }
 
+type GapStatus = "in" | "long" | "short" | "unstable" | "none";
+type SeqGap = { from: string; to: string; mine: number; lo: number; hi: number; status: GapStatus };
+type Seq = { gaps: SeqGap[]; n: number };
+
+// 회전 순서 구간: 골반 회전 → 몸통 회전 → 팔 → 손 속도
+// 구간 간격(뒤 부위 정점 − 앞 부위 정점, ms)을 같은 동작 측정 선수의 가운데 80%(10~90%) 범위와 비교
+function sequenceGaps(chain: ChainResult, rows: RefRow[] | null, motion: MotionType, handedness: string): Seq {
+  const armName = motion === "pitch" ? "팔꿈치 펴짐" : `${segmentLabel("upper_arm_lead", handedness)} 회전`;
+  const name: Record<ChainKey, string> = { pelvis: "골반 회전", torso: "몸통 회전", arm: armName, hand: "손 속도" };
+  const defs: { a: ChainKey; b: ChainKey; mine: number; ref: (r: RefRow) => number }[] = [
+    { a: "pelvis", b: "torso", mine: chain.gaps.torsoPelvis, ref: (r) => r.tp },
+    { a: "torso", b: "arm", mine: chain.gaps.armTorso, ref: (r) => r.at },
+    { a: "arm", b: "hand", mine: chain.gaps.handArm, ref: (r) => r.ha },
+  ];
+  const gaps = defs.map(({ a, b, mine, ref }) => {
+    const vals = rows?.map(ref) ?? [];
+    const lo = vals.length ? quantile(vals, 0.1) : NaN;
+    const hi = vals.length ? quantile(vals, 0.9) : NaN;
+    // 30 ms 넘게 떨어진 비슷한 봉우리가 있으면 정점 시각이 불안정해 판정 제외
+    const unstable = chain.peaks[a].ambiguous || chain.peaks[b].ambiguous;
+    const status: GapStatus = unstable ? "unstable" : !vals.length ? "none" : mine < lo ? "short" : mine > hi ? "long" : "in";
+    return { from: name[a], to: name[b], mine, lo, hi, status };
+  });
+  return { gaps, n: rows?.length ?? 0 };
+}
+
+const signedMs = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(Math.round(v))}`;
+
+function sequenceVerdict(seq: Seq): string {
+  const out = seq.gaps.find((g) => g.status === "long" || g.status === "short");
+  if (!out) {
+    return seq.gaps.every((g) => g.status === "in")
+      ? "구간마다 측정 선수들과 비슷한 간격으로 힘이 이어졌습니다."
+      : "판정할 수 있는 구간은 모두 측정 선수 범위 안입니다.";
+  }
+  if (out.mine < 0) {
+    const first = `${out.to}${subjectParticle(out.to)} ${out.from}보다 ${signedMs(-out.mine)} ms 먼저 빨라졌습니다.`;
+    return out.lo >= 0
+      ? `${first} 측정 선수 대부분은 ${out.from}${subjectParticle(out.from)} 먼저입니다.`
+      : `${first} 측정 선수 범위(${signedMs(out.lo)}~${signedMs(out.hi)} ms)를 벗어납니다.`;
+  }
+  return `${out.from} → ${out.to} 간격이 ${signedMs(out.mine)} ms로, 측정 선수 범위(${signedMs(out.lo)}~${signedMs(out.hi)} ms)보다 ${out.status === "long" ? "깁니다" : "짧습니다"}.`;
+}
+
+const STATUS_TEXT: Record<GapStatus, string> = { in: "범위 안", long: "김", short: "짧음", unstable: "불안정", none: "—" };
+
+function SequenceCard({ seq, refState, motion }: { seq: Seq; refState: "loading" | "error" | "ready"; motion: MotionType }) {
+  const outCount = seq.gaps.filter((g) => g.status === "long" || g.status === "short").length;
+  return (
+    <div className="rounded-xl bg-raised/60 p-4 ring-1 ring-inset ring-line">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-ink-3">힘 전달 순서 (키네틱 체인)</p>
+        {refState === "ready" && (
+          <Badge tone={outCount === 0 ? "emerald" : "amber"}>{outCount === 0 ? "선수 범위 안" : `범위 밖 ${outCount}곳`}</Badge>
+        )}
+      </div>
+      <p className="mt-2 text-sm leading-relaxed text-ink">
+        {refState === "loading" ? "측정 선수 기록과 비교하는 중" : refState === "error" ? "기준표를 불러오지 못해 간격만 표시" : sequenceVerdict(seq)}
+      </p>
+      <dl className="mt-3 flex flex-col gap-1.5 text-xs">
+        {seq.gaps.map((g) => (
+          <div key={g.from + g.to} className="grid grid-cols-[1fr_auto_auto] items-baseline gap-3">
+            <dt className="truncate text-ink-2">
+              {g.from} → {g.to}
+            </dt>
+            <dd className="whitespace-nowrap text-right font-mono tabular-nums text-ink">
+              {signedMs(g.mine)} ms
+              {Number.isFinite(g.lo) && (
+                <span className="ml-1.5 text-ink-3">
+                  ({signedMs(g.lo)}~{signedMs(g.hi)})
+                </span>
+              )}
+            </dd>
+            <dd
+              className={cx(
+                "whitespace-nowrap text-right",
+                g.status === "long" || g.status === "short" ? "rounded bg-amber-500/15 px-1 font-semibold text-amber-300" : "text-ink-3",
+              )}
+              title={g.status === "unstable" ? "비슷한 높이의 봉우리가 둘 이상이라 정점 시각이 불안정함" : undefined}
+            >
+              {STATUS_TEXT[g.status]}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-3">
+        <EvidenceBadge kind="계산" />
+        {motion === "pitch" ? "투구" : "타격"} 측정 선수 {seq.n.toLocaleString()}명 · 괄호 = 가운데 80% 범위
+      </p>
+    </div>
+  );
+}
+
 // 시간 칸 표기: 기준 시점 전·후 (부호 대신 말로 표시)
 function beforeAfter(ms: number): string {
   const r = Math.round(ms);
@@ -661,7 +733,7 @@ function PeakTimeline({
                 onClick={() => onSeek(p.tMs)}
                 className={cx("grid min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-raised sm:min-h-9", cols)}
               >
-                <span className={cx("truncate text-[13px]", late ? "font-medium text-amber-300" : "text-ink")}>
+                <span className="truncate text-[13px] text-ink">
                   <span className="mr-1 font-mono text-xs text-ink-3">{i + 1}</span>
                   {shortName}
                 </span>
@@ -669,10 +741,7 @@ function PeakTimeline({
                   <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
                   <span className="absolute top-1/2 h-3 w-px -translate-y-1/2 bg-ink/40" style={{ left: x(nowMs) }} />
                   <span
-                    className={cx(
-                      "absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface",
-                      late && "outline outline-1 outline-offset-1 outline-amber-300",
-                    )}
+                    className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface"
                     style={{ left: x(p.tMs), background: CHAIN_COLORS[i] }}
                   />
                 </span>
@@ -680,7 +749,7 @@ function PeakTimeline({
                 <span
                   className={cx(
                     "whitespace-nowrap text-right text-xs tabular-nums",
-                    delta === null ? "text-ink-3/60" : late ? "rounded bg-amber-500/15 px-1 font-semibold text-amber-300" : "text-ink-3",
+                    delta === null ? "text-ink-3/60" : late ? "font-medium text-ink" : "text-ink-3",
                   )}
                 >
                   {delta === null ? "—" : same ? "동시" : late ? `${Math.round(-delta)} ms 먼저` : `${Math.round(delta)} ms 뒤`}

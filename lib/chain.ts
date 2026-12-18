@@ -403,6 +403,50 @@ export function computeChain(
   };
 }
 
+// ---------- 모션캡처 기록 입력 ----------
+
+// 기록 파일 헤더 중 계산에 필요한 부분
+export type TrialLike = {
+  columns: string[];
+  frames: number;
+  sample_hz: number;
+  joints: Record<string, string>;
+};
+
+// 관절 좌표 열 추출. 원본 z 위쪽 → y 위쪽 변환 (x, y, z) → (x, z, -y)
+function trialJoint(h: TrialLike, data: Float32Array, name: string): Float64Array {
+  const base = h.joints[name];
+  const w = h.columns.length;
+  const ix = base ? h.columns.indexOf(`${base}_x`) : -1;
+  const out = new Float64Array(h.frames * 3).fill(NaN);
+  if (ix < 0) return out;
+  for (let f = 0; f < h.frames; f++) {
+    out[f * 3] = data[f * w + ix];
+    out[f * 3 + 1] = data[f * w + ix + 2];
+    out[f * 3 + 2] = -data[f * w + ix + 1];
+  }
+  return out;
+}
+
+// 모션캡처 기록 → 계산 입력. 기준표(chain-ref.json)와 기록 화면이 같은 입력 사용
+export function inputFromTrial(h: TrialLike, data: Float32Array, motion: "pitch" | "swing"): ChainInput {
+  const j = (n: string) => trialJoint(h, data, n);
+  const arm = motion === "pitch" ? "throw" : "lead";
+  return {
+    hz: h.sample_hz,
+    leadHip: j("lead_hip"),
+    rearHip: j("rear_hip"),
+    leadShoulder: j(motion === "pitch" ? "glove_shoulder" : "lead_shoulder"),
+    rearShoulder: j(motion === "pitch" ? "throw_shoulder" : "rear_shoulder"),
+    armShoulder: j(`${arm}_shoulder`),
+    armElbow: j(`${arm}_elbow`),
+    armWrist: j(`${arm}_wrist`),
+    leadKnee: j("lead_knee"),
+    leadAnkle: j("lead_ankle"),
+    armMode: motion === "pitch" ? "elbowExtension" : "upperArm",
+  };
+}
+
 // ---------- 프로 기준표 ----------
 
 export type RefRow = {
@@ -432,6 +476,16 @@ export type ChainRef = {
   pitch: RefRow[];
   swing: RefRow[];
 };
+
+// 기준표 1회 로드 (기록 화면·영상 진단 공용)
+let refPromise: Promise<ChainRef> | null = null;
+export function loadChainRef(): Promise<ChainRef> {
+  refPromise ??= fetch("/data/chain-ref.json").then((r) => {
+    if (!r.ok) throw new Error("선수 기준표를 불러오지 못했습니다.");
+    return r.json() as Promise<ChainRef>;
+  });
+  return refPromise;
+}
 
 export function percentileOf(values: number[], v: number): number {
   const xs = values.filter(Number.isFinite);

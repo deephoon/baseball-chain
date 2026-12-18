@@ -119,7 +119,7 @@ export default function Home() {
               <Eyebrow>힘 전달 순서 (키네틱 체인)</Eyebrow>
               <h2 className="mt-3 text-title font-semibold text-ink">몸 중심에서 끝으로, 차례로 빨라지는 동작</h2>
               <p className="mt-4 text-[15px] leading-relaxed text-ink-2">
-                골반이 먼저 가장 빨라지고, 몸통·위팔·팔뚝·손이 차례로 이어받습니다. 순서가 바뀌면 그 구간에서 힘이 샙니다.
+                골반이 먼저 가장 빨라지고, 몸통·위팔·팔뚝·손이 차례로 이어받습니다. 기록 화면에서 구간마다 간격을 측정 선수 1,088명과 비교합니다.
               </p>
               <p className="mt-4 flex items-center gap-2 text-xs text-ink-3">
                 <EvidenceBadge kind="추정" /> 투구 샘플 #1031_2 · 부위별 최고 속도 시점
