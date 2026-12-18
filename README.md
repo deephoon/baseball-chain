@@ -11,7 +11,7 @@
 ```text
 app/                   Next.js App Router 화면
 lib/supabase/          Supabase 클라이언트
-public/models/         Blender에서 내보낸 glTF (chain.glb)
+public/models/         기본 몸(human.glb) 및 선수 모델(player.glb)
 pipeline/              로컬 전처리 (배포하지 않음)
   download.sh          공개 데이터 내려받기
   build.py             시행별 재생 파일(.bin/.json) 생성 (투구·타격)
@@ -67,6 +67,17 @@ data/                  원본·중간 데이터 (git 제외)
 | `*_energy_transfer_*`, `*_generated`, `*_seg_pwr` | 관절 에너지 흐름 (투구만, W로 추정. 원본 문서에 단위 없음) | 계산 |
 
 앞발 최대 수직력이 0.5 BW 미만인 시행은 앞발이 힘판 밖에 착지한 것으로 보고 힘 데이터를 넣지 않습니다(`quality_status = partial`).
+
+## 3D 선수 모델 다시 만들기
+
+`public/models/human.glb`를 기본 입력으로 삼아 Blender(5.2+)에서 유니폼·클리트·헤어·글러브·야구공·배트·비틀림 보조 뼈를 절차적으로 입혀 `public/models/player.glb`를 생성합니다(외부 에셋 불필요).
+
+```bash
+/opt/homebrew/bin/blender -b --python-exit-code 1 \
+  -P pipeline/model/dress_human.py -- \
+  --in public/models/human.glb \
+  --out public/models/player.glb
+```
 
 ## Supabase 설정
 

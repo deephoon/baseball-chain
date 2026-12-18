@@ -14,15 +14,14 @@ import * as THREE from "three";
 import { jointAt, series, value, type Trial } from "@/lib/trial";
 import { buildRig, type Pose, type Shape, type V3 } from "@/lib/rig";
 
-const COLD = new THREE.Color("#3b82f6");
-const WARM = new THREE.Color("#facc15");
-const HOT = new THREE.Color("#ef4444");
 const UP = new THREE.Vector3(0, 1, 0);
 const N_PER_BW = 0.35;
 
+// 에너지/흐름 모드 모두 lib/flow.ts의 thermal() 단일 램프로 통일함
 export function heatColor(ratio: number, out: THREE.Color) {
   const r = Math.min(1, Math.max(0, ratio));
-  return r < 0.5 ? out.copy(COLD).lerp(WARM, r * 2) : out.copy(WARM).lerp(HOT, (r - 0.5) * 2);
+  thermal(r, out);
+  return out;
 }
 
 const SKIN = new THREE.Color("#cdbba7");
@@ -208,7 +207,8 @@ function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: b
       const m = meshes.current[i];
       if (!m) return;
       apply(m, poses[i]);
-      if (!showParts && part.shape !== "bat") m.visible = false;
+      // 사람 모델 표시 시 관절 인형과 단순 선반 배트 숨김 (관절 인형 모드는 기존 유지)
+      if (!showParts) m.visible = false;
       const mat = m.material as THREE.MeshStandardMaterial;
       if (part.shape === "bat") return;
       if (part.shape === "joint") {
@@ -224,9 +224,10 @@ function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: b
         mat.emissive.copy(color).multiplyScalar(0.5);
       } else if (mode === "energy" && k && k.max > 0) {
         const ratio = value(trial, f, k.col) / k.max;
-        heatColor(Number.isNaN(ratio) ? 0 : ratio, color);
+        const clamped = Number.isNaN(ratio) ? 0 : Math.min(1, Math.max(0, ratio));
+        thermal(clamped, color);
         mat.color.copy(color);
-        mat.emissive.copy(color).multiplyScalar(0.3 * Math.max(0, ratio));
+        mat.emissive.copy(color).multiplyScalar(0.3 * clamped);
       } else {
         mat.color.copy(SKIN);
         mat.emissive.setRGB(0, 0, 0);
@@ -284,14 +285,14 @@ function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: b
           }}
           visible={false}
         >
-          {/* 길이 1 기준 화살표: 몸통 0.8 + 머리 0.2 */}
+          {/* 지면 반력 화살표: 무채색 라이트 그레이/화이트 톤 적용함 */}
           <mesh position={[0, 0.4, 0]}>
             <cylinderGeometry args={[0.04, 0.04, 0.8, 12]} />
-            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.85} />
+            <meshStandardMaterial color="#e4e4e7" emissive="#d4d4d8" emissiveIntensity={0.35} transparent opacity={0.88} />
           </mesh>
           <mesh position={[0, 0.9, 0]}>
             <coneGeometry args={[0.1, 0.2, 16]} />
-            <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.85} />
+            <meshStandardMaterial color="#e4e4e7" emissive="#d4d4d8" emissiveIntensity={0.35} transparent opacity={0.88} />
           </mesh>
         </group>
       ))}
@@ -317,6 +318,51 @@ function useCenter(trial: Trial): V3 {
   }, [trial]);
 }
 
+// 선수 중심을 겨냥하는 그림자 키 라이트 구성함
+function StudioLights({ center }: { center: V3 }) {
+  const keyRef = useRef<THREE.DirectionalLight | null>(null);
+  const targetObj = useMemo(() => new THREE.Object3D(), []);
+  useEffect(() => {
+    targetObj.position.set(center[0], 0.9, center[2]);
+    targetObj.updateMatrixWorld();
+    if (keyRef.current) keyRef.current.target = targetObj;
+  }, [center, targetObj]);
+
+  return (
+    <>
+      <primitive object={targetObj} />
+      <hemisphereLight args={["#f4f4f5", "#27272a", 0.55]} />
+      <directionalLight
+        ref={keyRef}
+        position={[center[0] + 3.2, 5.4, center[2] + 3.6]}
+        intensity={2.0}
+        color="#ffffff"
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-2.6}
+        shadow-camera-right={2.6}
+        shadow-camera-top={2.8}
+        shadow-camera-bottom={-1.2}
+        shadow-camera-near={0.5}
+        shadow-camera-far={14}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.018}
+      />
+      {/* 보조 필 라이트: 무채색 라이트 그레이로 그림자 쪽 윤곽 보강함 */}
+      <directionalLight position={[center[0] - 3.6, 2.6, center[2] + 2.8]} intensity={0.72} color="#e4e4e7" />
+      {/* 뒤쪽 림 라이트: 무채색 화이트/라이트 그레이로 어두운 배경에서 실루엣 분리함 */}
+      <directionalLight position={[center[0] - 2.4, 3.4, center[2] - 3.8]} intensity={1.15} color="#f4f4f5" />
+      {/* 절차적 무채색 스튜디오 환경광 */}
+      <Environment resolution={256} frames={1}>
+        <Lightformer form="rect" intensity={2.1} color="#ffffff" position={[0, 4.5, 2]} scale={[6, 2.5, 1]} />
+        <Lightformer form="rect" intensity={1.1} color="#f4f4f5" position={[4, 2.0, 2]} rotation-y={-Math.PI / 3} scale={[4, 2.5, 1]} />
+        <Lightformer form="rect" intensity={0.85} color="#d4d4d8" position={[-4, 1.8, 0]} rotation-y={Math.PI / 2} scale={[4, 2.2, 1]} />
+        <Lightformer form="ring" intensity={0.45} color="#3f3f46" position={[0, -2, 0]} rotation-x={-Math.PI / 2} scale={[6, 6, 1]} />
+      </Environment>
+    </>
+  );
+}
+
 export default function TrialScene({
   trial,
   frameRef,
@@ -330,21 +376,13 @@ export default function TrialScene({
   const flow = useMemo(() => flowField(trial), [trial]);
   return (
     <Canvas
-      shadows
+      shadows="percentage"
+      gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       camera={{ position: [center[0] + 0.9, 1.4, center[2] + 4.4], fov: 38 }}
       dpr={[1, 2]}
     >
-      <color attach="background" args={["#0b0b0f"]} />
-      <hemisphereLight args={["#ffffff", "#1f2937", 0.45]} />
-      <directionalLight position={[4, 6, 3]} intensity={1.5} castShadow shadow-mapSize={[1024, 1024]} />
-      {/* 뒤쪽 테 조명: 어두운 배경에서 몸 윤곽을 살립니다. */}
-      <directionalLight position={[-3, 3, -4]} intensity={0.9} color="#a5b4fc" />
-      {/* 스튜디오 반사광(외부 파일 없이 장면 안에서 만듭니다): 피부·옷에 부드러운 반사를 줍니다. */}
-      <Environment resolution={128} frames={1}>
-        <Lightformer form="rect" intensity={2} position={[0, 4, 2]} scale={[6, 2, 1]} />
-        <Lightformer form="rect" intensity={1} position={[-4, 1.5, 0]} rotation-y={Math.PI / 2} scale={[4, 2, 1]} />
-        <Lightformer form="rect" intensity={0.6} color="#93c5fd" position={[4, 1.5, -2]} rotation-y={-Math.PI / 2} scale={[4, 2, 1]} />
-      </Environment>
+      <color attach="background" args={["#0b0b0c"]} />
+      <StudioLights center={center} />
       <Body trial={trial} frameRef={frameRef} mode={mode} showParts={model === "mannequin"} flow={flow} />
       {model === "human" && (
         <Suspense fallback={null}>
@@ -352,14 +390,19 @@ export default function TrialScene({
         </Suspense>
       )}
       {mode === "flow" && <FlowPath trial={trial} frameRef={frameRef} flow={flow} />}
-      <ContactShadows position={[center[0], 0.001, center[2]]} scale={8} blur={2.2} opacity={0.55} far={3} />
+      {/* 바닥 그림자 수신 평면 + 접지 부드러운 그림자 */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center[0], 0.0005, center[2]]} receiveShadow>
+        <planeGeometry args={[12, 12]} />
+        <shadowMaterial transparent opacity={0.38} />
+      </mesh>
+      <ContactShadows position={[center[0], 0.001, center[2]]} resolution={256} scale={8} blur={2.4} opacity={0.45} far={2.5} />
       <Grid
         position={[center[0], 0, center[2]]}
         args={[10, 10]}
         cellSize={0.25}
         sectionSize={1}
-        cellColor="#27272a"
-        sectionColor="#3f3f46"
+        cellColor="#262628"
+        sectionColor="#3a3a3d"
         fadeDistance={14}
         infiniteGrid
       />
