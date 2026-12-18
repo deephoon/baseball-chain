@@ -409,6 +409,10 @@ function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32
     target.head = { dir: nh, ref: mul(hr, -1) };
   }
 
+  const bh = trial.motionType === "swing" ? J("bat_handle") : null;
+  const bs = trial.motionType === "swing" ? J("bat_sweet_spot") : null;
+  const batAxis = bh && bs && len(sub(bs, bh)) > 0.05 ? { h: bh, d: norm(sub(bs, bh)) } : null;
+
   for (const s of ["l", "r"] as const) {
     const armSide = s === "r" ? sd.armR : sd.armL;
     const legSide = s === "r" ? sd.legR : sd.legL;
@@ -437,6 +441,17 @@ function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32
       fullForearmSpec[s] = foSpec;
       const tip = fin ?? hd;
       if (tip && wc) target[`hand_${s}`] = { dir: sub(tip, wc), ref: radial ?? ortho(ref, fo) };
+      // 타격 손(추정): 실측 배트 축을 손바닥 쪽으로 감싸도록 손 방향 맞춤
+      // 손목 → 배트 축 수직 방향을 손가락 방향으로, 배트 끝 방향을 엄지 쪽으로 둠
+      if (batAxis && wc) {
+        const toAxis = sub(add(batAxis.h, mul(batAxis.d, dot(sub(wc, batAxis.h), batAxis.d))), wc);
+        const dist = len(toAxis);
+        if (dist > 0.01 && dist < 0.25) {
+          const meas = tip ? ortho(sub(tip, wc), batAxis.d) : null;
+          const aim = meas && dot(meas, toAxis) > 0 ? norm(add(mul(norm(toAxis), 0.75), mul(norm(meas), 0.25))) : norm(toAxis);
+          target[`hand_${s}`] = { dir: aim, ref: batAxis.d };
+        }
+      }
     }
 
     const hp = s === "r" ? hipR : hipL;

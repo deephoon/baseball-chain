@@ -387,7 +387,8 @@ export default function TrialScene({
       <StudioLights center={center} />
       <Body trial={trial} frameRef={frameRef} mode={mode} showParts={model === "mannequin"} flow={flow} />
       {model === "human" && (
-        <Suspense fallback={null}>
+        // 사람 모델(GLB) 로딩 중에는 뼈대 모델을 대신 표시함 (빈 화면 방지)
+        <Suspense fallback={<Body trial={trial} frameRef={frameRef} mode={mode} showParts flow={flow} />}>
           <HumanBody trial={trial} frameRef={frameRef} mode={mode} flow={flow} />
         </Suspense>
       )}
