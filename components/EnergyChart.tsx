@@ -13,7 +13,7 @@ import {
   type Trial,
 } from "@/lib/trial";
 
-const CHAIN_COLORS = ["#60a5fa", "#a78bfa", "#f472b6", "#fb923c", "#facc15"];
+export const CHAIN_COLORS = ["#8b5cf6", "#c026d3", "#ec4899", "#f97316", "#facc15"];
 
 type Props = {
   trial: Trial;
@@ -61,24 +61,32 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
     return {
       backgroundColor: "transparent",
       animation: false,
-      grid: { left: 40, right: 24, top: 36, bottom: 30 },
-      legend: { top: 0, data: lines.map((l) => l.name), textStyle: { color: "#d4d4d8", fontSize: 11 }, itemWidth: 14 },
-      tooltip: { trigger: "axis" as const, valueFormatter: (v: unknown) => (typeof v === "number" ? v.toFixed(2) : "-") },
+      grid: { left: 36, right: 16, top: 12, bottom: 28 },
+      textStyle: { fontFamily: "var(--font-geist-sans), system-ui, sans-serif" },
+      tooltip: {
+        trigger: "axis" as const,
+        backgroundColor: "rgba(13,13,18,0.95)",
+        borderColor: "#33333f",
+        textStyle: { color: "#ececf1", fontSize: 12 },
+        valueFormatter: (v: unknown) => (typeof v === "number" ? `${Math.round(v * 100)}%` : "-"),
+      },
       xAxis: {
         type: "value" as const,
-        min: t[0],
-        max: t[t.length - 1],
-        name: "ms",
-        nameTextStyle: { color: "#71717a" },
-        axisLabel: { color: "#a1a1aa" },
+        // 동작 구간만 보입니다(첫 이벤트 200 ms 전 ~ 기준 이벤트 250 ms 후).
+        min: Math.max(t[0], Math.min(...Object.values(trial.header.events_ms)) - 200),
+        max: Math.min(t[t.length - 1], 250),
+        axisLabel: { color: "#6e6e80", fontSize: 11, showMinLabel: false, showMaxLabel: false, formatter: (v: number) => `${Math.round(v)} ms` },
+        axisLine: { lineStyle: { color: "#33333f" } },
+        axisTick: { show: false },
         splitLine: { show: false },
       },
       yAxis: {
         type: "value" as const,
         min: 0,
         max: 1,
-        axisLabel: { color: "#a1a1aa" },
-        splitLine: { lineStyle: { color: "#27272a" } },
+        interval: 0.5,
+        axisLabel: { color: "#6e6e80", fontSize: 11, formatter: (v: number) => `${v * 100}%` },
+        splitLine: { lineStyle: { color: "#1c1c24" } },
       },
       series: [
         ...lines,
@@ -86,7 +94,7 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
           name: "__events",
           type: "line" as const,
           data: [],
-          markLine: { symbol: "none", silent: true, lineStyle: { color: "#52525b", type: "dashed" as const }, data: events },
+          markLine: { symbol: "none", silent: true, lineStyle: { color: "#3a3a48", type: "dashed" as const }, data: events },
         },
         {
           name: "__cursor",
@@ -122,5 +130,5 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
     });
   }, [currentMs]);
 
-  return <div ref={el} className="h-56 w-full cursor-crosshair" />;
+  return <div ref={el} className="h-52 w-full cursor-crosshair md:h-60" />;
 }

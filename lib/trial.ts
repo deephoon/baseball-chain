@@ -37,9 +37,9 @@ export type Trial = {
   col: (name: string) => number;
 };
 
-export const SAMPLE_TRIALS: { id: string; label: string }[] = [
-  { id: "pitch-1031_2", label: "투구 샘플 · 90.4 mph" },
-  { id: "swing-103_1", label: "타격 샘플 · 타구 속도 97.2 mph" },
+export const SAMPLE_TRIALS: { id: string; label: string; mph: number; level: string }[] = [
+  { id: "pitch-1031_2", label: "투구 샘플 · 90.4 mph", mph: 90.4, level: "college" },
+  { id: "swing-103_1", label: "타격 샘플 · 타구 속도 97.2 mph", mph: 97.2, level: "high_school" },
 ];
 
 export function motionOf(id: string): MotionType {

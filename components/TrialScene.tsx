@@ -4,9 +4,9 @@
 // 분절 색: 그 시점의 운동 에너지 ÷ 그 분절의 최고 운동 에너지(파랑 → 노랑 → 빨강).
 // 화살표: 지면 반력(체중 배수). 1 BW = 0.35 m 길이입니다.
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Grid, Lightformer, OrbitControls } from "@react-three/drei";
-import { Suspense, useMemo, useRef, type RefObject } from "react";
+import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
 import HumanBody from "./HumanBody";
 import FlowPath from "./FlowPath";
 import { flowField, thermal, type FlowField } from "@/lib/flow";
@@ -71,6 +71,95 @@ function apply(obj: THREE.Object3D, p: Pose) {
 
 export type ColorMode = "energy" | "flow" | "plain";
 export type BodyModel = "human" | "mannequin";
+export type CameraView = "side" | "front" | "back" | "top";
+
+// 카메라 위치(중심 기준). 선수는 +x 방향(포수 → 투수 또는 투수 쪽)으로 움직입니다.
+const VIEW_OFFSET: Record<CameraView, V3> = {
+  side: [0.9, 0.5, 4.4],
+  front: [4.6, 0.45, 0.35],
+  back: [-4.6, 0.6, 0.35],
+  top: [0.0, 5.6, 0.7],
+};
+
+type Controls = { target: THREE.Vector3; update: () => void };
+
+// 카메라 프리셋으로 부드럽게 옮기고(0.6초), "따라가기"면 무게중심을 따라 함께 움직입니다.
+function CameraRig({ trial, frameRef, view, nonce, follow, center }: {
+  trial: Trial;
+  frameRef: RefObject<number>;
+  view: CameraView;
+  nonce: number;
+  follow: boolean;
+  center: V3;
+}) {
+  const camera = useThree((s) => s.camera);
+  const controls = useThree((s) => s.controls) as unknown as Controls | null;
+  const anim = useRef<{ from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null>(null);
+  const lastCom = useRef<THREE.Vector3 | null>(null);
+  const com = useMemo(() => comSeries(trial), [trial]);
+
+  useEffect(() => {
+    if (!controls) return;
+    const f = Math.round(frameRef.current ?? 0);
+    const base = follow && com[f] ? new THREE.Vector3(com[f]![0], center[1], com[f]![2]) : new THREE.Vector3(...center);
+    const o = VIEW_OFFSET[view];
+    startAnim(anim, camera.position, controls.target, base, o);
+    lastCom.current = follow && com[f] ? base.clone() : null;
+  }, [view, nonce, follow, controls, camera, center, com, frameRef]);
+
+  useFrame((_, dt) => {
+    if (!controls) return;
+    stepCamera(anim, camera, controls, dt);
+    if (follow) followCom(lastCom, com, Math.round(frameRef.current ?? 0), center[1], camera, controls);
+  });
+  return null;
+}
+
+function comSeries(trial: Trial): (V3 | null)[] {
+  const out: (V3 | null)[] = [];
+  for (let f = 0; f < trial.header.frames; f++) out.push(jointAt(trial, f, "com") ?? jointAt(trial, f, "lead_hip"));
+  return out;
+}
+
+type Anim = { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number };
+function startAnim(anim: RefObject<Anim | null>, pos: THREE.Vector3, target: THREE.Vector3, base: THREE.Vector3, o: V3) {
+  anim.current = {
+    from: pos.clone(),
+    to: base.clone().add(new THREE.Vector3(...o)),
+    tFrom: target.clone(),
+    tTo: base.clone(),
+    t: 0,
+  };
+}
+function stepCamera(anim: RefObject<Anim | null>, camera: THREE.Camera, controls: Controls, dt: number) {
+  const a = anim.current;
+  if (!a) return;
+  a.t = Math.min(1, a.t + dt / 0.6);
+  const k = 1 - Math.pow(1 - a.t, 3);
+  camera.position.lerpVectors(a.from, a.to, k);
+  controls.target.lerpVectors(a.tFrom, a.tTo, k);
+  controls.update();
+  if (a.t >= 1) anim.current = null;
+}
+function followCom(
+  last: RefObject<THREE.Vector3 | null>,
+  com: (V3 | null)[],
+  f: number,
+  y: number,
+  camera: THREE.Camera,
+  controls: Controls,
+) {
+  const c = com[f];
+  if (!c) return;
+  const now = new THREE.Vector3(c[0], y, c[2]);
+  if (last.current) {
+    const d = now.clone().sub(last.current);
+    camera.position.add(d);
+    controls.target.add(d);
+    controls.update();
+  }
+  last.current = now;
+}
 
 type Props = {
   trial: Trial;
@@ -228,13 +317,21 @@ function useCenter(trial: Trial): V3 {
   }, [trial]);
 }
 
-export default function TrialScene({ trial, frameRef, mode, model }: Props & { model: BodyModel }) {
+export default function TrialScene({
+  trial,
+  frameRef,
+  mode,
+  model,
+  view = "side",
+  viewNonce = 0,
+  follow = false,
+}: Props & { model: BodyModel; view?: CameraView; viewNonce?: number; follow?: boolean }) {
   const center = useCenter(trial);
   const flow = useMemo(() => flowField(trial), [trial]);
   return (
     <Canvas
       shadows
-      camera={{ position: [center[0] + 1.2, 1.4, center[2] + 4.2], fov: 38 }}
+      camera={{ position: [center[0] + 0.9, 1.4, center[2] + 4.4], fov: 38 }}
       dpr={[1, 2]}
     >
       <color attach="background" args={["#0b0b0f"]} />
@@ -266,7 +363,8 @@ export default function TrialScene({ trial, frameRef, mode, model }: Props & { m
         fadeDistance={14}
         infiniteGrid
       />
-      <OrbitControls target={center} enableDamping makeDefault />
+      <OrbitControls target={center} enableDamping makeDefault minDistance={1.2} maxDistance={14} maxPolarAngle={Math.PI * 0.495} />
+      <CameraRig trial={trial} frameRef={frameRef} view={view} nonce={viewNonce} follow={follow} center={center} />
     </Canvas>
   );
 }
