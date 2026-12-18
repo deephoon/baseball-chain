@@ -12,6 +12,14 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
+
+def poi_path(raw: Path) -> Path:
+    """POI 지표 파일 경로. download.sh 저장 이름(poi_metrics.csv) 우선, 예전 이름(poi.csv)도 허용."""
+    for name in ("poi_metrics.csv", "poi.csv"):
+        if (raw / name).exists():
+            return raw / name
+    raise FileNotFoundError(f"{raw}에 poi_metrics.csv가 없음. pipeline/download.sh hitting 먼저 실행")
+
 RNG = np.random.default_rng(20261218)
 MPH = 0.44704
 # 구종 기준값: MLB 2024 평균(홈플레이트 도착 속도 mph, 하강각 °). Statcast에서 내부 계산한 참고 상수.
@@ -103,7 +111,7 @@ def main(raw, out):
     lm = pl.read_csv(raw / "landmarks.csv", columns=["session_swing", "time", "contact_time"] +
                      [f"{b}_{a}" for b in ("sweet_spot", "blast_hand") for a in "xyz"]).sort(["session_swing", "time"])
     meta = pl.read_csv(raw / "metadata.csv", schema_overrides={"user": pl.Utf8, "session": pl.Utf8})
-    poi = pl.read_csv(raw / "poi.csv").select("session_swing", "bat_speed_mph_contact_x", "attack_angle_contact_x")
+    poi = pl.read_csv(poi_path(raw)).select("session_swing", "bat_speed_mph_contact_x", "attack_angle_contact_x")
     rows = []
     for (sid,), g in lm.group_by(["session_swing"], maintain_order=True):
         t = g["time"].to_numpy()

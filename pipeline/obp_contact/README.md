@@ -29,7 +29,9 @@
 ## 재현
 ```
 pipeline/download.sh hitting
+pip install -r pipeline/statcast/requirements.txt   # polars, numpy
 python pipeline/obp_contact/contact.py data/raw/hitting out/
+python pipeline/obp_contact/swing_fit.py data/raw/hitting out/
 ```
 
 ---

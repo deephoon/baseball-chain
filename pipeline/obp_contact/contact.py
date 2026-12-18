@@ -3,7 +3,7 @@
 OBP 타격 데이터에는 투구 코스·구종·헛스윙 정보가 없음. 대신 배트 스윗스폿의 접촉 순간 위치로
 "어디서 맞혔는지"를 구함. 모든 시행은 맞힌 스윙이며 구종은 알 수 없음.
 
-사용: python contact.py <raw_dir> <out_dir>   (raw_dir: landmarks.csv, metadata.csv, poi.csv)
+사용: python contact.py <raw_dir> <out_dir>   (raw_dir: landmarks.csv, metadata.csv, poi_metrics.csv)
 """
 import json
 import sys
@@ -11,6 +11,14 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
+
+
+def poi_path(raw: Path) -> Path:
+    """POI 지표 파일 경로. download.sh 저장 이름(poi_metrics.csv) 우선, 예전 이름(poi.csv)도 허용."""
+    for name in ("poi_metrics.csv", "poi.csv"):
+        if (raw / name).exists():
+            return raw / name
+    raise FileNotFoundError(f"{raw}에 poi_metrics.csv가 없음. pipeline/download.sh hitting 먼저 실행")
 
 RNG = np.random.default_rng(20261218)
 
@@ -25,7 +33,7 @@ def at(lm: pl.DataFrame, tcol: str, cols: list[str]) -> pl.DataFrame:
 def build(raw: Path) -> pl.DataFrame:
     lm = pl.read_csv(raw / "landmarks.csv")
     meta = pl.read_csv(raw / "metadata.csv", schema_overrides={"user": pl.Utf8, "session": pl.Utf8})
-    poi = pl.read_csv(raw / "poi.csv").select("session_swing", "bat_speed_mph_contact_x", "attack_angle_contact_x")
+    poi = pl.read_csv(poi_path(raw)).select("session_swing", "bat_speed_mph_contact_x", "attack_angle_contact_x")
     c = at(lm, "contact_time", ["sweet_spot_x", "sweet_spot_y", "sweet_spot_z"]).rename({"d": "d_contact"})
     body = ["lajc", "rajc", "lkjc", "rkjc", "left_hip", "right_hip", "lsjc", "rsjc"]  # 주의: lhjc/rhjc는 손(hand)임
     f = at(lm, "fp_100_time", [f"{b}_{a}" for b in body for a in "xyz"]).rename({"d": "d_fp"})
