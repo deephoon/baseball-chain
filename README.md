@@ -68,6 +68,15 @@ data/                  원본·중간 데이터 (git 제외)
 
 앞발 최대 수직력이 0.5 BW 미만인 시행은 앞발이 힘판 밖에 착지한 것으로 보고 힘 데이터를 넣지 않습니다(`quality_status = partial`).
 
+## 영상 진단(/analyze, 시험판)
+
+폰 영상 1개로 골반 → 몸통 → 팔 → 손의 회전 순서와 타이밍을 추정합니다. 영상은 브라우저 안에서만 분석합니다.
+
+- 자세 추정: MediaPipe Pose Landmarker Full (`@mediapipe/tasks-vision`, Apache-2.0). 모델 파일은 `public/mediapipe/`에 있습니다. WASM은 `pnpm dev`/`pnpm build` 때 `scripts/copy-mediapipe.mjs`가 node_modules에서 복사합니다.
+- 계산: `lib/chain.ts`. 폰 영상과 프로 모션캡처에 같은 코드를 씁니다.
+- 프로 기준표: `public/data/chain-ref.json`. 다시 만들려면 `pnpm chain-ref --catalog catalog.json`을 실행합니다(약 3분, Storage에서 시행 1,088개를 읽음). `NEXT_PUBLIC_SUPABASE_ANON_KEY`가 있으면 `--catalog` 없이 DB에서 목록을 읽습니다.
+- 힘의 크기는 표시하지 않습니다. 모든 결과는 "추정"입니다.
+
 ## Supabase 설정
 
 1. Supabase 프로젝트를 만듭니다.
