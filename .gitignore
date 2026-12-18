@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# raw and processed motion data (CC BY-NC-SA, large)
+/data/
+/pipeline/.venv/
+/pipeline/out/
+__pycache__/

@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Baseball Chain
 
-## Getting Started
+투구·타격 동작에서 **힘을 어디서 만들고, 어디로 넘기고, 어디서 잃는지** 3D로 보여 주는 퍼포먼스 분석 도구입니다.
 
-First, run the development server:
+- 기획서: [Baseball Chain 주말 MVP 개발 기획서](https://claude.ai/artifact/K53ZpR5DZ9wwPf9TBikCeu)
+- 배포: Vercel (웹) + Supabase (Storage, Postgres, Auth)
+- 데이터: OpenBiomechanics Project, CC BY-NC-SA 4.0 ([LICENSE-DATA.md](LICENSE-DATA.md))
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## 구조
+
+```text
+app/                   Next.js App Router 화면
+lib/supabase/          Supabase 클라이언트
+public/models/         Blender에서 내보낸 glTF (chain.glb)
+pipeline/              로컬 전처리 (배포하지 않음)
+  download.sh          공개 데이터 내려받기
+  build.py             시행별 재생 파일(.bin/.json) 생성
+supabase/migrations/   DB 스키마, RLS, Storage 버킷
+data/                  원본·중간 데이터 (git 제외)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+배포 환경에는 Python 서버가 없습니다. 전처리 결과를 Supabase Storage에 올리고, 브라우저가 직접 읽습니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 로컬 실행
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. 의존성을 설치합니다.
+   ```bash
+   pnpm install
+   ```
+2. `.env.example`을 `.env.local`로 복사하고 Supabase URL과 anon key를 넣습니다.
+3. 개발 서버를 실행합니다.
+   ```bash
+   pnpm dev
+   ```
 
-## Learn More
+## 데이터 준비
 
-To learn more about Next.js, take a look at the following resources:
+1. 데이터를 내려받습니다 (타격 약 100MB, 투구 약 200MB 압축).
+   ```bash
+   pipeline/download.sh hitting
+   ```
+2. Python 환경을 만듭니다.
+   ```bash
+   python3 -m venv pipeline/.venv
+   source pipeline/.venv/bin/activate
+   pip install -r pipeline/requirements.txt
+   ```
+3. 재생 파일을 만듭니다. 처음에는 `--limit 20`으로 확인합니다.
+   ```bash
+   python -I pipeline/build.py --motion hitting --limit 20
+   ```
+4. 결과는 `pipeline/out/hitting/`에 생깁니다. 시행 1개는 약 145KB입니다.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Supabase 설정
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Supabase 프로젝트를 만듭니다.
+2. SQL Editor에서 `supabase/migrations/0001_init.sql`을 실행합니다. (Supabase CLI를 쓰면 `supabase db push`)
+3. Auth에서 이메일 매직 링크를 켭니다.
 
-## Deploy on Vercel
+## Vercel 배포
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. 이 저장소를 Vercel 프로젝트로 가져옵니다.
+2. 환경 변수 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`를 넣습니다.
+3. `SUPABASE_SERVICE_ROLE_KEY`는 Vercel에 넣지 않습니다. 로컬 업로드 스크립트에서만 씁니다.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 근거 라벨
+
+화면의 모든 숫자에 다음 중 하나를 붙입니다.
+
+| 라벨 | 뜻 |
+| --- | --- |
+| 실측 | 장비가 직접 잰 값 (예: 지면반력) |
+| 계산 | 실측값에서 수식으로 구한 값 (예: 관절 각속도, 에너지 전달) |
+| 추정 | 통계나 가정으로 추론한 값 (예: 영상 기반 분절 속도) |
