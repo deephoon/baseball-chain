@@ -17,6 +17,7 @@ export default function SiteFooter() {
             OpenBiomechanics Project (Driveline Baseball), CC BY-NC-SA 4.0. 원본 라이선스상 프로 구단 직원은 별도 허가 없이 쓸 수 없습니다.
           </p>
           <p className="mt-1.5">3D 사람 모델: MakeHuman (CC0).</p>
+          <p className="mt-1.5">영상 3D 보정: MotionBERT (Apache-2.0), Human3.6M 학습 가중치 · 비상업 연구용.</p>
         </div>
         <div className="md:col-span-3">
           <p className="mb-2 text-xs font-medium text-ink">근거 표시</p>

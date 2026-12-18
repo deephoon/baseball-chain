@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import SessionHistory from "@/components/SessionHistory";
 import VideoDiagnosis from "@/components/VideoDiagnosis";
 import { Badge, Container, EvidenceBadge, Eyebrow } from "@/components/ui";
 
@@ -28,6 +29,7 @@ export default function AnalyzePage() {
           </div>
         </div>
         <VideoDiagnosis />
+        <SessionHistory />
       </Container>
     </main>
   );

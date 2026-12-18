@@ -33,6 +33,8 @@ import {
   type Side,
 } from "@/lib/pose";
 import CaptureGuide from "./CaptureGuide";
+import Lift3D from "./Lift3D";
+import SessionRecord from "./SessionRecord";
 import { Badge, Button, Card, CardHeader, EvidenceBadge, Segmented, cx } from "./ui";
 
 type Speed = "real" | "x4" | "x8";
@@ -473,6 +475,8 @@ function Result({
   const [eventHint, setEventHint] = useState<number | undefined>(undefined);
   const [footHint, setFootHint] = useState<number | null | undefined>(undefined);
   const [picked, setFrame] = useState<number | null>(null);
+  // 3D 보정(실험, 선택): 기본 결과는 그대로 두고, 보정한 3D로 계산한 결과를 따로 보여 주고 기록합니다.
+  const [liftedRes, setLiftedRes] = useState<ChainResult | null>(null);
 
   const quality = useMemo(() => checkQuality(ex), [ex]);
   const res: ChainResult | null = useMemo(() => {
@@ -553,6 +557,19 @@ function Result({
           </div>
           <MetricTable res={res} rows={rows} motion={motion} />
           <Nearest res={res} rows={rows} motion={motion} />
+          <Lift3D ex={ex} motion={motion} side={side} base={res} onResult={setLiftedRes} />
+          <SessionRecord
+            res={res}
+            motion={motion}
+            side={side}
+            realHz={ex.hz}
+            fileFps={ex.fileFps}
+            frameCount={ex.frames.length}
+            detectRate={quality.detectRate}
+            poseModel={`mediapipe-${ex.model}${liftedRes ? "+motionbert-full" : ""}`}
+            liftedRes={liftedRes}
+            manualEvents={eventHint !== undefined || footHint !== undefined}
+          />
           <Method res={res} ex={ex} detectRate={quality.detectRate} motion={motion} refData={refData} />
         </>
       )}

@@ -1,0 +1,235 @@
+"use client";
+
+// 진단 결과를 기록으로 남기는 카드입니다. 구속·타구 속도 같은 결과값을 함께 적으면
+// 나중에 "동작 지표 ↔ 결과"를 개인 단위로 비교할 수 있습니다.
+// 영상은 저장하지 않습니다. 추정 지표와 입력값만 저장합니다.
+
+import { useState } from "react";
+import type { ChainResult } from "@/lib/chain";
+import type { MotionKind, Side } from "@/lib/pose";
+import {
+  CHAIN_ALGO_VERSION,
+  OUTCOME_RANGE,
+  metricsFromResult,
+  newId,
+  saveCloud,
+  toKmh,
+  today,
+  upsertLocal,
+  type OutcomeSource,
+  type PoseModel,
+  type SessionRecord as Rec,
+  type SwingKind,
+} from "@/lib/session";
+import { Badge, Button, Card, CardHeader, EvidenceBadge, Segmented, cx } from "./ui";
+
+type Unit = "kmh" | "mph";
+type Status =
+  | { kind: "idle" }
+  | { kind: "saving" }
+  | { kind: "saved"; cloud: boolean; reason?: string };
+
+const SOURCE_LABEL: Record<OutcomeSource, string> = {
+  radar: "스피드건",
+  app: "폰 앱",
+  sensor: "배트 센서",
+  other: "기타",
+};
+
+export default function SessionRecord({
+  res,
+  motion,
+  side,
+  realHz,
+  fileFps,
+  frameCount,
+  detectRate,
+  poseModel,
+  manualEvents,
+  liftedRes,
+}: {
+  res: ChainResult;
+  motion: MotionKind;
+  side: Side;
+  realHz: number;
+  fileFps: number | null;
+  frameCount: number;
+  detectRate: number;
+  poseModel: PoseModel;
+  manualEvents: boolean;
+  liftedRes: ChainResult | null;
+}) {
+  // 같은 결과를 고쳐 저장하면 같은 기록을 덮어씁니다.
+  const [id] = useState(newId);
+  const [recordedOn, setRecordedOn] = useState(today);
+  const [label, setLabel] = useState("");
+  const [swingKind, setSwingKind] = useState<SwingKind>("ball");
+  const [unit, setUnit] = useState<Unit>("kmh");
+  const [pitchSpeed, setPitchSpeed] = useState("");
+  const [exitVelo, setExitVelo] = useState("");
+  const [batSpeed, setBatSpeed] = useState("");
+  const [source, setSource] = useState<OutcomeSource>("radar");
+  const [note, setNote] = useState("");
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+
+  const parse = (s: string, key: keyof typeof OUTCOME_RANGE): { v: number | null; bad: boolean } => {
+    if (!s.trim()) return { v: null, bad: false };
+    const n = Number(s.replace(",", "."));
+    if (!Number.isFinite(n)) return { v: null, bad: true };
+    const kmh = toKmh(n, unit);
+    const [lo, hi] = OUTCOME_RANGE[key];
+    return { v: Math.round(kmh * 10) / 10, bad: kmh < lo || kmh > hi };
+  };
+  const ps = parse(pitchSpeed, "pitchSpeedKmh");
+  const ev = parse(exitVelo, "exitVeloKmh");
+  const bs = parse(batSpeed, "batSpeedKmh");
+  const showPitch = motion === "pitch";
+  const showExit = motion === "swing" && swingKind !== "empty";
+  const showBat = motion === "swing";
+  const anyBad = (showPitch && ps.bad) || (showExit && ev.bad) || (showBat && bs.bad);
+  const hasOutcome = (showPitch && ps.v !== null) || (showExit && ev.v !== null) || (showBat && bs.v !== null);
+  const dirty = status.kind === "saved";
+
+  const save = async () => {
+    setStatus({ kind: "saving" });
+    const rec: Rec = {
+      id,
+      createdAt: new Date().toISOString(),
+      recordedOn,
+      label: label.trim().slice(0, 40) || null,
+      motion,
+      side,
+      swingKind: motion === "swing" ? swingKind : null,
+      realHz,
+      fileFps,
+      frameCount,
+      detectRate: Math.round(detectRate * 1000) / 1000,
+      poseModel,
+      algoVersion: CHAIN_ALGO_VERSION,
+      metrics: metricsFromResult(res, manualEvents, liftedRes),
+      pitchSpeedKmh: showPitch ? ps.v : null,
+      exitVeloKmh: showExit ? ev.v : null,
+      batSpeedKmh: showBat ? bs.v : null,
+      outcomeSource: hasOutcome ? source : null,
+      note: note.trim().slice(0, 500) || null,
+      cloud: "local",
+    };
+    upsertLocal(rec);
+    const c = await saveCloud(rec);
+    if (c.ok) upsertLocal({ ...rec, cloud: "saved" });
+    setStatus(c.ok ? { kind: "saved", cloud: true } : { kind: "saved", cloud: false, reason: c.reason });
+  };
+
+  const unitLabel = unit === "kmh" ? "km/h" : "mph";
+  const input = "h-9 w-full rounded-lg bg-canvas/70 px-3 text-sm text-ink ring-1 ring-inset ring-line placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-sky-500/60";
+
+  return (
+    <Card as="section">
+      <CardHeader
+        title="이 결과 기록하기"
+        hint="구속이나 타구 속도를 함께 적으면, 기록이 쌓일수록 내 동작과 결과의 관계를 볼 수 있습니다. 영상은 저장하지 않습니다."
+        right={<Badge tone="neutral">선택</Badge>}
+      />
+      <div className="grid gap-4 px-4 pb-4 pt-4 md:grid-cols-2 md:px-5 md:pb-5">
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1 text-xs text-ink-3">
+              촬영한 날
+              <input type="date" className={input} value={recordedOn} max={today()} onChange={(e) => setRecordedOn(e.target.value || today())} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-ink-3">
+              이름(선택)
+              <input className={input} value={label} maxLength={40} placeholder="예: 김민수, 나" onChange={(e) => setLabel(e.target.value)} />
+            </label>
+          </div>
+          {motion === "swing" && (
+            <div className="flex flex-col gap-1 text-xs text-ink-3">
+              스윙 종류
+              <Segmented
+                label="스윙 종류"
+                value={swingKind}
+                onChange={setSwingKind}
+                options={[
+                  { value: "ball", label: "실제 타격" },
+                  { value: "tee", label: "티 배팅" },
+                  { value: "empty", label: "빈 스윙" },
+                ]}
+              />
+            </div>
+          )}
+          <label className="flex flex-col gap-1 text-xs text-ink-3">
+            메모(선택)
+            <textarea className={cx(input, "h-16 resize-none py-2")} value={note} maxLength={500} placeholder="예: 앞발 늦게 딛기 연습 후" onChange={(e) => setNote(e.target.value)} />
+          </label>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-ink-3">결과값(선택) · 직접 잰 값</span>
+            <Segmented label="단위" size="xs" value={unit} onChange={setUnit} options={[{ value: "kmh", label: "km/h" }, { value: "mph", label: "mph" }]} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {showPitch && (
+              <OutcomeInput label="구속" unit={unitLabel} value={pitchSpeed} onChange={setPitchSpeed} bad={ps.bad} />
+            )}
+            {showExit && <OutcomeInput label="타구 속도" unit={unitLabel} value={exitVelo} onChange={setExitVelo} bad={ev.bad} />}
+            {showBat && <OutcomeInput label="배트 속도" unit={unitLabel} value={batSpeed} onChange={setBatSpeed} bad={bs.bad} />}
+          </div>
+          {hasOutcome && (
+            <div className="flex flex-col gap-1 text-xs text-ink-3">
+              잰 방법
+              <Segmented
+                label="잰 방법"
+                value={source}
+                onChange={setSource}
+                options={(Object.keys(SOURCE_LABEL) as OutcomeSource[]).map((k) => ({ value: k, label: SOURCE_LABEL[k] }))}
+              />
+            </div>
+          )}
+          {anyBad && <p className="text-xs font-medium text-ink">값이 범위를 벗어났습니다. 단위(km/h, mph)를 확인하세요.</p>}
+          <p className="text-[11px] leading-relaxed text-ink-3">
+            함께 저장하는 영상 지표: 착지→손 시각, 골반·몸통 회전 시각(ms), 분리각, 앞무릎 각도. 모두 <EvidenceBadge kind="추정" /> 값입니다.
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3 md:px-5">
+        <Button variant="primary" size="sm" disabled={anyBad || status.kind === "saving"} onClick={save}>
+          {status.kind === "saving" ? "저장 중…" : dirty ? "고친 내용 저장" : "기록 저장"}
+        </Button>
+        <span role="status" aria-live="polite" className="text-xs text-ink-3">
+          {status.kind === "saved" &&
+            (status.cloud ? (
+              <span className="text-ink">저장 완료 · 이 기기와 클라우드</span>
+            ) : (
+              <span>
+                <span className="font-medium text-ink">이 기기에만 저장</span> {status.reason}
+              </span>
+            ))}
+          {status.kind === "idle" && "기록은 아래 '내 기록'에서 보고 CSV로 내려받을 수 있습니다."}
+        </span>
+      </div>
+    </Card>
+  );
+}
+
+function OutcomeInput({ label, unit, value, onChange, bad }: { label: string; unit: string; value: string; onChange: (v: string) => void; bad: boolean }) {
+  return (
+    <label className="flex flex-col gap-1 text-xs text-ink-3">
+      {label}
+      <span className="relative">
+        <input
+          inputMode="decimal"
+          className={cx(
+            "h-9 w-full rounded-lg bg-canvas/70 px-3 pr-14 text-sm tabular-nums text-ink ring-1 ring-inset placeholder:text-ink-3 focus:outline-none focus:ring-2",
+            bad ? "ring-ink focus:ring-ink" : "ring-line focus:ring-ink-3",
+          )}
+          value={value}
+          placeholder="비워 두기 가능"
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={bad}
+        />
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-ink-3">{unit}</span>
+      </span>
+    </label>
+  );
+}

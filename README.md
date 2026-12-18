@@ -76,6 +76,10 @@ data/                  원본·중간 데이터 (git 제외)
 - 계산: `lib/chain.ts`. 폰 영상과 프로 모션캡처에 같은 코드를 씁니다.
 - 프로 기준표: `public/data/chain-ref.json`. 다시 만들려면 `pnpm chain-ref --catalog catalog.json`을 실행합니다(약 3분, Storage에서 시행 1,088개를 읽음). `NEXT_PUBLIC_SUPABASE_ANON_KEY`가 있으면 `--catalog` 없이 DB에서 목록을 읽습니다.
 - 힘의 크기는 표시하지 않습니다. 모든 결과는 "추정"입니다.
+- 진단 기록(`lib/session.ts`): 결과를 이 기기(localStorage)에 먼저 저장하고, Supabase `video_sessions` 표에도 올립니다. 영상은 저장하지 않고 추정 지표와 사용자가 입력한 구속·타구 속도·배트 속도(km/h)만 저장합니다. 클라우드 저장은 Supabase 익명 로그인을 씁니다. 꺼져 있으면 기기에만 남습니다. "내 기록"에서 CSV로 내려받습니다.
+- 3D 보정(실험, `lib/lift3d.ts`): MediaPipe 화면 좌표를 MotionBERT Full(Apache-2.0 코드, Human3.6M 학습 가중치 = 비상업 연구용)로 다시 3D 추정합니다. 모델은 `public/models/motionbert-full-q8.onnx`(8비트, 44 MB), 실행은 onnxruntime-web WASM(`public/ort/`, 빌드 때 복사)입니다. 기본 판정은 바꾸지 않고 비교 표만 보여 줍니다.
+  - 검증 1(가상 폰 화면, 프로 39개 시행, 관절 중심을 측면 카메라로 투영 + 4 px 잡음): 스윙 골반 45° 회전 오차 중앙값 24 ms, 몸통 15 ms, 최대 분리각 7°. 투구 골반 12 ms, 몸통 26 ms, 분리각 18°. Lite 모델은 스윙 회전이 35~45 ms 늦게 나와서 쓰지 않습니다.
+  - 검증 2(렌더링한 프로 시행 영상 2개, 5회 분석, MediaPipe 실제 출력 사용): 몸통 45° 회전 오차가 기본 약 −70 ms → 3D 대부분 ±20 ms. 스윙 골반 45°는 기본(±5 ms)이 3D(±15 ms)보다 정확. 분리각은 둘 다 실제보다 25~40° 작음.
 
 ## 3D 선수 모델 다시 만들기
 
@@ -93,6 +97,7 @@ data/                  원본·중간 데이터 (git 제외)
 1. Supabase 프로젝트를 만듭니다.
 2. SQL Editor에서 `supabase/migrations/0001_init.sql`을 실행합니다. (Supabase CLI를 쓰면 `supabase db push`)
 3. Auth에서 이메일 매직 링크를 켭니다.
+4. 영상 진단 기록: SQL Editor에서 `supabase/migrations/0002_video_sessions.sql`을 실행하고, Authentication → Sign In / Providers에서 "Allow anonymous sign-ins"를 켭니다. 공개 출시 전에는 익명 가입 남용을 막도록 CAPTCHA(Attack Protection)를 켜는 것을 권장합니다.
 
 ## Vercel 배포
 

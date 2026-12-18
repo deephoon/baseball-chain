@@ -11,3 +11,11 @@ if (!existsSync(src)) {
 mkdirSync(dst, { recursive: true });
 for (const f of ["vision_wasm_internal.js", "vision_wasm_internal.wasm"]) cpSync(`${src}/${f}`, `${dst}/${f}`);
 console.log("[copy-mediapipe] WASM 복사 완료");
+
+// 3D 보정(실험)에 쓰는 onnxruntime-web WASM(약 15 MB)과 그 로더도 같은 방식으로 public/ort에 복사합니다.
+const ortDir = "node_modules/onnxruntime-web/dist";
+if (existsSync(ortDir)) {
+  mkdirSync("public/ort", { recursive: true });
+  for (const f of ["ort-wasm-simd-threaded.wasm", "ort-wasm-simd-threaded.mjs"]) cpSync(`${ortDir}/${f}`, `public/ort/${f}`);
+  console.log("[copy-mediapipe] onnxruntime WASM 복사 완료");
+}
