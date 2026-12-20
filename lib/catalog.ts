@@ -28,7 +28,7 @@ export async function getCatalog(): Promise<Catalog> {
   cacheLife("hours");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return { ok: false, reason: "데이터베이스 연결 정보가 없습니다." };
+  if (!url || !key) return { ok: false, reason: "데이터베이스 연결 정보가 없어요." };
   const select = "id,athlete_id,motion_type,handedness,result_mph,has_force,frame_count,athletes(level)";
   const seen = new Map<string, TrialRow>();
   try {
@@ -37,7 +37,7 @@ export async function getCatalog(): Promise<Catalog> {
         `${url}/rest/v1/trials?select=${select}&order=id.asc&limit=${PAGE}&offset=${offset}`,
         { headers: { apikey: key, Authorization: `Bearer ${key}` } },
       );
-      if (!res.ok) return { ok: false, reason: `목록을 불러오지 못했습니다 (HTTP ${res.status})` };
+      if (!res.ok) return { ok: false, reason: `목록을 불러오지 못했어요 (HTTP ${res.status}).` };
       const page = (await res.json()) as Raw[];
       for (const r of page) {
         seen.set(r.id, {
@@ -54,7 +54,7 @@ export async function getCatalog(): Promise<Catalog> {
       if (page.length < PAGE) break;
     }
   } catch (e) {
-    return { ok: false, reason: `목록을 불러오지 못했습니다. ${(e as Error).message}` };
+    return { ok: false, reason: `목록을 불러오지 못했어요. ${(e as Error).message}` };
   }
   return { ok: true, rows: [...seen.values()] };
 }
