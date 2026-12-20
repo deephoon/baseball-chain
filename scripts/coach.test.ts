@@ -16,6 +16,7 @@ import {
   energyPath,
   EXPLAIN_ONLY,
   findBannedWords,
+  formatValue,
   hasBatchim,
   loadCoach,
   parseCoach,
@@ -268,7 +269,6 @@ test("금지어: 모든 생성 문구와 JSON name · part · phase", () => {
     texts.push(d.outcome.name);
     for (const id of Object.keys(d.trials)) {
       for (const c of rankCues(d, id, { limit: 99 })) texts.push(...Object.values(c.copy).filter((s): s is string => !!s));
-      for (const p of peersFor(d, id)) texts.push(...p.diffs.map((x) => x.text));
     }
     // 통과 지표 전부에 대해 상 · 하위 문구 둘 다 생성
     for (const m of cueMetrics(d)) {
@@ -306,7 +306,16 @@ test("조사: 받침 처리", () => {
   assert.equal(subjectParticle("구속"), "이");
   assert.equal(subjectParticle("배트 속도"), "가");
   assert.equal(subjectParticle("최대 어깨 외회전(레이백)"), "이");
-  assert.equal(subjectParticle("팔 각도(암 슬롯)"), "이");
+  // 끝 괄호 묶음은 건너뛰고 그 앞 낱말로 판단
+  assert.equal(subjectParticle("팔 각도(암 슬롯)"), "가");
+  assert.equal(topicParticle("던지는 어깨 에너지 생성(착지→릴리스)"), "은");
+  assert.equal(subjectParticle("던지는 어깨 에너지 생성(착지→릴리스)"), "이");
+  assert.equal(topicParticle("골반 회전 속도(최고)"), "는");
+  assert.equal(subjectParticle("손 경로 길이(배트 가속→임팩트)"), "가");
+  assert.equal(subjectParticle("앞발 힘 앞뒤(x, + = 홈 쪽)"), "가");
+  assert.equal(subjectParticle("몸통 회전(최대)(착지)"), "이");
+  // 괄호만 있으면 괄호 속으로 판단
+  assert.equal(subjectParticle("(레이백)"), "이");
   assert.equal(subjectParticle("앞무릎 각속도(x)"), "가");
   assert.equal(subjectParticle("보폭 방향(+ = 몸 건너 디딤)"), "이");
   assert.equal(subjectParticle("골반 45"), "가");
@@ -320,6 +329,37 @@ test("조사: 받침 처리", () => {
     return code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0;
   };
   for (const w of ["골반", "몸통", "팔", "손", "앞발 착지", "릴리스", "임팩트", "레이백"]) assert.equal(hasBatchim(w), orig(w), w);
+});
+
+test("formatValue: fraction은 키의 N.N%(백분율 소수 1자리)", () => {
+  assert.equal(formatValue(0.0097, "fraction"), "키의 1.0%");
+  assert.equal(formatValue(0.0431, "fraction"), "키의 4.3%");
+  assert.equal(formatValue(-0.118, "fraction"), "키의 -11.8%");
+  // cueCopy 문장도 같은 표시
+  const [c] = rankCues(DATA.swing, { contact_depth: -0.5 });
+  assert.equal(c.code, "contact_depth");
+  assert.match(c.copy.current, /^지금 키의 -50\.0% · /);
+  assert.match(c.copy.reference, /\(키의 -?\d+\.\d%\)$/);
+});
+
+test("consistency: SEM · MDC95가 REPORT F 표와 같음", () => {
+  assert.deepEqual(DATA.pitch.consistency.max_torso_rotational_velo, { icc: 0.941, within_cv: 0.0152, sem: 21.5, mdc95: 59.7 });
+  const s = DATA.swing.consistency.pelvis_angular_velocity_swing_max_x;
+  assert.equal(s.sem, 30);
+  assert.equal(s.mdc95, 83.1);
+  for (const d of [DATA.pitch, DATA.swing]) {
+    for (const [k, v] of Object.entries(d.consistency)) {
+      assert.ok(v.sem === null || isNum(v.sem), k);
+      assert.ok(v.mdc95 === null || isNum(v.mdc95), k);
+    }
+  }
+});
+
+test("빠른 집단 기준 · 머신 공: 문자열 대신 구조 필드", () => {
+  assert.deepEqual([DATA.swing.curves.fast_cut, DATA.swing.curves.n_fast], [{ value: 67.99, unit: "mph" }, 33]);
+  assert.deepEqual([DATA.pitch.curves.fast_cut, DATA.pitch.curves.n_fast], [{ value: 87.24, unit: "mph" }, 34]);
+  assert.deepEqual([DATA.pitch.energy!.fast_cut, DATA.pitch.energy!.n_fast], [{ value: 87.24, unit: "mph" }, 34]);
+  assert.equal(DATA.swing.batted!.machine_mph, 59);
 });
 
 // ---------- 곡선 ----------
@@ -504,13 +544,25 @@ test("energyPath: 투구 관절별 값 · 빠른 쪽 중앙값 · 백분위 · c
   const e = energyPath(d, id)!;
   assert.equal(e.length, d.energy!.joints.length);
   const t = e.find((x) => x.code === "thorax_distal_transfer_fp_br")!;
-  assert.equal(t.cue, true);
+  // 몸통 → 어깨 전달은 설명용(EXPLAIN_ONLY). 자료 · 엔진 모두 cue false
+  assert.equal(t.cue, false);
   assert.equal(t.fastMedian, 4.297);
   assert.equal(t.value, d.trials[id].v.thorax_distal_transfer_fp_br);
   assert.equal(t.percentile, percentileFor(d, t.code, t.value, { excludeAthlete: d.trials[id].athlete }));
-  assert.equal(e.filter((x) => x.cue).length, 3);
+  assert.deepEqual(e.filter((x) => x.cue).map((x) => x.code), ["shoulder_generation_fp_br", "elbow_absorption_fp_br"]);
   assert.equal(energyPath(DATA.swing, Object.keys(DATA.swing.trials)[0]), null);
   assert.equal(energyPath(d, "no-such"), null);
+});
+
+test("에너지 cue: 자료 · energyPath의 cue:true 항목은 EXPLAIN_ONLY와 겹치지 않음", () => {
+  const d = DATA.pitch;
+  const dataCue = d.energy!.joints.filter((j) => j.cue).map((j) => j.code);
+  assert.ok(dataCue.length > 0);
+  for (const c of dataCue) assert.ok(!EXPLAIN_ONLY.includes(c), `자료 cue:true ${c}`);
+  // 자료가 예전 형식(cue:true)이어도 엔진이 설명용을 cue false로 돌려줌
+  const old = clone(d);
+  old.energy!.joints.find((j) => j.code === "thorax_distal_transfer_fp_br")!.cue = true;
+  for (const it of energyPath(old, "pitch-1031_2")!) if (it.cue) assert.ok(!EXPLAIN_ONLY.includes(it.code), `energyPath cue:true ${it.code}`);
 });
 
 // ---------- 비슷한 선수 ----------
@@ -529,7 +581,9 @@ test("peersFor: 최대 3명 · 자기 제외 · 차이 상위 3개", () => {
         for (const x of p.diffs) {
           assert.ok(passCodes.has(x.code));
           assert.ok(Math.abs(x.diff - (d.trials[p.trial].v[x.code] - me.v[x.code])) < 1e-12);
-          assert.match(x.text, /(컸어요|작았어요)$/);
+          // 문장은 화면(단위 설정 따름)에서 만듦. 엔진 결과는 숫자 · 단위만
+          assert.equal("text" in x, false, "diffs[].text");
+          assert.ok(isNum(x.mine) && isNum(x.theirs) && isStr(x.unit));
         }
       }
     }

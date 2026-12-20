@@ -221,6 +221,8 @@ SEM = 선수 안 SD, MDC95 = 1.96 × √2 × SEM입니다. "빠른−느린 시�
 - `metrics[].event`는 국면을 `lib/trial.ts` EVENT_LABELS 키로 바꾼 값입니다. 구간 지표는 구간 끝 이벤트로 넣었습니다. 투구 POI `_fp`는 `foot_plant`, 파생 지표의 착지는 `foot_contact`입니다.
   첫 움직임·로드·최대 분리·다운스윙 시작은 앱 이벤트가 없어 `null`입니다(타격 22개).
 - 추가(조율자, 엔진 연결용): 투구 `trials.v`에 에너지 경로 표의 설명용 관절 값(`shoulder_transfer_fp_br`, `elbow_transfer_fp_br`), `peers[].diffs`(G의 선수 평균 차이), 타격 `batted.la_model_mocap`(D의 `la_model_mocap_depth`: 시행 `contact_depth`(키 대비 비율)로 발사각 추정, 교차검증 R² 0.100 [0.050, 0.148] 통과).
+- 추가(엔진 결함 정리): `consistency`에 F의 `sem` · `mdc95`(유효숫자 3자리). `curves` · `energy`에 `fast_cut`({value, unit: "mph"}) · `n_fast`, 타격 `batted.machine_mph`(59). `fast_rule` · `note` 문자열은 호환용으로 남김.
+  `energy.joints[].cue`는 설명용(`EXPLAIN_ONLY`: 몸통→던지는 어깨 전달)이면 E 표와 달리 false로 내보냅니다(「한계」).
 - 크기: 투구 1.94 MB(gzip 0.24 MB), 타격 2.17 MB(gzip 0.25 MB)입니다. 1 MB 목표는 맞추지 못했습니다. 지표 이름이 시행마다 키로 반복되는 `trials.v`가 대부분입니다(조율자 결정: 압축 전송이 작고 코칭 탭에서만 읽으므로 형식 유지).
 
 ### 곡선 정규화 규칙 (화면에서 시행 곡선을 같은 방식으로 만드는 법)

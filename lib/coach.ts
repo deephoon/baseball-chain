@@ -60,11 +60,17 @@ export type CurveChannel = {
   windows: [number, number][];
 };
 
+// 빠른 집단 기준 값(선수 평균 결과 이 값 이상)
+export type FastCut = { value: number; unit: "mph" };
+
 export type Curves = {
   phase_marks: number[];
   phases: string[];
   n_points_per_phase: number;
+  // 설명 문자열(호환용). 화면은 fast_cut · n_fast 사용
   fast_rule: string;
+  fast_cut: FastCut;
+  n_fast: number;
   channels: CurveChannel[];
 };
 
@@ -92,7 +98,10 @@ export type Energy = {
   joints: EnergyJoint[];
   fast_median: Record<string, number>;
   unit: string;
+  // 설명 문자열(호환용). 화면은 fast_cut · n_fast 사용
   fast_rule: string;
+  fast_cut: FastCut;
+  n_fast: number;
 };
 
 export type Batted = {
@@ -119,6 +128,8 @@ export type Batted = {
     note: string;
   };
   by_zone: { zone: number; n: number; ev_median: number; la_median: number; attack_median: number }[];
+  // 머신 공 속도(mph)
+  machine_mph: number;
   note: string;
 };
 
@@ -132,7 +143,8 @@ export type CoachData = {
   metrics: MetricDef[];
   trials: Record<string, TrialEntry>;
   curves: Curves;
-  consistency: Record<string, { icc: number | null; within_cv: number | null }>;
+  // sem = 선수 안 SD, mdc95 = 1.96 × √2 × SEM(REPORT F). 지표 단위
+  consistency: Record<string, { icc: number | null; within_cv: number | null; sem: number | null; mdc95: number | null }>;
   fast_vs_slow: Record<string, { diff: number; ci: [number, number] }>;
   peers: Record<string, Peer[]>;
   video: Video;
@@ -222,10 +234,16 @@ const dirPercentile = (p: number, dir: 1 | -1) => (dir > 0 ? p : 100 - p);
 const DIGIT_BATCHIM = new Set(["0", "1", "3", "6", "7", "8"]);
 const LATIN_BATCHIM = new Set(["l", "m", "n", "r"]);
 
-// 조사를 붙일 끝 글자. 괄호 · 공백 · 기호는 건너뜀 ("외회전(레이백)" → "백")
+// 조사를 붙일 끝 글자. 끝 괄호 묶음은 건너뛰고 그 앞 낱말로 판단("에너지 생성(착지→릴리스)" → "성"), 공백 · 기호도 건너뜀
+// 괄호 묶음만 있으면 괄호 속 끝 글자
+const TAIL_PAREN = /\([^()]*\)\s*$/;
 function lastSounding(word: string): string {
-  for (let i = word.length - 1; i >= 0; i--) {
-    const ch = word[i];
+  let w = word;
+  let m: RegExpExecArray | null;
+  while ((m = TAIL_PAREN.exec(w)) && m.index > 0) w = w.slice(0, m.index);
+  if (!/[가-힣0-9A-Za-z]/.test(w)) w = word;
+  for (let i = w.length - 1; i >= 0; i--) {
+    const ch = w[i];
     if (/[가-힣0-9A-Za-z]/.test(ch)) return ch;
   }
   return "";
@@ -273,11 +291,12 @@ export function assertNoBannedWords(text: string, opts: { metric?: boolean } = {
 const UNIT_SUFFIX: Record<string, string> = {
   deg: "°",
   "deg/s": "°/s",
-  fraction: "",
 };
 
 // 값 + 단위 표시. 크기에 따라 소수 자리 조정
+// fraction: 키 대비 비율(pipeline/coach/features.py에서 키로 나눔) → "키의 4.3%"(백분율 소수 1자리)
 export function formatValue(v: number, unit: string): string {
+  if (unit === "fraction") return `키의 ${(v * 100).toFixed(1)}%`;
   const a = Math.abs(v);
   const digits = a >= 100 ? 0 : a >= 10 ? 1 : 2;
   const suffix = unit in UNIT_SUFFIX ? UNIT_SUFFIX[unit] : ` ${unit}`;
@@ -290,6 +309,7 @@ export function formatValue(v: number, unit: string): string {
 // - thorax_distal_transfer_fp_br: 몸통 → 던지는 어깨 에너지 = 팔로 들어가는 에너지
 // - upper_arm_speed_mag_swing_max_velo_x: 리드 팔 위팔 각속도 = 배트 속도 직전 단계
 // energy.joints에서 cue:false인 것도 같은 이유로 뺌(REPORT E 「코칭 문구」 불가)
+// pipeline/coach/export.py EXPLAIN_ONLY와 같은 목록(pipeline 시험으로 맞춤). export는 이 관절을 cue:false로 내보냄
 export const EXPLAIN_ONLY = ["thorax_distal_transfer_fp_br", "upper_arm_speed_mag_swing_max_velo_x"];
 
 function explainOnly(data: CoachData, code: string): boolean {
@@ -445,6 +465,7 @@ export type EnergyItem = EnergyJoint & {
 };
 
 // 관절별 에너지(J/kg)와 빠른 쪽 중앙값 · 백분위. 타격 · 없는 시행이면 null
+// cue: 자료 cue이면서 설명용(EXPLAIN_ONLY) 아님. 예전 자료가 설명용을 cue:true로 담아도 false
 export function energyPath(
   data: CoachData,
   trialId: string,
@@ -459,6 +480,7 @@ export function energyPath(
     const fm = data.energy!.fast_median[j.code];
     return {
       ...j,
+      cue: j.cue && !EXPLAIN_ONLY.includes(j.code),
       value,
       fastMedian: Number.isFinite(fm) ? fm : null,
       percentile: percentileFor(data, j.code, value, { excludeAthlete: exclude }),
@@ -477,18 +499,17 @@ export type PeerDiff = {
   diff: number;
   // 차이 / 시행 분포 SD. 크기 비교용
   z: number;
-  text: string;
 };
 
 export type PeerItem = Omit<Peer, "diffs"> & { diffs: PeerDiff[] };
 
 // 비슷한 체격 · 동작이면서 결과가 더 좋은 선수(최대 3명)와 B 통과 지표 차이 상위 3개
+// 숫자 · 단위만 돌려줌. 문장은 화면(속도 단위 설정 따름)에서 만듦
 export function peersFor(data: CoachData, trialId: string): PeerItem[] {
   const me = data.trials[trialId];
   if (!me) return [];
   const pass = data.metrics.filter((m) => m.assoc?.pass);
   const sd = new Map(pass.map((m) => [m.code, sampleSd(trialValues(data, m.code))]));
-  const o = data.outcome;
   return (data.peers[trialId] ?? [])
     .filter((p) => p.athlete !== me.athlete)
     .slice(0, 3)
@@ -500,12 +521,7 @@ export function peersFor(data: CoachData, trialId: string): PeerItem[] {
         const s = sd.get(m.code)!;
         if (!Number.isFinite(a) || b === undefined || !Number.isFinite(b) || !(s > 0) || a === b) continue;
         const d = b - a;
-        const who = `${o.name} ${formatValue(p.outcome, o.unit)} 선수`;
-        const text =
-          `${who}${topicParticle(who)} ${m.name}${subjectParticle(m.name)} 지금보다 ` +
-          `${formatValue(Math.abs(d), m.unit)} ${d > 0 ? "컸어요" : "작았어요"}`;
-        assertNoBannedWords(text);
-        diffs.push({ code: m.code, name: m.name, unit: m.unit, mine: a, theirs: b, diff: d, z: d / s, text });
+        diffs.push({ code: m.code, name: m.name, unit: m.unit, mine: a, theirs: b, diff: d, z: d / s });
       }
       diffs.sort((x, y) => Math.abs(y.z) - Math.abs(x.z));
       return { ...p, diffs: diffs.slice(0, 3) };

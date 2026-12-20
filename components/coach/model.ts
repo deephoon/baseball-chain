@@ -23,11 +23,9 @@ import { quantile } from "../../lib/chain";
 
 // ---------- 숫자 표시 ----------
 
-// 지표 값 표시. 엔진 formatValue 기준에 화면 규칙을 덧씀
-// - fraction: 키 대비 비율(pipeline/coach/features.py에서 키로 나눔) → "키의 4.3%"
+// 지표 값 표시. 엔진 formatValue 기준(fraction = "키의 4.3%" 포함)에 화면 규칙을 덧씀
 // - deg: 소수 1자리(디자인 v3 1.6), ms: 정수, 0/1: 예 · 아니오
 export function fmtValue(v: number, unit: string): string {
-  if (unit === "fraction") return `키의 ${(v * 100).toFixed(1)}%`;
   if (unit === "deg") return `${v.toFixed(1)}°`;
   if (unit === "ms") return `${Math.round(v)} ms`;
   if (unit === "0/1") return v >= 0.5 ? "예" : "아니오";
@@ -274,20 +272,11 @@ export function launchParts(
   return { model, intercept: m.coef.intercept, attack, depth, total: m.coef.intercept + attack.part + depth.part, cvR2: m.cv_r2, ci: m.ci };
 }
 
-// 머신 공 속도(mph). pipeline/coach/REPORT.md 「데이터」, batted.note "머신 공(약 59 mph)"
-export const MACHINE_BALL_MPH = 59;
-
 // 존별 집단 요약 행. 5건 미만 = 표본 부족(값 숨김, components/HeatCell MIN_HEAT_SAMPLE과 같은 문턱), 20건 미만 = 적음(REPORT D 존별 요약)
 export const ZONE_MIN = 5;
 export const ZONE_FEW = 20;
 export function zoneRows(batted: Batted | undefined) {
   return (batted?.by_zone ?? []).map((z) => ({ ...z, low: z.n < ZONE_MIN, few: z.n < ZONE_FEW }));
-}
-
-// "선수 평균 배트 속도 상위 1/3 (33명, 67.99 mph 이상)" → { n: 33, mph: 67.99 }. 형식이 다르면 null
-export function parseFastRule(rule: string): { n: number; mph: number } | null {
-  const m = /(\d+)명,\s*([\d.]+)\s*mph/.exec(rule);
-  return m ? { n: Number(m[1]), mph: Number(m[2]) } : null;
 }
 
 // ---------- 곡선 ----------
@@ -428,9 +417,10 @@ export type Repeat = {
   icc: number | null;
   // 0 = 시행마다 많이 달라짐 … 3 = 매우 일정
   level: 0 | 1 | 2 | 3 | null;
-  // 같은 날 시행끼리 보통 생기는 차이 = 선수 안 CV × |값|(선수 안 SD 어림). 선수 안 CV가 없으면 null
-  // ponytail: 코칭 JSON에 SEM · MDC95가 없어 CV로 어림(REPORT F의 SEM보다 작게 나옴), export에 sem · mdc95를 넣으면 그 값으로 바꿈
+  // 같은 날 시행끼리 보통 생기는 차이 = SEM(선수 안 SD, REPORT F). 없으면 null
   sameDay: number | null;
+  // 같은 날 흔들림으로 보기 어려운 최소 차이 = MDC95(1.96 × √2 × SEM). 없으면 null
+  mdc95: number | null;
   // 같은 선수의 빠른 − 느린 시행 차이. clear = 95% 범위가 0을 포함하지 않음
   fvs: { diff: number; ci: [number, number]; clear: boolean } | null;
 };
@@ -440,16 +430,17 @@ export function iccLevel(icc: number | null): Repeat["level"] {
   return icc >= 0.9 ? 3 : icc >= 0.75 ? 2 : icc >= 0.5 ? 1 : 0;
 }
 
-export function repeatability(data: CoachData, code: string, value: number | null | undefined): Repeat {
+const finite = (x: number | null | undefined) => (x != null && Number.isFinite(x) ? x : null);
+
+export function repeatability(data: CoachData, code: string): Repeat {
   const c = data.consistency[code];
   const f = data.fast_vs_slow[code];
-  const icc = c && Number.isFinite(c.icc) ? c.icc : null;
-  const cv = c?.within_cv;
-  const sameDay = cv != null && Number.isFinite(cv) && value != null && Number.isFinite(value) ? cv * Math.abs(value) : null;
+  const icc = finite(c?.icc);
   return {
     icc,
     level: iccLevel(icc),
-    sameDay,
+    sameDay: finite(c?.sem),
+    mdc95: finite(c?.mdc95),
     fvs: f ? { diff: f.diff, ci: f.ci, clear: f.ci[0] > 0 || f.ci[1] < 0 } : null,
   };
 }

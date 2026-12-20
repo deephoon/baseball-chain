@@ -47,6 +47,10 @@ SEG_KO = {"upper_arm": "던지는 위팔", "forearm": "던지는 아래팔", "gl
           "rear_shank": "뒤 정강이"}
 END_KO = {"dist_glove": "글러브 어깨 쪽", "prox": "몸 쪽", "dist": "바깥 쪽", "leadhip": "앞 고관절 쪽",
           "rearhip": "뒤 고관절 쪽", "thorax": "몸통 쪽"}
+# 설명용 지표(lib/coach.ts EXPLAIN_ONLY와 같은 목록, 시험으로 맞춤). 결과 바로 앞 단계라 점검 대상에서 뺌(REPORT 「한계」)
+EXPLAIN_ONLY = ["thorax_distal_transfer_fp_br", "upper_arm_speed_mag_swing_max_velo_x"]
+# 타격 머신 공 속도(mph). REPORT 「데이터」 "약 59 mph 머신 공"
+MACHINE_MPH = 59
 # 에너지 흐름 순서(features.energy_sequence)에 쓰는 채널은 C 통과와 상관없이 곡선에 넣음
 SEQ = ["pelvis_leadhip_seg_pwr", "pelvis_rearhip_seg_pwr", "thorax_prox_seg_pwr", "upper_arm_prox_seg_pwr", "forearm_prox_seg_pwr"]
 
@@ -115,7 +119,25 @@ def curves_block(motion: str, C: dict) -> dict:
                     "all": {"mean": sig(ch["all_mean"], 3), "sd": sig(ch["all_sd"], 3)}, "windows": windows})
     return {"phase_marks": [k * P_ for k in range(nph + 1)], "phases": C["phases"], "n_points_per_phase": P_,
             "fast_rule": f"선수 평균 {OUTCOME[motion][1]} 상위 1/3 ({C['n_fast']}명, {sig(C['fast_cut'])} mph 이상)",
-            "channels": out}
+            "fast_cut": fast_cut(C["fast_cut"]), "n_fast": int(C["n_fast"]), "channels": out}
+
+
+def fast_cut(mph: float) -> dict:
+    return {"value": sig(mph), "unit": "mph"}
+
+
+def energy_block(E: dict) -> dict:
+    """E 결과 → 앱 energy. 설명용 관절은 E의 cue와 무관하게 cue false."""
+    return {"joints": [{"code": j["code"], "name": P[j["code"]][0], "kind": j["kind"],
+                        "cue": bool(j["cue"]) and j["code"] not in EXPLAIN_ONLY} for j in E["joints"]],
+            "fast_median": {j["code"]: sig(j["fast_median"]) for j in E["joints"]},
+            "unit": "J/kg", "fast_rule": f"선수 평균 구속 상위 1/3 ({E['n_fast']}명, {sig(E['fast_cut_mph'])} mph 이상)",
+            "fast_cut": fast_cut(E["fast_cut_mph"]), "n_fast": int(E["n_fast"])}
+
+
+def consistency_block(F: dict, codes: list[str]) -> dict:
+    """F 결과 → 앱 consistency. SEM = 선수 안 SD, MDC95 = 1.96 × √2 × SEM(REPORT F)."""
+    return {c: {k: sig(F[c].get(k), 3) for k in ("icc", "within_cv", "sem", "mdc95")} for c in codes}
 
 
 def export(motion: str) -> Path:
@@ -163,7 +185,7 @@ def export(motion: str) -> Path:
         "outcome": {"code": OUTCOME[motion][0], "name": OUTCOME[motion][1], "unit": "mph"},
         "n_athletes": int(T["user"].nunique()), "n_trials": int(len(T)),
         "metrics": metrics, "trials": trials, "curves": curves_block(motion, C),
-        "consistency": {c: {"icc": sig(F[c]["icc"], 3), "within_cv": sig(F[c]["within_cv"], 3)} for c in codes},
+        "consistency": consistency_block(F, codes),
         "fast_vs_slow": {c: {"diff": sig(F[c]["fast_vs_slow"]["diff"]), "ci": sig(F[c]["fast_vs_slow"]["ci"])}
                          for c in codes if "fast_vs_slow" in F[c]},
         "peers": peers,
@@ -177,9 +199,7 @@ def export(motion: str) -> Path:
     }
     if motion == "pitching":
         E = load("E_energy.json")
-        doc["energy"] = {"joints": [{"code": j["code"], "name": P[j["code"]][0], "kind": j["kind"], "cue": j["cue"]} for j in E["joints"]],
-                         "fast_median": {j["code"]: sig(j["fast_median"]) for j in E["joints"]},
-                         "unit": "J/kg", "fast_rule": f"선수 평균 구속 상위 1/3 ({E['n_fast']}명, {sig(E['fast_cut_mph'])} mph 이상)"}
+        doc["energy"] = energy_block(E)
         assert len(E["joints"]) == len(ENERGY)
     else:
         D = load("D_batted_ball.json")
@@ -197,7 +217,8 @@ def export(motion: str) -> Path:
                          "n": D["distance"]["n"], "note": "설명용. 비거리(ft) ≈ 절편 + 타구 속도(mph)·계수 + 발사각(°)·계수 + 발사각²·계수"},
             "by_zone": [{"zone": z["zone"], "n": z["n"], "ev_median": sig(z["ev_median"]), "la_median": sig(z["la_median"]),
                          "attack_median": sig(z["attack_median"], 3)} for z in D["by_zone"]],
-            "note": "머신 공(약 59 mph)·HitTrax. 접촉 깊이 = HitTrax poi_z(인치, + = 투수 쪽). 선수별 코스 분석은 스윙 수가 적어 하지 않음.",
+            "machine_mph": MACHINE_MPH,
+            "note": f"머신 공(약 {MACHINE_MPH} mph)·HitTrax. 접촉 깊이 = HitTrax poi_z(인치, + = 투수 쪽). 선수별 코스 분석은 스윙 수가 적어 하지 않음.",
         }
     text = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
     for w in BANNED:

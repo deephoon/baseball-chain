@@ -9,7 +9,7 @@ import { TermTip } from "../overlays";
 import { Speed, useSpeedUnit } from "../Speed";
 import { Badge, EvidenceBadge, cx } from "../ui";
 import { COPY } from "./copy";
-import { MACHINE_BALL_MPH, type LaunchParts } from "./model";
+import type { LaunchParts } from "./model";
 import { SectionHead } from "./parts";
 
 // 옆에서 본 그림: 지면 기준선, 배트 진입 방향(점선), 추정 발사각 화살표(금색)와 각도 호
@@ -88,14 +88,17 @@ export const BattedBall = memo(function BattedBall({
   result,
   parts,
   batSpeedMph,
+  machineMph,
 }: {
   result: BattedResult | null;
   parts: LaunchParts | null;
   batSpeedMph: number | null;
+  // 머신 공 속도(자료 batted.machine_mph)
+  machineMph: number | null;
 }) {
   const unit = useSpeedUnit();
   const u = unitLabel(unit);
-  const ball = formatSpeed(mphToKmh(MACHINE_BALL_MPH), unit);
+  const ball = machineMph !== null ? formatSpeed(mphToKmh(machineMph), unit) : null;
   const terms = parts ? [parts.intercept, parts.attack.part, parts.depth.part] : [];
   // 막대 축: 0과 누적값 · 각 몫을 모두 담는 범위
   const lo = Math.min(0, ...terms, parts?.total ?? 0) - 2;
@@ -137,7 +140,7 @@ export const BattedBall = memo(function BattedBall({
               <p className="text-sup text-ink-3">
                 {COPY.slopeExample(result.evSlope.slope, u)} {COPY.slopeRange(result.evSlope.ci[0], result.evSlope.ci[1])}
               </p>
-              <p className="text-sup text-ink-3">{COPY.slopeNote(ball)}</p>
+              {ball && <p className="text-sup text-ink-3">{COPY.slopeNote(ball)}</p>}
             </>
           )}
         </div>

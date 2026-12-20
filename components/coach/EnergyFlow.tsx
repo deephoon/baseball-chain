@@ -4,12 +4,12 @@
 // 마디 사이 띠 굵기 = 이 투구의 전달 값(J/kg). 마디 안은 관절별 생성 · 흡수와 빠른 투수 중앙값 눈금
 
 import { memo } from "react";
-import { EXPLAIN_ONLY, type EnergyItem } from "@/lib/coach";
+import type { EnergyItem, FastCut } from "@/lib/coach";
 import { formatSpeed, mphToKmh } from "@/lib/units";
 import { useSpeedUnit } from "../Speed";
 import { Badge, EvidenceBadge, TableRegion, cx } from "../ui";
 import { COPY, jointShort } from "./copy";
-import { energyStages, parseFastRule, topGenerator, type StageKey } from "./model";
+import { energyStages, topGenerator, type StageKey } from "./model";
 import { BulletBar, SectionHead } from "./parts";
 
 const STAGE_COLOR: Record<StageKey | "hand", string> = {
@@ -25,8 +25,6 @@ const NEXT: Record<StageKey, StageKey | "hand"> = { leg: "pelvis", pelvis: "tors
 // 관절 이름 괄호 속 국면: "앞 고관절 에너지 전달(착지→릴리스)" → "착지→릴리스"
 const phaseIn = (name: string) => /\(([^)]*)\)/.exec(name)?.[1] ?? null;
 const num = (v: number | null) => (v === null ? COPY.stageNoValue : v.toFixed(2));
-// 점검 대상: 자료의 cue이면서 엔진 설명용 목록(EXPLAIN_ONLY)에 없는 관절. 몸통→어깨 전달은 cue:true지만 설명용(조율자 결정)
-const isCue = (it: EnergyItem) => it.cue && !EXPLAIN_ONLY.includes(it.code);
 
 function Cell({ it }: { it: EnergyItem | undefined }) {
   if (!it) return <span className="text-sup text-ink-3">—</span>;
@@ -35,7 +33,7 @@ function Cell({ it }: { it: EnergyItem | undefined }) {
     <div className="flex min-w-0 flex-col gap-1">
       <span className="flex flex-wrap items-center gap-1.5">
         <span className="font-mono text-[13px] font-semibold tabular-nums text-ink">{num(it.value)}</span>
-        {isCue(it) && <Badge tone="brand">{COPY.cueBadge}</Badge>}
+        {it.cue && <Badge tone="brand">{COPY.cueBadge}</Badge>}
       </span>
       <BulletBar
         value={it.value}
@@ -58,7 +56,7 @@ function LinkRow({ it, label, color }: { it: EnergyItem; label: string; color: s
           {num(it.value)}
           <span className="ml-1 text-sup font-normal text-ink-3">J/kg</span>
         </span>
-        {isCue(it) ? <Badge tone="brand">{COPY.cueBadge}</Badge> : <Badge>{COPY.explainBadge}</Badge>}
+        {it.cue ? <Badge tone="brand">{COPY.cueBadge}</Badge> : <Badge>{COPY.explainBadge}</Badge>}
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="w-full max-w-60 min-w-28 flex-1">
@@ -73,7 +71,7 @@ function LinkRow({ it, label, color }: { it: EnergyItem; label: string; color: s
   );
 }
 
-export const EnergyFlow = memo(function EnergyFlow({ items, fastRule }: { items: EnergyItem[] | null; fastRule: string }) {
+export const EnergyFlow = memo(function EnergyFlow({ items, fast }: { items: EnergyItem[] | null; fast: { n_fast: number; fast_cut: FastCut } }) {
   const unit = useSpeedUnit();
   if (!items || !items.some((i) => i.value !== null)) {
     return (
@@ -86,7 +84,6 @@ export const EnergyFlow = memo(function EnergyFlow({ items, fastRule }: { items:
   const { stages } = energyStages(items);
   const gen = topGenerator(items);
   const link = items.find((i) => i.code === "thorax_distal_transfer_fp_br")?.value ?? null;
-  const rule = parseFastRule(fastRule);
   // 띠 굵기 축: 전달 값 · 빠른 쪽 중앙값 중 최대 = 16px
   const maxT = Math.max(1e-6, ...stages.flatMap((s) => s.out.flatMap((o) => [o.value ?? 0, o.fastMedian ?? 0])));
   const thick = (v: number | null) => 3 + (Math.max(0, v ?? 0) / maxT) * 13;
@@ -183,7 +180,7 @@ export const EnergyFlow = memo(function EnergyFlow({ items, fastRule }: { items:
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block h-3 w-0.5 rounded-full bg-gold" aria-hidden="true" />
-                {rule ? COPY.fastRulePitch(rule.n, formatSpeed(mphToKmh(rule.mph), unit)) : fastRule}
+                {COPY.fastRulePitch(fast.n_fast, formatSpeed(mphToKmh(fast.fast_cut.value), unit))}
               </span>
             </p>
             <p>{COPY.kindLegend}</p>
@@ -225,7 +222,7 @@ export const EnergyFlow = memo(function EnergyFlow({ items, fastRule }: { items:
                       <td data-label={COPY.jointCols[4]} className="ra font-mono tabular-nums text-ink-2">
                         {it.percentile === null ? "—" : Math.round(it.percentile)}
                       </td>
-                      <td data-label={COPY.jointCols[5]}>{isCue(it) ? <Badge tone="brand">{COPY.cueBadge}</Badge> : <Badge>{COPY.explainBadge}</Badge>}</td>
+                      <td data-label={COPY.jointCols[5]}>{it.cue ? <Badge tone="brand">{COPY.cueBadge}</Badge> : <Badge>{COPY.explainBadge}</Badge>}</td>
                     </tr>
                   ))}
                 </tbody>

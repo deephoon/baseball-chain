@@ -19,7 +19,6 @@ import {
   linePath,
   markLabels,
   niceTicks,
-  parseFastRule,
   pointLabel,
   windowGap,
   type CurveChoice,
@@ -274,7 +273,6 @@ export const CurveChart = memo(function CurveChart({
     if (ms !== null) onSeek(ms, { pause: true });
   };
   const gap = windowGap(curve, ch);
-  const rule = parseFastRule(data.curves.fast_rule);
   const evidence = evidenceOf(trial.header.evidence?.[channelEvidenceKey(ch.code)]) ?? "계산";
   const withWin = choices.filter((c) => c.ch.windows.length);
   const without = choices.filter((c) => !c.ch.windows.length);
@@ -368,7 +366,7 @@ export const CurveChart = memo(function CurveChart({
         )}
         <figcaption className="flex flex-col gap-1 text-sup text-ink-3">
           <span className={cx(gap && "text-[13px] text-ink-2")}>{gap ? COPY.gap(fmt(Math.abs(gap.diff)), gap.diff > 0) : COPY.noWindow}</span>
-          <span>{rule ? COPY.fastRule(outcomeName, rule.n, formatSpeed(mphToKmh(rule.mph), unit)) : data.curves.fast_rule}</span>
+          <span>{COPY.fastRule(outcomeName, data.curves.n_fast, formatSpeed(mphToKmh(data.curves.fast_cut.value), unit))}</span>
         </figcaption>
       </figure>
     </div>

@@ -222,3 +222,35 @@ def test_run_masses_clusters() -> None:
     # 빠진 점(valid=False)은 군집을 끊음, 여러 행 한 번에
     mx2, _ = stats.run_masses(np.vstack([t, -t]), 2.0, np.array([1, 1, 0, 1, 1, 1], bool))
     assert mx2.tolist() == [3.0, 3.0]
+
+
+import export  # noqa: E402
+
+
+def test_export_explain_only_matches_engine() -> None:
+    """설명용 목록이 엔진(lib/coach.ts EXPLAIN_ONLY)과 같음."""
+    import re
+    src = (common.ROOT / "lib" / "coach.ts").read_text()
+    m = re.search(r"export const EXPLAIN_ONLY = \[(.*?)\]", src)
+    assert m and set(re.findall(r'"([^"]+)"', m.group(1))) == set(export.EXPLAIN_ONLY)
+
+
+def test_export_energy_block_cue_and_cut() -> None:
+    """설명용 관절은 E의 cue와 무관하게 cue false. 빠른 집단 기준은 구조 필드."""
+    E = {"n_fast": 34, "fast_cut_mph": 87.2412,
+         "joints": [{"code": "thorax_distal_transfer_fp_br", "kind": "transfer", "cue": True, "fast_median": 4.2968},
+                    {"code": "shoulder_generation_fp_br", "kind": "generation", "cue": True, "fast_median": 0.41},
+                    {"code": "elbow_transfer_fp_br", "kind": "transfer", "cue": False, "fast_median": 4.06}]}
+    b = export.energy_block(E)
+    assert [j["cue"] for j in b["joints"]] == [False, True, False]
+    assert b["fast_cut"] == {"value": 87.24, "unit": "mph"} and b["n_fast"] == 34
+    assert "34명" in b["fast_rule"]
+
+
+def test_export_consistency_sem_mdc95() -> None:
+    """SEM · MDC95는 F 결과를 유효숫자 3자리로 그대로."""
+    F = {"a": {"icc": 0.940612, "within_cv": 0.01516, "sem": 21.4932, "mdc95": 59.5763},
+         "b": {"icc": 0.43, "within_cv": None, "sem": 0.058712, "mdc95": 0.162741}}
+    c = export.consistency_block(F, ["a", "b"])
+    assert c["a"] == {"icc": 0.941, "within_cv": 0.0152, "sem": 21.5, "mdc95": 59.6}
+    assert c["b"] == {"icc": 0.43, "within_cv": None, "sem": 0.0587, "mdc95": 0.163}
