@@ -164,11 +164,11 @@ export default function Home() {
                         부위별 최고 속도 시점
                       </span>
                       <Example id={sample.id} mark={<StatusMark status="in" labels={ORDER_LABELS} />}>
-                        <ChainStrip chain={chainOf(sample)} inOrder={sample.inOrder} />
+                        <ChainStrip chain={chainOf(sample)} inOrder={sample.inOrder} motion="pitch" />
                       </Example>
                       {reversed && (
                         <Example id={reversed.id} mark={<StatusMark status="out" labels={ORDER_LABELS} />}>
-                          <ChainStrip chain={chainOf(reversed)} inOrder={reversed.inOrder} />
+                          <ChainStrip chain={chainOf(reversed)} inOrder={reversed.inOrder} motion="pitch" />
                         </Example>
                       )}
                     </span>

@@ -340,6 +340,40 @@ test("N5 formatValue: 0이 아닌 작은 값이 '0.00'으로 보이지 않음(�
   for (const v of [0.0025, -0.0012, 0.00049]) assert.doesNotMatch(formatValue(v, "BW·s"), /^-?0\.00 /, String(v));
 });
 
+// P4: N5 규칙(반올림해 0이 되는 0 아닌 값은 유효숫자 2자리)을 fraction(키의 N%)에도. fmtPlusMinus도 같은 규칙
+test("P4 전수: 모든 단위(자료 지표 단위 · 고정 자리 단위 · fraction · 목록 밖 단위)에서 0 아닌 값이 0으로 표시되지 않음", async () => {
+  const { fmtPlusMinus, fmtValue } = await import("../components/coach/model.ts");
+  const units = new Set<string>(["fraction", "deg", "deg/s", "ms", "in", "J/kg", "N/BW", "BW", "BW·s", "m/s", "mph", "x"]);
+  for (const d of [DATA.pitch, DATA.swing]) for (const m of d.metrics) if (m.unit !== "0/1") units.add(m.unit);
+  const tiny = [1e-6, 4e-5, 0.0004, 0.0049, 0.004, 0.04, 0.049, 0.4];
+  const zeroNum = (out: string) => {
+    const m = out.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/);
+    return m ? Number(m[0]) === 0 : true;
+  };
+  const bad: string[] = [];
+  for (const u of units) {
+    for (const v of tiny.flatMap((x) => [x, -x])) {
+      for (const [f, out] of [
+        ["formatValue", formatValue(v, u)],
+        ["fmtValue", fmtValue(v, u)],
+        ["fmtPlusMinus", fmtPlusMinus(v, u)],
+      ] as const) {
+        if (zeroNum(out)) bad.push(`${f}(${v}, ${u}) = ${out}`);
+      }
+    }
+    // 0은 0 그대로
+    assert.ok(zeroNum(formatValue(0, u)), u);
+  }
+  assert.deepEqual(bad, []);
+  assert.equal(formatValue(0.0004, "fraction"), "키의 0.040%");
+  assert.equal(fmtPlusMinus(0.0004, "fraction"), "키의 ±0.040%");
+  assert.equal(fmtPlusMinus(-0.0004, "fraction"), "키의 ±0.040%");
+  // 고정 자리로 0이 아니면 그대로
+  assert.equal(formatValue(0.043, "fraction"), "키의 4.3%");
+  assert.equal(fmtPlusMinus(0.024, "fraction"), "키의 ±2.4%");
+  assert.equal(formatValue(0, "fraction"), "키의 0.0%");
+});
+
 // N4: 금지어는 낱말 줄기(오르 · 오른 · 올라 · 올랐 · 새(용언))로 잡고, 허용 표현은 예외 목록으로
 const BANNED_EXAMPLES = [
   // 이번 리뷰
@@ -366,6 +400,20 @@ const BANNED_EXAMPLES = [
   "구속이 오른 만큼",
   "힘이 샜어요",
   "구속이 올라가요",
+  // P3: 새다 명사형(새기) · 상승 · 증가 동사 줄기(빨라지 · 높아지 · 늘어나 · 커지 · 좋아지)
+  "에너지가 새기 쉬워요",
+  "골반에서 에너지가 새기도 해요",
+  "이 자세면 구속이 빨라져요",
+  "분리각을 키우면 구속이 높아져요",
+  "구속이 빨라질 수 있어요",
+  "타구 속도가 빨라졌어요",
+  "발사각이 높아지는 경향",
+  "비거리가 늘어나요",
+  "배트 속도가 늘어난 만큼",
+  "구속이 늘었어요",
+  "분리각이 커지면 구속도",
+  "타구 속도가 커져요",
+  "구속이 좋아져요",
 ];
 const ALLOWED_EXAMPLES = [
   "새 기록",
@@ -388,6 +436,13 @@ const ALLOWED_EXAMPLES = [
   "틈새",
   "샌드박스",
   "힘이 어디서 만들어져 어디로 넘어가는지",
+  // P3 허용: 화면에 실제로 있는 몸 움직임 · 측정 정의 문구
+  "앞발이 닿은 뒤 손이 가장 빨라지기까지 걸린 시간이에요.",
+  "앞발 착지 뒤 손이 가장 빨라지는 장면까지",
+  "힘 전달 열화상 · 운동 에너지가 늘어나는 속도 기준",
+  "새 기록이 늘 같은 자리에",
+  "같은 선수의 빠른 시행에서 5.2°/s 컸어요",
+  "커서를 올리면",
 ];
 
 test("N4 금지어 줄기 규칙: 금지 예문 전부 잡고, 허용 예문 전부 통과", () => {
@@ -641,28 +696,13 @@ for (const [motion, id, len] of [["pitch", "pitch-1031_2", 303], ["swing", "swin
 
 // ---------- 타구 ----------
 
-test("battedBall: 발사각 = 절편 + 어택 앵글 · 계수 + poi_z(인치) · 계수", () => {
+// P1(R-10): 엔진은 예측 발사각을 계산하지 않음(화면에 안 냄). 배트 속도 · 타구 속도 기울기 자료만 넘김
+test("battedBall: 타구 기울기 자료만 넘기고 예측 발사각 칸 없음, 투구 자료는 null", () => {
   const d = DATA.swing;
-  const c = d.batted!.la_model.coef;
-  const r = battedBall(d, { attack_angle_contact_x: 10, poi_z_in: 5 })!;
-  assert.ok(Math.abs(r.launchAngle! - (c.intercept + c.attack_angle * 10 + c.contact_depth * 5)) < 1e-12);
-  assert.ok(Math.abs(battedBall(d, { attack_angle_contact_x: 10, poi_z_in: 5 })!.launchAngle! - (11.68 + 6.817 + 0.523)) < 1e-9);
+  const r = battedBall(d)!;
   assert.equal(r.evSlope.slope, 1.12);
-  // 시행 v(poi_z 없음, contact_depth = 키 대비 비율) → 모션캡처 깊이 모델로 추정
-  const t = Object.values(d.trials).find((x) => x.v.attack_angle_contact_x != null && x.v.contact_depth != null)!;
-  const cm = d.batted!.la_model_mocap!.coef;
-  const est = battedBall(d, t.v)!.launchAngle!;
-  assert.ok(Math.abs(est - (cm.intercept + cm.attack_angle * t.v.attack_angle_contact_x + cm.contact_depth * t.v.contact_depth)) < 1e-9);
-  // 둘 다 있으면 HitTrax 인치 모델 우선
-  const both = battedBall(d, { attack_angle_contact_x: 10, poi_z_in: 5, contact_depth: 0.1 })!.launchAngle!;
-  assert.ok(Math.abs(both - (c.intercept + c.attack_angle * 10 + c.contact_depth * 5)) < 1e-12);
-  assert.equal(battedBall(d, { attack_angle_contact_x: 10 })!.launchAngle, null);
-  const off = clone(d);
-  off.batted!.la_model.pass = false;
-  off.batted!.la_model_mocap!.pass = false;
-  assert.equal(battedBall(off, { attack_angle_contact_x: 10, poi_z_in: 5 })!.launchAngle, null);
-  assert.equal(battedBall(off, t.v)!.launchAngle, null);
-  assert.equal(battedBall(DATA.pitch, { attack_angle_contact_x: 10, poi_z_in: 5 }), null);
+  assert.deepEqual(Object.keys(r), ["evSlope"]);
+  assert.equal(battedBall(DATA.pitch), null);
 });
 
 // ---------- 에너지 ----------

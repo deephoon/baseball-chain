@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   assertNoBannedWords,
-  battedBall,
   cueMetrics,
   energyPath,
   parseCoach,
@@ -29,7 +28,7 @@ import {
   fmtValue,
   iccLevel,
   isExplainOnly,
-  launchParts,
+  launchInputs,
   linePath,
   markLabels,
   niceTicks,
@@ -205,31 +204,39 @@ test("energyStages: 관절 20개 모두 마디에 들어가고, 마디 사이 �
 
 // ---------- 발사각 ----------
 
-test("launchParts: 몫의 합 = 엔진 battedBall 발사각, 모델 고르는 규칙도 같음", () => {
+// P1(R-10): 발사각 분해(절편 · 몫)와 예측 발사각을 화면에서 없앰. 입력값과 통과 모델의 어택 앵글 계수 부호(방향)만
+test("launchInputs: 이 스윙 입력값 · 방향(통과 모델 어택 앵글 계수 부호)만, 모델 고르는 규칙은 HitTrax 인치 우선", () => {
   const d = DATA.swing;
   let n = 0;
   for (const t of Object.values(d.trials)) {
-    const r = battedBall(d, t.v)!;
-    const p = launchParts(d.batted, t.v);
-    if (r.launchAngle === null) {
+    const p = launchInputs(d.batted, t.v);
+    if (!Number.isFinite(t.v.attack_angle_contact_x)) {
       assert.equal(p, null);
       continue;
     }
     n++;
-    assert.equal(p!.model, "mocap");
-    assert.ok(Math.abs(p!.total - r.launchAngle) < 1e-9);
-    assert.ok(Math.abs(p!.intercept + p!.attack.part + p!.depth.part - p!.total) < 1e-12);
+    assert.equal(p!.attack, t.v.attack_angle_contact_x);
+    // 시행 v에는 poi_z_in이 없어 모션캡처 깊이(키 대비 비율) 모델
+    if (Number.isFinite(t.v.contact_depth)) {
+      assert.deepEqual(p!.depth, { x: t.v.contact_depth, unit: "fraction" });
+      assert.equal(p!.dir, Math.sign(d.batted!.la_model_mocap!.coef.attack_angle));
+    }
+    // 계수 · 절편 · 예측값 칸 없음
+    assert.deepEqual(Object.keys(p!).sort(), ["attack", "depth", "dir"]);
   }
   assert.ok(n > 500);
-  const h = launchParts(d.batted, { attack_angle_contact_x: 10, poi_z_in: 5, contact_depth: 0.1 })!;
-  assert.equal(h.model, "hittrax");
-  assert.ok(Math.abs(h.total - battedBall(d, { attack_angle_contact_x: 10, poi_z_in: 5, contact_depth: 0.1 })!.launchAngle!) < 1e-12);
-  assert.equal(launchParts(d.batted, { attack_angle_contact_x: 10 }), null);
-  assert.equal(launchParts(undefined, { attack_angle_contact_x: 10, poi_z_in: 5 }), null);
+  const h = launchInputs(d.batted, { attack_angle_contact_x: 10, poi_z_in: 5, contact_depth: 0.1 })!;
+  assert.deepEqual(h, { attack: 10, depth: { x: 5, unit: "in" }, dir: 1 });
+  assert.deepEqual(launchInputs(d.batted, { attack_angle_contact_x: 10 }), { attack: 10, depth: null, dir: 0 });
+  assert.equal(launchInputs(d.batted, { poi_z_in: 5 }), null);
+  assert.equal(launchInputs(undefined, { attack_angle_contact_x: 10, poi_z_in: 5 }), null);
   const off = structuredClone(d);
   off.batted!.la_model.pass = false;
   off.batted!.la_model_mocap!.pass = false;
-  assert.equal(launchParts(off.batted, { attack_angle_contact_x: 10, poi_z_in: 5, contact_depth: 0.1 }), null);
+  assert.equal(launchInputs(off.batted, { attack_angle_contact_x: 10, poi_z_in: 5, contact_depth: 0.1 })!.dir, 0);
+  const neg = structuredClone(d);
+  neg.batted!.la_model_mocap!.coef.attack_angle = -0.5;
+  assert.equal(launchInputs(neg.batted, { attack_angle_contact_x: 10, contact_depth: 0.1 })!.dir, -1);
 });
 
 test("zoneRows · parseFastRule", () => {
@@ -423,12 +430,9 @@ function copyTexts(): string[] {
     },
     slopeSample: () => [COPY.slopeSample(S.batted!.ev_slope.n_athletes, S.batted!.ev_slope.n)],
     slopeNote: () => [COPY.slopeNote("95.0 km/h")],
-    laText: () => [COPY.laText(18.7)],
-    laAttack: () => [COPY.laAttack(fmtValue(-5, "deg")), COPY.laAttack(fmtValue(12.3, "deg"))],
-    laDepth: () => [COPY.laDepth(fmtValue(0.043, "fraction")), COPY.laDepth(fmtValue(5, "in"))],
+    // P1: 발사각 분해 · 예측 문구(laText · laAttack(값) · laDepth(값) · laModelNote · laFigure)는 없앰. 방향 문장만
+    laDir: () => ([-1, 0, 1] as const).map(COPY.laDir),
     limitsSlope: () => [COPY.limitsSlope({ slope: 1, within: 0.4 }), COPY.limitsSlope({ slope: 1, within: 1.2 })],
-    laModelNote: () => [COPY.laModelNote(0.1, 0.05, 0.148)],
-    laFigure: () => [COPY.laFigure(5.8, 18.7)],
     energyHeadline: () => [
       ...P.energy!.joints.map((j) => COPY.energyHeadline({ name: j.name, value: 1.2 }, 4.3)),
       COPY.energyHeadline(null, 4.3),

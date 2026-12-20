@@ -16,7 +16,7 @@ import { CurveChart } from "./CurveChart";
 import { EnergyFlow } from "./EnergyFlow";
 import { Limits, MissingTrial } from "./Limits";
 import { LowItems } from "./LowItems";
-import { cuePositions, distStats, launchParts, scorecard, strengths } from "./model";
+import { cuePositions, distStats, launchInputs, scorecard, strengths } from "./model";
 import { Tabs, type SeekFn } from "./parts";
 import { PeerList } from "./PeerList";
 import { Repeatability } from "./Repeatability";
@@ -35,7 +35,7 @@ type Load = { state: "loading" } | { state: "error"; motion: string; message: st
 type TabKey = keyof typeof COPY.tabs;
 const TAB_KEYS = Object.keys(COPY.tabs) as TabKey[];
 
-function Body({ data, trial, motion, currentMs, onSeek }: { data: CoachData; trial: Trial; motion: "pitch" | "swing"; currentMs: number; onSeek: SeekFn }) {
+export function Body({ data, trial, motion, currentMs, onSeek }: { data: CoachData; trial: Trial; motion: "pitch" | "swing"; currentMs: number; onSeek: SeekFn }) {
   const id = trial.header.id;
   const entry = data.trials[id];
   const [tab, setTab] = useState<TabKey>("curve");
@@ -58,8 +58,8 @@ function Body({ data, trial, motion, currentMs, onSeek }: { data: CoachData; tri
       strength: strengths(positions)[0] ?? null,
       peers: peersFor(data, id),
       energy: motion === "pitch" ? energyPath(data, id) : null,
-      batted: motion === "swing" ? battedBall(data, entry.v) : null,
-      parts: motion === "swing" ? launchParts(data.batted, entry.v) : null,
+      batted: motion === "swing" ? battedBall(data) : null,
+      inputs: motion === "swing" ? launchInputs(data.batted, entry.v) : null,
       score: scorecard(data, id, motion),
       phaseOf: (code: string) => phase.get(code) ?? "",
       statsOf: (code: string) => stats.get(code) ?? null,
@@ -81,7 +81,7 @@ function Body({ data, trial, motion, currentMs, onSeek }: { data: CoachData; tri
       {motion === "pitch" ? (
         <EnergyFlow items={m.energy} focus={m.focus} fast={data.energy ?? data.curves} />
       ) : (
-        <BattedBall result={m.batted} parts={m.parts} batSpeedMph={Number.isFinite(entry.outcome) ? entry.outcome : null} batSpeedEvidence={data.outcome.evidence} machineMph={data.batted?.machine_mph ?? null} />
+        <BattedBall result={m.batted} inputs={m.inputs} batSpeedMph={Number.isFinite(entry.outcome) ? entry.outcome : null} batSpeedEvidence={data.outcome.evidence} machineMph={data.batted?.machine_mph ?? null} />
       )}
       <CueList
         cues={m.top3}

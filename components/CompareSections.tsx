@@ -8,7 +8,7 @@ import { memo } from "react";
 import { metricParts, zeroShiftNote, type MetricRow } from "@/lib/compare";
 import { shortId, signedInt, type ObpRow, type RangeStatus } from "@/lib/obp";
 import { formatSpeed, type SpeedUnit } from "@/lib/units";
-import { CHAIN4, CHAIN4_LABEL } from "@/lib/viz";
+import { CHAIN4, CHAIN4_LABEL, type ChainMotion } from "@/lib/viz";
 import { TermTip } from "./overlays";
 import RangeBar from "./RangeBar";
 import { TimingAxis, TimingRow } from "./TimingTrack";
@@ -97,6 +97,7 @@ export const TimingSection = memo(function TimingSection({
   peerMedian,
   cohortLabel,
   bRow,
+  motion,
 }: {
   row: ObpRow;
   unit: SpeedUnit;
@@ -106,6 +107,8 @@ export const TimingSection = memo(function TimingSection({
   peerMedian: { pelvis: number; torso: number; arm: number } | null;
   cohortLabel: string;
   bRow: ObpRow | null;
+  // 시간 축 고르기(lib/viz.ts CHAIN_AXIS)
+  motion: ChainMotion;
 }) {
   return (
     <Card as="section" pad="p" className="flex flex-col gap-4" aria-labelledby="timing-title">
@@ -130,13 +133,13 @@ export const TimingSection = memo(function TimingSection({
         </div>
       </div>
       <div className="flex flex-col gap-3">
-        <TimingRow title="선택 동작 A" sub={`#${shortId(row.id)} · ${formatSpeed(row.kmh, unit)}`} chain={row} />
+        <TimingRow title="선택 동작 A" sub={`#${shortId(row.id)} · ${formatSpeed(row.kmh, unit)}`} chain={row} motion={motion} />
         {bRow ? (
-          <TimingRow title="비교 대상 B" sub={`#${shortId(bRow.id)} · ${formatSpeed(bRow.kmh, unit)}`} chain={bRow} />
+          <TimingRow title="비교 대상 B" sub={`#${shortId(bRow.id)} · ${formatSpeed(bRow.kmh, unit)}`} chain={bRow} motion={motion} />
         ) : peerMedian ? (
-          <TimingRow title="비교군 중앙값" sub={cohortLabel} chain={peerMedian} hollow />
+          <TimingRow title="비교군 중앙값" sub={cohortLabel} chain={peerMedian} motion={motion} hollow />
         ) : null}
-        <TimingAxis />
+        <TimingAxis motion={motion} />
       </div>
     </Card>
   );

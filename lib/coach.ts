@@ -118,6 +118,7 @@ export type Batted = {
   // PREREG D "기술만": 연관 등급 없음. 숫자는 증가량이라 화면에 안 씀(R-10). 화면은 95% 범위 부호 · 두 기울기 크기 비교만
   ev_slope: EvSlope;
   // 발사각 ~ 어택 앵글(attack_angle_contact_x, deg) + 접촉 깊이(HitTrax poi_z, 인치)
+  // 화면은 통과 여부와 어택 앵글 계수 부호만 씀. 계수 · 절편 숫자는 REPORT.md에만(R-10)
   la_model: {
     pass: boolean;
     cv_r2: number;
@@ -294,11 +295,15 @@ export const METRIC_ONLY_BANNED = ["약점"];
 // - 샌 · 샐 · 샜 · 샙: 새다의 줄어든 활용
 // 예외(허용): 오른쪽 · 오른손 · 오른발 · 오른편 · 오른팔 · 오른무릎 · 오른엉덩이 · 오른발목 · 문자열 조각 "오른"(뒤에 손 · 발을 붙여 씀),
 //   오르막 · 오르간, 배트가 올라가는 각도 · 올라가는(+) · 올라간 배트(신체 · 배트 움직임), 클라우드에 올라가지(업로드),
-//   새로 · 새벽 · 새길 · 새기 · 새겨 · 새김 · 새롭 · 새해 · 새것, 샌드 · 샌디 · 샐러
+//   새로 · 새벽 · 새길 · 새겨 · 새김 · 새롭 · 새해 · 새것, 샌드 · 샌디 · 샐러
+//   "새기"는 예외 아님(새기 쉬워요 · 새기도 해요 = 새다 명사형)
+// - 상승 · 증가 동사 줄기: 빨라지 · 높아지 · 커지 · 좋아지(지 · 져 · 졌 · 진 · 질), 늘어나 · 늘었(늘어나요 · 늘어난 · 늘었어요)
+//   결과 지표와 함께 쓰면 처방으로 읽힘. 예외(허용): 손이 가장 빨라지는 시점(몸 움직임 정의), 운동 에너지가 늘어나는 속도(측정 정의)
 // 낱말 첫머리만 봄(앞 글자가 한글이 아님). 냄새 · 틈새 같은 합성어 제외
 export const BANNED_PATTERNS: RegExp[] = [
   /(?<![가-힣])(?:오르(?!막|간)|오른(?!쪽|손|발|편|팔|무릎|엉덩이|["'`])|(?<!클라우드에 )올라(?!가는(?:\(\+\)|(?: 수직)? 각도)|간 배트)|올랐|오릅|오를)/g,
-  /(?<![가-힣])(?:새(?=[가-힣])(?!로|벽|길|기|겨|김|롭|해|것)|샌(?!드|디)|샐(?!러)|샜|샙)/g,
+  /(?<![가-힣])(?:새(?=[가-힣])(?!로|벽|길|겨|김|롭|해|것)|샌(?!드|디)|샐(?!러)|샜|샙)/g,
+  /(?<![가-힣])(?:(?<!손이 가장 )빨라[지져졌진질]|높아[지져졌진질]|커[지져졌진질]|좋아[지져졌진질]|(?<!운동 에너지가 )늘어[나난났날]|늘었)/g,
 ];
 
 export function findBannedWords(text: string, opts: { metric?: boolean } = {}): string[] {
@@ -326,13 +331,17 @@ const UNIT_DIGITS: Record<string, number> = { deg: 1, "deg/s": 0, ms: 0, in: 1, 
 // 값 + 단위 표시. 소수 자리는 단위별 고정(UNIT_DIGITS), 목록에 없는 단위만 크기에 따라 조정
 // fraction: 키 대비 비율(pipeline/coach/features.py에서 키로 나눔) → "키의 4.3%"(백분율 소수 1자리)
 // 고정 자리로 반올림해 0이 되는 0 아닌 값은 유효숫자 2자리("0.00" 대신 "0.0025"). 0이 아닌 차이를 0으로 보이지 않게
+// fraction도 같은 규칙(백분율로 바꾼 뒤 소수 1자리, 0이 되면 유효숫자 2자리 "키의 0.040%")
 export function formatValue(v: number, unit: string): string {
-  if (unit === "fraction") return `키의 ${(v * 100).toFixed(1)}%`;
+  const fixedOrPrecise = (x: number, digits: number) => {
+    const fixed = x.toFixed(digits);
+    return x !== 0 && Number(fixed) === 0 ? x.toPrecision(2) : fixed;
+  };
+  if (unit === "fraction") return `키의 ${fixedOrPrecise(v * 100, 1)}%`;
   const a = Math.abs(v);
   const digits = UNIT_DIGITS[unit] ?? (a >= 100 ? 0 : a >= 10 ? 1 : 2);
   const suffix = unit in UNIT_SUFFIX ? UNIT_SUFFIX[unit] : ` ${unit}`;
-  const fixed = v.toFixed(digits);
-  return `${v !== 0 && Number(fixed) === 0 ? v.toPrecision(2) : fixed}${suffix}`;
+  return `${fixedOrPrecise(v, digits)}${suffix}`;
 }
 
 // ---------- 점검 순위 ----------
@@ -463,29 +472,11 @@ export function rankCues(
 export type BattedResult = {
   // 타구 속도 ~ 배트 속도 기울기(mph/mph). 설명용. 화면 문구는 표본 수와 방향만(증가량 숫자 금지, R-10)
   evSlope: EvSlope;
-  // 추정 발사각(°). 모델 미통과 · 입력 없음이면 null
-  launchAngle: number | null;
 };
 
-// 타구 설명. 발사각 = 절편 + 어택 앵글 계수 × attack_angle_contact_x(deg) + 깊이 계수 × 접촉 깊이
-// 접촉 깊이 단위가 둘이라 모델도 둘: poi_z_in(HitTrax 인치) → la_model, contact_depth(키 대비 비율, 시행 v) → la_model_mocap
-// 둘 다 있으면 HitTrax 쪽 우선. 해당 모델이 게이트 미통과면 null
-export function battedBall(
-  data: CoachData,
-  values: { attack_angle_contact_x?: number | null; poi_z_in?: number | null; contact_depth?: number | null },
-): BattedResult | null {
-  const b = data.batted;
-  if (!b) return null;
-  const fin = (x: number | null | undefined): x is number => x != null && Number.isFinite(x);
-  const aa = values.attack_angle_contact_x;
-  let launchAngle: number | null = null;
-  if (fin(aa)) {
-    const hit = fin(values.poi_z_in) && b.la_model.pass ? { m: b.la_model, d: values.poi_z_in } : null;
-    const mo = !hit && fin(values.contact_depth) && b.la_model_mocap?.pass ? { m: b.la_model_mocap, d: values.contact_depth } : null;
-    const use = hit ?? mo;
-    if (use) launchAngle = use.m.coef.intercept + use.m.coef.attack_angle * aa + use.m.coef.contact_depth * use.d;
-  }
-  return { evSlope: b.ev_slope, launchAngle };
+// 타구 설명. 발사각 모델(la_model · la_model_mocap)은 화면에서 계수 부호(방향)만 씀(components/coach/model.ts launchInputs)
+export function battedBall(data: CoachData): BattedResult | null {
+  return data.batted ? { evSlope: data.batted.ev_slope } : null;
 }
 
 // ---------- 에너지 경로 (투구) ----------

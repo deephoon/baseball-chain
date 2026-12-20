@@ -387,7 +387,7 @@ export default function Explore({
                         </td>
                       )}
                       <td data-label="힘 전달 타임라인">
-                        <ChainStrip chain={r} inOrder={r.inOrder} />
+                        <ChainStrip chain={r} inOrder={r.inOrder} motion={mode} />
                       </td>
                       <td data-label="골반→몸통" className={cx("ra font-mono tabular-nums", r.tp < 0 ? "text-range-out" : "text-ink")}>
                         <span className="inline-flex items-center gap-2">

@@ -23,16 +23,30 @@ export const STATUS_COLOR: Record<RangeStatus, string> = { in: "#f0f0f5", edge: 
 
 export type ChainTimes = { pelvis: number; torso: number; arm: number; tp: number; at: number };
 
-export type ChainDot = { key: Chain4Key; t: number; x: number; y: number };
+// 축 밖 판정. 축 밖 값은 끝에 고정하고 그 쪽(low · high)을 돌려줌(그리는 쪽이 끝 화살표 · "축 밖 값(실제 N ms)")
+export type Clamped = "low" | "high" | null;
+export type ChainDot = { key: Chain4Key; t: number; x: number; y: number; clamped: Clamped };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const sideOf = (v: number, lo: number, hi: number): Clamped => (v < lo ? "low" : v > hi ? "high" : null);
+
+// ---------- 동작별 시간 축(손 = 0 ms) ----------
+
+// chain-ref.json 실제 행(골반 · 몸통 · 팔 모두)의 95% 이상이 축 안이 되게 고른 상수. scripts/viz.test.ts가 자료로 검증
+// 투구 409/411행(99.5%), 타격 658/677행(97.2%). 타격은 팔 · 몸통이 손보다 늦은 스윙이 많아 + 쪽도 넓음
+export type ChainMotion = "pitch" | "swing";
+export const CHAIN_AXIS: Record<ChainMotion, { min: number; max: number }> = {
+  pitch: { min: -150, max: 30 },
+  swing: { min: -200, max: 60 },
+};
 
 // ---------- 체인 스트립(손 = 0 ms) ----------
 
-// 시간 축 -135 ~ +22 ms(밖 값은 끝에 고정). 가까운 두 점(가로 8.5px · 세로 5px 안)은 위아래로 4.2px씩 갈라 겹침 해소
+// 시간 축은 동작별(CHAIN_AXIS). 축 밖 값은 끝에 고정하고 점마다 clamped로 알림
+// 가까운 두 점(가로 8.5px · 세로 5px 안)은 위아래로 4.2px씩 갈라 겹침 해소
 // 역전 연결선: tp < 0이면 골반 → 몸통, at < 0이면 몸통 → 팔
-export function chainStripLayout(c: ChainTimes, width = 168, height = 24) {
-  const minT = -135, maxT = 22;
+export function chainStripLayout(c: ChainTimes, motion: ChainMotion, width = 168, height = 24) {
+  const { min: minT, max: maxT } = CHAIN_AXIS[motion];
   const x = (t: number) => 10 + ((clamp(t, minT, maxT) - minT) / (maxT - minT)) * (width - 20);
   const mid = height / 2;
   const times = [c.pelvis, c.torso, c.arm, 0];
@@ -46,7 +60,7 @@ export function chainStripLayout(c: ChainTimes, width = 168, height = 24) {
       }
     }
   }
-  const dots: ChainDot[] = KEYS.map((key, i) => ({ key, t: times[i], x: xs[i], y: ys[i] }));
+  const dots: ChainDot[] = KEYS.map((key, i) => ({ key, t: times[i], x: xs[i], y: ys[i], clamped: sideOf(times[i], minT, maxT) }));
   const reversals: [ChainDot, ChainDot][] = [];
   if (c.tp < 0) reversals.push([dots[0], dots[1]]);
   if (c.at < 0) reversals.push([dots[1], dots[2]]);
@@ -56,16 +70,21 @@ export function chainStripLayout(c: ChainTimes, width = 168, height = 24) {
 // ---------- 타이밍 트랙(부위별 최고 속도 시점) ----------
 
 export const TIMING_W = 680;
-export const TIMING_MIN_T = -150;
-export const TIMING_MAX_T = 30;
 
-export const timingX = (t: number) =>
-  22 + ((clamp(t, TIMING_MIN_T, TIMING_MAX_T) - TIMING_MIN_T) / (TIMING_MAX_T - TIMING_MIN_T)) * (TIMING_W - 44);
+export const timingX = (t: number, motion: ChainMotion) => {
+  const { min, max } = CHAIN_AXIS[motion];
+  return 22 + ((clamp(t, min, max) - min) / (max - min)) * (TIMING_W - 44);
+};
+
+// 축 눈금: 축 왼끝부터 60 ms 간격 3개(0 ms는 따로 금색)
+export const timingTicks = (motion: ChainMotion) => [0, 60, 120].map((d) => CHAIN_AXIS[motion].min + d);
 
 // 이웃 점이 34px보다 가까우면 앞 점은 위(점 y 21 · 숫자 y 11), 뒤 점은 아래(점 y 27 · 숫자 y 44)
-export function timingLayout(c: Omit<ChainTimes, "tp" | "at">) {
+// 축 밖 값은 끝에 고정하고 점마다 clamped로 알림
+export function timingLayout(c: Omit<ChainTimes, "tp" | "at">, motion: ChainMotion) {
+  const { min, max } = CHAIN_AXIS[motion];
   const times = [c.pelvis, c.torso, c.arm, 0];
-  const xs = times.map(timingX);
+  const xs = times.map((t) => timingX(t, motion));
   const ys = times.map(() => 24);
   const labelYs = times.map(() => 43);
   for (let i = 1; i < xs.length; i++) {
@@ -77,8 +96,8 @@ export function timingLayout(c: Omit<ChainTimes, "tp" | "at">) {
     }
   }
   return {
-    dots: KEYS.map((key, i) => ({ key, t: times[i], x: xs[i], y: ys[i], labelY: labelYs[i] })),
-    xZero: timingX(0),
+    dots: KEYS.map((key, i) => ({ key, t: times[i], x: xs[i], y: ys[i], labelY: labelYs[i], clamped: sideOf(times[i], min, max) })),
+    xZero: timingX(0, motion),
     spanX1: Math.min(...xs),
     spanX2: Math.max(...xs),
   };
@@ -102,7 +121,7 @@ export function rangeBarLayout(val: number, st: Stats, width = 230, valB: number
   const lo = Math.max(Math.min(a, val, valB ?? val), a - reach) - padSpan * 0.4;
   const hi = Math.min(Math.max(b, val, valB ?? val), b + reach) + padSpan * 0.4;
   const x = (v: number) => 10 + ((clamp(v, lo, hi) - lo) / (hi - lo || 1)) * (width - 20);
-  const side = (v: number): "low" | "high" | null => (v < lo ? "low" : v > hi ? "high" : null);
+  const side = (v: number) => sideOf(v, lo, hi);
   return {
     x10: x(st.p10),
     x90: x(st.p90),

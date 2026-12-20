@@ -1,18 +1,35 @@
-// 부위별 최고 속도 시점 트랙. 왼쪽 제목 · 부제, 오른쪽 -150 ~ +30 ms 축 위 네 점(속 빈 점 = 비교군 중앙값)
+// 부위별 최고 속도 시점 트랙. 왼쪽 제목 · 부제, 오른쪽 동작별 시간 축(lib/viz.ts CHAIN_AXIS) 위 네 점(속 빈 점 = 비교군 중앙값)
+// 축 밖 값은 끝에 고정하고 바깥쪽 화살표 · "축 밖 값(실제 N ms)"(RangeBar와 같은 방식)
 // 좌표는 lib/viz.ts(680 기준 폭)를 %로 바꿔 HTML로 그림. 폭이 줄어도 숫자 글자는 줄지 않음
 // 축 눈금도 실제 시각 위치에 둠(시안은 균등 배치라 위치가 어긋남)
 
 import type { CSSProperties, ReactNode } from "react";
 import { signedInt } from "@/lib/obp";
-import { CHAIN4, timingLayout, timingX, TIMING_W, type ChainTimes } from "@/lib/viz";
+import { CHAIN4, CHAIN4_LABEL, timingLayout, timingTicks, timingX, TIMING_W, type ChainMotion, type ChainTimes } from "@/lib/viz";
 
 type Times = Omit<ChainTimes, "tp" | "at">;
 
 const pct = (x: number) => `${(x / TIMING_W) * 100}%`;
 
-export function TimingRow({ title, sub, chain, hollow = false }: { title: string; sub?: ReactNode; chain: Times; hollow?: boolean }) {
-  const l = timingLayout(chain);
-  const label = `${title} 부위별 최고 속도 시점: 골반 ${signedInt(chain.pelvis)} ms, 몸통 ${signedInt(chain.torso)} ms, 팔 ${signedInt(chain.arm)} ms, 손 0 ms`;
+export function TimingRow({
+  title,
+  sub,
+  chain,
+  motion,
+  hollow = false,
+}: {
+  title: string;
+  sub?: ReactNode;
+  chain: Times;
+  motion: ChainMotion;
+  hollow?: boolean;
+}) {
+  const l = timingLayout(chain, motion);
+  const out = (t: number) => `축 밖 값(실제 ${signedInt(t)} ms)`;
+  const outs = l.dots.filter((d) => d.clamped).map((d) => `${CHAIN4_LABEL[d.key]} ${out(d.t)}`);
+  const label =
+    `${title} 부위별 최고 속도 시점: 골반 ${signedInt(chain.pelvis)} ms, 몸통 ${signedInt(chain.torso)} ms, 팔 ${signedInt(chain.arm)} ms, 손 0 ms` +
+    (outs.length ? `. ${outs.join(", ")}` : "");
   const r = hollow ? 5.5 : 6.2;
   return (
     <div className="timing-row">
@@ -38,7 +55,18 @@ export function TimingRow({ title, sub, chain, hollow = false }: { title: string
           };
           return (
             <span key={d.key}>
-              <span className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.2px]" style={dot} />
+              <span className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.2px]" style={dot} title={d.clamped ? `${CHAIN4_LABEL[d.key]} ${out(d.t)}` : undefined} />
+              {d.clamped && (
+                <span
+                  data-clamped={d.clamped}
+                  className="absolute top-[24px] -translate-y-1/2 font-mono text-[11px] leading-none"
+                  style={{ [d.clamped === "high" ? "right" : "left"]: 0, color: CHAIN4[d.key] }}
+                  title={`${CHAIN4_LABEL[d.key]} ${out(d.t)}`}
+                  aria-hidden="true"
+                >
+                  {d.clamped === "high" ? "▶" : "◀"}
+                </span>
+              )}
               <span
                 className="absolute -translate-x-1/2 -translate-y-[80%] font-mono text-[10.5px] leading-none tabular-nums text-ink-2"
                 style={{ left: pct(d.x), top: d.labelY }}
@@ -54,19 +82,20 @@ export function TimingRow({ title, sub, chain, hollow = false }: { title: string
   );
 }
 
-// 축 눈금 행: -150 · -90 · -30 ms와 0 ms(손 최고 속도, 골드)
+// 축 눈금 행: 축 왼끝부터 60 ms 간격 3개(투구 -150 · -90 · -30, 타격 -200 · -140 · -80)와 0 ms(손 최고 속도, 골드)
 // 축 기준: chain-ref 값(손 최고 속도 = 0 ms). 기록 시각(릴리스 · 임팩트 = 0 ms)과 다름
-export function TimingAxis() {
+export function TimingAxis({ motion }: { motion: ChainMotion }) {
+  const ticks = timingTicks(motion);
   return (
     <div className="timing-row" aria-hidden="true">
       <span className="hide-mobile" />
       <div className="relative h-4 font-mono text-sup tabular-nums text-ink-3">
-        {[-150, -90, -30].map((t) => (
-          <span key={t} className={t === -150 ? "absolute" : "absolute -translate-x-1/2"} style={{ left: pct(timingX(t)) }}>
+        {ticks.map((t, i) => (
+          <span key={t} className={i === 0 ? "absolute" : "absolute -translate-x-1/2"} style={{ left: pct(timingX(t, motion)) }}>
             {t} ms
           </span>
         ))}
-        <span className="absolute -translate-x-1/2 whitespace-nowrap text-gold" style={{ left: pct(timingX(0)) }}>
+        <span className="absolute -translate-x-1/2 whitespace-nowrap text-gold" style={{ left: pct(timingX(0, motion)) }}>
           0 ms (손 최고 속도)
         </span>
       </div>

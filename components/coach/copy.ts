@@ -66,33 +66,25 @@ export const COPY = {
 
   // 결과가 만들어지는 과정 · 타격
   swingProcessTitle: "타구가 만들어지는 과정",
-  swingProcessHint: "배트 속도와 타구 속도의 관계, 그리고 어택 앵글과 접촉 깊이로 어림한 발사각이에요.",
+  swingProcessHint: "배트 속도와 타구 속도의 관계, 그리고 이 스윙의 어택 앵글 · 접촉 깊이와 발사각의 관계예요.",
   batSpeedLabel: "이 스윙 배트 속도",
   slopeTitle: "배트 속도와 타구 속도",
-  attackTerm: "어택 앵글",
   // PREREG D "기술만": 연관 등급 없이 성격(설명용)과 표본만(R-10). 기울기 숫자는 REPORT.md에만
   slopeSample: (nAthletes: number, n: number) => `설명용 · 측정 선수 ${nAthletes}명 · 스윙 ${n}개`,
-  // 방향만 말함. 95% 범위가 0을 포함하면 "뚜렷한 방향 없음"(slopeDir). 스윙 단위 기울기는 여러 선수 스윙을 합친 값이라 "선수 사이"라 부르지 않음
-  slopeText: (e: { ci: [number, number]; within_ci: [number, number] }) => {
-    const all = slopeDir(e.ci);
-    const within = slopeDir(e.within_ci);
-    if (all !== 0 && all === within) return `같은 선수 안에서도, 여러 선수의 스윙을 함께 놓고 봐도 ${slopePhrase(all)}.`;
-    return `여러 선수의 스윙을 함께 놓고 보면 ${slopePhrase(all)}. 같은 선수 안에서는 ${slopePhrase(within)}.`;
-  },
+  // 방향만 말함. 스윙 단위 기울기 95% 범위가 0을 포함하면 "뚜렷한 방향 없음"(slopeDir). 여러 선수 스윙을 합친 값이라 "선수 사이"라 부르지 않음
+  // 같은 선수 안 관계는 화면 문장에 쓰지 않고 근거와 한계 주의 문장(limitsSlope)에만
+  slopeText: (e: { ci: [number, number] }) => `여러 선수의 스윙을 함께 놓고 보면 ${slopePhrase(slopeDir(e.ci))}.`,
   slopeNote: (ball: string) => `공 속도가 거의 같은 머신 공(약 ${ball})에서 잰 값이에요.`,
-  laTitle: "추정 발사각",
-  laText: (deg: number) => `어택 앵글과 접촉 깊이로 어림한 이 스윙의 발사각은 ${deg.toFixed(1)}°예요.`,
-  laParts: { base: "기본값", attack: "어택 앵글 몫", depth: "접촉 깊이 몫", total: "추정 발사각" },
-  // 몫 옆에는 이 스윙 입력값만. 계수(1°당 · 1 in당)는 증가량이라 근거와 한계에만
-  laAttack: (value: string) => `어택 앵글 ${value}`,
-  laDepth: (value: string) => `접촉 깊이 ${value}`,
-  laDepthSmall: "접촉 깊이 계수가 작아 이 몫은 0°에 가까워요.",
-  laModelNote: (r2: number, lo: number, hi: number) =>
-    `이 어림은 발사각 차이의 ${Math.round(r2 * 100)}% 정도만 설명해요(교차검증 R² ${r2.toFixed(2)}, 95% 범위 ${lo.toFixed(2)}~${hi.toFixed(2)}). 공 높이 · 타이밍 같은 다른 요인이 나머지에 섞여 있어요.`,
-  laMissing: "어택 앵글이나 접촉 깊이 값이 없거나, 발사각 모델이 사전 기준을 넘지 못해 어림하지 않았어요.",
-  laFigure: (aa: number, la: number) => `옆에서 본 그림. 배트가 ${aa.toFixed(1)}° 기울기로 들어가고, 공은 ${la.toFixed(1)}° 각도로 떠요.`,
-  laFigureBat: "배트 진입",
-  laFigureBall: "추정 발사각",
+  laTitle: "어택 앵글과 발사각",
+  // 이 스윙 입력값 이름. 계수 · 절편 · 예측 발사각은 증가량이라 화면에 안 냄(R-10, REPORT.md에만)
+  laAttack: "어택 앵글",
+  laDepth: "접촉 깊이",
+  // 방향은 통과 모델의 어택 앵글 계수 부호. 통과 모델이 없으면 관계를 말하지 않음
+  laDir: (dir: -1 | 0 | 1) =>
+    dir === 0
+      ? "발사각 모델이 사전 기준을 넘지 못해 어택 앵글과 발사각의 관계는 말하지 않아요."
+      : `어택 앵글이 큰 스윙일수록 발사각${dir > 0 ? "도 컸어요" : "은 작았어요"}. 설명용이고 발사각 차이 중 작은 부분만 설명해요.`,
+  laMissing: "이 스윙에는 어택 앵글 값이 없어요.",
 
   // 결과가 만들어지는 과정 · 투구
   pitchProcessTitle: "구속이 만들어지는 과정",

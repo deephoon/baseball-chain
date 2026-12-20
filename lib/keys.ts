@@ -48,7 +48,9 @@ let modality: Modality = "keyboard";
 export const inputModality = (): Modality => modality;
 
 // 문서에 입력 방식 리스너를 붙이고 떼는 함수를 돌려줌. 캡처 단계라 재생 화면 keydown 판별보다 먼저 갱신됨
+// 붙일 때 pointer로 초기화. 리스너가 없는 동안(재생 화면 밖) 값이 갱신되지 않아 이전 화면 값이 남는 것 막기
 export function trackInputModality(doc: EventTarget): () => void {
+  modality = "pointer";
   const on = (e: Event) => {
     const k = e as Event & { code?: string; shiftKey?: boolean };
     const t = e.target as unknown as KeyTarget | null;

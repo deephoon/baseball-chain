@@ -806,6 +806,7 @@ function Verdict({ res, rows, motion, nearId }: { res: ChainResult; rows: RefRow
           <ChainStrip
             chain={{ pelvis: res.peaks.pelvis.ms, torso: res.peaks.torso.ms, arm: res.peaks.arm.ms, tp: res.gaps.torsoPelvis, at: res.gaps.armTorso }}
             inOrder={res.inOrder}
+            motion={motion}
             width={stripW}
             height={30}
           />

@@ -1,22 +1,36 @@
 // 체인 스트립: 골반 · 몸통 · 팔 · 손(0 ms) 최고 속도 시점을 한 줄에 찍음
 // 가까운 점은 위아래로 갈라 겹침 해소, 순서가 뒤집힌 구간은 코랄 점선. 점마다 정확한 시점을 <title>로 보여 줌
+// 시간 축은 동작별(lib/viz.ts CHAIN_AXIS). 축 밖 값은 끝에 고정하고 바깥쪽 화살표 · "축 밖 값(실제 N ms)"(RangeBar와 같은 방식)
 
 import { signedInt } from "@/lib/obp";
-import { CHAIN4, CHAIN4_LABEL, chainStripLayout, type Chain4Key, type ChainTimes } from "@/lib/viz";
+import { CHAIN4, CHAIN4_LABEL, chainStripLayout, type Chain4Key, type ChainMotion, type ChainTimes } from "@/lib/viz";
 
 export default function ChainStrip({
   chain,
   inOrder,
+  motion,
   width = 168,
   height = 24,
 }: {
   chain: ChainTimes;
   inOrder: boolean;
+  motion: ChainMotion;
   width?: number;
   height?: number;
 }) {
-  const l = chainStripLayout(chain, width, height);
-  const label = `골반 ${signedInt(chain.pelvis)}ms → 몸통 ${signedInt(chain.torso)}ms → 팔 ${signedInt(chain.arm)}ms → 손 0ms (${inOrder ? "순서 정상" : "순서 역전"})`;
+  const l = chainStripLayout(chain, motion, width, height);
+  const out = (t: number) => `축 밖 값(실제 ${signedInt(t)} ms)`;
+  const outs = l.dots.filter((d) => d.clamped).map((d) => `${CHAIN4_LABEL[d.key]} ${out(d.t)}`);
+  const label =
+    `골반 ${signedInt(chain.pelvis)}ms → 몸통 ${signedInt(chain.torso)}ms → 팔 ${signedInt(chain.arm)}ms → 손 0ms (${inOrder ? "순서 정상" : "순서 역전"})` +
+    (outs.length ? `. ${outs.join(", ")}` : "");
+  // 화살표 꼭짓점: 끝 쪽(side), 같은 끝에 여럿이면 한 칸씩 안쪽으로
+  const arrow = (side: "low" | "high", k: number) => {
+    const tip = side === "high" ? width - 1 - k * 6 : 1 + k * 6;
+    const back = side === "high" ? tip - 5 : tip + 5;
+    return `${tip},${l.mid} ${back},${l.mid - 4.5} ${back},${l.mid + 4.5}`;
+  };
+  const seen = { low: 0, high: 0 };
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="block shrink-0">
       <line x1={6} y1={l.mid} x2={width - 6} y2={l.mid} stroke="#232332" strokeWidth={2} strokeLinecap="round" />
@@ -27,9 +41,16 @@ export default function ChainStrip({
       ))}
       {l.dots.map((d) => (
         <circle key={d.key} cx={d.x} cy={d.y} r={4.3} fill={CHAIN4[d.key]} stroke="#0e0e14" strokeWidth={1.5}>
-          <title>{`${CHAIN4_LABEL[d.key]} ${d.key === "hand" ? "0" : signedInt(d.t)} ms`}</title>
+          <title>{`${CHAIN4_LABEL[d.key]} ${d.key === "hand" ? "0" : signedInt(d.t)} ms${d.clamped ? ` · ${out(d.t)}` : ""}`}</title>
         </circle>
       ))}
+      {l.dots.map((d) =>
+        d.clamped ? (
+          <polygon key={`out-${d.key}`} data-clamped={d.clamped} points={arrow(d.clamped, seen[d.clamped]++)} fill={CHAIN4[d.key]}>
+            <title>{`${CHAIN4_LABEL[d.key]} ${out(d.t)}`}</title>
+          </polygon>
+        ) : null,
+      )}
     </svg>
   );
 }

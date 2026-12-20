@@ -187,11 +187,13 @@ test("cloudLines: 설정 없음은 한 줄, 그 밖은 동기화 · 저장 사�
 // F9: 화면 문구가 있는 소스 전체(components/**/*.tsx · lib/*.ts · app/**/*.tsx)를 금지어로 정적 검사. 주석은 뺌
 // 예외: 금지어 정의 파일(lib/coach.ts BANNED_WORDS 목록 자체)
 const BANNED_SCAN_EXCEPT = new Set(["lib/coach.ts"]);
+// 코드 뒤 꼬리 주석(" // ...")도 뺌. 주소("https://")는 앞이 ":"라 남음
 const stripComments = (s: string) =>
   s
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .split("\n")
     .filter((l) => !l.trimStart().startsWith("//"))
+    .map((l) => l.replace(/(?<=[\s;,)}\]])\/\/ .*$/, ""))
     .join("\n");
 
 test("F9 금지어 전체 스캔: components/**/*.tsx · lib/*.ts 화면 문구에 인과 · 처방 낱말 없음", () => {
@@ -219,7 +221,8 @@ test("F9 금지어 전체 스캔: components/**/*.tsx · lib/*.ts 화면 문구�
 });
 
 test("G5 금지어 활용형: '새다' · '오르다'의 활용(새는 · 새고 · 새어 · 오르면 · 올랐 등)도 잡고, 화면 소스 전체 통과", async () => {
-  for (const s of ["힘이 어디서 새는지", "힘이 새고 있어요", "힘이 새어 나가요", "에너지가 샌다", "구속이 오르면", "구속이 올랐어요", "구속이 오른다"]) {
+  // P3: 새다 명사형(새기) · 상승 · 증가 동사 줄기도
+  for (const s of ["힘이 어디서 새는지", "힘이 새고 있어요", "힘이 새어 나가요", "에너지가 샌다", "구속이 오르면", "구속이 올랐어요", "구속이 오른다", "에너지가 새기 쉬워요", "이 자세면 구속이 빨라져요", "분리각을 키우면 구속이 높아져요"]) {
     assert.notDeepEqual(findBannedWords(s, { metric: false }), [], s);
   }
   // 오탐 없음: 새 기록 · 새로 · 오른쪽 · 배트가 올라가는 각도 · 클라우드에 올라가지

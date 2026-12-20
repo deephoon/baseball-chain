@@ -148,3 +148,22 @@ test("N2 TrialViewer: 문서에 입력 방식 리스너를 붙이고, 전역 단
   // :focus-visible 의존 제거
   assert.ok(!readFileSync(new URL("../lib/keys.ts", import.meta.url), "utf8").includes('":focus-visible"'));
 });
+
+// 입력 방식 값은 모듈 전역이라 재생 화면 밖(리스너 없음)에서 갱신되지 않음. 재생 화면이 붙을 때(trackInputModality) pointer로 초기화
+test("입력 방식: 재생 화면이 붙을 때 이전 화면에서 남은 값(keyboard)을 pointer로 초기화", () => {
+  const prev = new EventTarget();
+  const stop1 = trackInputModality(prev);
+  prev.dispatchEvent(Object.assign(new Event("keydown"), { code: "Tab" }));
+  assert.equal(inputModality(), "keyboard");
+  stop1();
+  // 재생 화면 밖에서 마우스를 써도 리스너가 없어 갱신 안 됨
+  prev.dispatchEvent(new Event("pointerdown"));
+  assert.equal(inputModality(), "keyboard");
+  // 재생 화면이 다시 붙으면 pointer에서 시작
+  const stop2 = trackInputModality(new EventTarget());
+  try {
+    assert.equal(inputModality(), "pointer");
+  } finally {
+    stop2();
+  }
+});

@@ -31,7 +31,7 @@ export function fmtValue(v: number, unit: string): string {
 
 // 차이 크기 앞 ± 표시. 키 대비 비율은 "키의 ±2.4%"(fmtValue의 "키의" 앞에 ±가 붙지 않게)
 export function fmtPlusMinus(v: number, unit: string): string {
-  if (unit === "fraction") return `키의 ±${(Math.abs(v) * 100).toFixed(1)}%`;
+  if (unit === "fraction") return formatValue(Math.abs(v), unit).replace("키의 ", "키의 ±");
   return `±${fmtValue(Math.abs(v), unit)}`;
 }
 
@@ -254,41 +254,30 @@ export function topGenerator(items: EnergyItem[]): EnergyItem | null {
 
 // ---------- 발사각 (타격) ----------
 
-export type LaunchParts = {
-  model: "hittrax" | "mocap";
-  intercept: number;
-  attack: { x: number; coef: number; part: number };
-  depth: { x: number; coef: number; part: number; unit: "in" | "fraction" };
-  total: number;
-  cvR2: number;
-  ci: [number, number];
+// 발사각 카드 자료: 이 스윙 입력값(어택 앵글 · 접촉 깊이)과 모델 방향만. 계수 · 절편 · 예측 발사각은 화면에 안 냄(R-10, REPORT.md에만)
+export type LaunchInputs = {
+  // 어택 앵글(°, attack_angle_contact_x)
+  attack: number;
+  // 접촉 깊이. HitTrax poi_z_in(인치) 또는 모션캡처 contact_depth(키 대비 비율). 둘 다 없으면 null
+  depth: { x: number; unit: "in" | "fraction" } | null;
+  // 어택 앵글과 발사각 관계 방향(통과 모델의 어택 앵글 계수 부호). 통과 모델 없음 · 계수 0이면 0
+  dir: -1 | 0 | 1;
 };
 
-// 추정 발사각을 절편 + 어택 앵글 몫 + 접촉 깊이 몫으로 나눔. 모델 고르는 규칙은 엔진 battedBall과 같음
-// (poi_z_in이 있고 la_model 통과면 HitTrax 모델, 아니면 contact_depth · la_model_mocap 통과일 때)
-export function launchParts(
+// 모델 고르는 규칙: poi_z_in이 있고 la_model 통과면 HitTrax 모델, 아니면 contact_depth · la_model_mocap 통과일 때. 어택 앵글이 없으면 null
+export function launchInputs(
   batted: Batted | undefined,
   v: { attack_angle_contact_x?: number | null; poi_z_in?: number | null; contact_depth?: number | null },
-): LaunchParts | null {
+): LaunchInputs | null {
   if (!batted) return null;
   const fin = (x: number | null | undefined): x is number => x != null && Number.isFinite(x);
   const aa = v.attack_angle_contact_x;
   if (!fin(aa)) return null;
-  let model: LaunchParts["model"];
-  let m: Batted["la_model"];
-  let d: number;
-  if (fin(v.poi_z_in) && batted.la_model.pass) {
-    model = "hittrax";
-    m = batted.la_model;
-    d = v.poi_z_in;
-  } else if (fin(v.contact_depth) && batted.la_model_mocap?.pass) {
-    model = "mocap";
-    m = batted.la_model_mocap;
-    d = v.contact_depth;
-  } else return null;
-  const attack = { x: aa, coef: m.coef.attack_angle, part: m.coef.attack_angle * aa };
-  const depth = { x: d, coef: m.coef.contact_depth, part: m.coef.contact_depth * d, unit: model === "hittrax" ? ("in" as const) : ("fraction" as const) };
-  return { model, intercept: m.coef.intercept, attack, depth, total: m.coef.intercept + attack.part + depth.part, cvR2: m.cv_r2, ci: m.ci };
+  const hit = fin(v.poi_z_in) && batted.la_model.pass;
+  const mo = !hit && fin(v.contact_depth) && batted.la_model_mocap?.pass === true;
+  const m = hit ? batted.la_model : mo ? batted.la_model_mocap : null;
+  const depth = fin(v.poi_z_in) ? { x: v.poi_z_in, unit: "in" as const } : fin(v.contact_depth) ? { x: v.contact_depth, unit: "fraction" as const } : null;
+  return { attack: aa, depth, dir: m ? (Math.sign(m.coef.attack_angle) as -1 | 0 | 1) : 0 };
 }
 
 // 존별 집단 요약 행. 5건 미만 = 표본 부족(값 숨김, components/HeatCell MIN_HEAT_SAMPLE과 같은 문턱), 20건 미만 = 적음(REPORT D 존별 요약)
