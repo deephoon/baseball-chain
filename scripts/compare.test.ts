@@ -13,16 +13,14 @@ import {
   footEvent,
   hasForceData,
   metricParts,
-  METRICS,
   normalizeTrialId,
   phaseName,
   pickCandidates,
   quickPicks,
   statsIn,
   waveWindow,
-  type MetricRow,
 } from "../lib/compare.ts";
-import { joinObp, judgeRange, type ObpRow } from "../lib/obp.ts";
+import { joinObp, judgeRange } from "../lib/obp.ts";
 import type { Trial } from "../lib/trial.ts";
 
 const read = (p: string) => JSON.parse(readFileSync(new URL(`../public/data/${p}`, import.meta.url), "utf8"));

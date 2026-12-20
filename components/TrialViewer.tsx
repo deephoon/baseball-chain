@@ -18,7 +18,6 @@ import {
   footEvent,
   hasForceData,
   KEYS4,
-  metricParts,
   metricValue,
   METRICS,
   normalizeTrialId,
