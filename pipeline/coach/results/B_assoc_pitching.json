@@ -1,0 +1,1498 @@
+{
+ "outcome": "pitch_speed_mph",
+ "n_candidates": 64,
+ "q": 0.1,
+ "n_boot": 2000,
+ "n_perm": 10000,
+ "passed": [
+  "max_rotation_hip_shoulder_separation",
+  "max_shoulder_horizontal_abduction",
+  "rear_grf_mag_max",
+  "lead_grf_z_max",
+  "max_torso_rotational_velo",
+  "max_shoulder_external_rotation",
+  "torso_lateral_tilt_fp",
+  "pelvis_anterior_tilt_fp",
+  "cog_velo_pkh",
+  "stride_angle",
+  "arm_slot",
+  "shoulder_generation_fp_br",
+  "elbow_absorption_fp_br",
+  "thorax_distal_transfer_fp_br",
+  "lead_grf_x_max"
+ ],
+ "metrics": {
+  "max_rotation_hip_shoulder_separation": {
+   "n_athletes": 100,
+   "r": 0.279489,
+   "ci": [
+    0.092517,
+    0.448579
+   ],
+   "p": 0.0038,
+   "within_r": 0.113055,
+   "within_ci": [
+    0.009637,
+    0.200837
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.282137,
+   "college_same_sign": true,
+   "q": 0.024318,
+   "pass": true,
+   "tier": "중",
+   "dir": 1
+  },
+  "elbow_flexion_fp": {
+   "n_athletes": 100,
+   "r": -0.135578,
+   "ci": [
+    -0.383627,
+    0.120941
+   ],
+   "p": 0.177082,
+   "within_r": 0.019017,
+   "within_ci": [
+    -0.098288,
+    0.130042
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.042858,
+   "college_same_sign": true,
+   "q": 0.333331,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "max_shoulder_horizontal_abduction": {
+   "n_athletes": 100,
+   "r": 0.375757,
+   "ci": [
+    0.176479,
+    0.552393
+   ],
+   "p": 0.0001,
+   "within_r": -0.079939,
+   "within_ci": [
+    -0.19167,
+    0.028918
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.402422,
+   "college_same_sign": true,
+   "q": 0.0016,
+   "pass": true,
+   "tier": "중",
+   "dir": 1
+  },
+  "lead_knee_extension_angular_velo_br": {
+   "n_athletes": 100,
+   "r": 0.147279,
+   "ci": [
+    -0.043386,
+    0.321317
+   ],
+   "p": 0.148085,
+   "within_r": 0.03098,
+   "within_ci": [
+    -0.059655,
+    0.125
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.220944,
+   "college_same_sign": true,
+   "q": 0.29617,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "pelvis_rotation_fp": {
+   "n_athletes": 100,
+   "r": 0.193962,
+   "ci": [
+    0.013501,
+    0.379822
+   ],
+   "p": 0.053595,
+   "within_r": 0.103587,
+   "within_ci": [
+    -0.001241,
+    0.201794
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.190543,
+   "college_same_sign": true,
+   "q": 0.149133,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "max_cog_velo_x": {
+   "n_athletes": 100,
+   "r": 0.215324,
+   "ci": [
+    0.011064,
+    0.408346
+   ],
+   "p": 0.031097,
+   "within_r": -0.145695,
+   "within_ci": [
+    -0.280215,
+    -0.007563
+   ],
+   "within_same_sign": false,
+   "within_veto": true,
+   "college_n": 75,
+   "college_r": 0.18915,
+   "college_same_sign": true,
+   "q": 0.110567,
+   "pass": false,
+   "tier": "중",
+   "dir": 1
+  },
+  "torso_anterior_tilt_br": {
+   "n_athletes": 100,
+   "r": 0.172458,
+   "ci": [
+    -0.068055,
+    0.397243
+   ],
+   "p": 0.086791,
+   "within_r": 0.014037,
+   "within_ci": [
+    -0.112386,
+    0.128428
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.290975,
+   "college_same_sign": true,
+   "q": 0.21364,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "torso_lateral_tilt_mer": {
+   "n_athletes": 100,
+   "r": -0.061457,
+   "ci": [
+    -0.219927,
+    0.103791
+   ],
+   "p": 0.539246,
+   "within_r": 0.157731,
+   "within_ci": [
+    0.054261,
+    0.263802
+   ],
+   "within_same_sign": false,
+   "within_veto": true,
+   "college_n": 75,
+   "college_r": 0.004555,
+   "college_same_sign": false,
+   "q": 0.690747,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "torso_rotation_mer": {
+   "n_athletes": 100,
+   "r": 0.078585,
+   "ci": [
+    -0.163716,
+    0.324455
+   ],
+   "p": 0.439756,
+   "within_r": 0.019768,
+   "within_ci": [
+    -0.086437,
+    0.121463
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.173886,
+   "college_same_sign": true,
+   "q": 0.639645,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "lead_hip_transfer_fp_br": {
+   "n_athletes": 100,
+   "r": 0.163866,
+   "ci": [
+    -0.118105,
+    0.423913
+   ],
+   "p": 0.10339,
+   "within_r": 0.058568,
+   "within_ci": [
+    -0.067752,
+    0.183601
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.282714,
+   "college_same_sign": true,
+   "q": 0.236319,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "rear_knee_generation_pkh_fp": {
+   "n_athletes": 100,
+   "r": -0.117847,
+   "ci": [
+    -0.309839,
+    0.101247
+   ],
+   "p": 0.249975,
+   "within_r": -0.095468,
+   "within_ci": [
+    -0.20306,
+    0.012741
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.001235,
+   "college_same_sign": true,
+   "q": 0.421011,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "rear_grf_mag_max": {
+   "n_athletes": 100,
+   "r": 0.231901,
+   "ci": [
+    0.044887,
+    0.394228
+   ],
+   "p": 0.020398,
+   "within_r": -0.036197,
+   "within_ci": [
+    -0.153753,
+    0.070571
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.09733,
+   "college_same_sign": true,
+   "q": 0.087031,
+   "pass": true,
+   "tier": "중",
+   "dir": 1
+  },
+  "lead_grf_z_max": {
+   "n_athletes": 100,
+   "r": 0.361133,
+   "ci": [
+    0.188025,
+    0.533485
+   ],
+   "p": 0.0002,
+   "within_r": 0.060444,
+   "within_ci": [
+    -0.052682,
+    0.1734
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.355583,
+   "college_same_sign": true,
+   "q": 0.00256,
+   "pass": true,
+   "tier": "중",
+   "dir": 1
+  },
+  "head_dx": {
+   "n_athletes": 99,
+   "r": -0.045797,
+   "ci": [
+    -0.244768,
+    0.171502
+   ],
+   "p": 0.648435,
+   "within_r": -0.027541,
+   "within_ci": [
+    -0.145603,
+    0.083368
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 74,
+   "college_r": -0.101332,
+   "college_same_sign": true,
+   "q": 0.768516,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "max_torso_rotational_velo": {
+   "n_athletes": 100,
+   "r": 0.427168,
+   "ci": [
+    0.237903,
+    0.582306
+   ],
+   "p": 0.0001,
+   "within_r": 0.166416,
+   "within_ci": [
+    0.061575,
+    0.268064
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.445123,
+   "college_same_sign": true,
+   "q": 0.0016,
+   "pass": true,
+   "tier": "강",
+   "dir": 1
+  },
+  "max_shoulder_external_rotation": {
+   "n_athletes": 100,
+   "r": 0.416438,
+   "ci": [
+    0.219697,
+    0.573535
+   ],
+   "p": 0.0001,
+   "within_r": 0.136308,
+   "within_ci": [
+    0.03985,
+    0.231923
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.482963,
+   "college_same_sign": true,
+   "q": 0.0016,
+   "pass": true,
+   "tier": "강",
+   "dir": 1
+  },
+  "elbow_pronation_fp": {
+   "n_athletes": 100,
+   "r": 0.175463,
+   "ci": [
+    -0.036464,
+    0.374872
+   ],
+   "p": 0.082092,
+   "within_r": -0.100516,
+   "within_ci": [
+    -0.213051,
+    0.005902
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.007575,
+   "college_same_sign": true,
+   "q": 0.210155,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "shoulder_abduction_fp": {
+   "n_athletes": 100,
+   "r": -0.114618,
+   "ci": [
+    -0.318357,
+    0.081268
+   ],
+   "p": 0.247575,
+   "within_r": 0.061251,
+   "within_ci": [
+    -0.038774,
+    0.150335
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.139142,
+   "college_same_sign": true,
+   "q": 0.421011,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "shoulder_external_rotation_fp": {
+   "n_athletes": 100,
+   "r": -0.053074,
+   "ci": [
+    -0.240522,
+    0.140411
+   ],
+   "p": 0.59814,
+   "within_r": 0.088366,
+   "within_ci": [
+    -0.000916,
+    0.183181
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.036884,
+   "college_same_sign": true,
+   "q": 0.750607,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "torso_anterior_tilt_fp": {
+   "n_athletes": 100,
+   "r": -0.011965,
+   "ci": [
+    -0.247406,
+    0.218482
+   ],
+   "p": 0.90431,
+   "within_r": -0.092758,
+   "within_ci": [
+    -0.195592,
+    0.009783
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.087383,
+   "college_same_sign": true,
+   "q": 0.918664,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "torso_lateral_tilt_fp": {
+   "n_athletes": 100,
+   "r": 0.236209,
+   "ci": [
+    0.040362,
+    0.402488
+   ],
+   "p": 0.018398,
+   "within_r": 0.074164,
+   "within_ci": [
+    -0.030192,
+    0.172081
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.292166,
+   "college_same_sign": true,
+   "q": 0.087031,
+   "pass": true,
+   "tier": "중",
+   "dir": 1
+  },
+  "pelvis_anterior_tilt_fp": {
+   "n_athletes": 100,
+   "r": 0.280608,
+   "ci": [
+    0.070509,
+    0.457138
+   ],
+   "p": 0.005199,
+   "within_r": 0.054526,
+   "within_ci": [
+    -0.058201,
+    0.159882
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.248863,
+   "college_same_sign": true,
+   "q": 0.030252,
+   "pass": true,
+   "tier": "중",
+   "dir": 1
+  },
+  "pelvis_lateral_tilt_fp": {
+   "n_athletes": 100,
+   "r": -0.015733,
+   "ci": [
+    -0.224865,
+    0.19429
+   ],
+   "p": 0.873613,
+   "within_r": -0.067365,
+   "within_ci": [
+    -0.16183,
+    0.030709
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.017228,
+   "college_same_sign": false,
+   "q": 0.904581,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "torso_rotation_min": {
+   "n_athletes": 100,
+   "r": 0.029167,
+   "ci": [
+    -0.131666,
+    0.205414
+   ],
+   "p": 0.779222,
+   "within_r": 0.011331,
+   "within_ci": [
+    -0.090829,
+    0.113096
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.036156,
+   "college_same_sign": true,
+   "q": 0.859831,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "max_pelvis_rotational_velo": {
+   "n_athletes": 100,
+   "r": 0.071028,
+   "ci": [
+    -0.152456,
+    0.279292
+   ],
+   "p": 0.486951,
+   "within_r": 0.05979,
+   "within_ci": [
+    -0.044449,
+    0.170376
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.042246,
+   "college_same_sign": true,
+   "q": 0.690747,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "glove_shoulder_horizontal_abduction_fp": {
+   "n_athletes": 100,
+   "r": 0.063857,
+   "ci": [
+    -0.123877,
+    0.25725
+   ],
+   "p": 0.531047,
+   "within_r": 0.055429,
+   "within_ci": [
+    -0.046471,
+    0.143781
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.137979,
+   "college_same_sign": true,
+   "q": 0.690747,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "glove_shoulder_abduction_fp": {
+   "n_athletes": 100,
+   "r": 0.209329,
+   "ci": [
+    0.026972,
+    0.383531
+   ],
+   "p": 0.037896,
+   "within_r": -0.092707,
+   "within_ci": [
+    -0.171111,
+    -0.003823
+   ],
+   "within_same_sign": false,
+   "within_veto": true,
+   "college_n": 75,
+   "college_r": 0.210101,
+   "college_same_sign": true,
+   "q": 0.115493,
+   "pass": false,
+   "tier": "중",
+   "dir": 1
+  },
+  "glove_shoulder_external_rotation_fp": {
+   "n_athletes": 100,
+   "r": -0.218266,
+   "ci": [
+    -0.425726,
+    0.030575
+   ],
+   "p": 0.030997,
+   "within_r": 0.044169,
+   "within_ci": [
+    -0.0612,
+    0.159991
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.328984,
+   "college_same_sign": true,
+   "q": 0.110567,
+   "pass": false,
+   "tier": "중",
+   "dir": -1
+  },
+  "glove_shoulder_abduction_mer": {
+   "n_athletes": 100,
+   "r": 0.024482,
+   "ci": [
+    -0.168131,
+    0.215932
+   ],
+   "p": 0.814019,
+   "within_r": -0.029507,
+   "within_ci": [
+    -0.133276,
+    0.07506
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.032762,
+   "college_same_sign": false,
+   "q": 0.883003,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "elbow_flexion_mer": {
+   "n_athletes": 100,
+   "r": 0.049402,
+   "ci": [
+    -0.205939,
+    0.303101
+   ],
+   "p": 0.624138,
+   "within_r": 0.119896,
+   "within_ci": [
+    0.00748,
+    0.226361
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.086627,
+   "college_same_sign": true,
+   "q": 0.756332,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "cog_velo_pkh": {
+   "n_athletes": 100,
+   "r": 0.229609,
+   "ci": [
+    0.025997,
+    0.416415
+   ],
+   "p": 0.020098,
+   "within_r": -0.05097,
+   "within_ci": [
+    -0.153884,
+    0.058955
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.131158,
+   "college_same_sign": true,
+   "q": 0.087031,
+   "pass": true,
+   "tier": "중",
+   "dir": 1
+  },
+  "stride_angle": {
+   "n_athletes": 100,
+   "r": -0.22836,
+   "ci": [
+    -0.423068,
+    -0.029634
+   ],
+   "p": 0.022398,
+   "within_r": -0.038725,
+   "within_ci": [
+    -0.139171,
+    0.059018
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.280613,
+   "college_same_sign": true,
+   "q": 0.089591,
+   "pass": true,
+   "tier": "중",
+   "dir": -1
+  },
+  "arm_slot": {
+   "n_athletes": 100,
+   "r": -0.306017,
+   "ci": [
+    -0.499436,
+    -0.042998
+   ],
+   "p": 0.0019,
+   "within_r": 0.002729,
+   "within_ci": [
+    -0.105568,
+    0.102766
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.236357,
+   "college_same_sign": true,
+   "q": 0.016798,
+   "pass": true,
+   "tier": "중",
+   "dir": -1
+  },
+  "timing_peak_torso_to_peak_pelvis_rot_velo": {
+   "n_athletes": 100,
+   "r": 0.091573,
+   "ci": [
+    -0.089286,
+    0.254241
+   ],
+   "p": 0.364264,
+   "within_r": -0.02639,
+   "within_ci": [
+    -0.209018,
+    0.15325
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.136515,
+   "college_same_sign": true,
+   "q": 0.555068,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "shoulder_generation_fp_br": {
+   "n_athletes": 100,
+   "r": 0.255669,
+   "ci": [
+    0.040159,
+    0.444669
+   ],
+   "p": 0.009799,
+   "within_r": 0.075652,
+   "within_ci": [
+    -0.049333,
+    0.195824
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.222895,
+   "college_same_sign": true,
+   "q": 0.052261,
+   "pass": true,
+   "tier": "중",
+   "dir": 1
+  },
+  "shoulder_absorption_fp_br": {
+   "n_athletes": 100,
+   "r": -0.034395,
+   "ci": [
+    -0.232884,
+    0.185439
+   ],
+   "p": 0.731927,
+   "within_r": 0.149183,
+   "within_ci": [
+    0.039176,
+    0.241765
+   ],
+   "within_same_sign": false,
+   "within_veto": true,
+   "college_n": 75,
+   "college_r": 0.055901,
+   "college_same_sign": false,
+   "q": 0.821813,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "elbow_generation_fp_br": {
+   "n_athletes": 100,
+   "r": 0.088143,
+   "ci": [
+    -0.07799,
+    0.245586
+   ],
+   "p": 0.379962,
+   "within_r": 0.060488,
+   "within_ci": [
+    -0.041721,
+    0.159839
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.068054,
+   "college_same_sign": true,
+   "q": 0.565525,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "elbow_absorption_fp_br": {
+   "n_athletes": 100,
+   "r": 0.301477,
+   "ci": [
+    0.074477,
+    0.502833
+   ],
+   "p": 0.0021,
+   "within_r": -0.007875,
+   "within_ci": [
+    -0.121465,
+    0.104991
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.370743,
+   "college_same_sign": true,
+   "q": 0.016798,
+   "pass": true,
+   "tier": "중",
+   "dir": 1
+  },
+  "lead_hip_generation_fp_br": {
+   "n_athletes": 100,
+   "r": 0.060977,
+   "ci": [
+    -0.117689,
+    0.216808
+   ],
+   "p": 0.539646,
+   "within_r": 0.111182,
+   "within_ci": [
+    0.000821,
+    0.222428
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.027031,
+   "college_same_sign": false,
+   "q": 0.690747,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "lead_hip_absorption_fp_br": {
+   "n_athletes": 100,
+   "r": 0.122785,
+   "ci": [
+    -0.074743,
+    0.289959
+   ],
+   "p": 0.226077,
+   "within_r": 0.03178,
+   "within_ci": [
+    -0.068069,
+    0.13324
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.270824,
+   "college_same_sign": true,
+   "q": 0.401915,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "lead_knee_transfer_fp_br": {
+   "n_athletes": 100,
+   "r": 0.158955,
+   "ci": [
+    -0.121722,
+    0.446604
+   ],
+   "p": 0.115188,
+   "within_r": 0.018579,
+   "within_ci": [
+    -0.08095,
+    0.114982
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.300477,
+   "college_same_sign": true,
+   "q": 0.248935,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "lead_knee_generation_fp_br": {
+   "n_athletes": 100,
+   "r": 0.147959,
+   "ci": [
+    -0.109403,
+    0.388522
+   ],
+   "p": 0.146785,
+   "within_r": -0.005805,
+   "within_ci": [
+    -0.140268,
+    0.130101
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.294022,
+   "college_same_sign": true,
+   "q": 0.29617,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "lead_knee_absorption_fp_br": {
+   "n_athletes": 100,
+   "r": -0.213342,
+   "ci": [
+    -0.427185,
+    0.015118
+   ],
+   "p": 0.034297,
+   "within_r": -0.056474,
+   "within_ci": [
+    -0.147422,
+    0.054827
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.114675,
+   "college_same_sign": true,
+   "q": 0.112309,
+   "pass": false,
+   "tier": "중",
+   "dir": -1
+  },
+  "rear_hip_generation_pkh_fp": {
+   "n_athletes": 100,
+   "r": 0.191823,
+   "ci": [
+    -0.005714,
+    0.385758
+   ],
+   "p": 0.057394,
+   "within_r": -0.070286,
+   "within_ci": [
+    -0.193477,
+    0.063342
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.200561,
+   "college_same_sign": true,
+   "q": 0.153051,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "rear_hip_absorption_pkh_fp": {
+   "n_athletes": 100,
+   "r": -0.139199,
+   "ci": [
+    -0.336633,
+    0.047653
+   ],
+   "p": 0.168383,
+   "within_r": 0.00192,
+   "within_ci": [
+    -0.129469,
+    0.131793
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.169103,
+   "college_same_sign": true,
+   "q": 0.326561,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "rear_knee_transfer_pkh_fp": {
+   "n_athletes": 100,
+   "r": 0.196016,
+   "ci": [
+    0.012216,
+    0.35494
+   ],
+   "p": 0.050495,
+   "within_r": -0.115812,
+   "within_ci": [
+    -0.229961,
+    0.014958
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.229942,
+   "college_same_sign": true,
+   "q": 0.146894,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "rear_knee_absorption_pkh_fp": {
+   "n_athletes": 100,
+   "r": -0.095291,
+   "ci": [
+    -0.295309,
+    0.106096
+   ],
+   "p": 0.346065,
+   "within_r": -0.091468,
+   "within_ci": [
+    -0.188297,
+    0.029707
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.001234,
+   "college_same_sign": false,
+   "q": 0.5402,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "pelvis_lumbar_transfer_fp_br": {
+   "n_athletes": 100,
+   "r": 0.123695,
+   "ci": [
+    -0.081654,
+    0.305733
+   ],
+   "p": 0.220778,
+   "within_r": 0.013237,
+   "within_ci": [
+    -0.075898,
+    0.099546
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.162453,
+   "college_same_sign": true,
+   "q": 0.401915,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "thorax_distal_transfer_fp_br": {
+   "n_athletes": 100,
+   "r": 0.657259,
+   "ci": [
+    0.511537,
+    0.778331
+   ],
+   "p": 0.0001,
+   "within_r": 0.179914,
+   "within_ci": [
+    0.08804,
+    0.271902
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.63329,
+   "college_same_sign": true,
+   "q": 0.0016,
+   "pass": true,
+   "tier": "강",
+   "dir": 1
+  },
+  "rear_grf_x_max": {
+   "n_athletes": 100,
+   "r": 0.301868,
+   "ci": [
+    0.109147,
+    0.484298
+   ],
+   "p": 0.0029,
+   "within_r": -0.129957,
+   "within_ci": [
+    -0.249977,
+    -0.016637
+   ],
+   "within_same_sign": false,
+   "within_veto": true,
+   "college_n": 75,
+   "college_r": 0.218978,
+   "college_same_sign": true,
+   "q": 0.02062,
+   "pass": false,
+   "tier": "중",
+   "dir": 1
+  },
+  "rear_grf_angle_at_max": {
+   "n_athletes": 100,
+   "r": -0.213706,
+   "ci": [
+    -0.405299,
+    -0.011611
+   ],
+   "p": 0.035096,
+   "within_r": 0.122681,
+   "within_ci": [
+    0.04631,
+    0.195291
+   ],
+   "within_same_sign": false,
+   "within_veto": true,
+   "college_n": 75,
+   "college_r": -0.228737,
+   "college_same_sign": true,
+   "q": 0.112309,
+   "pass": false,
+   "tier": "중",
+   "dir": -1
+  },
+  "lead_grf_x_max": {
+   "n_athletes": 100,
+   "r": 0.324178,
+   "ci": [
+    0.179283,
+    0.457742
+   ],
+   "p": 0.0005,
+   "within_r": 0.036274,
+   "within_ci": [
+    -0.069004,
+    0.147984
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.26582,
+   "college_same_sign": true,
+   "q": 0.005333,
+   "pass": true,
+   "tier": "중",
+   "dir": 1
+  },
+  "lead_grf_y_max": {
+   "n_athletes": 100,
+   "r": 0.017582,
+   "ci": [
+    -0.173128,
+    0.172676
+   ],
+   "p": 0.862014,
+   "within_r": -0.023721,
+   "within_ci": [
+    -0.114514,
+    0.07081
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.005884,
+   "college_same_sign": false,
+   "q": 0.904581,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "lead_grf_angle_at_max": {
+   "n_athletes": 100,
+   "r": -0.045212,
+   "ci": [
+    -0.259176,
+    0.170757
+   ],
+   "p": 0.661234,
+   "within_r": 0.01734,
+   "within_ci": [
+    -0.118446,
+    0.124644
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.017466,
+   "college_same_sign": false,
+   "q": 0.769436,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "lead_brake_impulse": {
+   "n_athletes": 100,
+   "r": 0.156237,
+   "ci": [
+    -0.054845,
+    0.353571
+   ],
+   "p": 0.116688,
+   "within_r": 0.027102,
+   "within_ci": [
+    -0.068661,
+    0.117395
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.146686,
+   "college_same_sign": true,
+   "q": 0.248935,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "lead_vert_impulse": {
+   "n_athletes": 100,
+   "r": 0.048347,
+   "ci": [
+    -0.176777,
+    0.266431
+   ],
+   "p": 0.626337,
+   "within_r": 0.071316,
+   "within_ci": [
+    -0.08242,
+    0.147442
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.023667,
+   "college_same_sign": false,
+   "q": 0.756332,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "lead_vert_peak_ms": {
+   "n_athletes": 100,
+   "r": -0.171599,
+   "ci": [
+    -0.380191,
+    0.049829
+   ],
+   "p": 0.090391,
+   "within_r": 0.063301,
+   "within_ci": [
+    -0.040697,
+    0.178841
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.155631,
+   "college_same_sign": true,
+   "q": 0.21426,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "rear_prop_impulse": {
+   "n_athletes": 100,
+   "r": 0.063996,
+   "ci": [
+    -0.128059,
+    0.286233
+   ],
+   "p": 0.530247,
+   "within_r": -0.148158,
+   "within_ci": [
+    -0.230469,
+    -0.039704
+   ],
+   "within_same_sign": false,
+   "within_veto": true,
+   "college_n": 75,
+   "college_r": 0.147316,
+   "college_same_sign": true,
+   "q": 0.690747,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "head_dy": {
+   "n_athletes": 99,
+   "r": -0.100788,
+   "ci": [
+    -0.305262,
+    0.112752
+   ],
+   "p": 0.318468,
+   "within_r": -0.059325,
+   "within_ci": [
+    -0.169662,
+    0.046604
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 74,
+   "college_r": -0.052581,
+   "college_same_sign": true,
+   "q": 0.509549,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "head_dz": {
+   "n_athletes": 99,
+   "r": -0.103822,
+   "ci": [
+    -0.313273,
+    0.098668
+   ],
+   "p": 0.311369,
+   "within_r": -0.086218,
+   "within_ci": [
+    -0.185339,
+    0.02963
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 74,
+   "college_r": -0.184742,
+   "college_same_sign": true,
+   "q": 0.509549,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "ef_gap_pelvis_trunk": {
+   "n_athletes": 100,
+   "r": 0.004788,
+   "ci": [
+    -0.200503,
+    0.18423
+   ],
+   "p": 0.962804,
+   "within_r": -0.04731,
+   "within_ci": [
+    -0.145073,
+    0.047687
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": 0.122849,
+   "college_same_sign": true,
+   "q": 0.962804,
+   "pass": false,
+   "tier": "약",
+   "dir": 1
+  },
+  "ef_gap_trunk_upperarm": {
+   "n_athletes": 100,
+   "r": -0.042339,
+   "ci": [
+    -0.241728,
+    0.116548
+   ],
+   "p": 0.675332,
+   "within_r": -0.028901,
+   "within_ci": [
+    -0.095602,
+    0.046741
+   ],
+   "within_same_sign": true,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.098713,
+   "college_same_sign": true,
+   "q": 0.771809,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "ef_gap_upperarm_forearm": {
+   "n_athletes": 100,
+   "r": -0.015904,
+   "ci": [
+    -0.242352,
+    0.223652
+   ],
+   "p": 0.876312,
+   "within_r": 0.030747,
+   "within_ci": [
+    -0.083154,
+    0.143546
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.086219,
+   "college_same_sign": true,
+   "q": 0.904581,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  },
+  "ef_in_order": {
+   "n_athletes": 100,
+   "r": -0.067926,
+   "ci": [
+    -0.255818,
+    0.143848
+   ],
+   "p": 0.508949,
+   "within_r": 0.032988,
+   "within_ci": [
+    -0.073171,
+    0.141534
+   ],
+   "within_same_sign": false,
+   "within_veto": false,
+   "college_n": 75,
+   "college_r": -0.15454,
+   "college_same_sign": true,
+   "q": 0.690747,
+   "pass": false,
+   "tier": "약",
+   "dir": -1
+  }
+ }
+}

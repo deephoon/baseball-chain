@@ -1,0 +1,1337 @@
+{
+ "torso_pelvis_stride_max_x": {
+  "icc": 0.938543,
+  "mean_reliability": 0.990732,
+  "sem": 1.745181,
+  "mdc95": 4.837396,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.368462,
+   "ci": [
+    -0.557112,
+    -0.179507
+   ],
+   "std_diff": -0.211131
+  }
+ },
+ "x_factor_fm_x": {
+  "icc": 0.920277,
+  "mean_reliability": 0.987776,
+  "sem": 2.100926,
+  "mdc95": 5.82347,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.137125,
+   "ci": [
+    -0.162456,
+    0.49234
+   ],
+   "std_diff": 0.065269
+  }
+ },
+ "x_factor_fp_x": {
+  "icc": 0.899361,
+  "mean_reliability": 0.984266,
+  "sem": 2.291524,
+  "mdc95": 6.351781,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.300395,
+   "ci": [
+    -0.653662,
+    0.117299
+   ],
+   "std_diff": -0.13109
+  }
+ },
+ "rear_elbow_fm_x": {
+  "icc": 0.912857,
+  "mean_reliability": 0.986546,
+  "sem": 2.189147,
+  "mdc95": 6.068007,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.115372,
+   "ci": [
+    -0.47291,
+    0.238675
+   ],
+   "std_diff": -0.052702
+  }
+ },
+ "rear_elbow_stride_max_x": {
+  "icc": 0.956865,
+  "mean_reliability": 0.993601,
+  "sem": 1.361576,
+  "mdc95": 3.774096,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.168886,
+   "ci": [
+    -0.043335,
+    0.399123
+   ],
+   "std_diff": 0.124037
+  }
+ },
+ "rear_elbow_swing_max_x": {
+  "icc": 0.948396,
+  "mean_reliability": 0.992287,
+  "sem": 1.447968,
+  "mdc95": 4.013563,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.101327,
+   "ci": [
+    -0.151123,
+    0.349862
+   ],
+   "std_diff": 0.069979
+  }
+ },
+ "rear_elbow_fm_z": {
+  "icc": 0.88865,
+  "mean_reliability": 0.982414,
+  "sem": 5.268802,
+  "mdc95": 14.604374,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.606122,
+   "ci": [
+    -1.783049,
+    0.227057
+   ],
+   "std_diff": -0.11504
+  }
+ },
+ "rear_elbow_stride_max_z": {
+  "icc": 0.874297,
+  "mean_reliability": 0.979874,
+  "sem": 5.073035,
+  "mdc95": 14.061736,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.432703,
+   "ci": [
+    -1.522353,
+    0.469008
+   ],
+   "std_diff": -0.085295
+  }
+ },
+ "rear_elbow_swing_max_z": {
+  "icc": 0.888298,
+  "mean_reliability": 0.982353,
+  "sem": 4.801449,
+  "mdc95": 13.308939,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.05845,
+   "ci": [
+    -0.765666,
+    0.904922
+   ],
+   "std_diff": 0.012173
+  }
+ },
+ "torso_pelvis_launchpos_x": {
+  "icc": 0.818354,
+  "mean_reliability": 0.969265,
+  "sem": 3.173168,
+  "mdc95": 8.795573,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.992536,
+   "ci": [
+    -1.57641,
+    -0.48391
+   ],
+   "std_diff": -0.31279
+  }
+ },
+ "torso_pelvis_stride_max_z": {
+  "icc": 0.851148,
+  "mean_reliability": 0.975626,
+  "sem": 2.779888,
+  "mdc95": 7.705456,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.814972,
+   "ci": [
+    -1.361065,
+    -0.377509
+   ],
+   "std_diff": -0.293167
+  }
+ },
+ "torso_pelvis_swing_max_x": {
+  "icc": 0.894856,
+  "mean_reliability": 0.983492,
+  "sem": 2.023665,
+  "mdc95": 5.609313,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.55009,
+   "ci": [
+    -0.813048,
+    -0.293708
+   ],
+   "std_diff": -0.271829
+  }
+ },
+ "torso_pelvis_stride_max_y": {
+  "icc": 0.936827,
+  "mean_reliability": 0.990459,
+  "sem": 1.364778,
+  "mdc95": 3.782973,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.073291,
+   "ci": [
+    -0.297779,
+    0.146032
+   ],
+   "std_diff": -0.053701
+  }
+ },
+ "x_factor_fm_y": {
+  "icc": 0.845275,
+  "mean_reliability": 0.974517,
+  "sem": 2.28561,
+  "mdc95": 6.335387,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.226431,
+   "ci": [
+    -0.141126,
+    0.616137
+   ],
+   "std_diff": 0.099068
+  }
+ },
+ "torso_launchpos_y": {
+  "icc": 0.804537,
+  "mean_reliability": 0.966457,
+  "sem": 3.969557,
+  "mdc95": 11.003051,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.149092,
+   "ci": [
+    -0.56846,
+    0.91099
+   ],
+   "std_diff": 0.037559
+  }
+ },
+ "x_factor_fp_y": {
+  "icc": 0.778853,
+  "mean_reliability": 0.961019,
+  "sem": 3.658783,
+  "mdc95": 10.141629,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.595134,
+   "ci": [
+    -0.08041,
+    1.3439
+   ],
+   "std_diff": 0.162659
+  }
+ },
+ "pelvis_angular_velocity_maxhss_x": {
+  "icc": 0.807854,
+  "mean_reliability": 0.967138,
+  "sem": 46.431624,
+  "mdc95": 128.701895,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 9.237677,
+   "ci": [
+    1.410112,
+    17.015481
+   ],
+   "std_diff": 0.198952
+  }
+ },
+ "upper_arm_speed_mag_maxhss_x": {
+  "icc": 0.735468,
+  "mean_reliability": 0.951129,
+  "sem": 77.241219,
+  "mdc95": 214.101736,
+  "within_cv": 0.094207,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -7.405533,
+   "ci": [
+    -21.511166,
+    5.766257
+   ],
+   "std_diff": -0.095875
+  }
+ },
+ "pelvis_fm_x": {
+  "icc": 0.942166,
+  "mean_reliability": 0.991307,
+  "sem": 1.639224,
+  "mdc95": 4.543696,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.165199,
+   "ci": [
+    -0.385565,
+    0.048476
+   ],
+   "std_diff": -0.100779
+  }
+ },
+ "pelvis_stride_max_x": {
+  "icc": 0.92554,
+  "mean_reliability": 0.988638,
+  "sem": 1.693716,
+  "mdc95": 4.69474,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.240411,
+   "ci": [
+    -0.554722,
+    0.049988
+   ],
+   "std_diff": -0.141943
+  }
+ },
+ "pelvis_fm_y": {
+  "icc": 0.899194,
+  "mean_reliability": 0.984237,
+  "sem": 1.349496,
+  "mdc95": 3.740613,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.034121,
+   "ci": [
+    -0.144946,
+    0.219216
+   ],
+   "std_diff": 0.025285
+  }
+ },
+ "pelvis_stride_max_y": {
+  "icc": 0.924492,
+  "mean_reliability": 0.988467,
+  "sem": 1.225572,
+  "mdc95": 3.397112,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.175594,
+   "ci": [
+    -0.029823,
+    0.365732
+   ],
+   "std_diff": 0.143275
+  }
+ },
+ "pelvis_fm_z": {
+  "icc": 0.872841,
+  "mean_reliability": 0.979612,
+  "sem": 3.338117,
+  "mdc95": 9.252789,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.091825,
+   "ci": [
+    -0.533811,
+    0.689535
+   ],
+   "std_diff": 0.027508
+  }
+ },
+ "pelvis_stride_max_z": {
+  "icc": 0.917488,
+  "mean_reliability": 0.987316,
+  "sem": 2.351101,
+  "mdc95": 6.51692,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.203912,
+   "ci": [
+    -0.618296,
+    0.200678
+   ],
+   "std_diff": -0.08673
+  }
+ },
+ "pelvis_launchpos_x": {
+  "icc": 0.897117,
+  "mean_reliability": 0.983881,
+  "sem": 2.170315,
+  "mdc95": 6.015806,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.204567,
+   "ci": [
+    -0.619345,
+    0.208429
+   ],
+   "std_diff": -0.094257
+  }
+ },
+ "rear_hip_launchpos_x": {
+  "icc": 0.871746,
+  "mean_reliability": 0.979415,
+  "sem": 5.014079,
+  "mdc95": 13.898318,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.181292,
+   "ci": [
+    -1.04125,
+    0.608687
+   ],
+   "std_diff": -0.036157
+  }
+ },
+ "pelvis_launchpos_z": {
+  "icc": 0.775455,
+  "mean_reliability": 0.960277,
+  "sem": 7.986205,
+  "mdc95": 22.136631,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 1.472377,
+   "ci": [
+    -0.002556,
+    3.168566
+   ],
+   "std_diff": 0.184365
+  }
+ },
+ "torso_launchpos_z": {
+  "icc": 0.781992,
+  "mean_reliability": 0.961699,
+  "sem": 6.492826,
+  "mdc95": 17.997195,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.314566,
+   "ci": [
+    -0.730071,
+    1.441503
+   ],
+   "std_diff": 0.048448
+  }
+ },
+ "pelvis_loadedpos_x": {
+  "icc": 0.933093,
+  "mean_reliability": 0.98986,
+  "sem": 2.19371,
+  "mdc95": 6.080654,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.176676,
+   "ci": [
+    -0.595587,
+    0.232183
+   ],
+   "std_diff": -0.080538
+  }
+ },
+ "torso_loadedpos_x": {
+  "icc": 0.946539,
+  "mean_reliability": 0.991996,
+  "sem": 1.740722,
+  "mdc95": 4.825036,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.10864,
+   "ci": [
+    -0.431566,
+    0.21071
+   ],
+   "std_diff": -0.062411
+  }
+ },
+ "pelvis_load_max_x": {
+  "icc": 0.95145,
+  "mean_reliability": 0.992763,
+  "sem": 1.742877,
+  "mdc95": 4.83101,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.075253,
+   "ci": [
+    -0.359961,
+    0.238339
+   ],
+   "std_diff": -0.043177
+  }
+ },
+ "torso_load_max_x": {
+  "icc": 0.949182,
+  "mean_reliability": 0.99241,
+  "sem": 1.635651,
+  "mdc95": 4.533793,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.065608,
+   "ci": [
+    -0.320602,
+    0.188848
+   ],
+   "std_diff": -0.040111
+  }
+ },
+ "pelvis_swing_max_z": {
+  "icc": 0.828328,
+  "mean_reliability": 0.971244,
+  "sem": 4.42064,
+  "mdc95": 12.25339,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 1.573774,
+   "ci": [
+    0.835747,
+    2.310439
+   ],
+   "std_diff": 0.356006
+  }
+ },
+ "torso_swing_max_z": {
+  "icc": 0.733824,
+  "mean_reliability": 0.950735,
+  "sem": 5.925666,
+  "mdc95": 16.425108,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.835309,
+   "ci": [
+    -0.168201,
+    1.869951
+   ],
+   "std_diff": 0.140965
+  }
+ },
+ "torso_fm_x": {
+  "icc": 0.896802,
+  "mean_reliability": 0.983827,
+  "sem": 1.847577,
+  "mdc95": 5.121221,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.036432,
+   "ci": [
+    -0.344227,
+    0.349252
+   ],
+   "std_diff": -0.019719
+  }
+ },
+ "torso_stride_max_x": {
+  "icc": 0.910471,
+  "mean_reliability": 0.986147,
+  "sem": 1.543089,
+  "mdc95": 4.277226,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.414375,
+   "ci": [
+    -0.665662,
+    -0.17547
+   ],
+   "std_diff": -0.268536
+  }
+ },
+ "torso_fm_y": {
+  "icc": 0.912304,
+  "mean_reliability": 0.986454,
+  "sem": 1.595188,
+  "mdc95": 4.421634,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.196787,
+   "ci": [
+    -0.060297,
+    0.472797
+   ],
+   "std_diff": 0.123363
+  }
+ },
+ "torso_stride_max_y": {
+  "icc": 0.944602,
+  "mean_reliability": 0.991691,
+  "sem": 1.150047,
+  "mdc95": 3.187766,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.031436,
+   "ci": [
+    -0.138065,
+    0.202964
+   ],
+   "std_diff": 0.027334
+  }
+ },
+ "torso_fm_z": {
+  "icc": 0.896189,
+  "mean_reliability": 0.983721,
+  "sem": 2.533325,
+  "mdc95": 7.022018,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.12938,
+   "ci": [
+    -0.592472,
+    0.307778
+   ],
+   "std_diff": -0.051071
+  }
+ },
+ "torso_stride_max_z": {
+  "icc": 0.936058,
+  "mean_reliability": 0.990336,
+  "sem": 1.680747,
+  "mdc95": 4.658792,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.183182,
+   "ci": [
+    -0.477193,
+    0.112101
+   ],
+   "std_diff": -0.108989
+  }
+ },
+ "torso_pelvis_load_max_x": {
+  "icc": 0.941664,
+  "mean_reliability": 0.991228,
+  "sem": 1.194591,
+  "mdc95": 3.311237,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.084189,
+   "ci": [
+    -0.085403,
+    0.264069
+   ],
+   "std_diff": 0.070476
+  }
+ },
+ "torso_pelvis_loadedpos_x": {
+  "icc": 0.930508,
+  "mean_reliability": 0.989444,
+  "sem": 1.395375,
+  "mdc95": 3.867782,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.143178,
+   "ci": [
+    -0.040673,
+    0.332853
+   ],
+   "std_diff": 0.102609
+  }
+ },
+ "lead_brake_impulse": {
+  "icc": 0.862007,
+  "mean_reliability": 0.977642,
+  "sem": 0.008066,
+  "mdc95": 0.022358,
+  "within_cv": 0.095197,
+  "fast_vs_slow": {
+   "n_athletes": 94,
+   "diff": 0.002482,
+   "ci": [
+    0.001031,
+    0.003872
+   ],
+   "std_diff": 0.307739
+  }
+ },
+ "lead_vert_impulse": {
+  "icc": 0.861761,
+  "mean_reliability": 0.977597,
+  "sem": 0.015763,
+  "mdc95": 0.043694,
+  "within_cv": 0.068443,
+  "fast_vs_slow": {
+   "n_athletes": 94,
+   "diff": 0.002187,
+   "ci": [
+    -0.000656,
+    0.004982
+   ],
+   "std_diff": 0.138767
+  }
+ },
+ "bat_torso_angle_connection_x": {
+  "icc": 0.924487,
+  "mean_reliability": 0.988466,
+  "sem": 3.780012,
+  "mdc95": 10.477658,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.726673,
+   "ci": [
+    -1.488798,
+    -0.025129
+   ],
+   "std_diff": -0.192241
+  }
+ },
+ "attack_angle_contact_x": {
+  "icc": 0.444898,
+  "mean_reliability": 0.848721,
+  "sem": 4.366645,
+  "mdc95": 12.103724,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.718251,
+   "ci": [
+    -0.080837,
+    1.516666
+   ],
+   "std_diff": 0.164486
+  }
+ },
+ "hand_speed_mag_maxhss_x": {
+  "icc": 0.668024,
+  "mean_reliability": 0.933713,
+  "sem": 98.915087,
+  "mdc95": 274.178634,
+  "within_cv": 0.087915,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 11.772883,
+   "ci": [
+    -5.92666,
+    27.644527
+   ],
+   "std_diff": 0.11902
+  }
+ },
+ "lead_knee_launchpos_x": {
+  "icc": 0.783015,
+  "mean_reliability": 0.96192,
+  "sem": 3.891229,
+  "mdc95": 10.785935,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.383061,
+   "ci": [
+    -0.403192,
+    1.104622
+   ],
+   "std_diff": 0.098442
+  }
+ },
+ "lead_knee_stride_max_x": {
+  "icc": 0.953543,
+  "mean_reliability": 0.993088,
+  "sem": 3.460852,
+  "mdc95": 9.592992,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.511424,
+   "ci": [
+    -0.060487,
+    1.104217
+   ],
+   "std_diff": 0.147774
+  }
+ },
+ "lead_wrist_fm_x": {
+  "icc": 0.9353,
+  "mean_reliability": 0.990214,
+  "sem": 4.309191,
+  "mdc95": 11.944469,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.154154,
+   "ci": [
+    -0.867576,
+    0.477173
+   ],
+   "std_diff": -0.035773
+  }
+ },
+ "lead_wrist_swing_max_x": {
+  "icc": 0.860548,
+  "mean_reliability": 0.977374,
+  "sem": 3.642064,
+  "mdc95": 10.095285,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.518098,
+   "ci": [
+    -0.038631,
+    1.031414
+   ],
+   "std_diff": 0.142254
+  }
+ },
+ "pelvis_angular_velocity_swing_max_x": {
+  "icc": 0.836639,
+  "mean_reliability": 0.972863,
+  "sem": 29.980417,
+  "mdc95": 83.101476,
+  "within_cv": 0.034572,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 5.510792,
+   "ci": [
+    0.860162,
+    10.181754
+   ],
+   "std_diff": 0.183813
+  }
+ },
+ "pelvis_launchpos_y": {
+  "icc": 0.869481,
+  "mean_reliability": 0.979006,
+  "sem": 1.49293,
+  "mdc95": 4.138191,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.016141,
+   "ci": [
+    -0.230495,
+    0.286172
+   ],
+   "std_diff": 0.010812
+  }
+ },
+ "pelvis_swing_max_x": {
+  "icc": 0.896074,
+  "mean_reliability": 0.983702,
+  "sem": 2.100994,
+  "mdc95": 5.823658,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.182341,
+   "ci": [
+    -0.160597,
+    0.518945
+   ],
+   "std_diff": 0.086788
+  }
+ },
+ "pelvis_swing_max_y": {
+  "icc": 0.812204,
+  "mean_reliability": 0.968025,
+  "sem": 1.611571,
+  "mdc95": 4.467047,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.151093,
+   "ci": [
+    -0.400483,
+    0.111681
+   ],
+   "std_diff": -0.093755
+  }
+ },
+ "rear_elbow_launchpos_x": {
+  "icc": 0.882447,
+  "mean_reliability": 0.981325,
+  "sem": 3.21396,
+  "mdc95": 8.908643,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.114775,
+   "ci": [
+    -0.638234,
+    0.390354
+   ],
+   "std_diff": -0.035711
+  }
+ },
+ "rear_hip_stride_max_x": {
+  "icc": 0.918624,
+  "mean_reliability": 0.987503,
+  "sem": 2.616342,
+  "mdc95": 7.252129,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.363381,
+   "ci": [
+    -0.040882,
+    0.769637
+   ],
+   "std_diff": 0.138889
+  }
+ },
+ "rear_hip_stride_max_y": {
+  "icc": 0.912104,
+  "mean_reliability": 0.98642,
+  "sem": 2.048594,
+  "mdc95": 5.678412,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.179249,
+   "ci": [
+    -0.524707,
+    0.183645
+   ],
+   "std_diff": -0.087498
+  }
+ },
+ "rear_hip_stride_max_z": {
+  "icc": 0.735628,
+  "mean_reliability": 0.951167,
+  "sem": 4.13851,
+  "mdc95": 11.471366,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 1.237433,
+   "ci": [
+    0.517993,
+    1.969489
+   ],
+   "std_diff": 0.299004
+  }
+ },
+ "rear_shoulder_launchpos_x": {
+  "icc": 0.804915,
+  "mean_reliability": 0.966535,
+  "sem": 6.512695,
+  "mdc95": 18.052269,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.218201,
+   "ci": [
+    -1.800329,
+    1.112421
+   ],
+   "std_diff": -0.033504
+  }
+ },
+ "rear_shoulder_stride_max_x": {
+  "icc": 0.926105,
+  "mean_reliability": 0.98873,
+  "sem": 3.586345,
+  "mdc95": 9.940842,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.461607,
+   "ci": [
+    -0.163272,
+    1.0516
+   ],
+   "std_diff": 0.128712
+  }
+ },
+ "rear_shoulder_stride_max_y": {
+  "icc": 0.959588,
+  "mean_reliability": 0.99402,
+  "sem": 2.477572,
+  "mdc95": 6.86748,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.671126,
+   "ci": [
+    0.256322,
+    1.106864
+   ],
+   "std_diff": 0.270881
+  }
+ },
+ "rear_shoulder_stride_max_z": {
+  "icc": 0.960281,
+  "mean_reliability": 0.994126,
+  "sem": 3.160646,
+  "mdc95": 8.760864,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.029271,
+   "ci": [
+    -0.500537,
+    0.549904
+   ],
+   "std_diff": 0.009261
+  }
+ },
+ "torso_angular_velocity_swing_max_x": {
+  "icc": 0.753648,
+  "mean_reliability": 0.955386,
+  "sem": 39.706104,
+  "mdc95": 110.059704,
+  "within_cv": 0.034842,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 3.77722,
+   "ci": [
+    -2.862452,
+    10.226724
+   ],
+   "std_diff": 0.095129
+  }
+ },
+ "torso_launchpos_x": {
+  "icc": 0.86284,
+  "mean_reliability": 0.977795,
+  "sem": 2.570999,
+  "mdc95": 7.126445,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.459218,
+   "ci": [
+    -0.862244,
+    -0.063909
+   ],
+   "std_diff": -0.178615
+  }
+ },
+ "torso_pelvis_fm_x": {
+  "icc": 0.868741,
+  "mean_reliability": 0.978872,
+  "sem": 2.689977,
+  "mdc95": 7.456235,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.179291,
+   "ci": [
+    -0.538461,
+    0.211919
+   ],
+   "std_diff": -0.066651
+  }
+ },
+ "torso_swing_max_x": {
+  "icc": 0.71593,
+  "mean_reliability": 0.946357,
+  "sem": 4.023216,
+  "mdc95": 11.151784,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.333866,
+   "ci": [
+    -0.976239,
+    0.33228
+   ],
+   "std_diff": -0.082985
+  }
+ },
+ "torso_swing_max_y": {
+  "icc": 0.848355,
+  "mean_reliability": 0.9751,
+  "sem": 2.830491,
+  "mdc95": 7.845721,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.453527,
+   "ci": [
+    -0.052726,
+    0.991314
+   ],
+   "std_diff": 0.160229
+  }
+ },
+ "upper_arm_speed_mag_swing_max_velo_x": {
+  "icc": 0.698336,
+  "mean_reliability": 0.941876,
+  "sem": 76.349143,
+  "mdc95": 211.629026,
+  "within_cv": 0.056384,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -12.229483,
+   "ci": [
+    -25.606614,
+    0.576503
+   ],
+   "std_diff": -0.160178
+  }
+ },
+ "max_cog_velo_x": {
+  "icc": 0.72799,
+  "mean_reliability": 0.949327,
+  "sem": 0.103613,
+  "mdc95": 0.287199,
+  "within_cv": 0.087264,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.034944,
+   "ci": [
+    0.018249,
+    0.052582
+   ],
+   "std_diff": 0.337259
+  }
+ },
+ "lead_vert_peak": {
+  "icc": 0.841786,
+  "mean_reliability": 0.973852,
+  "sem": 0.163701,
+  "mdc95": 0.453756,
+  "within_cv": 0.06454,
+  "fast_vs_slow": {
+   "n_athletes": 94,
+   "diff": 0.013665,
+   "ci": [
+    -0.015131,
+    0.040806
+   ],
+   "std_diff": 0.083477
+  }
+ },
+ "lead_vert_peak_ms": {
+  "icc": 0.471904,
+  "mean_reliability": 0.862167,
+  "sem": 14.459131,
+  "mdc95": 40.078666,
+  "within_cv": 0.197326,
+  "fast_vs_slow": {
+   "n_athletes": 94,
+   "diff": -2.55549,
+   "ci": [
+    -5.360819,
+    0.099447
+   ],
+   "std_diff": -0.176739
+  }
+ },
+ "rear_prop_impulse": {
+  "icc": 0.805532,
+  "mean_reliability": 0.966662,
+  "sem": 0.009229,
+  "mdc95": 0.025581,
+  "within_cv": 0.08714,
+  "fast_vs_slow": {
+   "n_athletes": 94,
+   "diff": -0.00042,
+   "ci": [
+    -0.002029,
+    0.001165
+   ],
+   "std_diff": -0.045519
+  }
+ },
+ "head_dx": {
+  "icc": 0.825242,
+  "mean_reliability": 0.970636,
+  "sem": 0.009932,
+  "mdc95": 0.027531,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 94,
+   "diff": 0.002146,
+   "ci": [
+    0.000351,
+    0.00404
+   ],
+   "std_diff": 0.216103
+  }
+ },
+ "head_dy": {
+  "icc": 0.820155,
+  "mean_reliability": 0.969626,
+  "sem": 0.007502,
+  "mdc95": 0.020794,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 94,
+   "diff": 0.000137,
+   "ci": [
+    -0.00099,
+    0.001336
+   ],
+   "std_diff": 0.018283
+  }
+ },
+ "head_dz": {
+  "icc": 0.803035,
+  "mean_reliability": 0.966147,
+  "sem": 0.008165,
+  "mdc95": 0.022633,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 94,
+   "diff": -0.000991,
+   "ci": [
+    -0.002554,
+    0.000573
+   ],
+   "std_diff": -0.121356
+  }
+ },
+ "head_disp": {
+  "icc": 0.666333,
+  "mean_reliability": 0.93324,
+  "sem": 0.008784,
+  "mdc95": 0.024348,
+  "within_cv": 0.222577,
+  "fast_vs_slow": {
+   "n_athletes": 94,
+   "diff": -0.000677,
+   "ci": [
+    -0.002059,
+    0.00066
+   ],
+   "std_diff": -0.077049
+  }
+ },
+ "hand_path_fp": {
+  "icc": 0.836238,
+  "mean_reliability": 0.972785,
+  "sem": 0.031242,
+  "mdc95": 0.086597,
+  "within_cv": 0.039843,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.00941,
+   "ci": [
+    0.00311,
+    0.015145
+   ],
+   "std_diff": 0.301201
+  }
+ },
+ "hand_path_swing": {
+  "icc": 0.669208,
+  "mean_reliability": 0.934043,
+  "sem": 0.023767,
+  "mdc95": 0.065879,
+  "within_cv": 0.044271,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.005349,
+   "ci": [
+    0.001634,
+    0.009241
+   ],
+   "std_diff": 0.22504
+  }
+ },
+ "swing_time_ms": {
+  "icc": 0.653763,
+  "mean_reliability": 0.929664,
+  "sem": 6.006411,
+  "mdc95": 16.648922,
+  "within_cv": 0.050009,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -1.805511,
+   "ci": [
+    -2.697821,
+    -0.84284
+   ],
+   "std_diff": -0.300597
+  }
+ },
+ "bat_vangle_contact": {
+  "icc": 0.692262,
+  "mean_reliability": 0.940286,
+  "sem": 3.967831,
+  "mdc95": 10.998265,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.264398,
+   "ci": [
+    -0.970283,
+    0.391546
+   ],
+   "std_diff": -0.066635
+  }
+ },
+ "bat_vangle_fp": {
+  "icc": 0.858616,
+  "mean_reliability": 0.977017,
+  "sem": 4.899532,
+  "mdc95": 13.58081,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": -0.978269,
+   "ci": [
+    -2.328332,
+    0.149632
+   ],
+   "std_diff": -0.199666
+  }
+ },
+ "contact_depth": {
+  "icc": 0.433781,
+  "mean_reliability": 0.842834,
+  "sem": 0.058732,
+  "mdc95": 0.162798,
+  "within_cv": null,
+  "fast_vs_slow": {
+   "n_athletes": 95,
+   "diff": 0.018842,
+   "ci": [
+    0.008992,
+    0.029599
+   ],
+   "std_diff": 0.320806
+  }
+ },
+ "outcome": {
+  "icc": 0.833448,
+  "mean_reliability": 0.972245,
+  "sem": 1.994738,
+  "mdc95": 5.529131,
+  "within_cv": null
+ }
+}

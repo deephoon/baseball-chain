@@ -1,3 +1,5 @@
-# pipeline/coach 의존성. pipeline/requirements.txt(pandas, numpy, pyarrow, ezc3d)로 충분함
+# pipeline/coach 의존성. pipeline/requirements.txt(pandas, numpy, pyarrow, ezc3d) 위에 추가
 # ezc3d: 머리 이동(C3D 머리 마커) 계산에 필요. 없으면 features.py --no-c3d
+# scikit-learn: D 발사각 모델의 GroupKFold. scipy(t 분포 임계값)는 scikit-learn과 함께 설치됨
 -r ../requirements.txt
+scikit-learn>=1.5

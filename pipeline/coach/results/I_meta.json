@@ -1,0 +1,74 @@
+{
+ "pitching": {
+  "n_athletes": 100,
+  "spearman": {
+   "age": {
+    "rho": 0.378425,
+    "ci": [
+     0.197889,
+     0.53308
+    ],
+    "sd": 2.268334
+   }
+  },
+  "levels": {
+   "college": {
+    "n": 75,
+    "outcome_median": 85.08
+   },
+   "그 외": {
+    "n": 25,
+    "outcome_median": 86.9,
+    "includes": [
+     "high_school",
+     "independent",
+     "milb"
+    ]
+   }
+  }
+ },
+ "hitting": {
+  "n_athletes": 97,
+  "spearman": {
+   "age": {
+    "rho": 0.222965,
+    "ci": [
+     0.024724,
+     0.402125
+    ],
+    "sd": 2.166303
+   },
+   "bat_weight_oz": {
+    "rho": 0.449234,
+    "ci": [
+     0.288992,
+     0.59235
+    ],
+    "sd": 0.500215
+   },
+   "bat_length_in": {
+    "rho": 0.452805,
+    "ci": [
+     0.297372,
+     0.598824
+    ],
+    "sd": 0.485839
+   }
+  },
+  "levels": {
+   "college": {
+    "n": 73,
+    "outcome_median": 66.211033
+   },
+   "그 외": {
+    "n": 24,
+    "outcome_median": 67.221002,
+    "includes": [
+     "high_school",
+     "independent",
+     "milb"
+    ]
+   }
+  }
+ }
+}

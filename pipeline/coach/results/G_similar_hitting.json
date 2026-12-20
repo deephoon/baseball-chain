@@ -1,0 +1,4185 @@
+{
+ "000004": [
+  {
+   "athlete": "000054",
+   "trial": "164_9",
+   "outcome": 70.502978,
+   "dist": 1.458095,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 0.325647,
+    "pelvis_angular_velocity_swing_max_x": -15.148216,
+    "torso_angular_velocity_swing_max_x": 170.910524,
+    "upper_arm_speed_mag_swing_max_velo_x": 384.358907,
+    "hand_path_swing": -0.086585,
+    "contact_depth": -0.000296
+   }
+  },
+  {
+   "athlete": "000178",
+   "trial": "86_5",
+   "outcome": 70.142825,
+   "dist": 1.464173,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -285.53952,
+    "pelvis_angular_velocity_swing_max_x": -142.853685,
+    "torso_angular_velocity_swing_max_x": 123.371355,
+    "upper_arm_speed_mag_swing_max_velo_x": 179.409715,
+    "hand_path_swing": -0.022897,
+    "contact_depth": -0.022495
+   }
+  },
+  {
+   "athlete": "000163",
+   "trial": "68_5",
+   "outcome": 72.09604,
+   "dist": 1.51649,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -284.59584,
+    "pelvis_angular_velocity_swing_max_x": -206.48006,
+    "torso_angular_velocity_swing_max_x": -6.54154,
+    "upper_arm_speed_mag_swing_max_velo_x": 218.43138,
+    "hand_path_swing": 0.0081,
+    "contact_depth": 0.067264
+   }
+  }
+ ],
+ "000005": [
+  {
+   "athlete": "000024",
+   "trial": "125_5",
+   "outcome": 67.946443,
+   "dist": 0.997146,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -175.409046,
+    "pelvis_angular_velocity_swing_max_x": -37.480566,
+    "torso_angular_velocity_swing_max_x": 12.74076,
+    "upper_arm_speed_mag_swing_max_velo_x": 18.560926,
+    "hand_path_swing": -0.038562,
+    "contact_depth": -0.011429
+   }
+  },
+  {
+   "athlete": "000116",
+   "trial": "24_4",
+   "outcome": 67.9065,
+   "dist": 1.002437,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -150.44868,
+    "pelvis_angular_velocity_swing_max_x": -56.6768,
+    "torso_angular_velocity_swing_max_x": -42.97346,
+    "upper_arm_speed_mag_swing_max_velo_x": -2.26458,
+    "hand_path_swing": -0.008386,
+    "contact_depth": 0.052518
+   }
+  },
+  {
+   "athlete": "000231",
+   "trial": "426_7",
+   "outcome": 68.462975,
+   "dist": 1.159831,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -197.282823,
+    "pelvis_angular_velocity_swing_max_x": -64.11338,
+    "torso_angular_velocity_swing_max_x": -44.367228,
+    "upper_arm_speed_mag_swing_max_velo_x": -116.94856,
+    "hand_path_swing": -0.000988,
+    "contact_depth": 0.041732
+   }
+  }
+ ],
+ "000008": [
+  {
+   "athlete": "000147",
+   "trial": "45_4",
+   "outcome": 65.06648,
+   "dist": 1.155847,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -92.3846,
+    "pelvis_angular_velocity_swing_max_x": 16.27726,
+    "torso_angular_velocity_swing_max_x": 56.47904,
+    "upper_arm_speed_mag_swing_max_velo_x": 59.44552,
+    "hand_path_swing": 0.064016,
+    "contact_depth": 0.09883
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.28386,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -35.50651,
+    "pelvis_angular_velocity_swing_max_x": 78.665145,
+    "torso_angular_velocity_swing_max_x": 165.893733,
+    "upper_arm_speed_mag_swing_max_velo_x": 36.465155,
+    "hand_path_swing": 0.044997,
+    "contact_depth": -0.003126
+   }
+  },
+  {
+   "athlete": "000037",
+   "trial": "140_6",
+   "outcome": 67.441425,
+   "dist": 1.321468,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 35.070202,
+    "pelvis_angular_velocity_swing_max_x": 211.56747,
+    "torso_angular_velocity_swing_max_x": 247.896608,
+    "upper_arm_speed_mag_swing_max_velo_x": 167.609605,
+    "hand_path_swing": 0.030197,
+    "contact_depth": 0.027679
+   }
+  }
+ ],
+ "000009": [
+  {
+   "athlete": "000051",
+   "trial": "160_7",
+   "outcome": 58.785475,
+   "dist": 1.85954,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 140.295958,
+    "pelvis_angular_velocity_swing_max_x": -19.5327,
+    "torso_angular_velocity_swing_max_x": -40.17576,
+    "upper_arm_speed_mag_swing_max_velo_x": -28.278786,
+    "hand_path_swing": -0.009028,
+    "contact_depth": -0.074134
+   }
+  },
+  {
+   "athlete": "000222",
+   "trial": "509_6",
+   "outcome": 68.437387,
+   "dist": 1.944036,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 312.842333,
+    "pelvis_angular_velocity_swing_max_x": 114.409925,
+    "torso_angular_velocity_swing_max_x": 161.055003,
+    "upper_arm_speed_mag_swing_max_velo_x": 304.837789,
+    "hand_path_swing": 0.016437,
+    "contact_depth": 0.066213
+   }
+  },
+  {
+   "athlete": "000149",
+   "trial": "47_2",
+   "outcome": 60.98928,
+   "dist": 2.095574,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 343.829473,
+    "pelvis_angular_velocity_swing_max_x": 98.8205,
+    "torso_angular_velocity_swing_max_x": 0.105798,
+    "upper_arm_speed_mag_swing_max_velo_x": 64.590209,
+    "hand_path_swing": -0.042353,
+    "contact_depth": -0.138052
+   }
+  }
+ ],
+ "000010": [
+  {
+   "athlete": "000044",
+   "trial": "265_8",
+   "outcome": 65.728413,
+   "dist": 1.185332,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -25.321538,
+    "pelvis_angular_velocity_swing_max_x": -26.092263,
+    "torso_angular_velocity_swing_max_x": 188.689638,
+    "upper_arm_speed_mag_swing_max_velo_x": 29.839313,
+    "hand_path_swing": -0.031101,
+    "contact_depth": 0.051929
+   }
+  },
+  {
+   "athlete": "000150",
+   "trial": "48_2",
+   "outcome": 66.706125,
+   "dist": 1.188194,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -33.032475,
+    "pelvis_angular_velocity_swing_max_x": 23.389187,
+    "torso_angular_velocity_swing_max_x": 83.568425,
+    "upper_arm_speed_mag_swing_max_velo_x": 55.898987,
+    "hand_path_swing": 0.020829,
+    "contact_depth": -0.061203
+   }
+  },
+  {
+   "athlete": "000113",
+   "trial": "236_4",
+   "outcome": 65.0294,
+   "dist": 1.19941,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -23.99785,
+    "pelvis_angular_velocity_swing_max_x": 2.216262,
+    "torso_angular_velocity_swing_max_x": 124.3504,
+    "upper_arm_speed_mag_swing_max_velo_x": -26.859563,
+    "hand_path_swing": -0.030296,
+    "contact_depth": 0.06943
+   }
+  }
+ ],
+ "000019": [
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.12542,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -112.0854,
+    "pelvis_angular_velocity_swing_max_x": -17.937008,
+    "torso_angular_velocity_swing_max_x": 38.690346,
+    "upper_arm_speed_mag_swing_max_velo_x": 183.896908,
+    "hand_path_swing": 0.042534,
+    "contact_depth": -0.066001
+   }
+  },
+  {
+   "athlete": "000053",
+   "trial": "263_1",
+   "outcome": 68.529787,
+   "dist": 1.261005,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -12.909013,
+    "pelvis_angular_velocity_swing_max_x": -74.122446,
+    "torso_angular_velocity_swing_max_x": -107.440967,
+    "upper_arm_speed_mag_swing_max_velo_x": 13.750221,
+    "hand_path_swing": 0.080483,
+    "contact_depth": 0.032377
+   }
+  },
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 1.306755,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 31.524937,
+    "pelvis_angular_velocity_swing_max_x": 55.529379,
+    "torso_angular_velocity_swing_max_x": 5.168058,
+    "upper_arm_speed_mag_swing_max_velo_x": 128.790396,
+    "hand_path_swing": 0.05241,
+    "contact_depth": -0.088678
+   }
+  }
+ ],
+ "000022": [
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 1.275584,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 160.44245,
+    "pelvis_angular_velocity_swing_max_x": 30.144338,
+    "torso_angular_velocity_swing_max_x": -79.769225,
+    "upper_arm_speed_mag_swing_max_velo_x": -69.035487,
+    "hand_path_swing": -0.084346,
+    "contact_depth": -0.119314
+   }
+  },
+  {
+   "athlete": "000085",
+   "trial": "200_5",
+   "outcome": 69.880737,
+   "dist": 1.310648,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 29.823575,
+    "pelvis_angular_velocity_swing_max_x": 88.28105,
+    "torso_angular_velocity_swing_max_x": -23.259013,
+    "upper_arm_speed_mag_swing_max_velo_x": 82.964763,
+    "hand_path_swing": -0.023241,
+    "contact_depth": 0.03894
+   }
+  },
+  {
+   "athlete": "000152",
+   "trial": "56_5",
+   "outcome": 70.66152,
+   "dist": 1.347498,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -20.310198,
+    "pelvis_angular_velocity_swing_max_x": -111.305515,
+    "torso_angular_velocity_swing_max_x": -222.16073,
+    "upper_arm_speed_mag_swing_max_velo_x": -88.94749,
+    "hand_path_swing": -0.00071,
+    "contact_depth": 0.06277
+   }
+  }
+ ],
+ "000024": [
+  {
+   "athlete": "000137",
+   "trial": "478_1",
+   "outcome": 71.029643,
+   "dist": 1.1005,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 53.4222,
+    "pelvis_angular_velocity_swing_max_x": 26.055357,
+    "torso_angular_velocity_swing_max_x": -40.834986,
+    "upper_arm_speed_mag_swing_max_velo_x": 40.149157,
+    "hand_path_swing": 0.062814,
+    "contact_depth": 0.050873
+   }
+  },
+  {
+   "athlete": "000231",
+   "trial": "426_7",
+   "outcome": 68.462975,
+   "dist": 1.185872,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -21.873777,
+    "pelvis_angular_velocity_swing_max_x": -26.632814,
+    "torso_angular_velocity_swing_max_x": -57.107987,
+    "upper_arm_speed_mag_swing_max_velo_x": -135.509486,
+    "hand_path_swing": 0.037574,
+    "contact_depth": 0.05316
+   }
+  },
+  {
+   "athlete": "000193",
+   "trial": "500_2",
+   "outcome": 70.718288,
+   "dist": 1.203618,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 120.852261,
+    "pelvis_angular_velocity_swing_max_x": 15.829723,
+    "torso_angular_velocity_swing_max_x": 71.026563,
+    "upper_arm_speed_mag_swing_max_velo_x": 195.750364,
+    "hand_path_swing": 0.047124,
+    "contact_depth": 0.014468
+   }
+  }
+ ],
+ "000026": [
+  {
+   "athlete": "000059",
+   "trial": "17_1",
+   "outcome": 68.4562,
+   "dist": 1.155851,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -86.30678,
+    "pelvis_angular_velocity_swing_max_x": -65.163567,
+    "torso_angular_velocity_swing_max_x": 99.061485,
+    "upper_arm_speed_mag_swing_max_velo_x": 149.262375,
+    "hand_path_swing": -0.014521,
+    "contact_depth": 0.120492
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.262302,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -188.40895,
+    "pelvis_angular_velocity_swing_max_x": -49.504262,
+    "torso_angular_velocity_swing_max_x": 89.982638,
+    "upper_arm_speed_mag_swing_max_velo_x": 176.15295,
+    "hand_path_swing": -0.04451,
+    "contact_depth": -0.015806
+   }
+  },
+  {
+   "athlete": "000210",
+   "trial": "360_1",
+   "outcome": 68.520975,
+   "dist": 1.295578,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -76.954662,
+    "pelvis_angular_velocity_swing_max_x": -39.340812,
+    "torso_angular_velocity_swing_max_x": 77.6379,
+    "upper_arm_speed_mag_swing_max_velo_x": 127.824138,
+    "hand_path_swing": -0.011763,
+    "contact_depth": 0.142866
+   }
+  }
+ ],
+ "000030": [
+  {
+   "athlete": "000053",
+   "trial": "263_1",
+   "outcome": 68.529787,
+   "dist": 1.435087,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 13.64155,
+    "pelvis_angular_velocity_swing_max_x": -47.797525,
+    "torso_angular_velocity_swing_max_x": -105.9474,
+    "upper_arm_speed_mag_swing_max_velo_x": -109.716962,
+    "hand_path_swing": 0.010318,
+    "contact_depth": 0.031469
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.530384,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -85.534837,
+    "pelvis_angular_velocity_swing_max_x": 8.387912,
+    "torso_angular_velocity_swing_max_x": 40.183913,
+    "upper_arm_speed_mag_swing_max_velo_x": 60.429725,
+    "hand_path_swing": -0.027631,
+    "contact_depth": -0.066909
+   }
+  },
+  {
+   "athlete": "000210",
+   "trial": "360_1",
+   "outcome": 68.520975,
+   "dist": 1.530999,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 25.91945,
+    "pelvis_angular_velocity_swing_max_x": 18.551362,
+    "torso_angular_velocity_swing_max_x": 27.839175,
+    "upper_arm_speed_mag_swing_max_velo_x": 12.100913,
+    "hand_path_swing": 0.005116,
+    "contact_depth": 0.091764
+   }
+  }
+ ],
+ "000031": [
+  {
+   "athlete": "000070",
+   "trial": "451_6",
+   "outcome": 64.417713,
+   "dist": 1.231612,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 17.049695,
+    "pelvis_angular_velocity_swing_max_x": -77.518332,
+    "torso_angular_velocity_swing_max_x": -65.424209,
+    "upper_arm_speed_mag_swing_max_velo_x": 61.66025,
+    "hand_path_swing": -0.04795,
+    "contact_depth": 0.045058
+   }
+  },
+  {
+   "athlete": "000215",
+   "trial": "376_1",
+   "outcome": 65.608186,
+   "dist": 1.36128,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 125.345943,
+    "pelvis_angular_velocity_swing_max_x": -42.205514,
+    "torso_angular_velocity_swing_max_x": -6.243943,
+    "upper_arm_speed_mag_swing_max_velo_x": 32.990357,
+    "hand_path_swing": -0.028383,
+    "contact_depth": 0.062969
+   }
+  },
+  {
+   "athlete": "000026",
+   "trial": "297_6",
+   "outcome": 67.365313,
+   "dist": 1.454509,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 198.683257,
+    "pelvis_angular_velocity_swing_max_x": 7.27813,
+    "torso_angular_velocity_swing_max_x": -67.925296,
+    "upper_arm_speed_mag_swing_max_velo_x": 20.511325,
+    "hand_path_swing": -0.001175,
+    "contact_depth": 0.007347
+   }
+  }
+ ],
+ "000034": [
+  {
+   "athlete": "000103",
+   "trial": "391_7",
+   "outcome": 70.878912,
+   "dist": 1.212209,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -184.029063,
+    "pelvis_angular_velocity_swing_max_x": 17.476225,
+    "torso_angular_velocity_swing_max_x": 30.544262,
+    "upper_arm_speed_mag_swing_max_velo_x": -273.342588,
+    "hand_path_swing": -0.011351,
+    "contact_depth": 0.021726
+   }
+  },
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.237463,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -235.081738,
+    "pelvis_angular_velocity_swing_max_x": -64.501763,
+    "torso_angular_velocity_swing_max_x": -16.9912,
+    "upper_arm_speed_mag_swing_max_velo_x": -134.45405,
+    "hand_path_swing": 0.015859,
+    "contact_depth": 0.097454
+   }
+  },
+  {
+   "athlete": "000056",
+   "trial": "167_7",
+   "outcome": 72.969025,
+   "dist": 1.268866,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -179.581775,
+    "pelvis_angular_velocity_swing_max_x": -34.674787,
+    "torso_angular_velocity_swing_max_x": -29.773638,
+    "upper_arm_speed_mag_swing_max_velo_x": -55.651462,
+    "hand_path_swing": 0.034201,
+    "contact_depth": 0.008113
+   }
+  }
+ ],
+ "000037": [
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.110489,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -70.576712,
+    "pelvis_angular_velocity_swing_max_x": -132.902325,
+    "torso_angular_velocity_swing_max_x": -82.002875,
+    "upper_arm_speed_mag_swing_max_velo_x": -131.14445,
+    "hand_path_swing": 0.0148,
+    "contact_depth": -0.030805
+   }
+  },
+  {
+   "athlete": "000210",
+   "trial": "360_1",
+   "outcome": 68.520975,
+   "dist": 1.272233,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 40.877575,
+    "pelvis_angular_velocity_swing_max_x": -122.738875,
+    "torso_angular_velocity_swing_max_x": -94.347612,
+    "upper_arm_speed_mag_swing_max_velo_x": -179.473262,
+    "hand_path_swing": 0.047547,
+    "contact_depth": 0.127867
+   }
+  },
+  {
+   "athlete": "000103",
+   "trial": "391_7",
+   "outcome": 70.878912,
+   "dist": 1.299187,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 2.244975,
+    "pelvis_angular_velocity_swing_max_x": -38.920512,
+    "torso_angular_velocity_swing_max_x": -46.456738,
+    "upper_arm_speed_mag_swing_max_velo_x": -208.810538,
+    "hand_path_swing": -0.00551,
+    "contact_depth": 0.026301
+   }
+  }
+ ],
+ "000044": [
+  {
+   "athlete": "000059",
+   "trial": "17_1",
+   "outcome": 68.4562,
+   "dist": 1.059942,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -12.475092,
+    "pelvis_angular_velocity_swing_max_x": -28.647505,
+    "torso_angular_velocity_swing_max_x": -43.163277,
+    "upper_arm_speed_mag_swing_max_velo_x": -12.184775,
+    "hand_path_swing": 0.049166,
+    "contact_depth": 0.011542
+   }
+  },
+  {
+   "athlete": "000026",
+   "trial": "297_6",
+   "outcome": 67.365313,
+   "dist": 1.191405,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 73.831688,
+    "pelvis_angular_velocity_swing_max_x": 36.516062,
+    "torso_angular_velocity_swing_max_x": -142.224762,
+    "upper_arm_speed_mag_swing_max_velo_x": -161.44715,
+    "hand_path_swing": 0.063688,
+    "contact_depth": -0.10895
+   }
+  },
+  {
+   "athlete": "000150",
+   "trial": "48_2",
+   "outcome": 66.706125,
+   "dist": 1.200222,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -7.710937,
+    "pelvis_angular_velocity_swing_max_x": 49.48145,
+    "torso_angular_velocity_swing_max_x": -105.121212,
+    "upper_arm_speed_mag_swing_max_velo_x": 26.059675,
+    "hand_path_swing": 0.05193,
+    "contact_depth": -0.113131
+   }
+  }
+ ],
+ "000049": [
+  {
+   "athlete": "000193",
+   "trial": "500_2",
+   "outcome": 70.718288,
+   "dist": 1.56625,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 96.5623,
+    "pelvis_angular_velocity_swing_max_x": 67.16355,
+    "torso_angular_velocity_swing_max_x": 78.955488,
+    "upper_arm_speed_mag_swing_max_velo_x": 139.787262,
+    "hand_path_swing": -0.049091,
+    "contact_depth": -0.034562
+   }
+  },
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 1.573713,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 152.349412,
+    "pelvis_angular_velocity_swing_max_x": 118.487825,
+    "torso_angular_velocity_swing_max_x": 10.77245,
+    "upper_arm_speed_mag_swing_max_velo_x": -43.670125,
+    "hand_path_swing": -0.056297,
+    "contact_depth": -0.127807
+   }
+  },
+  {
+   "athlete": "000137",
+   "trial": "478_1",
+   "outcome": 71.029643,
+   "dist": 1.669028,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 29.132239,
+    "pelvis_angular_velocity_swing_max_x": 77.389184,
+    "torso_angular_velocity_swing_max_x": -32.906061,
+    "upper_arm_speed_mag_swing_max_velo_x": -15.813945,
+    "hand_path_swing": -0.033401,
+    "contact_depth": 0.001843
+   }
+  }
+ ],
+ "000050": [
+  {
+   "athlete": "000056",
+   "trial": "167_7",
+   "outcome": 72.969025,
+   "dist": 1.317083,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 20.182163,
+    "pelvis_angular_velocity_swing_max_x": 162.01505,
+    "torso_angular_velocity_swing_max_x": 64.481212,
+    "upper_arm_speed_mag_swing_max_velo_x": 260.087275,
+    "hand_path_swing": -0.025541,
+    "contact_depth": 0.00739
+   }
+  },
+  {
+   "athlete": "000128",
+   "trial": "490_4",
+   "outcome": 67.2365,
+   "dist": 1.317591,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 113.91695,
+    "pelvis_angular_velocity_swing_max_x": 128.984675,
+    "torso_angular_velocity_swing_max_x": 53.058463,
+    "upper_arm_speed_mag_swing_max_velo_x": 98.253562,
+    "hand_path_swing": -0.008225,
+    "contact_depth": 0.037343
+   }
+  },
+  {
+   "athlete": "000034",
+   "trial": "363_6",
+   "outcome": 69.636837,
+   "dist": 1.353543,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 199.763937,
+    "pelvis_angular_velocity_swing_max_x": 196.689837,
+    "torso_angular_velocity_swing_max_x": 94.25485,
+    "upper_arm_speed_mag_swing_max_velo_x": 315.738737,
+    "hand_path_swing": -0.059743,
+    "contact_depth": -0.000723
+   }
+  }
+ ],
+ "000051": [
+  {
+   "athlete": "000126",
+   "trial": "321_2",
+   "outcome": 60.435513,
+   "dist": 1.517449,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 20.056038,
+    "pelvis_angular_velocity_swing_max_x": -84.813188,
+    "torso_angular_velocity_swing_max_x": -33.783362,
+    "upper_arm_speed_mag_swing_max_velo_x": 97.378025,
+    "hand_path_swing": -0.018475,
+    "contact_depth": 0.025116
+   }
+  },
+  {
+   "athlete": "000113",
+   "trial": "236_4",
+   "outcome": 65.0294,
+   "dist": 1.600612,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 162.749675,
+    "pelvis_angular_velocity_swing_max_x": 93.51585,
+    "torso_angular_velocity_swing_max_x": 84.380238,
+    "upper_arm_speed_mag_swing_max_velo_x": 122.965375,
+    "hand_path_swing": -0.05636,
+    "contact_depth": 0.123164
+   }
+  },
+  {
+   "athlete": "000222",
+   "trial": "509_6",
+   "outcome": 68.437387,
+   "dist": 1.722295,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 172.546375,
+    "pelvis_angular_velocity_swing_max_x": 133.942625,
+    "torso_angular_velocity_swing_max_x": 201.230763,
+    "upper_arm_speed_mag_swing_max_velo_x": 333.116575,
+    "hand_path_swing": 0.025465,
+    "contact_depth": 0.140348
+   }
+  }
+ ],
+ "000053": [
+  {
+   "athlete": "000152",
+   "trial": "56_5",
+   "outcome": 70.66152,
+   "dist": 1.040295,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -136.318698,
+    "pelvis_angular_velocity_swing_max_x": -11.798027,
+    "torso_angular_velocity_swing_max_x": -29.78248,
+    "upper_arm_speed_mag_swing_max_velo_x": 95.128172,
+    "hand_path_swing": 0.055564,
+    "contact_depth": 0.061029
+   }
+  },
+  {
+   "athlete": "000057",
+   "trial": "378_5",
+   "outcome": 68.624114,
+   "dist": 1.176108,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 81.769848,
+    "pelvis_angular_velocity_swing_max_x": 138.068984,
+    "torso_angular_velocity_swing_max_x": 148.016,
+    "upper_arm_speed_mag_swing_max_velo_x": 77.750812,
+    "hand_path_swing": -0.020385,
+    "contact_depth": -0.051351
+   }
+  },
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.300012,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -77.407375,
+    "pelvis_angular_velocity_swing_max_x": 68.189262,
+    "torso_angular_velocity_swing_max_x": 134.141988,
+    "upper_arm_speed_mag_swing_max_velo_x": 231.369137,
+    "hand_path_swing": -0.031049,
+    "contact_depth": 0.034456
+   }
+  }
+ ],
+ "000054": [
+  {
+   "athlete": "000145",
+   "trial": "42_5",
+   "outcome": 77.98006,
+   "dist": 1.197332,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -94.462227,
+    "pelvis_angular_velocity_swing_max_x": 14.954736,
+    "torso_angular_velocity_swing_max_x": -22.342104,
+    "upper_arm_speed_mag_swing_max_velo_x": -120.251527,
+    "hand_path_swing": 0.065039,
+    "contact_depth": -0.035662
+   }
+  },
+  {
+   "athlete": "000088",
+   "trial": "204_5",
+   "outcome": 71.212887,
+   "dist": 1.399164,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -213.994717,
+    "pelvis_angular_velocity_swing_max_x": -68.071407,
+    "torso_angular_velocity_swing_max_x": -26.945644,
+    "upper_arm_speed_mag_swing_max_velo_x": -103.486617,
+    "hand_path_swing": 0.013061,
+    "contact_depth": 0.001482
+   }
+  },
+  {
+   "athlete": "000163",
+   "trial": "68_5",
+   "outcome": 72.09604,
+   "dist": 1.51008,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -284.921487,
+    "pelvis_angular_velocity_swing_max_x": -191.331844,
+    "torso_angular_velocity_swing_max_x": -177.452064,
+    "upper_arm_speed_mag_swing_max_velo_x": -165.927527,
+    "hand_path_swing": 0.094685,
+    "contact_depth": 0.06756
+   }
+  }
+ ],
+ "000056": [
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 1.416611,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 66.341362,
+    "pelvis_angular_velocity_swing_max_x": 31.635587,
+    "torso_angular_velocity_swing_max_x": -8.750525,
+    "upper_arm_speed_mag_swing_max_velo_x": -195.13155,
+    "hand_path_swing": -0.015366,
+    "contact_depth": -0.06617
+   }
+  },
+  {
+   "athlete": "000065",
+   "trial": "179_5",
+   "outcome": 74.107057,
+   "dist": 1.589681,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 31.263146,
+    "pelvis_angular_velocity_swing_max_x": 0.982018,
+    "torso_angular_velocity_swing_max_x": 107.585036,
+    "upper_arm_speed_mag_swing_max_velo_x": -99.652655,
+    "hand_path_swing": -0.033214,
+    "contact_depth": 0.107904
+   }
+  },
+  {
+   "athlete": "000145",
+   "trial": "42_5",
+   "outcome": 77.98006,
+   "dist": 1.699971,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 60.880815,
+    "pelvis_angular_velocity_swing_max_x": 14.769655,
+    "torso_angular_velocity_swing_max_x": -2.71461,
+    "upper_arm_speed_mag_swing_max_velo_x": -138.266173,
+    "hand_path_swing": -0.022444,
+    "contact_depth": -0.001386
+   }
+  }
+ ],
+ "000057": [
+  {
+   "athlete": "000152",
+   "trial": "56_5",
+   "outcome": 70.66152,
+   "dist": 1.161991,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -218.088546,
+    "pelvis_angular_velocity_swing_max_x": -149.867011,
+    "torso_angular_velocity_swing_max_x": -177.79848,
+    "upper_arm_speed_mag_swing_max_velo_x": 17.37736,
+    "hand_path_swing": 0.075949,
+    "contact_depth": 0.11238
+   }
+  },
+  {
+   "athlete": "000193",
+   "trial": "500_2",
+   "outcome": 70.718288,
+   "dist": 1.33432,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -93.123011,
+    "pelvis_angular_velocity_swing_max_x": -59.741434,
+    "torso_angular_velocity_swing_max_x": 32.776062,
+    "upper_arm_speed_mag_swing_max_velo_x": 220.74675,
+    "hand_path_swing": -0.000481,
+    "contact_depth": 0.023541
+   }
+  },
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.335073,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -159.177223,
+    "pelvis_angular_velocity_swing_max_x": -69.879721,
+    "torso_angular_velocity_swing_max_x": -13.874013,
+    "upper_arm_speed_mag_swing_max_velo_x": 153.618325,
+    "hand_path_swing": -0.010664,
+    "contact_depth": 0.085807
+   }
+  }
+ ],
+ "000058": [
+  {
+   "athlete": "000065",
+   "trial": "179_5",
+   "outcome": 74.107057,
+   "dist": 2.03409,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 73.285171,
+    "pelvis_angular_velocity_swing_max_x": 85.048926,
+    "torso_angular_velocity_swing_max_x": 51.648302,
+    "upper_arm_speed_mag_swing_max_velo_x": 136.137574,
+    "hand_path_swing": -0.040406,
+    "contact_depth": -0.013302
+   }
+  },
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 2.108904,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 108.363387,
+    "pelvis_angular_velocity_swing_max_x": 115.702496,
+    "torso_angular_velocity_swing_max_x": -64.687258,
+    "upper_arm_speed_mag_swing_max_velo_x": 40.658679,
+    "hand_path_swing": -0.022558,
+    "contact_depth": -0.187377
+   }
+  },
+  {
+   "athlete": "000145",
+   "trial": "42_5",
+   "outcome": 77.98006,
+   "dist": 2.749374,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 102.90284,
+    "pelvis_angular_velocity_swing_max_x": 98.836563,
+    "torso_angular_velocity_swing_max_x": -58.651343,
+    "upper_arm_speed_mag_swing_max_velo_x": 97.524057,
+    "hand_path_swing": -0.029636,
+    "contact_depth": -0.122593
+   }
+  }
+ ],
+ "000059": [
+  {
+   "athlete": "000210",
+   "trial": "360_1",
+   "outcome": 68.520975,
+   "dist": 1.24141,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 9.352118,
+    "pelvis_angular_velocity_swing_max_x": 25.822755,
+    "torso_angular_velocity_swing_max_x": -21.423585,
+    "upper_arm_speed_mag_swing_max_velo_x": -21.438238,
+    "hand_path_swing": 0.002759,
+    "contact_depth": 0.022374
+   }
+  },
+  {
+   "athlete": "000049",
+   "trial": "504_7",
+   "outcome": 69.121387,
+   "dist": 1.299977,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -110.841245,
+    "pelvis_angular_velocity_swing_max_x": -29.362132,
+    "torso_angular_velocity_swing_max_x": -53.373585,
+    "upper_arm_speed_mag_swing_max_velo_x": 15.454187,
+    "hand_path_swing": 0.036185,
+    "contact_depth": -0.031169
+   }
+  },
+  {
+   "athlete": "000152",
+   "trial": "56_5",
+   "outcome": 70.66152,
+   "dist": 1.557224,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -139.24448,
+    "pelvis_angular_velocity_swing_max_x": -52.32416,
+    "torso_angular_velocity_swing_max_x": -184.99264,
+    "upper_arm_speed_mag_swing_max_velo_x": -48.12794,
+    "hand_path_swing": 0.063524,
+    "contact_depth": 0.023108
+   }
+  }
+ ],
+ "000064": [
+  {
+   "athlete": "000242",
+   "trial": "447_1",
+   "outcome": 67.238487,
+   "dist": 1.264183,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 74.359,
+    "pelvis_angular_velocity_swing_max_x": 77.758963,
+    "torso_angular_velocity_swing_max_x": 170.543275,
+    "upper_arm_speed_mag_swing_max_velo_x": 353.699813,
+    "hand_path_swing": 0.019884,
+    "contact_depth": 0.113044
+   }
+  },
+  {
+   "athlete": "000090",
+   "trial": "313_6",
+   "outcome": 61.93,
+   "dist": 1.32434,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 107.667525,
+    "pelvis_angular_velocity_swing_max_x": 28.891263,
+    "torso_angular_velocity_swing_max_x": 82.834425,
+    "upper_arm_speed_mag_swing_max_velo_x": 436.834412,
+    "hand_path_swing": 0.008594,
+    "contact_depth": 0.174246
+   }
+  },
+  {
+   "athlete": "000152",
+   "trial": "56_5",
+   "outcome": 70.66152,
+   "dist": 1.391362,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 73.07914,
+    "pelvis_angular_velocity_swing_max_x": 76.522385,
+    "torso_angular_velocity_swing_max_x": 89.931045,
+    "upper_arm_speed_mag_swing_max_velo_x": 294.677135,
+    "hand_path_swing": 0.10746,
+    "contact_depth": 0.192496
+   }
+  }
+ ],
+ "000065": [
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 1.763539,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 35.078216,
+    "pelvis_angular_velocity_swing_max_x": 30.65357,
+    "torso_angular_velocity_swing_max_x": -116.335561,
+    "upper_arm_speed_mag_swing_max_velo_x": -95.478895,
+    "hand_path_swing": 0.017848,
+    "contact_depth": -0.174074
+   }
+  },
+  {
+   "athlete": "000145",
+   "trial": "42_5",
+   "outcome": 77.98006,
+   "dist": 1.901376,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 29.617669,
+    "pelvis_angular_velocity_swing_max_x": 13.787637,
+    "torso_angular_velocity_swing_max_x": -110.299646,
+    "upper_arm_speed_mag_swing_max_velo_x": -38.613517,
+    "hand_path_swing": 0.01077,
+    "contact_depth": -0.10929
+   }
+  }
+ ],
+ "000067": [
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.082446,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 27.001664,
+    "pelvis_angular_velocity_swing_max_x": 7.972239,
+    "torso_angular_velocity_swing_max_x": 98.025584,
+    "upper_arm_speed_mag_swing_max_velo_x": 299.072404,
+    "hand_path_swing": -0.065291,
+    "contact_depth": 0.072629
+   }
+  },
+  {
+   "athlete": "000242",
+   "trial": "447_1",
+   "outcome": 67.238487,
+   "dist": 1.214984,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -8.860786,
+    "pelvis_angular_velocity_swing_max_x": -58.774648,
+    "torso_angular_velocity_swing_max_x": 2.724021,
+    "upper_arm_speed_mag_swing_max_velo_x": 283.076566,
+    "hand_path_swing": -0.059355,
+    "contact_depth": 0.152583
+   }
+  },
+  {
+   "athlete": "000186",
+   "trial": "287_2",
+   "outcome": 65.213014,
+   "dist": 1.258666,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 118.122643,
+    "pelvis_angular_velocity_swing_max_x": 168.102543,
+    "torso_angular_velocity_swing_max_x": 117.323729,
+    "upper_arm_speed_mag_swing_max_velo_x": 50.482443,
+    "hand_path_swing": -0.01953,
+    "contact_depth": 0.018707
+   }
+  }
+ ],
+ "000068": [
+  {
+   "athlete": "000044",
+   "trial": "265_8",
+   "outcome": 65.728413,
+   "dist": 1.439686,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -49.974775,
+    "pelvis_angular_velocity_swing_max_x": -46.01165,
+    "torso_angular_velocity_swing_max_x": -20.0783,
+    "upper_arm_speed_mag_swing_max_velo_x": -160.924888,
+    "hand_path_swing": -0.012103,
+    "contact_depth": 0.035025
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.485063,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -164.552037,
+    "pelvis_angular_velocity_swing_max_x": -58.99985,
+    "torso_angular_velocity_swing_max_x": -72.320425,
+    "upper_arm_speed_mag_swing_max_velo_x": -146.219087,
+    "hand_path_swing": 0.007075,
+    "contact_depth": -0.089731
+   }
+  },
+  {
+   "athlete": "000037",
+   "trial": "140_6",
+   "outcome": 67.441425,
+   "dist": 1.530574,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -93.975325,
+    "pelvis_angular_velocity_swing_max_x": 73.902475,
+    "torso_angular_velocity_swing_max_x": 9.68245,
+    "upper_arm_speed_mag_swing_max_velo_x": -15.074638,
+    "hand_path_swing": -0.007725,
+    "contact_depth": -0.058926
+   }
+  }
+ ],
+ "000070": [
+  {
+   "athlete": "000026",
+   "trial": "297_6",
+   "outcome": 67.365313,
+   "dist": 1.252888,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 181.633562,
+    "pelvis_angular_velocity_swing_max_x": 84.796462,
+    "torso_angular_velocity_swing_max_x": -2.501088,
+    "upper_arm_speed_mag_swing_max_velo_x": -41.148925,
+    "hand_path_swing": 0.046775,
+    "contact_depth": -0.037711
+   }
+  },
+  {
+   "athlete": "000037",
+   "trial": "140_6",
+   "outcome": 67.441425,
+   "dist": 1.315342,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 63.801325,
+    "pelvis_angular_velocity_swing_max_x": 168.194525,
+    "torso_angular_velocity_swing_max_x": 169.484425,
+    "upper_arm_speed_mag_swing_max_velo_x": 266.148475,
+    "hand_path_swing": -0.012535,
+    "contact_depth": -0.022713
+   }
+  },
+  {
+   "athlete": "000059",
+   "trial": "17_1",
+   "outcome": 68.4562,
+   "dist": 1.375855,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 95.326782,
+    "pelvis_angular_velocity_swing_max_x": 19.632895,
+    "torso_angular_velocity_swing_max_x": 96.560398,
+    "upper_arm_speed_mag_swing_max_velo_x": 108.11345,
+    "hand_path_swing": 0.032254,
+    "contact_depth": 0.082781
+   }
+  }
+ ],
+ "000071": [
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.127905,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -90.877917,
+    "pelvis_angular_velocity_swing_max_x": -109.217342,
+    "torso_angular_velocity_swing_max_x": -10.304821,
+    "upper_arm_speed_mag_swing_max_velo_x": 55.366075,
+    "hand_path_swing": -0.032251,
+    "contact_depth": -0.106364
+   }
+  },
+  {
+   "athlete": "000210",
+   "trial": "360_1",
+   "outcome": 68.520975,
+   "dist": 1.169455,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 20.576371,
+    "pelvis_angular_velocity_swing_max_x": -99.053892,
+    "torso_angular_velocity_swing_max_x": -22.649558,
+    "upper_arm_speed_mag_swing_max_velo_x": 7.037262,
+    "hand_path_swing": 0.000497,
+    "contact_depth": 0.052308
+   }
+  },
+  {
+   "athlete": "000022",
+   "trial": "121_6",
+   "outcome": 68.901075,
+   "dist": 1.22645,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -107.710029,
+    "pelvis_angular_velocity_swing_max_x": -65.895292,
+    "torso_angular_velocity_swing_max_x": 35.942117,
+    "upper_arm_speed_mag_swing_max_velo_x": 69.29505,
+    "hand_path_swing": 0.061972,
+    "contact_depth": -0.009728
+   }
+  }
+ ],
+ "000073": [
+  {
+   "athlete": "000034",
+   "trial": "363_6",
+   "outcome": 69.636837,
+   "dist": 1.217611,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 138.953775,
+    "pelvis_angular_velocity_swing_max_x": 10.735538,
+    "torso_angular_velocity_swing_max_x": 15.374638,
+    "upper_arm_speed_mag_swing_max_velo_x": 205.057413,
+    "hand_path_swing": -0.036698,
+    "contact_depth": -0.025945
+   }
+  },
+  {
+   "athlete": "000177",
+   "trial": "84_1",
+   "outcome": 68.87604,
+   "dist": 1.235709,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -73.897085,
+    "pelvis_angular_velocity_swing_max_x": -74.369475,
+    "torso_angular_velocity_swing_max_x": -78.55159,
+    "upper_arm_speed_mag_swing_max_velo_x": 61.485558,
+    "hand_path_swing": -0.038882,
+    "contact_depth": 0.074172
+   }
+  },
+  {
+   "athlete": "000142",
+   "trial": "36_5",
+   "outcome": 70.64046,
+   "dist": 1.34505,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -64.170065,
+    "pelvis_angular_velocity_swing_max_x": -39.846175,
+    "torso_angular_velocity_swing_max_x": -24.66529,
+    "upper_arm_speed_mag_swing_max_velo_x": -242.927322,
+    "hand_path_swing": -0.052478,
+    "contact_depth": -0.05096
+   }
+  }
+ ],
+ "000074": [
+  {
+   "athlete": "000242",
+   "trial": "447_1",
+   "outcome": 67.238487,
+   "dist": 1.225609,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -52.5275,
+    "pelvis_angular_velocity_swing_max_x": -52.549175,
+    "torso_angular_velocity_swing_max_x": -55.721088,
+    "upper_arm_speed_mag_swing_max_velo_x": -83.317538,
+    "hand_path_swing": 0.051356,
+    "contact_depth": 0.041694
+   }
+  },
+  {
+   "athlete": "000103",
+   "trial": "391_7",
+   "outcome": 70.878912,
+   "dist": 1.272688,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 56.156637,
+    "pelvis_angular_velocity_swing_max_x": 108.179525,
+    "torso_angular_velocity_swing_max_x": 75.126612,
+    "upper_arm_speed_mag_swing_max_velo_x": -144.987788,
+    "hand_path_swing": 0.02511,
+    "contact_depth": 0.018846
+   }
+  },
+  {
+   "athlete": "000139",
+   "trial": "33_1",
+   "outcome": 66.0394,
+   "dist": 1.274582,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 19.72146,
+    "pelvis_angular_velocity_swing_max_x": 28.526507,
+    "torso_angular_velocity_swing_max_x": 43.752922,
+    "upper_arm_speed_mag_swing_max_velo_x": -16.268855,
+    "hand_path_swing": 0.026256,
+    "contact_depth": -0.015457
+   }
+  }
+ ],
+ "000076": [
+  {
+   "athlete": "000137",
+   "trial": "478_1",
+   "outcome": 71.029643,
+   "dist": 1.135651,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 88.886239,
+    "pelvis_angular_velocity_swing_max_x": 103.207571,
+    "torso_angular_velocity_swing_max_x": -48.963448,
+    "upper_arm_speed_mag_swing_max_velo_x": 66.498918,
+    "hand_path_swing": 0.103499,
+    "contact_depth": 0.107775
+   }
+  },
+  {
+   "athlete": "000024",
+   "trial": "125_5",
+   "outcome": 67.946443,
+   "dist": 1.299489,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 35.464039,
+    "pelvis_angular_velocity_swing_max_x": 77.152214,
+    "torso_angular_velocity_swing_max_x": -8.128463,
+    "upper_arm_speed_mag_swing_max_velo_x": 26.349761,
+    "hand_path_swing": 0.040684,
+    "contact_depth": 0.056902
+   }
+  },
+  {
+   "athlete": "000162",
+   "trial": "67_2",
+   "outcome": 62.32498,
+   "dist": 1.391757,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 13.372525,
+    "pelvis_angular_velocity_swing_max_x": -10.0555,
+    "torso_angular_velocity_swing_max_x": -143.461222,
+    "upper_arm_speed_mag_swing_max_velo_x": 37.515995,
+    "hand_path_swing": 0.033796,
+    "contact_depth": -0.037781
+   }
+  }
+ ],
+ "000078": [
+  {
+   "athlete": "000059",
+   "trial": "17_1",
+   "outcome": 68.4562,
+   "dist": 1.214225,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 51.986677,
+    "pelvis_angular_velocity_swing_max_x": -84.76008,
+    "torso_angular_velocity_swing_max_x": 97.556089,
+    "upper_arm_speed_mag_swing_max_velo_x": -4.671186,
+    "hand_path_swing": 0.031557,
+    "contact_depth": 0.0954
+   }
+  },
+  {
+   "athlete": "000026",
+   "trial": "297_6",
+   "outcome": 67.365313,
+   "dist": 1.249926,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 138.293457,
+    "pelvis_angular_velocity_swing_max_x": -19.596513,
+    "torso_angular_velocity_swing_max_x": -1.505396,
+    "upper_arm_speed_mag_swing_max_velo_x": -153.933561,
+    "hand_path_swing": 0.046079,
+    "contact_depth": -0.025092
+   }
+  },
+  {
+   "athlete": "000192",
+   "trial": "492_4",
+   "outcome": 63.925537,
+   "dist": 1.251869,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 0.312707,
+    "pelvis_angular_velocity_swing_max_x": -36.636287,
+    "torso_angular_velocity_swing_max_x": 42.496491,
+    "upper_arm_speed_mag_swing_max_velo_x": -43.919523,
+    "hand_path_swing": 0.039433,
+    "contact_depth": -0.029372
+   }
+  }
+ ],
+ "000079": [
+  {
+   "athlete": "000145",
+   "trial": "42_5",
+   "outcome": 77.98006,
+   "dist": 1.266686,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 220.650127,
+    "pelvis_angular_velocity_swing_max_x": 63.840892,
+    "torso_angular_velocity_swing_max_x": 51.293177,
+    "upper_arm_speed_mag_swing_max_velo_x": 99.25819,
+    "hand_path_swing": -0.018783,
+    "contact_depth": 0.027505
+   }
+  },
+  {
+   "athlete": "000088",
+   "trial": "204_5",
+   "outcome": 71.212887,
+   "dist": 1.301558,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 101.117637,
+    "pelvis_angular_velocity_swing_max_x": -19.18525,
+    "torso_angular_velocity_swing_max_x": 46.689638,
+    "upper_arm_speed_mag_swing_max_velo_x": 116.0231,
+    "hand_path_swing": -0.070761,
+    "contact_depth": 0.064649
+   }
+  },
+  {
+   "athlete": "000179",
+   "trial": "89_3",
+   "outcome": 72.02066,
+   "dist": 1.38169,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 191.304027,
+    "pelvis_angular_velocity_swing_max_x": -2.120387,
+    "torso_angular_velocity_swing_max_x": -42.768163,
+    "upper_arm_speed_mag_swing_max_velo_x": -106.43537,
+    "hand_path_swing": 0.011807,
+    "contact_depth": -0.025559
+   }
+  }
+ ],
+ "000080": [
+  {
+   "athlete": "000145",
+   "trial": "42_5",
+   "outcome": 77.98006,
+   "dist": 2.051908,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -5.460547,
+    "pelvis_angular_velocity_swing_max_x": -16.865932,
+    "torso_angular_velocity_swing_max_x": 6.035915,
+    "upper_arm_speed_mag_swing_max_velo_x": 56.865377,
+    "hand_path_swing": -0.007078,
+    "contact_depth": 0.064784
+   }
+  }
+ ],
+ "000082": [
+  {
+   "athlete": "000207",
+   "trial": "350_8",
+   "outcome": 63.454314,
+   "dist": 1.605007,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -33.3063,
+    "pelvis_angular_velocity_swing_max_x": 38.361471,
+    "torso_angular_velocity_swing_max_x": 68.575629,
+    "upper_arm_speed_mag_swing_max_velo_x": 22.689571,
+    "hand_path_swing": 0.020261,
+    "contact_depth": 0.090481
+   }
+  },
+  {
+   "athlete": "000103",
+   "trial": "391_7",
+   "outcome": 70.878912,
+   "dist": 1.610144,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -171.895062,
+    "pelvis_angular_velocity_swing_max_x": 45.697538,
+    "torso_angular_velocity_swing_max_x": 77.78945,
+    "upper_arm_speed_mag_swing_max_velo_x": 3.814287,
+    "hand_path_swing": 0.019998,
+    "contact_depth": 0.129064
+   }
+  },
+  {
+   "athlete": "000073",
+   "trial": "254_2",
+   "outcome": 67.611537,
+   "dist": 1.628209,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -126.819775,
+    "pelvis_angular_velocity_swing_max_x": 17.485775,
+    "torso_angular_velocity_swing_max_x": 31.87055,
+    "upper_arm_speed_mag_swing_max_velo_x": 72.099462,
+    "hand_path_swing": 0.068046,
+    "contact_depth": 0.133282
+   }
+  }
+ ],
+ "000083": [
+  {
+   "athlete": "000056",
+   "trial": "167_7",
+   "outcome": 72.969025,
+   "dist": 1.054,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 69.075788,
+    "pelvis_angular_velocity_swing_max_x": 40.449613,
+    "torso_angular_velocity_swing_max_x": -51.198325,
+    "upper_arm_speed_mag_swing_max_velo_x": -53.18565,
+    "hand_path_swing": 0.054182,
+    "contact_depth": 0.103459
+   }
+  },
+  {
+   "athlete": "000177",
+   "trial": "84_1",
+   "outcome": 68.87604,
+   "dist": 1.220613,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 35.806703,
+    "pelvis_angular_velocity_swing_max_x": -9.980613,
+    "torso_angular_velocity_swing_max_x": -115.350915,
+    "upper_arm_speed_mag_swing_max_velo_x": -141.106043,
+    "hand_path_swing": 0.017796,
+    "contact_depth": 0.195463
+   }
+  },
+  {
+   "athlete": "000103",
+   "trial": "391_7",
+   "outcome": 70.878912,
+   "dist": 1.347232,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 64.6285,
+    "pelvis_angular_velocity_swing_max_x": 92.600625,
+    "torso_angular_velocity_swing_max_x": 9.119575,
+    "upper_arm_speed_mag_swing_max_velo_x": -270.876775,
+    "hand_path_swing": 0.00863,
+    "contact_depth": 0.117072
+   }
+  }
+ ],
+ "000085": [
+  {
+   "athlete": "000056",
+   "trial": "167_7",
+   "outcome": 72.969025,
+   "dist": 1.208834,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 64.277513,
+    "pelvis_angular_velocity_swing_max_x": -89.7723,
+    "torso_angular_velocity_swing_max_x": -47.759688,
+    "upper_arm_speed_mag_swing_max_velo_x": 43.1313,
+    "hand_path_swing": -0.045739,
+    "contact_depth": -0.092084
+   }
+  },
+  {
+   "athlete": "000152",
+   "trial": "56_5",
+   "outcome": 70.66152,
+   "dist": 1.377895,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -50.133773,
+    "pelvis_angular_velocity_swing_max_x": -199.586565,
+    "torso_angular_velocity_swing_max_x": -198.901718,
+    "upper_arm_speed_mag_swing_max_velo_x": -171.912253,
+    "hand_path_swing": 0.022531,
+    "contact_depth": 0.02383
+   }
+  },
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 1.385694,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 130.618875,
+    "pelvis_angular_velocity_swing_max_x": -58.136713,
+    "torso_angular_velocity_swing_max_x": -56.510213,
+    "upper_arm_speed_mag_swing_max_velo_x": -152.00025,
+    "hand_path_swing": -0.061105,
+    "contact_depth": -0.158254
+   }
+  }
+ ],
+ "000086": [
+  {
+   "athlete": "000231",
+   "trial": "426_7",
+   "outcome": 68.462975,
+   "dist": 1.430134,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 97.193923,
+    "pelvis_angular_velocity_swing_max_x": -52.989686,
+    "torso_angular_velocity_swing_max_x": -51.00633,
+    "upper_arm_speed_mag_swing_max_velo_x": 74.540057,
+    "hand_path_swing": -0.061481,
+    "contact_depth": 0.073102
+   }
+  },
+  {
+   "athlete": "000024",
+   "trial": "125_5",
+   "outcome": 67.946443,
+   "dist": 1.484536,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 119.0677,
+    "pelvis_angular_velocity_swing_max_x": -26.356871,
+    "torso_angular_velocity_swing_max_x": 6.101657,
+    "upper_arm_speed_mag_swing_max_velo_x": 210.049543,
+    "hand_path_swing": -0.099056,
+    "contact_depth": 0.019941
+   }
+  },
+  {
+   "athlete": "000022",
+   "trial": "121_6",
+   "outcome": 68.901075,
+   "dist": 1.509569,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 135.264623,
+    "pelvis_angular_velocity_swing_max_x": 10.652789,
+    "torso_angular_velocity_swing_max_x": 88.714407,
+    "upper_arm_speed_mag_swing_max_velo_x": 291.378007,
+    "hand_path_swing": 0.025209,
+    "contact_depth": 0.060478
+   }
+  }
+ ],
+ "000087": [
+  {
+   "athlete": "000037",
+   "trial": "140_6",
+   "outcome": 67.441425,
+   "dist": 1.334568,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -137.269338,
+    "pelvis_angular_velocity_swing_max_x": 53.2352,
+    "torso_angular_velocity_swing_max_x": -15.561162,
+    "upper_arm_speed_mag_swing_max_velo_x": 184.839425,
+    "hand_path_swing": 0.005371,
+    "contact_depth": 0.059977
+   }
+  },
+  {
+   "athlete": "000103",
+   "trial": "391_7",
+   "outcome": 70.878912,
+   "dist": 1.415616,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -135.024363,
+    "pelvis_angular_velocity_swing_max_x": 14.314687,
+    "torso_angular_velocity_swing_max_x": -62.0179,
+    "upper_arm_speed_mag_swing_max_velo_x": -23.971113,
+    "hand_path_swing": -0.000139,
+    "contact_depth": 0.086279
+   }
+  },
+  {
+   "athlete": "000207",
+   "trial": "350_8",
+   "outcome": 63.454314,
+   "dist": 1.424421,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 3.5644,
+    "pelvis_angular_velocity_swing_max_x": 6.978621,
+    "torso_angular_velocity_swing_max_x": -71.231721,
+    "upper_arm_speed_mag_swing_max_velo_x": -5.095829,
+    "hand_path_swing": 0.000125,
+    "contact_depth": 0.047696
+   }
+  }
+ ],
+ "000088": [
+  {
+   "athlete": "000145",
+   "trial": "42_5",
+   "outcome": 77.98006,
+   "dist": 1.107367,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 119.53249,
+    "pelvis_angular_velocity_swing_max_x": 83.026142,
+    "torso_angular_velocity_swing_max_x": 4.60354,
+    "upper_arm_speed_mag_swing_max_velo_x": -16.76491,
+    "hand_path_swing": 0.051979,
+    "contact_depth": -0.037144
+   }
+  },
+  {
+   "athlete": "000189",
+   "trial": "291_6",
+   "outcome": 72.148237,
+   "dist": 1.240966,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 71.398138,
+    "pelvis_angular_velocity_swing_max_x": 55.509725,
+    "torso_angular_velocity_swing_max_x": 25.841275,
+    "upper_arm_speed_mag_swing_max_velo_x": -51.8017,
+    "hand_path_swing": 0.033275,
+    "contact_depth": 0.003834
+   }
+  },
+  {
+   "athlete": "000163",
+   "trial": "68_5",
+   "outcome": 72.09604,
+   "dist": 1.473595,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -70.92677,
+    "pelvis_angular_velocity_swing_max_x": -123.260437,
+    "torso_angular_velocity_swing_max_x": -150.50642,
+    "upper_arm_speed_mag_swing_max_velo_x": -62.44091,
+    "hand_path_swing": 0.081625,
+    "contact_depth": 0.066079
+   }
+  }
+ ],
+ "000090": [
+  {
+   "athlete": "000152",
+   "trial": "56_5",
+   "outcome": 70.66152,
+   "dist": 1.085359,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -34.588385,
+    "pelvis_angular_velocity_swing_max_x": 47.631123,
+    "torso_angular_velocity_swing_max_x": 7.09662,
+    "upper_arm_speed_mag_swing_max_velo_x": -142.157277,
+    "hand_path_swing": 0.098866,
+    "contact_depth": 0.01825
+   }
+  },
+  {
+   "athlete": "000147",
+   "trial": "45_4",
+   "outcome": 65.06648,
+   "dist": 1.117276,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -54.324165,
+    "pelvis_angular_velocity_swing_max_x": 53.226702,
+    "torso_angular_velocity_swing_max_x": 73.59572,
+    "upper_arm_speed_mag_swing_max_velo_x": -44.158397,
+    "hand_path_swing": 0.024372,
+    "contact_depth": -0.0392
+   }
+  },
+  {
+   "athlete": "000242",
+   "trial": "447_1",
+   "outcome": 67.238487,
+   "dist": 1.198445,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -33.308525,
+    "pelvis_angular_velocity_swing_max_x": 48.8677,
+    "torso_angular_velocity_swing_max_x": 87.70885,
+    "upper_arm_speed_mag_swing_max_velo_x": -83.1346,
+    "hand_path_swing": 0.01129,
+    "contact_depth": -0.061203
+   }
+  }
+ ],
+ "000092": [
+  {
+   "athlete": "000215",
+   "trial": "376_1",
+   "outcome": 65.608186,
+   "dist": 1.225675,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 126.164386,
+    "pelvis_angular_velocity_swing_max_x": 105.456983,
+    "torso_angular_velocity_swing_max_x": 11.255949,
+    "upper_arm_speed_mag_swing_max_velo_x": -38.780023,
+    "hand_path_swing": -0.001552,
+    "contact_depth": -0.01044
+   }
+  },
+  {
+   "athlete": "000049",
+   "trial": "504_7",
+   "outcome": 69.121387,
+   "dist": 1.241857,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 2.353675,
+    "pelvis_angular_velocity_swing_max_x": 60.414927,
+    "torso_angular_velocity_swing_max_x": -4.737505,
+    "upper_arm_speed_mag_swing_max_velo_x": 113.457508,
+    "hand_path_swing": 0.047319,
+    "contact_depth": 0.023261
+   }
+  },
+  {
+   "athlete": "000238",
+   "trial": "440_7",
+   "outcome": 64.65915,
+   "dist": 1.268191,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 15.513487,
+    "pelvis_angular_velocity_swing_max_x": 48.065202,
+    "torso_angular_velocity_swing_max_x": 34.833108,
+    "upper_arm_speed_mag_swing_max_velo_x": -88.29508,
+    "hand_path_swing": 0.002779,
+    "contact_depth": -0.046075
+   }
+  }
+ ],
+ "000094": [
+  {
+   "athlete": "000056",
+   "trial": "167_7",
+   "outcome": 72.969025,
+   "dist": 1.389006,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 55.499963,
+    "pelvis_angular_velocity_swing_max_x": 29.826975,
+    "torso_angular_velocity_swing_max_x": -12.782438,
+    "upper_arm_speed_mag_swing_max_velo_x": 78.802588,
+    "hand_path_swing": 0.018342,
+    "contact_depth": -0.089341
+   }
+  },
+  {
+   "athlete": "000065",
+   "trial": "179_5",
+   "outcome": 74.107057,
+   "dist": 1.574953,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 86.763109,
+    "pelvis_angular_velocity_swing_max_x": 30.808993,
+    "torso_angular_velocity_swing_max_x": 94.802598,
+    "upper_arm_speed_mag_swing_max_velo_x": -20.850068,
+    "hand_path_swing": -0.014872,
+    "contact_depth": 0.018563
+   }
+  },
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 1.616284,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 121.841325,
+    "pelvis_angular_velocity_swing_max_x": 61.462562,
+    "torso_angular_velocity_swing_max_x": -21.532963,
+    "upper_arm_speed_mag_swing_max_velo_x": -116.328962,
+    "hand_path_swing": 0.002976,
+    "contact_depth": -0.155511
+   }
+  }
+ ],
+ "000096": [
+  {
+   "athlete": "000090",
+   "trial": "313_6",
+   "outcome": 61.93,
+   "dist": 1.398795,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 190.498925,
+    "pelvis_angular_velocity_swing_max_x": -63.356188,
+    "torso_angular_velocity_swing_max_x": -12.832625,
+    "upper_arm_speed_mag_swing_max_velo_x": 273.151762,
+    "hand_path_swing": 0.016394,
+    "contact_depth": 0.198119
+   }
+  },
+  {
+   "athlete": "000064",
+   "trial": "178_3",
+   "outcome": 59.011275,
+   "dist": 1.411066,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 82.8314,
+    "pelvis_angular_velocity_swing_max_x": -92.24745,
+    "torso_angular_velocity_swing_max_x": -95.66705,
+    "upper_arm_speed_mag_swing_max_velo_x": -163.68265,
+    "hand_path_swing": 0.0078,
+    "contact_depth": 0.023872
+   }
+  },
+  {
+   "athlete": "000192",
+   "trial": "492_4",
+   "outcome": 63.925537,
+   "dist": 1.421952,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 243.48105,
+    "pelvis_angular_velocity_swing_max_x": 84.722887,
+    "torso_angular_velocity_swing_max_x": 124.197037,
+    "upper_arm_speed_mag_swing_max_velo_x": 139.874088,
+    "hand_path_swing": 0.059611,
+    "contact_depth": 0.068489
+   }
+  }
+ ],
+ "000098": [
+  {
+   "athlete": "000195",
+   "trial": "324_8",
+   "outcome": 66.848733,
+   "dist": 1.255054,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -97.707829,
+    "pelvis_angular_velocity_swing_max_x": -53.952671,
+    "torso_angular_velocity_swing_max_x": -78.468104,
+    "upper_arm_speed_mag_swing_max_velo_x": -236.00735,
+    "hand_path_swing": -0.06745,
+    "contact_depth": -0.080681
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.266968,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -197.083712,
+    "pelvis_angular_velocity_swing_max_x": -10.891013,
+    "torso_angular_velocity_swing_max_x": 35.025875,
+    "upper_arm_speed_mag_swing_max_velo_x": -157.941875,
+    "hand_path_swing": -0.059449,
+    "contact_depth": -0.02649
+   }
+  },
+  {
+   "athlete": "000026",
+   "trial": "297_6",
+   "outcome": 67.365313,
+   "dist": 1.270129,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -8.674763,
+    "pelvis_angular_velocity_swing_max_x": 38.61325,
+    "torso_angular_velocity_swing_max_x": -54.956762,
+    "upper_arm_speed_mag_swing_max_velo_x": -334.094825,
+    "hand_path_swing": -0.014939,
+    "contact_depth": -0.010684
+   }
+  }
+ ],
+ "000099": [
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 1.296676,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 76.095087,
+    "pelvis_angular_velocity_swing_max_x": 90.722413,
+    "torso_angular_velocity_swing_max_x": 21.780025,
+    "upper_arm_speed_mag_swing_max_velo_x": -3.419875,
+    "hand_path_swing": -0.006457,
+    "contact_depth": -0.038596
+   }
+  },
+  {
+   "athlete": "000085",
+   "trial": "200_5",
+   "outcome": 69.880737,
+   "dist": 1.307962,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -54.523788,
+    "pelvis_angular_velocity_swing_max_x": 148.859125,
+    "torso_angular_velocity_swing_max_x": 78.290237,
+    "upper_arm_speed_mag_swing_max_velo_x": 148.580375,
+    "hand_path_swing": 0.054647,
+    "contact_depth": 0.119657
+   }
+  },
+  {
+   "athlete": "000034",
+   "trial": "363_6",
+   "outcome": 69.636837,
+   "dist": 1.350922,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 189.3355,
+    "pelvis_angular_velocity_swing_max_x": 93.761613,
+    "torso_angular_velocity_swing_max_x": 60.304188,
+    "upper_arm_speed_mag_swing_max_velo_x": 247.363137,
+    "hand_path_swing": -0.025292,
+    "contact_depth": 0.019461
+   }
+  }
+ ],
+ "000103": [
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.236294,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -51.052675,
+    "pelvis_angular_velocity_swing_max_x": -81.977988,
+    "torso_angular_velocity_swing_max_x": -47.535462,
+    "upper_arm_speed_mag_swing_max_velo_x": 138.888537,
+    "hand_path_swing": 0.02721,
+    "contact_depth": 0.075728
+   }
+  },
+  {
+   "athlete": "000189",
+   "trial": "291_6",
+   "outcome": 72.148237,
+   "dist": 1.325719,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 17.19375,
+    "pelvis_angular_velocity_swing_max_x": -64.897775,
+    "torso_angular_velocity_swing_max_x": -41.794775,
+    "upper_arm_speed_mag_swing_max_velo_x": 44.388163,
+    "hand_path_swing": 0.004405,
+    "contact_depth": 0.025978
+   }
+  },
+  {
+   "athlete": "000056",
+   "trial": "167_7",
+   "outcome": 72.969025,
+   "dist": 1.396399,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 4.447288,
+    "pelvis_angular_velocity_swing_max_x": -52.151012,
+    "torso_angular_velocity_swing_max_x": -60.3179,
+    "upper_arm_speed_mag_swing_max_velo_x": 217.691125,
+    "hand_path_swing": 0.045552,
+    "contact_depth": -0.013614
+   }
+  }
+ ],
+ "000108": [
+  {
+   "athlete": "000026",
+   "trial": "297_6",
+   "outcome": 67.365313,
+   "dist": 1.17288,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 126.1979,
+    "pelvis_angular_velocity_swing_max_x": -0.711125,
+    "torso_angular_velocity_swing_max_x": -34.3754,
+    "upper_arm_speed_mag_swing_max_velo_x": -120.380375,
+    "hand_path_swing": 0.045421,
+    "contact_depth": -0.054633
+   }
+  },
+  {
+   "athlete": "000147",
+   "trial": "45_4",
+   "outcome": 65.06648,
+   "dist": 1.245557,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -119.08914,
+    "pelvis_angular_velocity_swing_max_x": -112.603273,
+    "torso_angular_velocity_swing_max_x": -53.807455,
+    "upper_arm_speed_mag_swing_max_velo_x": 78.75294,
+    "hand_path_swing": 0.01993,
+    "contact_depth": 0.031518
+   }
+  },
+  {
+   "athlete": "000059",
+   "trial": "17_1",
+   "outcome": 68.4562,
+   "dist": 1.246068,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 39.89112,
+    "pelvis_angular_velocity_swing_max_x": -65.874693,
+    "torso_angular_velocity_swing_max_x": 64.686085,
+    "upper_arm_speed_mag_swing_max_velo_x": 28.882,
+    "hand_path_swing": 0.0309,
+    "contact_depth": 0.06586
+   }
+  }
+ ],
+ "000109": [
+  {
+   "athlete": "000192",
+   "trial": "492_4",
+   "outcome": 63.925537,
+   "dist": 1.230304,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 220.83385,
+    "pelvis_angular_velocity_swing_max_x": 42.450893,
+    "torso_angular_velocity_swing_max_x": 44.785822,
+    "upper_arm_speed_mag_swing_max_velo_x": 110.305683,
+    "hand_path_swing": 0.001391,
+    "contact_depth": 0.007748
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.292202,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 170.40565,
+    "pelvis_angular_velocity_swing_max_x": 9.986405,
+    "torso_angular_velocity_swing_max_x": 90.766573,
+    "upper_arm_speed_mag_swing_max_velo_x": 176.444595,
+    "hand_path_swing": -0.036473,
+    "contact_depth": -0.003779
+   }
+  },
+  {
+   "athlete": "000026",
+   "trial": "297_6",
+   "outcome": 67.365313,
+   "dist": 1.426842,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 358.8146,
+    "pelvis_angular_velocity_swing_max_x": 59.490667,
+    "torso_angular_velocity_swing_max_x": 0.783935,
+    "upper_arm_speed_mag_swing_max_velo_x": 0.291645,
+    "hand_path_swing": 0.008037,
+    "contact_depth": 0.012028
+   }
+  }
+ ],
+ "000113": [
+  {
+   "athlete": "000044",
+   "trial": "265_8",
+   "outcome": 65.728413,
+   "dist": 0.980519,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -1.323688,
+    "pelvis_angular_velocity_swing_max_x": -28.308525,
+    "torso_angular_velocity_swing_max_x": 64.339237,
+    "upper_arm_speed_mag_swing_max_velo_x": 56.698875,
+    "hand_path_swing": -0.000805,
+    "contact_depth": -0.017501
+   }
+  },
+  {
+   "athlete": "000059",
+   "trial": "17_1",
+   "outcome": 68.4562,
+   "dist": 1.057153,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -13.79878,
+    "pelvis_angular_velocity_swing_max_x": -56.95603,
+    "torso_angular_velocity_swing_max_x": 21.17596,
+    "upper_arm_speed_mag_swing_max_velo_x": 44.5141,
+    "hand_path_swing": 0.048361,
+    "contact_depth": -0.005959
+   }
+  },
+  {
+   "athlete": "000026",
+   "trial": "297_6",
+   "outcome": 67.365313,
+   "dist": 1.124255,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 72.508,
+    "pelvis_angular_velocity_swing_max_x": 8.207537,
+    "torso_angular_velocity_swing_max_x": -77.885525,
+    "upper_arm_speed_mag_swing_max_velo_x": -104.748275,
+    "hand_path_swing": 0.062883,
+    "contact_depth": -0.126451
+   }
+  }
+ ],
+ "000116": [
+  {
+   "athlete": "000179",
+   "trial": "89_3",
+   "outcome": 72.02066,
+   "dist": 1.21512,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 116.87236,
+    "pelvis_angular_velocity_swing_max_x": 3.52302,
+    "torso_angular_velocity_swing_max_x": -29.46768,
+    "upper_arm_speed_mag_swing_max_velo_x": -115.7097,
+    "hand_path_swing": 0.033254,
+    "contact_depth": -0.131004
+   }
+  },
+  {
+   "athlete": "000177",
+   "trial": "84_1",
+   "outcome": 68.87604,
+   "dist": 1.280263,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 52.06856,
+    "pelvis_angular_velocity_swing_max_x": 4.28442,
+    "torso_angular_velocity_swing_max_x": 3.15568,
+    "upper_arm_speed_mag_swing_max_velo_x": 140.32964,
+    "hand_path_swing": -0.011278,
+    "contact_depth": 0.01545
+   }
+  },
+  {
+   "athlete": "000056",
+   "trial": "167_7",
+   "outcome": 72.969025,
+   "dist": 1.317381,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 85.337645,
+    "pelvis_angular_velocity_swing_max_x": 54.714645,
+    "torso_angular_velocity_swing_max_x": 67.30827,
+    "upper_arm_speed_mag_swing_max_velo_x": 228.250032,
+    "hand_path_swing": 0.025108,
+    "contact_depth": -0.076554
+   }
+  }
+ ],
+ "000120": [
+  {
+   "athlete": "000053",
+   "trial": "263_1",
+   "outcome": 68.529787,
+   "dist": 1.127463,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 99.176387,
+    "pelvis_angular_velocity_swing_max_x": -56.185437,
+    "torso_angular_velocity_swing_max_x": -146.131313,
+    "upper_arm_speed_mag_swing_max_velo_x": -170.146688,
+    "hand_path_swing": 0.037949,
+    "contact_depth": 0.098378
+   }
+  },
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 1.214846,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 143.610337,
+    "pelvis_angular_velocity_swing_max_x": 73.466387,
+    "torso_angular_velocity_swing_max_x": -33.522288,
+    "upper_arm_speed_mag_swing_max_velo_x": -55.106513,
+    "hand_path_swing": 0.009876,
+    "contact_depth": -0.022677
+   }
+  },
+  {
+   "athlete": "000210",
+   "trial": "360_1",
+   "outcome": 68.520975,
+   "dist": 1.225968,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 111.454288,
+    "pelvis_angular_velocity_swing_max_x": 10.16345,
+    "torso_angular_velocity_swing_max_x": -12.344737,
+    "upper_arm_speed_mag_swing_max_velo_x": -48.328813,
+    "hand_path_swing": 0.032747,
+    "contact_depth": 0.158672
+   }
+  }
+ ],
+ "000121": [
+  {
+   "athlete": "000177",
+   "trial": "84_1",
+   "outcome": 68.87604,
+   "dist": 1.358445,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 121.662697,
+    "pelvis_angular_velocity_swing_max_x": 147.419614,
+    "torso_angular_velocity_swing_max_x": 48.796546,
+    "upper_arm_speed_mag_swing_max_velo_x": 323.15762,
+    "hand_path_swing": -0.073955,
+    "contact_depth": 0.000421
+   }
+  },
+  {
+   "athlete": "000142",
+   "trial": "36_5",
+   "outcome": 70.64046,
+   "dist": 1.386013,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 131.389717,
+    "pelvis_angular_velocity_swing_max_x": 181.942914,
+    "torso_angular_velocity_swing_max_x": 102.682846,
+    "upper_arm_speed_mag_swing_max_velo_x": 18.74474,
+    "hand_path_swing": -0.087551,
+    "contact_depth": -0.124711
+   }
+  },
+  {
+   "athlete": "000243",
+   "trial": "448_7",
+   "outcome": 69.21055,
+   "dist": 1.524966,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 193.045245,
+    "pelvis_angular_velocity_swing_max_x": 190.787702,
+    "torso_angular_velocity_swing_max_x": 63.674211,
+    "upper_arm_speed_mag_swing_max_velo_x": 256.77475,
+    "hand_path_swing": -0.089451,
+    "contact_depth": -0.052878
+   }
+  }
+ ],
+ "000123": [
+  {
+   "athlete": "000109",
+   "trial": "23_2",
+   "outcome": 59.7738,
+   "dist": 1.452544,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -124.32272,
+    "pelvis_angular_velocity_swing_max_x": -7.5353,
+    "torso_angular_velocity_swing_max_x": 39.06254,
+    "upper_arm_speed_mag_swing_max_velo_x": -100.3789,
+    "hand_path_swing": 0.03295,
+    "contact_depth": 0.004414
+   }
+  },
+  {
+   "athlete": "000192",
+   "trial": "492_4",
+   "outcome": 63.925537,
+   "dist": 1.464404,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 96.51113,
+    "pelvis_angular_velocity_swing_max_x": 34.915593,
+    "torso_angular_velocity_swing_max_x": 83.848363,
+    "upper_arm_speed_mag_swing_max_velo_x": 9.926782,
+    "hand_path_swing": 0.034341,
+    "contact_depth": 0.012162
+   }
+  },
+  {
+   "athlete": "000149",
+   "trial": "47_2",
+   "outcome": 60.98928,
+   "dist": 1.542552,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 202.76772,
+    "pelvis_angular_velocity_swing_max_x": 68.58518,
+    "torso_angular_velocity_swing_max_x": 73.63332,
+    "upper_arm_speed_mag_swing_max_velo_x": -25.43536,
+    "hand_path_swing": 0.00114,
+    "contact_depth": -0.044188
+   }
+  }
+ ],
+ "000126": [
+  {
+   "athlete": "000090",
+   "trial": "313_6",
+   "outcome": 61.93,
+   "dist": 1.296515,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 24.238762,
+    "pelvis_angular_velocity_swing_max_x": 21.417725,
+    "torso_angular_velocity_swing_max_x": -52.7497,
+    "upper_arm_speed_mag_swing_max_velo_x": 164.130787,
+    "hand_path_swing": -0.024866,
+    "contact_depth": 0.096946
+   }
+  },
+  {
+   "athlete": "000192",
+   "trial": "492_4",
+   "outcome": 63.925537,
+   "dist": 1.328923,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 77.220888,
+    "pelvis_angular_velocity_swing_max_x": 169.4968,
+    "torso_angular_velocity_swing_max_x": 84.279962,
+    "upper_arm_speed_mag_swing_max_velo_x": 30.853112,
+    "hand_path_swing": 0.018351,
+    "contact_depth": -0.032684
+   }
+  },
+  {
+   "athlete": "000113",
+   "trial": "236_4",
+   "outcome": 65.0294,
+   "dist": 1.329803,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 142.693637,
+    "pelvis_angular_velocity_swing_max_x": 178.329038,
+    "torso_angular_velocity_swing_max_x": 118.1636,
+    "upper_arm_speed_mag_swing_max_velo_x": 25.58735,
+    "hand_path_swing": -0.037885,
+    "contact_depth": 0.098048
+   }
+  }
+ ],
+ "000127": [
+  {
+   "athlete": "000201",
+   "trial": "343_9",
+   "outcome": 67.443737,
+   "dist": 1.3819,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -61.129638,
+    "pelvis_angular_velocity_swing_max_x": 103.436137,
+    "torso_angular_velocity_swing_max_x": 89.432888,
+    "upper_arm_speed_mag_swing_max_velo_x": 145.649212,
+    "hand_path_swing": -0.015756,
+    "contact_depth": 0.020456
+   }
+  },
+  {
+   "athlete": "000137",
+   "trial": "478_1",
+   "outcome": 71.029643,
+   "dist": 1.576054,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -52.072686,
+    "pelvis_angular_velocity_swing_max_x": 147.315371,
+    "torso_angular_velocity_swing_max_x": 82.880614,
+    "upper_arm_speed_mag_swing_max_velo_x": 146.039593,
+    "hand_path_swing": 0.00972,
+    "contact_depth": 0.116055
+   }
+  },
+  {
+   "athlete": "000231",
+   "trial": "426_7",
+   "outcome": 68.462975,
+   "dist": 1.58668,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -127.368663,
+    "pelvis_angular_velocity_swing_max_x": 94.6272,
+    "torso_angular_velocity_swing_max_x": 66.607613,
+    "upper_arm_speed_mag_swing_max_velo_x": -29.61905,
+    "hand_path_swing": -0.01552,
+    "contact_depth": 0.118343
+   }
+  }
+ ],
+ "000128": [
+  {
+   "athlete": "000152",
+   "trial": "56_5",
+   "outcome": 70.66152,
+   "dist": 1.140633,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -208.146073,
+    "pelvis_angular_velocity_swing_max_x": -76.78389,
+    "torso_angular_velocity_swing_max_x": -139.71928,
+    "upper_arm_speed_mag_swing_max_velo_x": -53.20984,
+    "hand_path_swing": 0.050954,
+    "contact_depth": 0.085961
+   }
+  },
+  {
+   "athlete": "000034",
+   "trial": "363_6",
+   "outcome": 69.636837,
+   "dist": 1.16201,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 85.846988,
+    "pelvis_angular_velocity_swing_max_x": 67.705163,
+    "torso_angular_velocity_swing_max_x": 41.196388,
+    "upper_arm_speed_mag_swing_max_velo_x": 217.485175,
+    "hand_path_swing": -0.051518,
+    "contact_depth": -0.038065
+   }
+  },
+  {
+   "athlete": "000085",
+   "trial": "200_5",
+   "outcome": 69.880737,
+   "dist": 1.220528,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -158.0123,
+    "pelvis_angular_velocity_swing_max_x": 122.802675,
+    "torso_angular_velocity_swing_max_x": 59.182437,
+    "upper_arm_speed_mag_swing_max_velo_x": 118.702413,
+    "hand_path_swing": 0.028422,
+    "contact_depth": 0.062131
+   }
+  }
+ ],
+ "000130": [
+  {
+   "athlete": "000050",
+   "trial": "474_6",
+   "outcome": 66.657287,
+   "dist": 1.065995,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -36.433088,
+    "pelvis_angular_velocity_swing_max_x": -172.512658,
+    "torso_angular_velocity_swing_max_x": -53.232929,
+    "upper_arm_speed_mag_swing_max_velo_x": 15.454921,
+    "hand_path_swing": 0.057735,
+    "contact_depth": -0.021705
+   }
+  },
+  {
+   "athlete": "000177",
+   "trial": "84_1",
+   "outcome": 68.87604,
+   "dist": 1.105801,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -49.52001,
+    "pelvis_angular_velocity_swing_max_x": -60.927833,
+    "torso_angular_velocity_swing_max_x": -52.904307,
+    "upper_arm_speed_mag_swing_max_velo_x": 187.621803,
+    "hand_path_swing": -0.004193,
+    "contact_depth": 0.077689
+   }
+  },
+  {
+   "athlete": "000034",
+   "trial": "363_6",
+   "outcome": 69.636837,
+   "dist": 1.168849,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 163.33085,
+    "pelvis_angular_velocity_swing_max_x": 24.177179,
+    "torso_angular_velocity_swing_max_x": 41.021921,
+    "upper_arm_speed_mag_swing_max_velo_x": 331.193658,
+    "hand_path_swing": -0.002008,
+    "contact_depth": -0.022428
+   }
+  }
+ ],
+ "000137": [
+  {
+   "athlete": "000065",
+   "trial": "179_5",
+   "outcome": 74.107057,
+   "dist": 1.484995,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 88.138957,
+    "pelvis_angular_velocity_swing_max_x": 10.445071,
+    "torso_angular_velocity_swing_max_x": 160.014071,
+    "upper_arm_speed_mag_swing_max_velo_x": 67.622714,
+    "hand_path_swing": -0.040744,
+    "contact_depth": 0.044424
+   }
+  },
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.530935,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 1.375848,
+    "pelvis_angular_velocity_swing_max_x": -20.363921,
+    "torso_angular_velocity_swing_max_x": 65.211473,
+    "upper_arm_speed_mag_swing_max_velo_x": 88.472782,
+    "hand_path_swing": -0.025873,
+    "contact_depth": 0.025861
+   }
+  },
+  {
+   "athlete": "000056",
+   "trial": "167_7",
+   "outcome": 72.969025,
+   "dist": 1.537899,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 56.875811,
+    "pelvis_angular_velocity_swing_max_x": 9.463054,
+    "torso_angular_velocity_swing_max_x": 52.429036,
+    "upper_arm_speed_mag_swing_max_velo_x": 167.27537,
+    "hand_path_swing": -0.00753,
+    "contact_depth": -0.06348
+   }
+  }
+ ],
+ "000139": [
+  {
+   "athlete": "000034",
+   "trial": "363_6",
+   "outcome": 69.636837,
+   "dist": 1.073815,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 220.46424,
+    "pelvis_angular_velocity_swing_max_x": 62.176793,
+    "torso_angular_velocity_swing_max_x": 0.829428,
+    "upper_arm_speed_mag_swing_max_velo_x": 144.623655,
+    "hand_path_swing": 0.010205,
+    "contact_depth": 0.012577
+   }
+  },
+  {
+   "athlete": "000242",
+   "trial": "447_1",
+   "outcome": 67.238487,
+   "dist": 1.082489,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -72.24896,
+    "pelvis_angular_velocity_swing_max_x": -81.075682,
+    "torso_angular_velocity_swing_max_x": -99.47401,
+    "upper_arm_speed_mag_swing_max_velo_x": -67.048682,
+    "hand_path_swing": 0.0251,
+    "contact_depth": 0.057151
+   }
+  },
+  {
+   "athlete": "000103",
+   "trial": "391_7",
+   "outcome": 70.878912,
+   "dist": 1.134669,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 36.435178,
+    "pelvis_angular_velocity_swing_max_x": 79.653018,
+    "torso_angular_velocity_swing_max_x": 31.37369,
+    "upper_arm_speed_mag_swing_max_velo_x": -128.718932,
+    "hand_path_swing": -0.001146,
+    "contact_depth": 0.034304
+   }
+  }
+ ],
+ "000142": [
+  {
+   "athlete": "000189",
+   "trial": "291_6",
+   "outcome": 72.148237,
+   "dist": 0.965915,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 36.288527,
+    "pelvis_angular_velocity_swing_max_x": 3.160162,
+    "torso_angular_velocity_swing_max_x": 28.789415,
+    "upper_arm_speed_mag_swing_max_velo_x": 219.03031,
+    "hand_path_swing": 0.008834,
+    "contact_depth": 0.072719
+   }
+  },
+  {
+   "athlete": "000103",
+   "trial": "391_7",
+   "outcome": 70.878912,
+   "dist": 1.16251,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 19.094777,
+    "pelvis_angular_velocity_swing_max_x": 68.057937,
+    "torso_angular_velocity_swing_max_x": 70.58419,
+    "upper_arm_speed_mag_swing_max_velo_x": 174.642147,
+    "hand_path_swing": 0.004429,
+    "contact_depth": 0.046742
+   }
+  },
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.230073,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -31.957898,
+    "pelvis_angular_velocity_swing_max_x": -13.92005,
+    "torso_angular_velocity_swing_max_x": 23.048727,
+    "upper_arm_speed_mag_swing_max_velo_x": 313.530685,
+    "hand_path_swing": 0.031639,
+    "contact_depth": 0.122469
+   }
+  }
+ ],
+ "000145": [],
+ "000146": [
+  {
+   "athlete": "000242",
+   "trial": "447_1",
+   "outcome": 67.238487,
+   "dist": 1.119256,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -16.750625,
+    "pelvis_angular_velocity_swing_max_x": -12.203887,
+    "torso_angular_velocity_swing_max_x": 9.137075,
+    "upper_arm_speed_mag_swing_max_velo_x": 227.453413,
+    "hand_path_swing": -0.070921,
+    "contact_depth": 0.028759
+   }
+  },
+  {
+   "athlete": "000024",
+   "trial": "125_5",
+   "outcome": 67.946443,
+   "dist": 1.200824,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -13.917211,
+    "pelvis_angular_velocity_swing_max_x": 60.855389,
+    "torso_angular_velocity_swing_max_x": 68.072825,
+    "upper_arm_speed_mag_swing_max_velo_x": 176.049761,
+    "hand_path_swing": -0.106899,
+    "contact_depth": 0.004905
+   }
+  },
+  {
+   "athlete": "000231",
+   "trial": "426_7",
+   "outcome": 68.462975,
+   "dist": 1.255699,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -35.790988,
+    "pelvis_angular_velocity_swing_max_x": 34.222575,
+    "torso_angular_velocity_swing_max_x": 10.964838,
+    "upper_arm_speed_mag_swing_max_velo_x": 40.540275,
+    "hand_path_swing": -0.069325,
+    "contact_depth": 0.058065
+   }
+  }
+ ],
+ "000147": [
+  {
+   "athlete": "000242",
+   "trial": "447_1",
+   "outcome": 67.238487,
+   "dist": 1.071478,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 21.01564,
+    "pelvis_angular_velocity_swing_max_x": -4.359002,
+    "torso_angular_velocity_swing_max_x": 14.11313,
+    "upper_arm_speed_mag_swing_max_velo_x": -38.976202,
+    "hand_path_swing": -0.013082,
+    "contact_depth": -0.022003
+   }
+  },
+  {
+   "athlete": "000152",
+   "trial": "56_5",
+   "outcome": 70.66152,
+   "dist": 1.090504,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 19.73578,
+    "pelvis_angular_velocity_swing_max_x": -5.59558,
+    "torso_angular_velocity_swing_max_x": -66.4991,
+    "upper_arm_speed_mag_swing_max_velo_x": -97.99888,
+    "hand_path_swing": 0.074494,
+    "contact_depth": 0.05745
+   }
+  },
+  {
+   "athlete": "000053",
+   "trial": "263_1",
+   "outcome": 68.529787,
+   "dist": 1.117593,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 156.054478,
+    "pelvis_angular_velocity_swing_max_x": 6.202448,
+    "torso_angular_velocity_swing_max_x": -36.71662,
+    "upper_arm_speed_mag_swing_max_velo_x": -193.127052,
+    "hand_path_swing": 0.01893,
+    "contact_depth": -0.003579
+   }
+  }
+ ],
+ "000149": [
+  {
+   "athlete": "000044",
+   "trial": "265_8",
+   "outcome": 65.728413,
+   "dist": 1.290432,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -42.107528,
+    "pelvis_angular_velocity_swing_max_x": -53.145875,
+    "torso_angular_velocity_swing_max_x": 108.437918,
+    "upper_arm_speed_mag_swing_max_velo_x": 86.795255,
+    "hand_path_swing": -0.02384,
+    "contact_depth": 0.16958
+   }
+  },
+  {
+   "athlete": "000019",
+   "trial": "174_1",
+   "outcome": 61.57465,
+   "dist": 1.387083,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -44.59939,
+    "pelvis_angular_velocity_swing_max_x": -48.197067,
+    "torso_angular_velocity_swing_max_x": 17.505447,
+    "upper_arm_speed_mag_swing_max_velo_x": -82.395853,
+    "hand_path_swing": -0.047197,
+    "contact_depth": 0.110824
+   }
+  },
+  {
+   "athlete": "000150",
+   "trial": "48_2",
+   "outcome": 66.706125,
+   "dist": 1.399661,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -49.818465,
+    "pelvis_angular_velocity_swing_max_x": -3.664425,
+    "torso_angular_velocity_swing_max_x": 3.316705,
+    "upper_arm_speed_mag_swing_max_velo_x": 112.85493,
+    "hand_path_swing": 0.02809,
+    "contact_depth": 0.056448
+   }
+  }
+ ],
+ "000150": [
+  {
+   "athlete": "000026",
+   "trial": "297_6",
+   "outcome": 67.365313,
+   "dist": 0.943208,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 81.542625,
+    "pelvis_angular_velocity_swing_max_x": -12.965388,
+    "torso_angular_velocity_swing_max_x": -37.10355,
+    "upper_arm_speed_mag_swing_max_velo_x": -187.506825,
+    "hand_path_swing": 0.011757,
+    "contact_depth": 0.004181
+   }
+  },
+  {
+   "athlete": "000059",
+   "trial": "17_1",
+   "outcome": 68.4562,
+   "dist": 1.165375,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -4.764155,
+    "pelvis_angular_velocity_swing_max_x": -78.128955,
+    "torso_angular_velocity_swing_max_x": 61.957935,
+    "upper_arm_speed_mag_swing_max_velo_x": -38.24445,
+    "hand_path_swing": -0.002764,
+    "contact_depth": 0.124674
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.302232,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -106.866325,
+    "pelvis_angular_velocity_swing_max_x": -62.46965,
+    "torso_angular_velocity_swing_max_x": 52.879087,
+    "upper_arm_speed_mag_swing_max_velo_x": -11.353875,
+    "hand_path_swing": -0.032753,
+    "contact_depth": -0.011625
+   }
+  }
+ ],
+ "000151": [
+  {
+   "athlete": "000192",
+   "trial": "492_4",
+   "outcome": 63.925537,
+   "dist": 1.014337,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 41.99639,
+    "pelvis_angular_velocity_swing_max_x": -84.608067,
+    "torso_angular_velocity_swing_max_x": -41.401398,
+    "upper_arm_speed_mag_swing_max_velo_x": -63.391018,
+    "hand_path_swing": 0.099697,
+    "contact_depth": 0.00205
+   }
+  },
+  {
+   "athlete": "000037",
+   "trial": "140_6",
+   "outcome": 67.441425,
+   "dist": 1.11556,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 62.144902,
+    "pelvis_angular_velocity_swing_max_x": 15.82977,
+    "torso_angular_velocity_swing_max_x": 86.582228,
+    "upper_arm_speed_mag_swing_max_velo_x": 133.892345,
+    "hand_path_swing": 0.047034,
+    "contact_depth": 0.021329
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.167387,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -8.43181,
+    "pelvis_angular_velocity_swing_max_x": -117.072555,
+    "torso_angular_velocity_swing_max_x": 4.579353,
+    "upper_arm_speed_mag_swing_max_velo_x": 2.747895,
+    "hand_path_swing": 0.061833,
+    "contact_depth": -0.009476
+   }
+  }
+ ],
+ "000152": [
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.220709,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 58.911323,
+    "pelvis_angular_velocity_swing_max_x": 79.98729,
+    "torso_angular_velocity_swing_max_x": 163.924467,
+    "upper_arm_speed_mag_swing_max_velo_x": 136.240965,
+    "hand_path_swing": -0.086612,
+    "contact_depth": -0.026573
+   }
+  },
+  {
+   "athlete": "000056",
+   "trial": "167_7",
+   "outcome": 72.969025,
+   "dist": 1.321156,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 114.411285,
+    "pelvis_angular_velocity_swing_max_x": 109.814265,
+    "torso_angular_velocity_swing_max_x": 151.14203,
+    "upper_arm_speed_mag_swing_max_velo_x": 215.043553,
+    "hand_path_swing": -0.06827,
+    "contact_depth": -0.115914
+   }
+  },
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 1.459737,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 180.752648,
+    "pelvis_angular_velocity_swing_max_x": 141.449852,
+    "torso_angular_velocity_swing_max_x": 142.391505,
+    "upper_arm_speed_mag_swing_max_velo_x": 19.912003,
+    "hand_path_swing": -0.083636,
+    "contact_depth": -0.182084
+   }
+  }
+ ],
+ "000157": [
+  {
+   "athlete": "000189",
+   "trial": "291_6",
+   "outcome": 72.148237,
+   "dist": 1.066884,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 1.591408,
+    "pelvis_angular_velocity_swing_max_x": -3.506458,
+    "torso_angular_velocity_swing_max_x": 35.647695,
+    "upper_arm_speed_mag_swing_max_velo_x": 26.35137,
+    "hand_path_swing": 0.022798,
+    "contact_depth": 0.078267
+   }
+  },
+  {
+   "athlete": "000145",
+   "trial": "42_5",
+   "outcome": 77.98006,
+   "dist": 1.174239,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 49.72576,
+    "pelvis_angular_velocity_swing_max_x": 24.00996,
+    "torso_angular_velocity_swing_max_x": 14.40996,
+    "upper_arm_speed_mag_swing_max_velo_x": 61.38816,
+    "hand_path_swing": 0.041502,
+    "contact_depth": 0.03729
+   }
+  },
+  {
+   "athlete": "000088",
+   "trial": "204_5",
+   "outcome": 71.212887,
+   "dist": 1.307958,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -69.80673,
+    "pelvis_angular_velocity_swing_max_x": -59.016183,
+    "torso_angular_velocity_swing_max_x": 9.80642,
+    "upper_arm_speed_mag_swing_max_velo_x": 78.15307,
+    "hand_path_swing": -0.010477,
+    "contact_depth": 0.074434
+   }
+  }
+ ],
+ "000162": [
+  {
+   "athlete": "000137",
+   "trial": "478_1",
+   "outcome": 71.029643,
+   "dist": 1.376365,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 75.513714,
+    "pelvis_angular_velocity_swing_max_x": 113.263071,
+    "torso_angular_velocity_swing_max_x": 94.497774,
+    "upper_arm_speed_mag_swing_max_velo_x": 28.982923,
+    "hand_path_swing": 0.069703,
+    "contact_depth": 0.145556
+   }
+  },
+  {
+   "athlete": "000024",
+   "trial": "125_5",
+   "outcome": 67.946443,
+   "dist": 1.425393,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 22.091514,
+    "pelvis_angular_velocity_swing_max_x": 87.207714,
+    "torso_angular_velocity_swing_max_x": 135.33276,
+    "upper_arm_speed_mag_swing_max_velo_x": -11.166234,
+    "hand_path_swing": 0.006888,
+    "contact_depth": 0.094683
+   }
+  },
+  {
+   "athlete": "000231",
+   "trial": "426_7",
+   "outcome": 68.462975,
+   "dist": 1.445937,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 0.217737,
+    "pelvis_angular_velocity_swing_max_x": 60.5749,
+    "torso_angular_velocity_swing_max_x": 78.224772,
+    "upper_arm_speed_mag_swing_max_velo_x": -146.67572,
+    "hand_path_swing": 0.044463,
+    "contact_depth": 0.147844
+   }
+  }
+ ],
+ "000163": [
+  {
+   "athlete": "000189",
+   "trial": "291_6",
+   "outcome": 72.148237,
+   "dist": 1.32733,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 142.324908,
+    "pelvis_angular_velocity_swing_max_x": 178.770162,
+    "torso_angular_velocity_swing_max_x": 176.347695,
+    "upper_arm_speed_mag_swing_max_velo_x": 10.63921,
+    "hand_path_swing": -0.04835,
+    "contact_depth": -0.062245
+   }
+  },
+  {
+   "athlete": "000145",
+   "trial": "42_5",
+   "outcome": 77.98006,
+   "dist": 1.444133,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 190.45926,
+    "pelvis_angular_velocity_swing_max_x": 206.28658,
+    "torso_angular_velocity_swing_max_x": 155.10996,
+    "upper_arm_speed_mag_swing_max_velo_x": 45.676,
+    "hand_path_swing": -0.029646,
+    "contact_depth": -0.103222
+   }
+  },
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.538964,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 74.078483,
+    "pelvis_angular_velocity_swing_max_x": 161.68995,
+    "torso_angular_velocity_swing_max_x": 170.607008,
+    "upper_arm_speed_mag_swing_max_velo_x": 105.139585,
+    "hand_path_swing": -0.025545,
+    "contact_depth": -0.012495
+   }
+  }
+ ],
+ "000164": [
+  {
+   "athlete": "000005",
+   "trial": "6_5",
+   "outcome": 67.58484,
+   "dist": 1.058108,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 184.95792,
+    "pelvis_angular_velocity_swing_max_x": 159.25898,
+    "torso_angular_velocity_swing_max_x": 76.225,
+    "upper_arm_speed_mag_swing_max_velo_x": -11.87546,
+    "hand_path_swing": 0.023632,
+    "contact_depth": -0.062408
+   }
+  },
+  {
+   "athlete": "000056",
+   "trial": "167_7",
+   "outcome": 72.969025,
+   "dist": 1.127541,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 119.846885,
+    "pelvis_angular_velocity_swing_max_x": 157.296825,
+    "torso_angular_velocity_swing_max_x": 100.55981,
+    "upper_arm_speed_mag_swing_max_velo_x": 214.109992,
+    "hand_path_swing": 0.040354,
+    "contact_depth": -0.086444
+   }
+  },
+  {
+   "athlete": "000179",
+   "trial": "89_3",
+   "outcome": 72.02066,
+   "dist": 1.175938,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 151.3816,
+    "pelvis_angular_velocity_swing_max_x": 106.1052,
+    "torso_angular_velocity_swing_max_x": 3.78386,
+    "upper_arm_speed_mag_swing_max_velo_x": -129.84974,
+    "hand_path_swing": 0.0485,
+    "contact_depth": -0.140894
+   }
+  }
+ ],
+ "000167": [
+  {
+   "athlete": "000186",
+   "trial": "287_2",
+   "outcome": 65.213014,
+   "dist": 1.457541,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -77.746371,
+    "pelvis_angular_velocity_swing_max_x": 102.853749,
+    "torso_angular_velocity_swing_max_x": 15.882997,
+    "upper_arm_speed_mag_swing_max_velo_x": -114.116306,
+    "hand_path_swing": 0.076135,
+    "contact_depth": -0.135742
+   }
+  },
+  {
+   "athlete": "000096",
+   "trial": "215_1",
+   "outcome": 57.39915,
+   "dist": 1.465544,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -361.9202,
+    "pelvis_angular_velocity_swing_max_x": -109.534955,
+    "torso_angular_velocity_swing_max_x": -173.592935,
+    "upper_arm_speed_mag_swing_max_velo_x": -71.539345,
+    "hand_path_swing": 0.008626,
+    "contact_depth": -0.138783
+   }
+  },
+  {
+   "athlete": "000192",
+   "trial": "492_4",
+   "outcome": 63.925537,
+   "dist": 1.499759,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -118.43915,
+    "pelvis_angular_velocity_swing_max_x": -24.812068,
+    "torso_angular_velocity_swing_max_x": -49.395898,
+    "upper_arm_speed_mag_swing_max_velo_x": 68.334743,
+    "hand_path_swing": 0.068237,
+    "contact_depth": -0.070294
+   }
+  }
+ ],
+ "000174": [
+  {
+   "athlete": "000142",
+   "trial": "36_5",
+   "outcome": 70.64046,
+   "dist": 1.021891,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -86.04298,
+    "pelvis_angular_velocity_swing_max_x": 7.47482,
+    "torso_angular_velocity_swing_max_x": 15.27442,
+    "upper_arm_speed_mag_swing_max_velo_x": -208.78492,
+    "hand_path_swing": -0.021216,
+    "contact_depth": -0.12146
+   }
+  },
+  {
+   "athlete": "000189",
+   "trial": "291_6",
+   "outcome": 72.148237,
+   "dist": 1.036857,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -49.754452,
+    "pelvis_angular_velocity_swing_max_x": 10.634982,
+    "torso_angular_velocity_swing_max_x": 44.063835,
+    "upper_arm_speed_mag_swing_max_velo_x": 10.24539,
+    "hand_path_swing": -0.012382,
+    "contact_depth": -0.048741
+   }
+  },
+  {
+   "athlete": "000005",
+   "trial": "6_5",
+   "outcome": 67.58484,
+   "dist": 1.137874,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 2.61012,
+    "pelvis_angular_velocity_swing_max_x": 25.3439,
+    "torso_angular_velocity_swing_max_x": 1.2059,
+    "upper_arm_speed_mag_swing_max_velo_x": -42.4371,
+    "hand_path_swing": 0.012044,
+    "contact_depth": -0.064296
+   }
+  }
+ ],
+ "000176": [
+  {
+   "athlete": "000057",
+   "trial": "378_5",
+   "outcome": 68.624114,
+   "dist": 1.199631,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -29.865774,
+    "pelvis_angular_velocity_swing_max_x": 7.407311,
+    "torso_angular_velocity_swing_max_x": 81.0946,
+    "upper_arm_speed_mag_swing_max_velo_x": 156.03518,
+    "hand_path_swing": -0.047145,
+    "contact_depth": -0.025212
+   }
+  },
+  {
+   "athlete": "000005",
+   "trial": "6_5",
+   "outcome": 67.58484,
+   "dist": 1.21188,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -68.432,
+    "pelvis_angular_velocity_swing_max_x": -30.68328,
+    "torso_angular_velocity_swing_max_x": 30.10334,
+    "upper_arm_speed_mag_swing_max_velo_x": 162.47064,
+    "hand_path_swing": -0.056188,
+    "contact_depth": -0.00471
+   }
+  },
+  {
+   "athlete": "000128",
+   "trial": "490_4",
+   "outcome": 67.2365,
+   "dist": 1.218948,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -39.808247,
+    "pelvis_angular_velocity_swing_max_x": -65.67581,
+    "torso_angular_velocity_swing_max_x": 43.0154,
+    "upper_arm_speed_mag_swing_max_velo_x": 226.62238,
+    "hand_path_swing": -0.02215,
+    "contact_depth": 0.001207
+   }
+  }
+ ],
+ "000177": [
+  {
+   "athlete": "000034",
+   "trial": "363_6",
+   "outcome": 69.636837,
+   "dist": 1.141627,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 212.85086,
+    "pelvis_angular_velocity_swing_max_x": 85.105013,
+    "torso_angular_velocity_swing_max_x": 93.926227,
+    "upper_arm_speed_mag_swing_max_velo_x": 143.571855,
+    "hand_path_swing": 0.002185,
+    "contact_depth": -0.100116
+   }
+  },
+  {
+   "athlete": "000142",
+   "trial": "36_5",
+   "outcome": 70.64046,
+   "dist": 1.163433,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 9.72702,
+    "pelvis_angular_velocity_swing_max_x": 34.5233,
+    "torso_angular_velocity_swing_max_x": 53.8863,
+    "upper_arm_speed_mag_swing_max_velo_x": -304.41288,
+    "hand_path_swing": -0.013596,
+    "contact_depth": -0.125132
+   }
+  },
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.203061,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -22.230878,
+    "pelvis_angular_velocity_swing_max_x": 20.60325,
+    "torso_angular_velocity_swing_max_x": 76.935027,
+    "upper_arm_speed_mag_swing_max_velo_x": 9.117805,
+    "hand_path_swing": 0.018043,
+    "contact_depth": -0.002663
+   }
+  }
+ ],
+ "000178": [
+  {
+   "athlete": "000163",
+   "trial": "68_5",
+   "outcome": 72.09604,
+   "dist": 1.246272,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 0.94368,
+    "pelvis_angular_velocity_swing_max_x": -63.626375,
+    "torso_angular_velocity_swing_max_x": -129.912895,
+    "upper_arm_speed_mag_swing_max_velo_x": 39.021665,
+    "hand_path_swing": 0.030997,
+    "contact_depth": 0.089759
+   }
+  },
+  {
+   "athlete": "000179",
+   "trial": "89_3",
+   "outcome": 72.02066,
+   "dist": 1.494901,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 162.05684,
+    "pelvis_angular_velocity_swing_max_x": 76.698925,
+    "torso_angular_velocity_swing_max_x": -68.864275,
+    "upper_arm_speed_mag_swing_max_velo_x": -120.995895,
+    "hand_path_swing": 0.031941,
+    "contact_depth": -0.066528
+   }
+  },
+  {
+   "athlete": "000145",
+   "trial": "42_5",
+   "outcome": 77.98006,
+   "dist": 1.532271,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 191.40294,
+    "pelvis_angular_velocity_swing_max_x": 142.660205,
+    "torso_angular_velocity_swing_max_x": 25.197065,
+    "upper_arm_speed_mag_swing_max_velo_x": 84.697665,
+    "hand_path_swing": 0.001351,
+    "contact_depth": -0.013463
+   }
+  }
+ ],
+ "000179": [
+  {
+   "athlete": "000189",
+   "trial": "291_6",
+   "outcome": 72.148237,
+   "dist": 1.298356,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -18.788252,
+    "pelvis_angular_velocity_swing_max_x": 38.444862,
+    "torso_angular_velocity_swing_max_x": 115.299075,
+    "upper_arm_speed_mag_swing_max_velo_x": 170.65677,
+    "hand_path_swing": -0.049294,
+    "contact_depth": 0.094041
+   }
+  },
+  {
+   "athlete": "000056",
+   "trial": "167_7",
+   "outcome": 72.969025,
+   "dist": 1.3275,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -31.534715,
+    "pelvis_angular_velocity_swing_max_x": 51.191625,
+    "torso_angular_velocity_swing_max_x": 96.77595,
+    "upper_arm_speed_mag_swing_max_velo_x": 343.959733,
+    "hand_path_swing": -0.008146,
+    "contact_depth": 0.05445
+   }
+  },
+  {
+   "athlete": "000145",
+   "trial": "42_5",
+   "outcome": 77.98006,
+   "dist": 1.409711,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 29.3461,
+    "pelvis_angular_velocity_swing_max_x": 65.96128,
+    "torso_angular_velocity_swing_max_x": 94.06134,
+    "upper_arm_speed_mag_swing_max_velo_x": 205.69356,
+    "hand_path_swing": -0.03059,
+    "contact_depth": 0.053064
+   }
+  }
+ ],
+ "000186": [
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.195677,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -91.120979,
+    "pelvis_angular_velocity_swing_max_x": -160.130304,
+    "torso_angular_velocity_swing_max_x": -19.298145,
+    "upper_arm_speed_mag_swing_max_velo_x": 248.589961,
+    "hand_path_swing": -0.045761,
+    "contact_depth": 0.053922
+   }
+  },
+  {
+   "athlete": "000210",
+   "trial": "360_1",
+   "outcome": 68.520975,
+   "dist": 1.345405,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 20.333309,
+    "pelvis_angular_velocity_swing_max_x": -149.966854,
+    "torso_angular_velocity_swing_max_x": -31.642882,
+    "upper_arm_speed_mag_swing_max_velo_x": 200.261148,
+    "hand_path_swing": -0.013014,
+    "contact_depth": 0.212594
+   }
+  },
+  {
+   "athlete": "000026",
+   "trial": "297_6",
+   "outcome": 67.365313,
+   "dist": 1.378437,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 97.287971,
+    "pelvis_angular_velocity_swing_max_x": -110.626041,
+    "torso_angular_velocity_swing_max_x": -109.280782,
+    "upper_arm_speed_mag_swing_max_velo_x": 72.437011,
+    "hand_path_swing": -0.001251,
+    "contact_depth": 0.069728
+   }
+  }
+ ],
+ "000189": [
+  {
+   "athlete": "000145",
+   "trial": "42_5",
+   "outcome": 77.98006,
+   "dist": 1.149393,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 48.134352,
+    "pelvis_angular_velocity_swing_max_x": 27.516417,
+    "torso_angular_velocity_swing_max_x": -21.237735,
+    "upper_arm_speed_mag_swing_max_velo_x": 35.03679,
+    "hand_path_swing": 0.018704,
+    "contact_depth": -0.040977
+   }
+  },
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.403732,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -68.246425,
+    "pelvis_angular_velocity_swing_max_x": -17.080213,
+    "torso_angular_velocity_swing_max_x": -5.740688,
+    "upper_arm_speed_mag_swing_max_velo_x": 94.500375,
+    "hand_path_swing": 0.022805,
+    "contact_depth": 0.04975
+   }
+  },
+  {
+   "athlete": "000056",
+   "trial": "167_7",
+   "outcome": 72.969025,
+   "dist": 1.503203,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -12.746463,
+    "pelvis_angular_velocity_swing_max_x": 12.746763,
+    "torso_angular_velocity_swing_max_x": -18.523125,
+    "upper_arm_speed_mag_swing_max_velo_x": 173.302962,
+    "hand_path_swing": 0.041148,
+    "contact_depth": -0.039591
+   }
+  }
+ ],
+ "000192": [
+  {
+   "athlete": "000210",
+   "trial": "360_1",
+   "outcome": 68.520975,
+   "dist": 0.979047,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 61.026088,
+    "pelvis_angular_velocity_swing_max_x": -22.301038,
+    "torso_angular_velocity_swing_max_x": 33.636013,
+    "upper_arm_speed_mag_swing_max_velo_x": 17.8101,
+    "hand_path_swing": -0.005116,
+    "contact_depth": 0.147146
+   }
+  },
+  {
+   "athlete": "000026",
+   "trial": "297_6",
+   "outcome": 67.365313,
+   "dist": 1.097325,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 137.98075,
+    "pelvis_angular_velocity_swing_max_x": 17.039775,
+    "torso_angular_velocity_swing_max_x": -44.001887,
+    "upper_arm_speed_mag_swing_max_velo_x": -110.014038,
+    "hand_path_swing": 0.006646,
+    "contact_depth": 0.00428
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.097976,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -50.4282,
+    "pelvis_angular_velocity_swing_max_x": -32.464488,
+    "torso_angular_velocity_swing_max_x": 45.98075,
+    "upper_arm_speed_mag_swing_max_velo_x": 66.138913,
+    "hand_path_swing": -0.037864,
+    "contact_depth": -0.011526
+   }
+  }
+ ],
+ "000193": [
+  {
+   "athlete": "000137",
+   "trial": "478_1",
+   "outcome": 71.029643,
+   "dist": 1.090518,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -67.430061,
+    "pelvis_angular_velocity_swing_max_x": 10.225634,
+    "torso_angular_velocity_swing_max_x": -111.861548,
+    "upper_arm_speed_mag_swing_max_velo_x": -155.601207,
+    "hand_path_swing": 0.01569,
+    "contact_depth": 0.036405
+   }
+  },
+  {
+   "athlete": "000058",
+   "trial": "358_7",
+   "outcome": 73.4011,
+   "dist": 1.367189,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -52.576275,
+    "pelvis_angular_velocity_swing_max_x": -64.378221,
+    "torso_angular_velocity_swing_max_x": -3.495779,
+    "upper_arm_speed_mag_swing_max_velo_x": -224.116067,
+    "hand_path_swing": 0.015352,
+    "contact_depth": 0.094132
+   }
+  },
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.418324,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -66.054213,
+    "pelvis_angular_velocity_swing_max_x": -10.138288,
+    "torso_angular_velocity_swing_max_x": -46.650075,
+    "upper_arm_speed_mag_swing_max_velo_x": -67.128425,
+    "hand_path_swing": -0.010182,
+    "contact_depth": 0.062266
+   }
+  }
+ ],
+ "000194": [
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 1.033315,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -64.647625,
+    "pelvis_angular_velocity_swing_max_x": 44.911313,
+    "torso_angular_velocity_swing_max_x": -8.1756,
+    "upper_arm_speed_mag_swing_max_velo_x": -80.333887,
+    "hand_path_swing": 0.02884,
+    "contact_depth": -0.072799
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.156445,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -208.257963,
+    "pelvis_angular_velocity_swing_max_x": -28.555075,
+    "torso_angular_velocity_swing_max_x": 25.346688,
+    "upper_arm_speed_mag_swing_max_velo_x": -25.227375,
+    "hand_path_swing": 0.018964,
+    "contact_depth": -0.050121
+   }
+  },
+  {
+   "athlete": "000067",
+   "trial": "180_2",
+   "outcome": 64.028743,
+   "dist": 1.169639,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -235.259627,
+    "pelvis_angular_velocity_swing_max_x": -36.527314,
+    "torso_angular_velocity_swing_max_x": -72.678896,
+    "upper_arm_speed_mag_swing_max_velo_x": -324.299779,
+    "hand_path_swing": 0.084255,
+    "contact_depth": -0.12275
+   }
+  }
+ ],
+ "000195": [
+  {
+   "athlete": "000037",
+   "trial": "140_6",
+   "outcome": 67.441425,
+   "dist": 1.480005,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -28.799171,
+    "pelvis_angular_velocity_swing_max_x": 175.963983,
+    "torso_angular_velocity_swing_max_x": 195.496854,
+    "upper_arm_speed_mag_swing_max_velo_x": 209.209925,
+    "hand_path_swing": -0.006799,
+    "contact_depth": 0.084996
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.500655,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -99.375883,
+    "pelvis_angular_velocity_swing_max_x": 43.061658,
+    "torso_angular_velocity_swing_max_x": 113.493979,
+    "upper_arm_speed_mag_swing_max_velo_x": 78.065475,
+    "hand_path_swing": 0.008001,
+    "contact_depth": 0.054191
+   }
+  },
+  {
+   "athlete": "000242",
+   "trial": "447_1",
+   "outcome": 67.238487,
+   "dist": 1.516248,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -135.238333,
+    "pelvis_angular_velocity_swing_max_x": -23.685229,
+    "torso_angular_velocity_swing_max_x": 18.192417,
+    "upper_arm_speed_mag_swing_max_velo_x": 62.069637,
+    "hand_path_swing": 0.013937,
+    "contact_depth": 0.134145
+   }
+  }
+ ],
+ "000200": [
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.390912,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -169.669088,
+    "pelvis_angular_velocity_swing_max_x": -26.541088,
+    "torso_angular_velocity_swing_max_x": 17.956537,
+    "upper_arm_speed_mag_swing_max_velo_x": 61.03065,
+    "hand_path_swing": 0.007394,
+    "contact_depth": 0.103725
+   }
+  },
+  {
+   "athlete": "000179",
+   "trial": "89_3",
+   "outcome": 72.02066,
+   "dist": 1.450484,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -82.63441,
+    "pelvis_angular_velocity_swing_max_x": -47.905737,
+    "torso_angular_velocity_swing_max_x": -91.60185,
+    "upper_arm_speed_mag_swing_max_velo_x": -204.126495,
+    "hand_path_swing": 0.033882,
+    "contact_depth": -0.040066
+   }
+  },
+  {
+   "athlete": "000163",
+   "trial": "68_5",
+   "outcome": 72.09604,
+   "dist": 1.466477,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -243.74757,
+    "pelvis_angular_velocity_swing_max_x": -188.231037,
+    "torso_angular_velocity_swing_max_x": -152.65047,
+    "upper_arm_speed_mag_swing_max_velo_x": -44.108935,
+    "hand_path_swing": 0.032938,
+    "contact_depth": 0.11622
+   }
+  }
+ ],
+ "000201": [
+  {
+   "athlete": "000080",
+   "trial": "282_4",
+   "outcome": 74.4512,
+   "dist": 1.367527,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 132.274125,
+    "pelvis_angular_velocity_swing_max_x": 84.977875,
+    "torso_angular_velocity_swing_max_x": 37.126237,
+    "upper_arm_speed_mag_swing_max_velo_x": -27.4658,
+    "hand_path_swing": 0.00258,
+    "contact_depth": -0.034051
+   }
+  },
+  {
+   "athlete": "000116",
+   "trial": "24_4",
+   "outcome": 67.9065,
+   "dist": 1.406235,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -19.404882,
+    "pelvis_angular_velocity_swing_max_x": -1.372358,
+    "torso_angular_velocity_swing_max_x": -21.431507,
+    "upper_arm_speed_mag_swing_max_velo_x": -60.584282,
+    "hand_path_swing": -0.007162,
+    "contact_depth": 0.108673
+   }
+  },
+  {
+   "athlete": "000005",
+   "trial": "6_5",
+   "outcome": 67.58484,
+   "dist": 1.49307,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 131.043798,
+    "pelvis_angular_velocity_swing_max_x": 55.304442,
+    "torso_angular_velocity_swing_max_x": 21.541952,
+    "upper_arm_speed_mag_swing_max_velo_x": -58.319702,
+    "hand_path_swing": 0.001224,
+    "contact_depth": 0.056155
+   }
+  }
+ ],
+ "000207": [
+  {
+   "athlete": "000103",
+   "trial": "391_7",
+   "outcome": 70.878912,
+   "dist": 1.344968,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -138.588762,
+    "pelvis_angular_velocity_swing_max_x": 7.336066,
+    "torso_angular_velocity_swing_max_x": 9.213821,
+    "upper_arm_speed_mag_swing_max_velo_x": -18.875284,
+    "hand_path_swing": -0.000264,
+    "contact_depth": 0.038582
+   }
+  },
+  {
+   "athlete": "000034",
+   "trial": "363_6",
+   "outcome": 69.636837,
+   "dist": 1.384798,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 45.4403,
+    "pelvis_angular_velocity_swing_max_x": -10.140159,
+    "torso_angular_velocity_swing_max_x": -21.330441,
+    "upper_arm_speed_mag_swing_max_velo_x": 254.467304,
+    "hand_path_swing": 0.011087,
+    "contact_depth": 0.016856
+   }
+  },
+  {
+   "athlete": "000139",
+   "trial": "33_1",
+   "outcome": 66.0394,
+   "dist": 1.437958,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -175.02394,
+    "pelvis_angular_velocity_swing_max_x": -72.316951,
+    "torso_angular_velocity_swing_max_x": -22.159869,
+    "upper_arm_speed_mag_swing_max_velo_x": 109.843649,
+    "hand_path_swing": 0.000883,
+    "contact_depth": 0.004279
+   }
+  }
+ ],
+ "000209": [
+  {
+   "athlete": "000037",
+   "trial": "140_6",
+   "outcome": 67.441425,
+   "dist": 1.215678,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -73.44285,
+    "pelvis_angular_velocity_swing_max_x": -35.566975,
+    "torso_angular_velocity_swing_max_x": -22.060975,
+    "upper_arm_speed_mag_swing_max_velo_x": 272.125837,
+    "hand_path_swing": -0.00824,
+    "contact_depth": -0.069087
+   }
+  },
+  {
+   "athlete": "000103",
+   "trial": "391_7",
+   "outcome": 70.878912,
+   "dist": 1.310149,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -71.197875,
+    "pelvis_angular_velocity_swing_max_x": -74.487488,
+    "torso_angular_velocity_swing_max_x": -68.517712,
+    "upper_arm_speed_mag_swing_max_velo_x": 63.3153,
+    "hand_path_swing": -0.01375,
+    "contact_depth": -0.042786
+   }
+  },
+  {
+   "athlete": "000242",
+   "trial": "447_1",
+   "outcome": 67.238487,
+   "dist": 1.317991,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -179.882012,
+    "pelvis_angular_velocity_swing_max_x": -235.216188,
+    "torso_angular_velocity_swing_max_x": -199.365412,
+    "upper_arm_speed_mag_swing_max_velo_x": 124.98555,
+    "hand_path_swing": 0.012496,
+    "contact_depth": -0.019939
+   }
+  }
+ ],
+ "000210": [
+  {
+   "athlete": "000053",
+   "trial": "263_1",
+   "outcome": 68.529787,
+   "dist": 1.334559,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -12.2779,
+    "pelvis_angular_velocity_swing_max_x": -66.348887,
+    "torso_angular_velocity_swing_max_x": -133.786575,
+    "upper_arm_speed_mag_swing_max_velo_x": -121.817875,
+    "hand_path_swing": 0.005201,
+    "contact_depth": -0.060295
+   }
+  },
+  {
+   "athlete": "000085",
+   "trial": "200_5",
+   "outcome": 69.880737,
+   "dist": 1.474986,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -98.462825,
+    "pelvis_angular_velocity_swing_max_x": 121.43965,
+    "torso_angular_velocity_swing_max_x": 35.332662,
+    "upper_arm_speed_mag_swing_max_velo_x": 145.22255,
+    "hand_path_swing": 0.038234,
+    "contact_depth": -0.023096
+   }
+  },
+  {
+   "athlete": "000049",
+   "trial": "504_7",
+   "outcome": 69.121387,
+   "dist": 1.501854,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -120.193363,
+    "pelvis_angular_velocity_swing_max_x": -55.184887,
+    "torso_angular_velocity_swing_max_x": -31.95,
+    "upper_arm_speed_mag_swing_max_velo_x": 36.892425,
+    "hand_path_swing": 0.033426,
+    "contact_depth": -0.053543
+   }
+  }
+ ],
+ "000215": [
+  {
+   "athlete": "000049",
+   "trial": "504_7",
+   "outcome": 69.121387,
+   "dist": 1.17812,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -123.810711,
+    "pelvis_angular_velocity_swing_max_x": -45.042055,
+    "torso_angular_velocity_swing_max_x": -15.993454,
+    "upper_arm_speed_mag_swing_max_velo_x": 152.23753,
+    "hand_path_swing": 0.048871,
+    "contact_depth": 0.033702
+   }
+  },
+  {
+   "athlete": "000026",
+   "trial": "297_6",
+   "outcome": 67.365313,
+   "dist": 1.184955,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 73.337314,
+    "pelvis_angular_velocity_swing_max_x": 49.483645,
+    "torso_angular_velocity_swing_max_x": -61.681354,
+    "upper_arm_speed_mag_swing_max_velo_x": -12.479032,
+    "hand_path_swing": 0.027207,
+    "contact_depth": -0.055622
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.188756,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -115.071636,
+    "pelvis_angular_velocity_swing_max_x": -0.020618,
+    "torso_angular_velocity_swing_max_x": 28.301284,
+    "upper_arm_speed_mag_swing_max_velo_x": 163.673918,
+    "hand_path_swing": -0.017302,
+    "contact_depth": -0.071428
+   }
+  }
+ ],
+ "000221": [
+  {
+   "athlete": "000005",
+   "trial": "6_5",
+   "outcome": 67.58484,
+   "dist": 1.259092,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 123.24856,
+    "pelvis_angular_velocity_swing_max_x": 150.128023,
+    "torso_angular_velocity_swing_max_x": 123.530454,
+    "upper_arm_speed_mag_swing_max_velo_x": 149.842731,
+    "hand_path_swing": 0.032657,
+    "contact_depth": 0.095915
+   }
+  },
+  {
+   "athlete": "000176",
+   "trial": "81_4",
+   "outcome": 67.2193,
+   "dist": 1.273362,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 191.68056,
+    "pelvis_angular_velocity_swing_max_x": 180.811303,
+    "torso_angular_velocity_swing_max_x": 93.427114,
+    "upper_arm_speed_mag_swing_max_velo_x": -12.627909,
+    "hand_path_swing": 0.088845,
+    "contact_depth": 0.100625
+   }
+  },
+  {
+   "athlete": "000174",
+   "trial": "8_5",
+   "outcome": 66.93438,
+   "dist": 1.344247,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 120.63844,
+    "pelvis_angular_velocity_swing_max_x": 124.784123,
+    "torso_angular_velocity_swing_max_x": 122.324554,
+    "upper_arm_speed_mag_swing_max_velo_x": 192.279831,
+    "hand_path_swing": 0.020613,
+    "contact_depth": 0.160211
+   }
+  }
+ ],
+ "000222": [
+  {
+   "athlete": "000059",
+   "trial": "17_1",
+   "outcome": 68.4562,
+   "dist": 1.40433,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -23.59548,
+    "pelvis_angular_velocity_swing_max_x": -97.382805,
+    "torso_angular_velocity_swing_max_x": -95.674565,
+    "upper_arm_speed_mag_swing_max_velo_x": -165.6371,
+    "hand_path_swing": -0.033464,
+    "contact_depth": -0.023143
+   }
+  },
+  {
+   "athlete": "000210",
+   "trial": "360_1",
+   "outcome": 68.520975,
+   "dist": 1.460258,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -14.243362,
+    "pelvis_angular_velocity_swing_max_x": -71.56005,
+    "torso_angular_velocity_swing_max_x": -117.09815,
+    "upper_arm_speed_mag_swing_max_velo_x": -187.075337,
+    "hand_path_swing": -0.030705,
+    "contact_depth": -0.000769
+   }
+  },
+  {
+   "athlete": "000049",
+   "trial": "504_7",
+   "outcome": 69.121387,
+   "dist": 1.74252,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -134.436725,
+    "pelvis_angular_velocity_swing_max_x": -126.744937,
+    "torso_angular_velocity_swing_max_x": -149.04815,
+    "upper_arm_speed_mag_swing_max_velo_x": -150.182912,
+    "hand_path_swing": 0.002721,
+    "contact_depth": -0.054311
+   }
+  }
+ ],
+ "000231": [
+  {
+   "athlete": "000137",
+   "trial": "478_1",
+   "outcome": 71.029643,
+   "dist": 1.042332,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 75.295977,
+    "pelvis_angular_velocity_swing_max_x": 52.688171,
+    "torso_angular_velocity_swing_max_x": 16.273002,
+    "upper_arm_speed_mag_swing_max_velo_x": 175.658643,
+    "hand_path_swing": 0.02524,
+    "contact_depth": -0.002288
+   }
+  },
+  {
+   "athlete": "000193",
+   "trial": "500_2",
+   "outcome": 70.718288,
+   "dist": 1.210186,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 142.726038,
+    "pelvis_angular_velocity_swing_max_x": 42.462538,
+    "torso_angular_velocity_swing_max_x": 128.13455,
+    "upper_arm_speed_mag_swing_max_velo_x": 331.25985,
+    "hand_path_swing": 0.00955,
+    "contact_depth": -0.038693
+   }
+  },
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.34386,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 76.671825,
+    "pelvis_angular_velocity_swing_max_x": 32.32425,
+    "torso_angular_velocity_swing_max_x": 81.484475,
+    "upper_arm_speed_mag_swing_max_velo_x": 264.131425,
+    "hand_path_swing": -0.000632,
+    "contact_depth": 0.023574
+   }
+  }
+ ],
+ "000238": [
+  {
+   "athlete": "000215",
+   "trial": "376_1",
+   "outcome": 65.608186,
+   "dist": 1.230667,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 110.650898,
+    "pelvis_angular_velocity_swing_max_x": 57.39178,
+    "torso_angular_velocity_swing_max_x": -23.577159,
+    "upper_arm_speed_mag_swing_max_velo_x": 49.515057,
+    "hand_path_swing": -0.004331,
+    "contact_depth": 0.035634
+   }
+  },
+  {
+   "athlete": "000049",
+   "trial": "504_7",
+   "outcome": 69.121387,
+   "dist": 1.337488,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -13.159812,
+    "pelvis_angular_velocity_swing_max_x": 12.349725,
+    "torso_angular_velocity_swing_max_x": -39.570613,
+    "upper_arm_speed_mag_swing_max_velo_x": 201.752588,
+    "hand_path_swing": 0.04454,
+    "contact_depth": 0.069336
+   }
+  },
+  {
+   "athlete": "000113",
+   "trial": "236_4",
+   "outcome": 65.0294,
+   "dist": 1.356561,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 111.480212,
+    "pelvis_angular_velocity_swing_max_x": 98.667888,
+    "torso_angular_velocity_swing_max_x": -7.372988,
+    "upper_arm_speed_mag_swing_max_velo_x": 141.7843,
+    "hand_path_swing": -0.040006,
+    "contact_depth": 0.106464
+   }
+  }
+ ],
+ "000242": [
+  {
+   "athlete": "000094",
+   "trial": "383_7",
+   "outcome": 72.769625,
+   "dist": 1.05565,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 57.631462,
+    "pelvis_angular_velocity_swing_max_x": 78.750712,
+    "torso_angular_velocity_swing_max_x": 83.312238,
+    "upper_arm_speed_mag_swing_max_velo_x": 77.218287,
+    "hand_path_swing": 0.000964,
+    "contact_depth": 0.05288
+   }
+  },
+  {
+   "athlete": "000120",
+   "trial": "244_8",
+   "outcome": 68.175375,
+   "dist": 1.075832,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 35.86245,
+    "pelvis_angular_velocity_swing_max_x": 66.746887,
+    "torso_angular_velocity_swing_max_x": 95.301563,
+    "upper_arm_speed_mag_swing_max_velo_x": 15.995838,
+    "hand_path_swing": -0.005936,
+    "contact_depth": -0.079954
+   }
+  },
+  {
+   "athlete": "000053",
+   "trial": "263_1",
+   "outcome": 68.529787,
+   "dist": 1.085386,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 135.038837,
+    "pelvis_angular_velocity_swing_max_x": 10.56145,
+    "torso_angular_velocity_swing_max_x": -50.82975,
+    "upper_arm_speed_mag_swing_max_velo_x": -154.15085,
+    "hand_path_swing": 0.032013,
+    "contact_depth": 0.018424
+   }
+  }
+ ],
+ "000243": [
+  {
+   "athlete": "000103",
+   "trial": "391_7",
+   "outcome": 70.878912,
+   "dist": 1.19349,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -42.56075,
+    "pelvis_angular_velocity_swing_max_x": 59.21315,
+    "torso_angular_velocity_swing_max_x": 109.592825,
+    "upper_arm_speed_mag_swing_max_velo_x": -63.387863,
+    "hand_path_swing": 0.00633,
+    "contact_depth": -0.025091
+   }
+  },
+  {
+   "athlete": "000142",
+   "trial": "36_5",
+   "outcome": 70.64046,
+   "dist": 1.296907,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": -61.655527,
+    "pelvis_angular_velocity_swing_max_x": -8.844787,
+    "torso_angular_velocity_swing_max_x": 39.008635,
+    "upper_arm_speed_mag_swing_max_velo_x": -238.03001,
+    "hand_path_swing": 0.001901,
+    "contact_depth": -0.071833
+   }
+  },
+  {
+   "athlete": "000034",
+   "trial": "363_6",
+   "outcome": 69.636837,
+   "dist": 1.318153,
+   "diffs": {
+    "pelvis_angular_velocity_maxhss_x": 141.468313,
+    "pelvis_angular_velocity_swing_max_x": 41.736925,
+    "torso_angular_velocity_swing_max_x": 79.048563,
+    "upper_arm_speed_mag_swing_max_velo_x": 209.954725,
+    "hand_path_swing": 0.017681,
+    "contact_depth": -0.046817
+   }
+  }
+ ]
+}

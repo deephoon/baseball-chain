@@ -1,2 +1,4 @@
 # 시간 정규화 곡선(수십 MB). curves.py로 다시 만듦
 results/curves_*.npz
+# 곡선 구간 분석 원자료(수 MB). analyze.py로 다시 만듦
+results/C_curves_*.json

@@ -1,0 +1,104 @@
+{
+ "pitching": {
+  "n_trials": 402,
+  "metrics": {
+   "foot_to_hand_ms": {
+    "n_athletes": 100,
+    "r": -0.136128,
+    "ci": [
+     -0.325295,
+     0.064327
+    ],
+    "p": 0.171383,
+    "within_r": -0.056769,
+    "within_ci": [
+     -0.182745,
+     0.070166
+    ],
+    "within_same_sign": true,
+    "within_veto": false,
+    "college_n": 75,
+    "college_r": -0.175005,
+    "college_same_sign": true,
+    "q": 0.171383,
+    "pass": false,
+    "tier": "약",
+    "dir": -1
+   },
+   "foot_to_pelvis45_ms": {
+    "n_athletes": 100,
+    "r": -0.203025,
+    "ci": [
+     -0.378929,
+     -0.001878
+    ],
+    "p": 0.042296,
+    "within_r": -0.045618,
+    "within_ci": [
+     -0.187856,
+     0.085714
+    ],
+    "within_same_sign": true,
+    "within_veto": false,
+    "college_n": 75,
+    "college_r": -0.237802,
+    "college_same_sign": true,
+    "q": 0.084592,
+    "pass": true,
+    "tier": "중",
+    "dir": -1
+   }
+  }
+ },
+ "hitting": {
+  "n_trials": 640,
+  "metrics": {
+   "foot_to_hand_ms": {
+    "n_athletes": 97,
+    "r": -0.174987,
+    "ci": [
+     -0.382594,
+     0.045958
+    ],
+    "p": 0.091991,
+    "within_r": -0.026895,
+    "within_ci": [
+     -0.099356,
+     0.047422
+    ],
+    "within_same_sign": true,
+    "within_veto": false,
+    "college_n": 73,
+    "college_r": -0.247104,
+    "college_same_sign": true,
+    "q": 0.183982,
+    "pass": false,
+    "tier": "약",
+    "dir": -1
+   },
+   "foot_to_pelvis45_ms": {
+    "n_athletes": 97,
+    "r": -0.119344,
+    "ci": [
+     -0.323442,
+     0.100468
+    ],
+    "p": 0.250375,
+    "within_r": -0.019284,
+    "within_ci": [
+     -0.104721,
+     0.056751
+    ],
+    "within_same_sign": true,
+    "within_veto": false,
+    "college_n": 73,
+    "college_r": -0.17282,
+    "college_same_sign": true,
+    "q": 0.250375,
+    "pass": false,
+    "tier": "약",
+    "dir": -1
+   }
+  }
+ }
+}

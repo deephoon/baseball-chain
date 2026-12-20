@@ -165,3 +165,60 @@ def test_catalog_helpers() -> None:
     meta = pd.DataFrame({"bw_n": [1000.0], "mass_kg": [100.0], "height_m": [2.0]}, index=["a"])
     v, u = catalog.normalize(pd.Series([500.0], index=["a"]), "N·m", meta)
     assert u == "N·m/(BW·H)" and v.iloc[0] == 0.25
+
+
+# ── 2부 통계 함수 ────────────────────────────────────────────────────────
+import stats  # noqa: E402
+
+
+def test_bh_q_reference() -> None:
+    # 정렬 p: .005 .01 .03 .04 → p·m/순위 = .02 .02 .04 .04 (뒤에서부터 최소값 누적)
+    q = stats.bh_q([0.01, 0.04, 0.03, 0.005])
+    assert np.allclose(q, [0.02, 0.04, 0.04, 0.02])
+    assert stats.bh_q([0.9, 0.95]).max() <= 1.0
+
+
+def test_perm_p_athlete_shuffle() -> None:
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=60)
+    # 강한 관계: 순열 중 어떤 것도 관측 |r|에 못 미침 → 가능한 최소 p
+    assert stats.perm_p(x, x + rng.normal(0, 0.1, 60), 999, rng) == 1 / 1000
+    # 관계 없음: p가 작지 않음
+    assert stats.perm_p(x, rng.normal(size=60), 999, rng) > 0.05
+
+
+def test_partial_r_removes_covariate() -> None:
+    rng = np.random.default_rng(2)
+    mass = rng.normal(size=200)
+    x, y = mass + rng.normal(0, 0.3, 200), mass + rng.normal(0, 0.3, 200)
+    assert stats.corr(x, y) > 0.8
+    assert abs(stats.partial_r(x, y, stats.design(mass))) < 0.2
+
+
+def test_boot_athletes_keeps_trials_together() -> None:
+    rng = np.random.default_rng(3)
+    groups = [np.array([0, 1, 2]), np.array([3]), np.array([4, 5])]
+    for pick in stats.boot_athletes(3, 50, rng):
+        idx = stats.expand(groups, pick)
+        # 뽑힌 선수 수만큼 그 선수 시행이 통째로 들어감
+        for i, g in enumerate(groups):
+            assert np.isin(idx, g).sum() == len(g) * (pick == i).sum()
+
+
+def test_pct_excl_drops_same_athlete() -> None:
+    x = np.array([1.0, 2.0, 3.0, 4.0, 3.0, np.nan])
+    who = np.array(["a", "a", "b", "c", "d", "d"])
+    p = stats.pct_excl(x, who)
+    assert p[0] == 0 and p[1] == 0  # a의 기준: 3, 4, 3
+    assert abs(p[2] - 100 * (2 + 0.5) / 4) < 1e-9  # b의 기준: 1, 2, 4, 3(같은 값 반)
+    assert p[3] == 100
+    assert np.isnan(p[5])
+
+
+def test_run_masses_clusters() -> None:
+    t = np.array([0.0, 3.0, 3.0, 0.0, -3.0, 0.0])
+    mx, cl = stats.run_masses(t, 2.0)
+    assert cl == [(1, 2, 6.0), (4, 4, -3.0)] and mx[0] == 6.0
+    # 빠진 점(valid=False)은 군집을 끊음, 여러 행 한 번에
+    mx2, _ = stats.run_masses(np.vstack([t, -t]), 2.0, np.array([1, 1, 0, 1, 1, 1], bool))
+    assert mx2.tolist() == [3.0, 3.0]

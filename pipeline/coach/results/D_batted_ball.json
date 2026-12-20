@@ -1,0 +1,180 @@
+{
+ "n_swings": 570,
+ "n_athletes": 86,
+ "ev_slope": {
+  "n": 570,
+  "slope": 1.120173,
+  "ci": [
+   0.956203,
+   1.317773
+  ],
+  "within_slope": 0.489706,
+  "within_ci": [
+   0.321722,
+   0.688434
+  ]
+ },
+ "la_model": {
+  "n": 490,
+  "n_athletes": 85,
+  "cv_r2": 0.100328,
+  "ci": [
+   0.050721,
+   0.146707
+  ],
+  "pass": true,
+  "coef": {
+   "intercept": 11.675079,
+   "attack_angle": 0.681715,
+   "contact_depth": 0.104589
+  },
+  "depth": "poi_z"
+ },
+ "la_model_mocap_depth": {
+  "n": 490,
+  "n_athletes": 85,
+  "cv_r2": 0.100037,
+  "ci": [
+   0.049991,
+   0.148317
+  ],
+  "pass": true,
+  "coef": {
+   "intercept": 14.472088,
+   "attack_angle": 0.720213,
+   "contact_depth": 0.400575
+  },
+  "depth": "contact_depth_mocap"
+ },
+ "distance": {
+  "n": 570,
+  "coef": {
+   "intercept": -309.335548,
+   "exit_velo": 4.636939,
+   "la": 10.245763,
+   "la2": -0.090213
+  },
+  "r2": 0.885585,
+  "la_at_max": 56.786552
+ },
+ "by_zone": [
+  {
+   "zone": 1,
+   "n": 61,
+   "ev_median": 89.3,
+   "la_median": 22.0,
+   "dist_median": 312.0,
+   "attack_median": 6.124,
+   "small": false
+  },
+  {
+   "zone": 2,
+   "n": 51,
+   "ev_median": 90.6,
+   "la_median": 23.0,
+   "dist_median": 300.0,
+   "attack_median": 6.4629,
+   "small": false
+  },
+  {
+   "zone": 3,
+   "n": 16,
+   "ev_median": 91.6,
+   "la_median": 22.5,
+   "dist_median": 316.5,
+   "attack_median": 8.8844,
+   "small": true
+  },
+  {
+   "zone": 4,
+   "n": 82,
+   "ev_median": 91.15,
+   "la_median": 20.0,
+   "dist_median": 281.5,
+   "attack_median": 3.42395,
+   "small": false
+  },
+  {
+   "zone": 5,
+   "n": 92,
+   "ev_median": 93.4,
+   "la_median": 18.0,
+   "dist_median": 287.5,
+   "attack_median": 5.2179,
+   "small": false
+  },
+  {
+   "zone": 6,
+   "n": 23,
+   "ev_median": 90.0,
+   "la_median": 14.0,
+   "dist_median": 219.0,
+   "attack_median": 6.4557,
+   "small": false
+  },
+  {
+   "zone": 7,
+   "n": 66,
+   "ev_median": 89.1,
+   "la_median": 14.0,
+   "dist_median": 225.5,
+   "attack_median": 2.23405,
+   "small": false
+  },
+  {
+   "zone": 8,
+   "n": 60,
+   "ev_median": 91.25,
+   "la_median": 14.0,
+   "dist_median": 234.5,
+   "attack_median": 2.9899,
+   "small": false
+  },
+  {
+   "zone": 9,
+   "n": 17,
+   "ev_median": 90.4,
+   "la_median": 12.0,
+   "dist_median": 199.0,
+   "attack_median": 2.7953,
+   "small": true
+  },
+  {
+   "zone": 10,
+   "n": 16,
+   "ev_median": 91.05,
+   "la_median": 20.0,
+   "dist_median": 270.0,
+   "attack_median": 5.2681,
+   "small": true
+  },
+  {
+   "zone": 11,
+   "n": 4,
+   "ev_median": 86.45,
+   "la_median": 28.5,
+   "dist_median": 301.0,
+   "attack_median": 8.8633,
+   "small": true
+  },
+  {
+   "zone": 12,
+   "n": 30,
+   "ev_median": 90.5,
+   "la_median": 13.5,
+   "dist_median": 234.5,
+   "attack_median": 2.0394,
+   "small": false
+  },
+  {
+   "zone": 13,
+   "n": 8,
+   "ev_median": 85.45,
+   "la_median": 22.5,
+   "dist_median": 210.0,
+   "attack_median": -0.03975,
+   "small": true
+  }
+ ],
+ "swings_per_athlete_median": 7.0
+}
