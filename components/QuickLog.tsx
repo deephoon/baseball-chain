@@ -1,0 +1,227 @@
+"use client";
+
+// 빠른 기록: 영상 없이 공 하나마다 칸·결과를 탭해서 남김. 약점·강점 지도와 제구 지도의 재료
+// 타자: 칸 탭 → 결과 탭(저장). 투수: 노린 칸 탭 → 들어간 칸 탭(저장). 구종·상황은 직전 값 유지
+// 화면을 연 동안 남긴 기록은 같은 묶음(captureId)과 순서(repIndex)를 가짐
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { prefsServerSnapshot, prefsSnapshot, setPrefs, subscribePrefs, type LogPrefs } from "@/lib/prefs";
+import {
+  deleteCloud,
+  newId,
+  recordsServerSnapshot,
+  recordsSnapshot,
+  removeLocal,
+  saveCloud,
+  subscribeRecords,
+  syncCloud,
+  today,
+  upsertLocal,
+  type PitchContext,
+  type SessionRecord,
+  type Zone,
+} from "@/lib/session";
+import ZonePad, { zoneName } from "./ZonePad";
+import { Button, Card, CardHeader, Segmented, cx } from "./ui";
+
+type Result = { key: string; label: string; swing: NonNullable<PitchContext["swingResult"]>; quality: PitchContext["contactQuality"] };
+const RESULTS: Result[] = [
+  { key: "take", label: "지켜봄", swing: "take", quality: null },
+  { key: "whiff", label: "헛스윙", swing: "whiff", quality: null },
+  { key: "foul", label: "파울", swing: "foul", quality: null },
+  { key: "weak", label: "약한 타구", swing: "in_play", quality: "weak" },
+  { key: "medium", label: "보통 타구", swing: "in_play", quality: "medium" },
+  { key: "hard", label: "강한 타구", swing: "in_play", quality: "hard" },
+];
+
+const PITCH_OPTS: { value: LogPrefs["pitchType"]; label: string }[] = [
+  { value: "fastball", label: "직구" },
+  { value: "breaking", label: "변화구" },
+  { value: "offspeed", label: "체인지업·포크" },
+  { value: "unknown", label: "모름" },
+];
+const SETTING_OPTS: { value: LogPrefs["setting"]; label: string }[] = [
+  { value: "machine", label: "머신" },
+  { value: "live", label: "라이브" },
+  { value: "game", label: "경기" },
+];
+
+export default function QuickLog() {
+  const prefs = useSyncExternalStore(subscribePrefs, prefsSnapshot, prefsServerSnapshot);
+  const records = useSyncExternalStore(subscribeRecords, recordsSnapshot, recordsServerSnapshot);
+  // 묶음 id는 첫 저장 때 만듦(렌더 중 난수 생성은 사전 렌더와 충돌)
+  const captureRef = useRef<string | null>(null);
+  const [rep, setRep] = useState(0);
+  const [zone, setZone] = useState<Zone | null>(null);
+  const [intended, setIntended] = useState<Zone | null>(null);
+  const [last, setLast] = useState<SessionRecord | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // 화면을 열 때 한 번 클라우드와 맞춤(지난번에 못 올린 기록 올리기). 실패해도 기기 기록은 그대로
+  useEffect(() => {
+    void syncCloud();
+  }, []);
+
+  const batter = prefs.role === "batter";
+  const motion = batter ? "swing" : "pitch";
+  const todayCount = records.filter((r) => r.source === "manual" && r.motion === motion && r.recordedOn === today()).length;
+
+  const save = async (ctx: Omit<PitchContext, "setting" | "pitchType">) => {
+    captureRef.current ??= newId();
+    const captureId = captureRef.current;
+    const rec: SessionRecord = {
+      id: newId(),
+      createdAt: new Date().toISOString(),
+      recordedOn: today(),
+      label: null,
+      source: "manual",
+      captureId,
+      repIndex: rep,
+      motion,
+      side: prefs.side,
+      swingKind: batter ? "ball" : null,
+      realHz: null,
+      fileFps: null,
+      frameCount: null,
+      detectRate: null,
+      poseModel: null,
+      algoVersion: null,
+      metrics: null,
+      pitchSpeedKmh: null,
+      exitVeloKmh: null,
+      batSpeedKmh: null,
+      outcomeSource: null,
+      context: { setting: prefs.setting, pitchType: prefs.pitchType, ...ctx },
+      note: null,
+      cloud: "local",
+    };
+    try {
+      await upsertLocal(rec);
+    } catch {
+      setError("이 기기에 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.");
+      return;
+    }
+    setError(null);
+    setLast(rec);
+    setRep((n) => n + 1);
+    setZone(null);
+    setIntended(null);
+    // 클라우드는 뒤에서. 실패한 기록은 다음에 이 화면이나 '내 기록'을 열 때 다시 올림
+    void saveCloud(rec).then((c) => (c.ok ? upsertLocal({ ...rec, cloud: "saved" }) : undefined)).catch(() => {});
+  };
+
+  const undo = async () => {
+    if (!last) return;
+    const saved = recordsSnapshot().find((r) => r.id === last.id);
+    if (saved?.cloud === "saved" && !(await deleteCloud(last.id))) {
+      setError("클라우드 기록을 지우지 못했습니다. 네트워크 확인 후 다시 시도하세요.");
+      return;
+    }
+    await removeLocal(last.id).catch(() => {});
+    setLast(null);
+    setRep((n) => Math.max(0, n - 1));
+  };
+
+  const pickPitcher = (z: Zone) => {
+    if (!intended) setIntended(z);
+    else void save({ intendedZone: intended, zone: z, swingResult: null, contactQuality: null });
+  };
+
+  return (
+    <Card as="section">
+      <CardHeader
+        title="빠른 기록"
+        hint={
+          batter
+            ? "공이 들어온 칸을 누르고 결과를 누르면 바로 저장됩니다. 영상 없이도 쌓이고, 50스윙부터 약점·강점 지도가 열립니다."
+            : "노린 칸을 누르고, 실제로 들어간 칸을 누르면 저장됩니다. 칸별 제구 지도가 쌓입니다."
+        }
+        right={
+          <Segmented
+            label="역할"
+            value={prefs.role}
+            onChange={(role) => {
+              setPrefs({ role });
+              setZone(null);
+              setIntended(null);
+            }}
+            options={[{ value: "batter", label: "타자" }, { value: "pitcher", label: "투수" }]}
+          />
+        }
+      />
+      <div className="grid gap-5 px-4 pb-4 pt-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:px-5 md:pb-5">
+        <div className="flex flex-col items-start gap-3 text-xs text-ink-3">
+          <div className="flex flex-col items-start gap-1">
+            {batter ? "타석" : "던지는 손"}
+            <Segmented label={batter ? "타석" : "던지는 손"} value={prefs.side} onChange={(side) => setPrefs({ side })} options={batter ? [{ value: "R", label: "우타" }, { value: "L", label: "좌타" }] : [{ value: "R", label: "오른손" }, { value: "L", label: "왼손" }]} />
+          </div>
+          <div className="flex flex-col items-start gap-1">
+            상황
+            <Segmented label="상황" value={prefs.setting} onChange={(setting) => setPrefs({ setting })} options={SETTING_OPTS} />
+          </div>
+          <div className="flex flex-col items-start gap-1">
+            구종
+            <Segmented label="구종" value={prefs.pitchType} onChange={(pitchType) => setPrefs({ pitchType })} options={PITCH_OPTS} className="flex-wrap" />
+          </div>
+          <p className="mt-1 tabular-nums text-ink-2">
+            오늘 {batter ? "타격" : "투구"} 기록 <span className="font-semibold text-ink">{todayCount}</span>개
+            {rep > 0 && <span className="text-ink-3"> · 이번 묶음 {rep}개</span>}
+          </p>
+          {last && (
+            <div className="flex flex-wrap items-center gap-2 text-ink-2">
+              <span>
+                방금: {last.context?.intendedZone ? `노림 ${zoneName(last.context.intendedZone)} → ` : ""}
+                {last.context?.zone ? zoneName(last.context.zone) : "—"}
+                {last.context?.swingResult ? ` · ${RESULTS.find((r) => r.swing === last.context?.swingResult && r.quality === (last.context?.contactQuality ?? null))?.label ?? ""}` : ""}
+              </span>
+              <Button size="sm" onClick={undo}>되돌리기</Button>
+            </div>
+          )}
+          {error && <p role="alert" className="font-medium text-ink">{error}</p>}
+        </div>
+
+        <div className="flex flex-col gap-3">
+          {batter ? (
+            <>
+              <ZonePad label="공이 들어온 칸" value={zone} onPick={setZone} />
+              <div role="group" aria-label="결과" className="grid grid-cols-3 gap-1.5">
+                {RESULTS.map((r) => (
+                  <button
+                    key={r.key}
+                    type="button"
+                    disabled={!zone}
+                    onClick={() => zone && void save({ zone, swingResult: r.swing, contactQuality: r.quality, intendedZone: null })}
+                    className={cx(
+                      "h-12 rounded-lg text-sm font-medium ring-1 ring-inset transition-[background-color,color,transform] duration-150 active:scale-[0.97]",
+                      zone ? "bg-raised text-ink ring-line-strong hover:bg-ink hover:text-canvas" : "cursor-not-allowed bg-canvas/40 text-ink-3 ring-line",
+                    )}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-ink-3">{zone ? `${zoneName(zone)} 선택됨 · 결과를 누르면 저장` : "먼저 칸을 누르세요"}</p>
+            </>
+          ) : (
+            <>
+              <ZonePad
+                label={intended ? "실제로 들어간 칸" : "노린 칸"}
+                value={null}
+                onPick={pickPitcher}
+                mark={(z) => (z === intended ? <span className="text-[11px]">노림</span> : null)}
+              />
+              <p className="text-[11px] text-ink-3">
+                {intended ? `노린 칸: ${zoneName(intended)} · 실제로 들어간 칸을 누르면 저장` : "먼저 노린 칸을 누르세요"}
+                {intended && (
+                  <button type="button" className="ml-2 underline" onClick={() => setIntended(null)}>
+                    다시 고르기
+                  </button>
+                )}
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}

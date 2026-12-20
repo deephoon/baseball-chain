@@ -10,6 +10,17 @@ by Driveline Baseball, licensed under [CC BY-NC-SA 4.0](https://creativecommons.
 
 Application source code in this repository is separate from the data and is not covered by this notice.
 
+## 상업화 전 교체 목록
+
+앱 소스는 상업적 이용 가능성을 열어 두지만, 아래 자산은 비상업 조건이라 유료 서비스 전에 교체하거나 빼야 함.
+
+| 자산 | 위치 | 조건 |
+| --- | --- | --- |
+| OBP 파생 데이터(시행 파일, 샘플, 선수 기준표, 배트 기준표) | `public/samples/`, `public/data/chain-ref.json`, `public/data/bat-ref.json`, Storage `trials` | CC BY-NC-SA 4.0, 프로 구단·금융 분석사 관계자 사용 금지 |
+| MotionBERT 가중치(Human3.6M 학습) | `public/models/motionbert-full-q8.onnx` | 비상업 연구용 |
+| Statcast 파생 결과 | `pipeline/statcast/results/` | MLB 약관상 개인·비상업. 원자료·모델은 앱에 싣지 않음. 앱은 약점 규칙의 식과 이 검증으로 정한 κ = 20·표시 문턱(50/100스윙)만 씀 |
+| 공·배트 검출기 학습 데이터 | (아직 없음) | 도입 시 데이터별 라이선스 기록 |
+
 ## 3D 사람 모델 (`public/models/human.glb`, `public/models/player.glb`)
 
 - 기본 몸 형태와 뼈대(`human.glb`): MakeHuman 기본 모델 hm08과 MPFB2 game_engine 뼈대·가중치. CC0 1.0.

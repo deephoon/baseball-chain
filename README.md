@@ -76,10 +76,25 @@ data/                  원본·중간 데이터 (git 제외)
 - 계산: `lib/chain.ts`. 폰 영상과 프로 모션캡처에 같은 코드를 씁니다.
 - 프로 기준표: `public/data/chain-ref.json`. 다시 만들려면 `pnpm chain-ref --catalog catalog.json`을 실행합니다(약 3분, Storage에서 시행 1,088개를 읽음). `NEXT_PUBLIC_SUPABASE_ANON_KEY`가 있으면 `--catalog` 없이 DB에서 목록을 읽습니다.
 - 힘의 크기는 표시하지 않습니다. 모든 결과는 "추정"입니다.
-- 진단 기록(`lib/session.ts`): 결과를 이 기기(localStorage)에 먼저 저장하고, Supabase `video_sessions` 표에도 올립니다. 영상은 저장하지 않고 추정 지표와 사용자가 입력한 구속·타구 속도·배트 속도(km/h)만 저장합니다. 클라우드 저장은 Supabase 익명 로그인을 씁니다. 꺼져 있으면 기기에만 남습니다. "내 기록"에서 CSV로 내려받습니다.
+- 진단 기록(`lib/session.ts`): 결과를 이 기기(IndexedDB, 개수 상한 없음)에 먼저 저장하고, Supabase `video_sessions` 표에도 올립니다. 예전 localStorage 기록은 처음 열 때 한 번 옮깁니다. 영상은 저장하지 않고 추정 지표와 사용자가 입력한 구속·타구 속도·배트 속도(km/h), 공이 들어온 칸과 결과만 저장합니다. 클라우드 저장은 Supabase 익명 로그인을 씁니다. 꺼져 있으면 기기에만 남습니다. "내 기록"을 열면 못 올린 기록을 다시 올리고 같은 기기 계정의 클라우드 기록을 받아 옵니다(익명 계정은 기기마다 달라서 기기 간 동기화는 아직 없음). CSV로 내려받습니다.
 - 3D 보정(실험, `lib/lift3d.ts`): MediaPipe 화면 좌표를 MotionBERT Full(Apache-2.0 코드, Human3.6M 학습 가중치 = 비상업 연구용)로 다시 3D 추정합니다. 모델은 `public/models/motionbert-full-q8.onnx`(8비트, 44 MB), 실행은 onnxruntime-web WASM(`public/ort/`, 빌드 때 복사)입니다. 기본 판정은 바꾸지 않고 비교 표만 보여 줍니다.
   - 검증 1(가상 폰 화면, 프로 39개 시행, 관절 중심을 측면 카메라로 투영 + 4 px 잡음): 스윙 골반 45° 회전 오차 중앙값 24 ms, 몸통 15 ms, 최대 분리각 7°. 투구 골반 12 ms, 몸통 26 ms, 분리각 18°. Lite 모델은 스윙 회전이 35~45 ms 늦게 나와서 쓰지 않습니다.
   - 검증 2(렌더링한 프로 시행 영상 2개, 5회 분석, MediaPipe 실제 출력 사용): 몸통 45° 회전 오차가 기본 약 −70 ms → 3D 대부분 ±20 ms. 스윙 골반 45°는 기본(±5 ms)이 3D(±15 ms)보다 정확. 분리각은 둘 다 실제보다 25~40° 작음.
+
+## 내 리포트(/report)
+
+영상 없이 공 하나마다 칸과 결과를 눌러 기록하고, 내 기록으로 약점·강점을 봅니다.
+
+- 빠른 기록(`components/QuickLog.tsx`): 타자는 칸 → 결과, 투수는 노린 칸 → 들어간 칸. 구종·상황은 직전 값을 유지합니다. 1행 = 공 1개(`video_sessions.source = 'manual'`).
+- 약점·강점 지도(`lib/weakness.ts`): `pipeline/statcast/record.py`와 같은 식. 칸 헛스윙률을 내 평균 쪽으로 당겨(κ = 20) 계산하고, 내 평균보다 높을 확률 80% 이상이면 "헛스윙이 많은 칸", 20% 이하면 "적은 칸"입니다. 코스는 존 안 스윙 50개, 구종은 100개부터 표시합니다(검증: `pipeline/statcast/REPORT.md`). 다른 선수와 비교하지 않습니다.
+- 제구 지도: 노린 칸별 적중률과 평균 빗나간 거리(칸).
+- 시험: `pnpm test:web` (scipy 값과 비교).
+
+## 배트 지표(타격 시행 화면)
+
+- `public/data/bat-ref.json`: OBP 타격 POI의 배트 속도(Blast 센서, 실측), 임팩트 배트 속도·어택 앵글(마커 기반, 계산), 타구 속도(실측). 다시 만들려면 `python -I pipeline/poi_ref.py`.
+- 3D 화면의 색 관은 배트 sweet spot 궤도(임팩트 250 ms 전 ~ 50 ms 후), 빠를수록 붉습니다.
+- 확인: sweet spot 궤적으로 다시 계산한 어택 앵글이 POI 값과 중앙 오차 0.88°(임팩트 2프레임 전 구간 기준). 임팩트 앞뒤 중앙 차분은 6.89°로 맞지 않습니다. 접촉 근처에서 각도가 프레임당 약 3.5° 바뀌므로, 영상으로 어택 앵글을 잴 때는 임팩트 프레임 오차가 그대로 각도 오차가 됩니다.
 
 ## 3D 선수 모델 다시 만들기
 
@@ -98,6 +113,7 @@ data/                  원본·중간 데이터 (git 제외)
 2. SQL Editor에서 `supabase/migrations/0001_init.sql`을 실행합니다. (Supabase CLI를 쓰면 `supabase db push`)
 3. Auth에서 이메일 매직 링크를 켭니다.
 4. 영상 진단 기록: SQL Editor에서 `supabase/migrations/0002_video_sessions.sql`을 실행하고, Authentication → Sign In / Providers에서 "Allow anonymous sign-ins"를 켭니다. 공개 출시 전에는 익명 가입 남용을 막도록 CAPTCHA(Attack Protection)를 켜는 것을 권장합니다.
+5. 빠른 기록(영상 없는 기록): SQL Editor에서 `supabase/migrations/0003_reps.sql`을 실행합니다. 실행 전에는 새 칸이 없어서 클라우드 저장이 "0003 마이그레이션 필요"로 실패하고 기기에만 남습니다.
 
 ## Vercel 배포
 

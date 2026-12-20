@@ -12,7 +12,7 @@ export default function NavLinks() {
       path === n.href ||
       (n.href === "/explore" && path.startsWith("/explore")) ||
       (n.href === "/analyze" && path.startsWith("/analyze"));
-    const primaryMobile = n.href === "/explore" || n.href === "/analyze";
+    const primaryMobile = n.href === "/explore" || n.href === "/analyze" || n.href === "/report";
     return (
       <Link
         key={n.href}

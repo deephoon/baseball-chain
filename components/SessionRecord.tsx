@@ -17,17 +17,31 @@ import {
   today,
   upsertLocal,
   type OutcomeSource,
+  type PitchContext,
   type PoseModel,
   type SessionRecord as Rec,
   type SwingKind,
+  type Zone,
 } from "@/lib/session";
+import ZonePad from "./ZonePad";
 import { Badge, Button, Card, CardHeader, EvidenceBadge, Segmented, cx } from "./ui";
+
+// 영상 스윙의 공 결과(선택). 존 지도와 "약점 칸에서 내 동작 차이" 비교에 씀
+type SwingOutcome = "none" | "take" | "whiff" | "foul" | "in_play";
+const OUTCOME_OPTS: { value: SwingOutcome; label: string }[] = [
+  { value: "none", label: "안 적음" },
+  { value: "take", label: "지켜봄" },
+  { value: "whiff", label: "헛스윙" },
+  { value: "foul", label: "파울" },
+  { value: "in_play", label: "인플레이" },
+];
 
 type Unit = "kmh" | "mph";
 type Status =
   | { kind: "idle" }
   | { kind: "saving" }
-  | { kind: "saved"; cloud: boolean; reason?: string };
+  | { kind: "saved"; cloud: boolean; reason?: string }
+  | { kind: "failed" };
 
 const SOURCE_LABEL: Record<OutcomeSource, string> = {
   radar: "스피드건",
@@ -70,6 +84,8 @@ export default function SessionRecord({
   const [batSpeed, setBatSpeed] = useState("");
   const [source, setSource] = useState<OutcomeSource>("radar");
   const [note, setNote] = useState("");
+  const [zone, setZone] = useState<Zone | null>(null);
+  const [outcome, setOutcome] = useState<SwingOutcome>("none");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   const parse = (s: string, key: keyof typeof OUTCOME_RANGE): { v: number | null; bad: boolean } => {
@@ -90,6 +106,13 @@ export default function SessionRecord({
   const hasOutcome = (showPitch && ps.v !== null) || (showExit && ev.v !== null) || (showBat && bs.v !== null);
   const dirty = status.kind === "saved";
 
+  // 실제 공을 친 스윙에서 칸을 고른 경우만 상황을 남김
+  const showContext = motion === "swing" && swingKind === "ball";
+  const context: PitchContext | undefined =
+    showContext && zone
+      ? { setting: null, zone, pitchType: null, swingResult: outcome === "none" ? null : outcome, contactQuality: null, intendedZone: null }
+      : undefined;
+
   const save = async () => {
     setStatus({ kind: "saving" });
     const rec: Rec = {
@@ -97,6 +120,9 @@ export default function SessionRecord({
       createdAt: new Date().toISOString(),
       recordedOn,
       label: label.trim().slice(0, 40) || null,
+      source: "video",
+      captureId: null,
+      repIndex: null,
       motion,
       side,
       swingKind: motion === "swing" ? swingKind : null,
@@ -111,12 +137,19 @@ export default function SessionRecord({
       exitVeloKmh: showExit ? ev.v : null,
       batSpeedKmh: showBat ? bs.v : null,
       outcomeSource: hasOutcome ? source : null,
+      context,
       note: note.trim().slice(0, 500) || null,
       cloud: "local",
     };
-    upsertLocal(rec);
+    // 기기 저장이 실패하면 클라우드로만 보내지 않음(기기 기록이 기준)
+    try {
+      await upsertLocal(rec);
+    } catch {
+      setStatus({ kind: "failed" });
+      return;
+    }
     const c = await saveCloud(rec);
-    if (c.ok) upsertLocal({ ...rec, cloud: "saved" });
+    if (c.ok) await upsertLocal({ ...rec, cloud: "saved" }).catch(() => {});
     setStatus(c.ok ? { kind: "saved", cloud: true } : { kind: "saved", cloud: false, reason: c.reason });
   };
 
@@ -155,6 +188,13 @@ export default function SessionRecord({
                   { value: "empty", label: "빈 스윙" },
                 ]}
               />
+            </div>
+          )}
+          {showContext && (
+            <div className="flex flex-col gap-2 text-xs text-ink-3">
+              공이 들어온 칸과 결과(선택) · 내 리포트의 존 지도에 함께 쌓입니다
+              <ZonePad label="공이 들어온 칸" size="sm" value={zone} onPick={(z) => setZone(zone === z ? null : z)} />
+              {zone && <Segmented label="결과" size="xs" value={outcome} onChange={setOutcome} options={OUTCOME_OPTS} className="flex-wrap" />}
             </div>
           )}
           <label className="flex flex-col gap-1 text-xs text-ink-3">
@@ -206,6 +246,9 @@ export default function SessionRecord({
               </span>
             ))}
           {status.kind === "idle" && "기록은 아래 '내 기록'에서 보고 CSV로 내려받을 수 있습니다."}
+          {status.kind === "failed" && (
+            <span className="font-medium text-ink">이 기기에 저장하지 못했습니다. 브라우저 저장 공간·사생활 보호 모드를 확인하세요.</span>
+          )}
         </span>
       </div>
     </Card>

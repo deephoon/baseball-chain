@@ -22,6 +22,7 @@ import {
 import { POST_EVENT_MS, computeChain, inputFromTrial, loadChainRef, quantile, type ChainKey, type ChainResult, type RefRow } from "@/lib/chain";
 import { Badge, Button, ButtonLink, Card, CardHeader, EvidenceBadge, Kbd, Segmented, cx } from "./ui";
 import { CHAIN_COLORS } from "./EnergyChart";
+import BatPanel from "./BatPanel";
 
 const TrialScene = dynamic(() => import("./TrialScene"), {
   ssr: false,
@@ -537,6 +538,11 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
             </div>
           </Card>
         </div>
+        {!isPitch && (
+          <div className="lg:col-span-8">
+            <BatPanel id={h.id} />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -3,45 +3,28 @@
 // 내 진단 기록 목록입니다. 결과값(구속·타구 속도)을 적은 기록이 쌓이면
 // 영상 지표와 결과의 관계를 점그림으로 보여 줍니다. 기록 수가 적으면 해석하지 말라고 안내합니다.
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   deleteCloud,
-  loadLocal,
+  recordsError,
+  recordsServerSnapshot,
+  recordsSnapshot,
   removeLocal,
+  subscribeRecords,
+  syncCloud,
   toCsv,
   type SessionRecord,
 } from "@/lib/session";
 import { Badge, Button, Card, CardHeader, EvidenceBadge, Segmented } from "./ui";
 
-// localStorage를 외부 저장소로 구독합니다. 같은 문자열이면 같은 배열을 돌려줘야 다시 그리지 않습니다.
-let cacheRaw: string | null = null;
-let cacheList: SessionRecord[] = [];
-function snapshot(): SessionRecord[] {
-  const raw = window.localStorage.getItem("bc.videoSessions.v1");
-  if (raw !== cacheRaw) {
-    cacheRaw = raw;
-    cacheList = loadLocal();
-  }
-  return cacheList;
-}
-const EMPTY: SessionRecord[] = [];
-function subscribe(cb: () => void) {
-  window.addEventListener("bc-sessions", cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    window.removeEventListener("bc-sessions", cb);
-    window.removeEventListener("storage", cb);
-  };
-}
-
 type XKey = "pelvisTurn" | "gapTorsoPelvis" | "gapArmTorso" | "footMs" | "sepMaxDeg" | "kneeEventDeg";
 const X_OPTS: { value: XKey; label: string; unit: string; get: (r: SessionRecord) => number | null }[] = [
-  { value: "gapTorsoPelvis", label: "골반→몸통 간격", unit: "ms", get: (r) => r.metrics.gapsMs.torsoPelvis },
-  { value: "gapArmTorso", label: "몸통→팔 간격", unit: "ms", get: (r) => r.metrics.gapsMs.armTorso },
-  { value: "pelvisTurn", label: "골반 45° 회전(이벤트 전)", unit: "ms", get: (r) => (r.metrics.turnMs ? -r.metrics.turnMs.pelvis : null) },
-  { value: "footMs", label: "착지→이벤트", unit: "ms", get: (r) => (r.metrics.footMs === null ? null : -r.metrics.footMs) },
-  { value: "sepMaxDeg", label: "최대 분리각", unit: "°", get: (r) => r.metrics.sepMaxDeg },
-  { value: "kneeEventDeg", label: "이벤트 때 앞무릎", unit: "°", get: (r) => r.metrics.kneeEventDeg },
+  { value: "gapTorsoPelvis", label: "골반→몸통 간격", unit: "ms", get: (r) => r.metrics?.gapsMs.torsoPelvis ?? null },
+  { value: "gapArmTorso", label: "몸통→팔 간격", unit: "ms", get: (r) => r.metrics?.gapsMs.armTorso ?? null },
+  { value: "pelvisTurn", label: "골반 45° 회전(이벤트 전)", unit: "ms", get: (r) => (r.metrics?.turnMs ? -r.metrics.turnMs.pelvis : null) },
+  { value: "footMs", label: "착지→이벤트", unit: "ms", get: (r) => (r.metrics?.footMs == null ? null : -r.metrics.footMs) },
+  { value: "sepMaxDeg", label: "최대 분리각", unit: "°", get: (r) => r.metrics?.sepMaxDeg ?? null },
+  { value: "kneeEventDeg", label: "이벤트 때 앞무릎", unit: "°", get: (r) => r.metrics?.kneeEventDeg ?? null },
 ];
 
 function outcomeOf(r: SessionRecord): { v: number; label: string } | null {
@@ -68,17 +51,31 @@ const MOTION_LABEL = { swing: "타격", pitch: "투구" } as const;
 const KIND_LABEL = { ball: "실제 타격", tee: "티 배팅", empty: "빈 스윙" } as const;
 
 export default function SessionHistory() {
-  const list = useSyncExternalStore(subscribe, snapshot, () => EMPTY);
+  const list = useSyncExternalStore(subscribeRecords, recordsSnapshot, recordsServerSnapshot);
+  const storeError = useSyncExternalStore(subscribeRecords, recordsError, () => null);
   const [motion, setMotion] = useState<"swing" | "pitch">("swing");
   const [xKey, setXKey] = useState<XKey>("pelvisTurn");
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const rows = useMemo(() => list.filter((r) => r.motion === motion), [list, motion]);
+  const [syncNote, setSyncNote] = useState<string | null>(null);
+  // 영상 지표 점그림·표는 영상 기록만. 손 기록은 존 지도에서 씀
+  const rows = useMemo(() => list.filter((r) => r.motion === motion && r.metrics !== null), [list, motion]);
+
+  // 화면을 열 때 한 번 클라우드와 맞춤(못 올린 기록 올리기 + 같은 기기 계정의 기록 받아 오기)
+  useEffect(() => {
+    let alive = true;
+    void syncCloud().then((s) => {
+      if (alive && !s.ok) setSyncNote(s.reason);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   if (list.length === 0) {
     return (
       <Card as="section">
         <CardHeader title="내 기록" hint="진단 결과를 저장하면 여기에 쌓입니다. 영상은 저장하지 않고, 추정 지표와 입력한 결과값만 저장합니다." />
-        <p className="px-4 pb-4 pt-3 text-sm text-ink-3 md:px-5">아직 저장한 기록이 없습니다.</p>
+        <p className="px-4 pb-4 pt-3 text-sm text-ink-3 md:px-5">{storeError ?? "아직 저장한 기록이 없습니다."}</p>
       </Card>
     );
   }
@@ -98,7 +95,7 @@ export default function SessionHistory() {
       return;
     }
     setDeleteError(null);
-    removeLocal(r.id);
+    await removeLocal(r.id).catch(() => setDeleteError(`${r.recordedOn} 기록을 이 기기에서 지우지 못함`));
   };
 
   return (
@@ -118,6 +115,7 @@ export default function SessionHistory() {
           {deleteError}
         </p>
       )}
+      {syncNote && <p className="mx-4 mt-3 text-xs text-ink-3 md:mx-5">클라우드와 맞추지 못함 · {syncNote} 기기 기록은 그대로 남아 있습니다.</p>}
       <div className="grid gap-5 px-4 pb-4 pt-4 md:px-5 md:pb-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Relation rows={rows} xKey={xKey} setXKey={setXKey} />
         <div className="max-h-80 overflow-auto rounded-lg ring-1 ring-inset ring-line">
@@ -145,9 +143,9 @@ export default function SessionHistory() {
                     <td className="px-3 py-2">
                       {r.label ?? "—"}
                       {r.swingKind && <span className="ml-1 text-ink-3">· {KIND_LABEL[r.swingKind]}</span>}
-                      {r.poseModel.includes("motionbert") && <Badge tone="violet" className="ml-1">3D 보정</Badge>}
+                      {r.poseModel?.includes("motionbert") && <Badge tone="violet" className="ml-1">3D 보정</Badge>}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{r.metrics.footMs === null ? "—" : `${Math.round(-r.metrics.footMs)} ms`}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{r.metrics?.footMs == null ? "—" : `${Math.round(-r.metrics.footMs)} ms`}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{o ? `${o.label} ${o.v}` : "—"}</td>
                     <td className="px-3 py-2 text-right">
                       <button

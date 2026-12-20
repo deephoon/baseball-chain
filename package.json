@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test:pipeline": "cd pipeline && python3 -m pytest -q tests",
+    "test:web": "node --test --experimental-strip-types --no-warnings scripts/*.test.ts",
     "chain-ref": "node --experimental-strip-types --no-warnings scripts/chain-ref.ts"
   },
   "dependencies": {

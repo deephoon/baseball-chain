@@ -9,6 +9,7 @@ import { ContactShadows, Environment, Grid, Lightformer, OrbitControls } from "@
 import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
 import HumanBody from "./HumanBody";
 import FlowPath from "./FlowPath";
+import SwingPath from "./SwingPath";
 import { flowField, thermal, type FlowField } from "@/lib/flow";
 import * as THREE from "three";
 import { jointAt, markerAt, series, value, type Trial } from "@/lib/trial";
@@ -408,6 +409,7 @@ export default function TrialScene({
         </Suspense>
       )}
       {mode === "flow" && <FlowPath trial={trial} frameRef={frameRef} flow={flow} />}
+      {trial.motionType === "swing" && <SwingPath trial={trial} />}
       {/* 바닥 그림자 수신 평면 + 접지 부드러운 그림자 */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center[0], 0.0005, center[2]]} receiveShadow>
         <planeGeometry args={[12, 12]} />
