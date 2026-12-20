@@ -597,6 +597,50 @@ test("peersFor: 최대 3명 · 자기 제외 · 차이 상위 3개", () => {
   assert.ok(ps.every((p) => p.athlete !== d.trials[id].athlete));
 });
 
+// F2: 차이 크기(z)의 SD도 그 선수 시행을 뺀 분포(REVIEW R-11)
+test("F2 peersFor 변이: 본인 다른 시행 값을 극단값으로 바꿔도 z · 차이 순서 불변", () => {
+  for (const [d, id] of [[DATA.pitch, "pitch-1031_2"], [DATA.swing, Object.keys(DATA.swing.trials)[0]]] as const) {
+    const me = d.trials[id];
+    const base = peersFor(d, id);
+    assert.ok(base.length > 0, id);
+    const m = clone(d);
+    let touched = 0;
+    for (const [tid, t] of Object.entries(m.trials)) {
+      if (tid === id || t.athlete !== me.athlete) continue;
+      for (const k of Object.keys(t.v)) t.v[k] = t.v[k] * 1000 + 1e6;
+      touched++;
+    }
+    assert.ok(touched > 0, `${id}: 같은 선수 다른 시행 있음`);
+    const after = peersFor(m, id);
+    assert.deepEqual(
+      after.map((p) => p.diffs.map((x) => [x.code, x.z])),
+      base.map((p) => p.diffs.map((x) => [x.code, x.z])),
+    );
+  }
+});
+
+// F8: 비교는 기준이 같은 숫자끼리, 설명용 지표는 차이 상위에서 뺌, 엔진이 안 읽는 diffs는 자료에 없음
+test("F8 peersFor: 결과는 선수 평균끼리(상대 평균 > 내 평균), 설명용 지표 제외", () => {
+  for (const d of [DATA.pitch, DATA.swing]) {
+    for (const id of Object.keys(d.trials)) {
+      const me = d.trials[id];
+      const mine = Object.values(d.trials).filter((t) => t.athlete === me.athlete);
+      const avg = mine.reduce((a, t) => a + t.outcome, 0) / mine.length;
+      for (const p of peersFor(d, id)) {
+        assert.ok(Math.abs(p.mineOutcome - avg) < 1e-9, `${id} mineOutcome`);
+        assert.ok(p.outcome > p.mineOutcome, `${id} → ${p.trial}: 상대 평균 ${p.outcome} ≤ 내 평균 ${p.mineOutcome}`);
+        for (const x of p.diffs) assert.ok(!EXPLAIN_ONLY.includes(x.code), `${id} 설명용 ${x.code}`);
+      }
+    }
+  }
+});
+
+test("F8 자료: peers[]에 엔진이 읽지 않는 diffs 칸 없음", () => {
+  for (const d of [DATA.pitch, DATA.swing]) {
+    for (const ps of Object.values(d.peers)) for (const p of ps) assert.equal("diffs" in p, false);
+  }
+});
+
 // ---------- 영상 지표 ----------
 
 const refRows = (readJson("public/data/chain-ref.json") as { pitch: RefRow[]; swing: RefRow[] });

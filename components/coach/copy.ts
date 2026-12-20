@@ -144,11 +144,14 @@ export const COPY = {
   tipAll: "전체",
 
   // 비슷한 선수
-  peersTitle: (outcome: string) => `비슷한 체격 · 동작에서 ${subj(outcome)} 더 빠른 선수`,
-  peersHint: "체격과 동작이 가까운 선수 중 결과가 더 높은 선수예요. 차이가 큰 통과 지표 3개를 보여 줘요.",
+  peersTitle: (outcome: string) => `비슷한 체격 · 동작에서 선수 평균 ${subj(outcome)} 더 빠른 선수`,
+  peersHint: "체격과 동작이 가까운 선수 중 선수 평균 결과가 더 높은 선수예요. 아래 지표는 이 기록과 그 선수의 최고 기록을 견준 값이고, 차이가 큰 통과 지표 3개를 보여 줘요.",
   peerHead: (outcome: string) => `선수 평균 ${outcome}`,
+  // 기준이 같은 숫자끼리: 결과는 선수 평균끼리, 지표는 기록끼리
+  peerOutcome: (mine: string, theirs: string) => `내 평균 ${mine} → 상대 평균 ${theirs}`,
+  peerPair: (mine: string, theirs: string) => `이 기록 ${mine} → 상대 기록 ${theirs}`,
   peerDist: (d: number) => `가까운 정도 ${d.toFixed(2)} · 작을수록 비슷`,
-  peerDiff: (name: string, abs: string, bigger: boolean) => `${subj(name)} 지금보다 ${abs} ${bigger ? "컸어요" : "작았어요"}`,
+  peerDiff: (name: string, abs: string, bigger: boolean) => `${subj(name)} 이 기록보다 ${abs} ${bigger ? "컸어요" : "작았어요"}`,
   peerOpen: "이 선수 기록 열기",
   peersEmpty: "견줄 만한 선수를 찾지 못했어요",
   peersEmptyDetail: "측정 선수 중 가장 빠른 쪽이면 더 빠른 비슷한 선수가 없을 수 있어요.",

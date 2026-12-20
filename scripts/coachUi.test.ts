@@ -349,7 +349,7 @@ test("비슷한 선수 문장: 화면이 숫자로 만들고 mph 없음, fractio
           assert.ok(!s.includes("mph"), s);
           if (x.unit === "fraction") {
             nFrac++;
-            assert.match(s, /지금보다 키의 \d+\.\d% /, s);
+            assert.match(s, /이 기록보다 키의 \d+\.\d% /, s);
           }
         }
       }
@@ -443,6 +443,8 @@ function copyTexts(): string[] {
     peersTitle: () => [COPY.peersTitle(P.outcome.name), COPY.peersTitle(S.outcome.name)],
     peerHead: () => [COPY.peerHead(P.outcome.name)],
     peerDist: () => [COPY.peerDist(1.33)],
+    peerOutcome: () => [COPY.peerOutcome("82.4 mph", "85.1 mph")],
+    peerPair: () => [COPY.peerPair("12.0°", "15.5°")],
     peerDiff: () =>
       Object.keys(P.trials)
         .slice(0, 100)
@@ -498,7 +500,64 @@ test("문구: 조사 · 수량 단위", () => {
   assert.equal(COPY.energyHeadline({ name: "뒤 고관절 에너지 생성(다리 최고점→착지)", value: 1.786 }, null), "에너지를 가장 많이 만든 관절은 뒤 고관절이에요(1.79 J/kg).");
   assert.equal(COPY.energyHeadline({ name: "던지는 어깨 에너지 생성(착지→릴리스)", value: 0.41 }, null), "에너지를 가장 많이 만든 관절은 던지는 어깨예요(0.41 J/kg).");
   // 끝 괄호 묶음은 건너뛰고 그 앞 낱말로 조사(엔진 subjectParticle 규칙)
-  assert.equal(COPY.peerDiff("손 경로 길이(배트 가속→임팩트)", "키의 2.1%", true), "손 경로 길이(배트 가속→임팩트)가 지금보다 키의 2.1% 컸어요");
-  assert.equal(COPY.peerDiff("팔 각도(암 슬롯)", "2.0°", true), "팔 각도(암 슬롯)가 지금보다 2.0° 컸어요");
-  assert.equal(COPY.peerDiff("몸통 최고 회전 속도", "12°/s", false), "몸통 최고 회전 속도가 지금보다 12°/s 작았어요");
+  // 비교 기준을 "이 기록"으로 밝힘(F8: 지표 차이는 이 기록 · 상대 기록 시행 값끼리)
+  assert.equal(COPY.peerDiff("손 경로 길이(배트 가속→임팩트)", "키의 2.1%", true), "손 경로 길이(배트 가속→임팩트)가 이 기록보다 키의 2.1% 컸어요");
+  assert.equal(COPY.peerDiff("팔 각도(암 슬롯)", "2.0°", true), "팔 각도(암 슬롯)가 이 기록보다 2.0° 컸어요");
+  assert.equal(COPY.peerDiff("몸통 최고 회전 속도", "12°/s", false), "몸통 최고 회전 속도가 이 기록보다 12°/s 작았어요");
+});
+
+// ---------- F6 · F8: 근거 라벨 · 비슷한 선수 비교 기준 ----------
+
+const src = (p: string) => readFileSync(new URL(p, root), "utf8");
+// 함수 본문 잘라 보기: "function NAME(" 부터 다음 "\n// ----------" 또는 파일 끝까지
+const fnBody = (file: string, name: string) => {
+  const s = src(file);
+  const i = s.indexOf(`function ${name}(`);
+  assert.ok(i >= 0, `${file} ${name}`);
+  const j = s.indexOf("\n// ----------", i);
+  return s.slice(i, j < 0 ? undefined : j);
+};
+
+test("F6 근거 대조: 자료 · lib/compare METRICS · 화면 고정 라벨이 같은 규칙(마커 기반 = 계산)", async () => {
+  const { METRICS } = await import("../lib/compare.ts");
+  // 자료: 각도 · 각속도(마커 좌표 유래)는 모두 계산, 결과 변수 근거도 자료에 실림
+  for (const d of [DATA.pitch, DATA.swing]) {
+    for (const m of d.metrics) if (["deg", "deg/s"].includes(m.unit)) assert.equal(m.evidence, "계산", m.code);
+  }
+  assert.equal(DATA.pitch.outcome.evidence, "실측");
+  assert.equal(DATA.swing.outcome.evidence, "계산");
+  const aa = DATA.swing.metrics.find((m) => m.code === "attack_angle_contact_x")!;
+  assert.equal(aa.evidence, "계산");
+  // lib/compare METRICS: 어택 앵글은 자료와 같이 계산, Blast 센서 배트 속도만 실측
+  assert.equal(METRICS.swing.find((m) => m.key === "attackDeg")!.evidence, aa.evidence);
+  assert.equal(METRICS.swing.find((m) => m.key === "batSpeedKmh")!.evidence, "실측");
+  // BatPanel: 마커 배트 속도(코칭 결과 변수와 같은 값)는 자료의 결과 근거와 같음
+  const bat = src("components/BatPanel.tsx");
+  assert.match(bat, new RegExp(`key: "batContactKmh"[^}]*kind: "${DATA.swing.outcome.evidence}"`));
+  assert.match(bat, new RegExp(`key: "attackDeg"[^}]*kind: "${aa.evidence}"`));
+  // 코칭 화면은 결과 · 지표 근거를 자료에서 읽음(고정 "실측" 없음)
+  for (const f of ["components/coach/PeerList.tsx", "components/coach/BattedBall.tsx"]) assert.ok(!src(f).includes('kind="실측"'), f);
+});
+
+test("F6 근거 누락: 비슷한 선수 차이 수치 · 패턴 열지도 · 비교 띠 · 통과율에 근거 라벨", () => {
+  const peer = src("components/coach/PeerList.tsx");
+  assert.match(peer, /<EvidenceBadge kind=\{d\.evidence\}/);
+  assert.match(peer, /<EvidenceBadge kind=\{data\.outcome\.evidence\}/);
+  for (const name of ["HeatmapCard", "CompareStrip", "InsightCard"]) assert.match(fnBody("components/Patterns.tsx", name), /<EvidenceBadge kind="계산"/, name);
+  // 통과율 목록 머리에도 라벨(타격 카드 머리는 "해석은 추정" 배지라 따로 필요)
+  assert.match(fnBody("components/Patterns.tsx", "InsightCard"), /리그별 3단계[\s\S]{0,400}<EvidenceBadge kind="계산"/);
+  for (const d of [DATA.pitch, DATA.swing]) {
+    for (const id of Object.keys(d.trials).slice(0, 50)) {
+      for (const p of peersFor(d, id)) for (const x of p.diffs) assert.ok(["실측", "계산", "추정"].includes(x.evidence), x.code);
+    }
+  }
+});
+
+test("F8 비슷한 선수 문구: 결과는 선수 평균끼리, 지표는 기록끼리 나란히", () => {
+  assert.equal(COPY.peersTitle("구속"), "비슷한 체격 · 동작에서 선수 평균 구속이 더 빠른 선수");
+  assert.equal(COPY.peerOutcome("82.4 mph", "85.1 mph"), "내 평균 82.4 mph → 상대 평균 85.1 mph");
+  assert.equal(COPY.peerPair("12.0°", "15.5°"), "이 기록 12.0° → 상대 기록 15.5°");
+  const peer = src("components/coach/PeerList.tsx");
+  assert.match(peer, /COPY\.peerOutcome\(/);
+  assert.match(peer, /p\.mineOutcome/);
 });

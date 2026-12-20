@@ -36,6 +36,21 @@ NORM = {
     "N": ("bw", "N/BW"), "J": ("kg", "J/kg"), "N·m": ("bwh", "N·m/(BW·H)"), "s": ("ms", "ms"),
 }
 
+# 근거 규칙(REVIEW R-01, docs/DESIGN_V3_SPEC.md 근거 라벨): 장비가 직접 잰 값만 실측
+# - 실측: 구속 · 타구 속도 · 배트 센서(Blast) 속도 · 힘판 힘 최대값(원값, 체중 나눔 포함)
+# - 계산: 그 밖에 마커 좌표 · 힘판 값으로 구한 각도 · 각속도 · 시간 · 적분 · 에너지
+# 아래 표의 근거 칸은 초안이고 최종 근거는 evidence_of()가 정함
+MEASURED = {"pitch_speed_mph", "exit_velo_mph_x", "blast_bat_speed_mph_x", "lead_vert_peak"}
+MEASURED_RE = re.compile(r"^(lead|rear)_grf_(x|y|z|mag)_max$")
+
+
+def evidence_of(code: str, draft: str) -> str:
+    """지표 근거 라벨. 식별자(빈 값) · 추정은 그대로, 실측은 MEASURED 규칙만, 나머지는 계산."""
+    if draft in ("", "추정"):
+        return draft
+    return "실측" if code in MEASURED or MEASURED_RE.match(code) else "계산"
+
+
 # ── 투구: 열마다 (이름, 원 단위, 국면, 부위, 근거). 상태 규칙은 RULES_P
 P = {
     "session_pitch": ("시행 ID", "", "", "", ""), "session": ("세션 ID", "", "", "", ""),
@@ -293,7 +308,7 @@ def classify(motion: str, raw: Path) -> dict:
             name, unit, phase, body, evid = hitting_spec(col, desc.get(col, ""))
             rule = hitting_rule(col)
         e = {"code": col, "source": "poi", "name": name, "unit_raw": unit, "phase": phase, "body": body,
-             "evidence": evid, "definition": desc.get(col, "")}
+             "evidence": evidence_of(col, evid), "definition": desc.get(col, "")}
         if rule:
             e.update(status="exclude", reason=rule)
         entries[col] = e
@@ -303,7 +318,8 @@ def classify(motion: str, raw: Path) -> dict:
         if f["motion"] not in ("both", motion):
             continue
         entries[col] = {"code": col, "source": "derived", "name": f["name"], "unit_raw": f["unit"], "unit": f["unit"],
-                        "phase": f["phase"], "body": f["body"], "evidence": f["evidence"], "definition": f["definition"]}
+                        "phase": f["phase"], "body": f["body"], "evidence": evidence_of(col, f["evidence"]),
+                        "definition": f["definition"]}
         if col in RULES_D:
             entries[col].update(status="exclude", reason=RULES_D[col])
         values[col] = feat[col].reindex(poi.index)

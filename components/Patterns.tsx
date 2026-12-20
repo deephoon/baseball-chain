@@ -247,9 +247,12 @@ function InsightCard({ mode, S, other, unit }: { mode: Mode; S: ModeSummary; oth
         </p>
       ))}
       <div className="h-px bg-line" />
-      <p className="text-lab text-ink-2">
-        {pitch ? "리그별 3단계 최종 통과율" : `리그별 3단계 통과율${falls ? " (상위 리그일수록 낮아요)" : ""}`}
-      </p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-lab text-ink-2">
+          {pitch ? "리그별 3단계 최종 통과율" : `리그별 3단계 통과율${falls ? " (상위 리그일수록 낮아요)" : ""}`}
+        </p>
+        <EvidenceBadge kind="계산" />
+      </div>
       <ul className="flex flex-col gap-2">
         {S.levels.map((l) => {
           const p = l.n ? pct(l.pass, l.n) : null;
@@ -291,6 +294,7 @@ function CompareStrip({ data, mode, onFlip }: { data: PatternsSummary; mode: Mod
     <section className="card card-sm flex flex-wrap items-center justify-between gap-3" aria-label="투구와 타격 정상 연쇄 비율 비교">
       <div className="flex flex-wrap items-center gap-3">
         <Badge>투구 vs 타격 요약</Badge>
+        <EvidenceBadge kind="계산" />
         <span className="text-[13px] text-ink-2">
           {part("pitch")} · {part("swing")}
         </span>
@@ -354,9 +358,13 @@ function HeatmapCard({
     <section className="card card-p flex flex-col gap-4" aria-labelledby={titleId}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={titleId} className="text-h3 text-ink">
-            {noun.name} · 리그 × {noun.band}별 {HEAT_METRICS[metric].name}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id={titleId} className="text-h3 text-ink">
+              {noun.name} · 리그 × {noun.band}별 {HEAT_METRICS[metric].name}
+            </h2>
+            {/* 칸 값 전체(비율 · 간격 · 각도)가 기록 값으로 계산한 집계 */}
+            <EvidenceBadge kind="계산" />
+          </div>
           <p className="mt-1 text-sup text-ink-3">5건 미만 구간은 신뢰도를 위해 수치를 숨겼어요. 칸을 누르면 해당 선수군 목록으로 바로 이동해요.</p>
         </div>
         <Segmented

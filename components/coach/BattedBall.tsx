@@ -7,6 +7,7 @@ import type { BattedResult } from "@/lib/coach";
 import { formatSpeed, mphToKmh, unitLabel } from "@/lib/units";
 import { TermTip } from "../overlays";
 import { Speed, useSpeedUnit } from "../Speed";
+import type { Evidence } from "@/lib/glossary";
 import { Badge, EvidenceBadge, cx } from "../ui";
 import { COPY } from "./copy";
 import type { LaunchParts } from "./model";
@@ -88,11 +89,14 @@ export const BattedBall = memo(function BattedBall({
   result,
   parts,
   batSpeedMph,
+  batSpeedEvidence,
   machineMph,
 }: {
   result: BattedResult | null;
   parts: LaunchParts | null;
   batSpeedMph: number | null;
+  // 배트 속도 근거(자료 outcome.evidence, 마커 기반이면 계산)
+  batSpeedEvidence: Evidence;
   // 머신 공 속도(자료 batted.machine_mph)
   machineMph: number | null;
 }) {
@@ -119,7 +123,7 @@ export const BattedBall = memo(function BattedBall({
           {batSpeedMph !== null && (
             <div>
               <p className="flex items-center gap-1.5 text-sup text-ink-3">
-                {COPY.batSpeedLabel} <EvidenceBadge kind="실측" />
+                {COPY.batSpeedLabel} <EvidenceBadge kind={batSpeedEvidence} />
               </p>
               <p className="mt-0.5 font-mono text-d3 tabular-nums text-ink">
                 <Speed kmh={mphToKmh(batSpeedMph)} withUnit={false} />
