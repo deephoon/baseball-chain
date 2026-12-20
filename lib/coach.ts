@@ -68,7 +68,8 @@ export type Curves = {
   channels: CurveChannel[];
 };
 
-export type Peer = { trial: string; athlete: string; outcome: number; dist: number };
+// diffs = 상대 선수 평균 − 이 선수 평균(B 통과 지표, 분석 G). 화면 비교는 peersFor가 시행 값으로 다시 계산
+export type Peer = { trial: string; athlete: string; outcome: number; dist: number; diffs?: Record<string, number> };
 
 export type VideoMetric = { code: string; name: string; unit: string; assoc: Assoc };
 export type Video = { metrics: VideoMetric[] };
@@ -102,6 +103,14 @@ export type Batted = {
     cv_r2: number;
     ci: [number, number];
     coef: { intercept: number; attack_angle: number; contact_depth: number };
+  };
+  // 같은 모델을 모션캡처 접촉 깊이(시행 v의 contact_depth, 키 대비 비율)로 적합한 것. 시행 값만으로 추정할 때 씀
+  la_model_mocap?: {
+    pass: boolean;
+    cv_r2: number;
+    ci: [number, number];
+    coef: { intercept: number; attack_angle: number; contact_depth: number };
+    depth: string;
   };
   distance: {
     coef: { intercept: number; exit_velo: number; la: number; la2: number };
@@ -406,22 +415,25 @@ export type BattedResult = {
   launchAngle: number | null;
 };
 
-// 타구 설명. 발사각 = 절편 + 어택 앵글 계수 × attack_angle_contact_x(deg) + 깊이 계수 × poi_z_in(HitTrax 인치)
-// 시행 v의 contact_depth는 키 대비 비율(fraction)이라 단위가 달라 쓰지 않음
+// 타구 설명. 발사각 = 절편 + 어택 앵글 계수 × attack_angle_contact_x(deg) + 깊이 계수 × 접촉 깊이
+// 접촉 깊이 단위가 둘이라 모델도 둘: poi_z_in(HitTrax 인치) → la_model, contact_depth(키 대비 비율, 시행 v) → la_model_mocap
+// 둘 다 있으면 HitTrax 쪽 우선. 해당 모델이 게이트 미통과면 null
 export function battedBall(
   data: CoachData,
-  values: { attack_angle_contact_x?: number | null; poi_z_in?: number | null },
+  values: { attack_angle_contact_x?: number | null; poi_z_in?: number | null; contact_depth?: number | null },
 ): BattedResult | null {
   const b = data.batted;
   if (!b) return null;
+  const fin = (x: number | null | undefined): x is number => x != null && Number.isFinite(x);
   const aa = values.attack_angle_contact_x;
-  const depth = values.poi_z_in;
-  const ok = b.la_model.pass && aa != null && Number.isFinite(aa) && depth != null && Number.isFinite(depth);
-  const c = b.la_model.coef;
-  return {
-    evSlope: { slope: b.ev_slope.slope, ci: b.ev_slope.ci },
-    launchAngle: ok ? c.intercept + c.attack_angle * (aa as number) + c.contact_depth * (depth as number) : null,
-  };
+  let launchAngle: number | null = null;
+  if (fin(aa)) {
+    const hit = fin(values.poi_z_in) && b.la_model.pass ? { m: b.la_model, d: values.poi_z_in } : null;
+    const mo = !hit && fin(values.contact_depth) && b.la_model_mocap?.pass ? { m: b.la_model_mocap, d: values.contact_depth } : null;
+    const use = hit ?? mo;
+    if (use) launchAngle = use.m.coef.intercept + use.m.coef.attack_angle * aa + use.m.coef.contact_depth * use.d;
+  }
+  return { evSlope: { slope: b.ev_slope.slope, ci: b.ev_slope.ci }, launchAngle };
 }
 
 // ---------- 에너지 경로 (투구) ----------
@@ -468,7 +480,7 @@ export type PeerDiff = {
   text: string;
 };
 
-export type PeerItem = Peer & { diffs: PeerDiff[] };
+export type PeerItem = Omit<Peer, "diffs"> & { diffs: PeerDiff[] };
 
 // 비슷한 체격 · 동작이면서 결과가 더 좋은 선수(최대 3명)와 B 통과 지표 차이 상위 3개
 export function peersFor(data: CoachData, trialId: string): PeerItem[] {

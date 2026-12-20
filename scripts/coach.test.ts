@@ -76,7 +76,8 @@ for (const motion of ["pitch", "swing"] as const) {
       assert.equal(m.assoc !== undefined, m.candidate, `${w}.assoc 유무`);
       if (m.assoc) checkAssoc(m.assoc as unknown as Record<string, unknown>, w);
     }
-    const codes = new Set(d.metrics.map((m) => m.code));
+    // 시행 값 키 = 지표 정의 + 에너지 경로 표의 설명용 관절(투구)
+    const codes = new Set([...d.metrics.map((m) => m.code), ...(d.energy?.joints.map((j) => j.code) ?? [])]);
     for (const [id, t] of Object.entries(d.trials)) {
       assert.ok(isStr(t.athlete) && isNum(t.outcome) && isStr(t.level), `trials.${id}`);
       for (const [k, v] of Object.entries(t.v)) {
@@ -478,13 +479,20 @@ test("battedBall: 발사각 = 절편 + 어택 앵글 · 계수 + poi_z(인치) �
   assert.ok(Math.abs(r.launchAngle! - (c.intercept + c.attack_angle * 10 + c.contact_depth * 5)) < 1e-12);
   assert.ok(Math.abs(battedBall(d, { attack_angle_contact_x: 10, poi_z_in: 5 })!.launchAngle! - (11.68 + 6.817 + 0.523)) < 1e-9);
   assert.equal(r.evSlope.slope, 1.12);
-  // 시행 v에는 poi_z가 없음 → 발사각 null (contact_depth는 비율이라 쓰지 않음)
-  const t = Object.values(d.trials)[0];
-  assert.equal(battedBall(d, t.v)!.launchAngle, null);
+  // 시행 v(poi_z 없음, contact_depth = 키 대비 비율) → 모션캡처 깊이 모델로 추정
+  const t = Object.values(d.trials).find((x) => x.v.attack_angle_contact_x != null && x.v.contact_depth != null)!;
+  const cm = d.batted!.la_model_mocap!.coef;
+  const est = battedBall(d, t.v)!.launchAngle!;
+  assert.ok(Math.abs(est - (cm.intercept + cm.attack_angle * t.v.attack_angle_contact_x + cm.contact_depth * t.v.contact_depth)) < 1e-9);
+  // 둘 다 있으면 HitTrax 인치 모델 우선
+  const both = battedBall(d, { attack_angle_contact_x: 10, poi_z_in: 5, contact_depth: 0.1 })!.launchAngle!;
+  assert.ok(Math.abs(both - (c.intercept + c.attack_angle * 10 + c.contact_depth * 5)) < 1e-12);
   assert.equal(battedBall(d, { attack_angle_contact_x: 10 })!.launchAngle, null);
   const off = clone(d);
   off.batted!.la_model.pass = false;
+  off.batted!.la_model_mocap!.pass = false;
   assert.equal(battedBall(off, { attack_angle_contact_x: 10, poi_z_in: 5 })!.launchAngle, null);
+  assert.equal(battedBall(off, t.v)!.launchAngle, null);
   assert.equal(battedBall(DATA.pitch, { attack_angle_contact_x: 10, poi_z_in: 5 }), null);
 });
 

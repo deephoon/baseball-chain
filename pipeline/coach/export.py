@@ -140,16 +140,23 @@ def export(motion: str) -> Path:
             m["assoc"] = assoc_block(B["metrics"][e["code"]])
         metrics.append(m)
     codes = [e["code"] for e in cols]
+    # 에너지 경로 표의 설명용 관절(결과 인접이라 use 아님)도 시행 값은 넣음. 화면 표와 백분위용
+    extra = []
+    if motion == "pitching":
+        extra = [j["code"] for j in load("E_energy.json")["joints"] if j["code"] not in codes and j["code"] in T.columns]
 
     trials = {}
     for sid, row in T.iterrows():
-        v = {c: sig(row[c], 3) for c in codes if pd.notna(row[c])}
+        v = {c: sig(row[c], 3) for c in codes + extra if pd.notna(row[c])}
         trials[f"{prefix}-{sid}"] = {"athlete": row["user"], "outcome": sig(row["outcome"]), "level": row["level"], "v": v}
 
     peers = {}
     for sid, row in T.iterrows():
+        # diffs = 상대 선수 평균 − 이 선수 평균(B 통과 지표, 분석 G 결과)
         peers[f"{prefix}-{sid}"] = [{"trial": f"{prefix}-{p['trial']}", "athlete": p["athlete"], "outcome": sig(p["outcome"]),
-                                     "dist": sig(p["dist"], 3)} for p in G.get(row["user"], [])]
+                                     "dist": sig(p["dist"], 3),
+                                     "diffs": {k: sig(x, 3) for k, x in p.get("diffs", {}).items() if pd.notna(x)}}
+                                    for p in G.get(row["user"], [])]
 
     doc = {
         "version": 1, "built": dt.date.today().isoformat(), "license": LICENSE,
@@ -181,6 +188,11 @@ def export(motion: str) -> Path:
             "ev_slope": {"slope": sig(D["ev_slope"]["slope"]), "ci": sig(D["ev_slope"]["ci"])},
             "la_model": {"pass": la["pass"], "cv_r2": sig(la["cv_r2"], 3), "ci": sig(la["ci"], 3),
                          "coef": {k: sig(v) for k, v in la["coef"].items()}},
+            # 같은 모델을 모션캡처 접촉 깊이(시행 v의 contact_depth, 키 대비 비율)로 적합. 시행 값만으로 발사각 추정용
+            "la_model_mocap": {"pass": D["la_model_mocap_depth"]["pass"], "cv_r2": sig(D["la_model_mocap_depth"]["cv_r2"], 3),
+                               "ci": sig(D["la_model_mocap_depth"]["ci"], 3),
+                               "coef": {k: sig(v) for k, v in D["la_model_mocap_depth"]["coef"].items()},
+                               "depth": "contact_depth (키 대비 비율)"},
             "distance": {"coef": {k: sig(v) for k, v in D["distance"]["coef"].items()}, "r2": sig(D["distance"]["r2"], 3),
                          "n": D["distance"]["n"], "note": "설명용. 비거리(ft) ≈ 절편 + 타구 속도(mph)·계수 + 발사각(°)·계수 + 발사각²·계수"},
             "by_zone": [{"zone": z["zone"], "n": z["n"], "ev_median": sig(z["ev_median"]), "la_median": sig(z["la_median"]),
