@@ -66,6 +66,37 @@ test("tempoVerdict: 골반 판정이 손보다 먼저, 방향 문구", () => {
   assert.match(tempoVerdict(base({ motion: "pitch", footToHand: 300 })).title, /릴리스\(추정\)까지 300 ms/);
 });
 
+// F5: 영상 코칭은 타이밍 판정과 같은 신뢰 기준(한 곳: lib/field.ts)
+test("F5 영상 신뢰 기준: 투구 골반 45°는 판정 · 코칭 모두 제외, 두 화면이 같은 목록을 씀", async () => {
+  const field = await import("../lib/field.ts");
+  const { videoReliable, coachableVideoMetrics } = field as unknown as {
+    videoReliable: (code: string, motion: "pitch" | "swing") => boolean;
+    coachableVideoMetrics: (d: { video: { metrics: { code: string; assoc: { pass: boolean } }[] } }, motion: "pitch" | "swing") => { code: string }[];
+  };
+  assert.equal(typeof videoReliable, "function");
+  assert.equal(videoReliable("foot_to_pelvis45_ms", "pitch"), false);
+  assert.equal(videoReliable("foot_to_pelvis45_ms", "swing"), true);
+  assert.equal(videoReliable("foot_to_hand_ms", "pitch"), true);
+  // 실데이터: 투구 영상 지표 중 연관 통과는 골반 45°뿐 → 신뢰 기준을 못 넘어 코칭 지표 없음
+  const pitch = JSON.parse(readFileSync(new URL("../public/data/coach/pitch.json", import.meta.url), "utf8"));
+  assert.ok(pitch.video.metrics.some((m: { code: string; assoc: { pass: boolean } }) => m.code === "foot_to_pelvis45_ms" && m.assoc.pass));
+  assert.deepEqual(coachableVideoMetrics(pitch, "pitch"), []);
+  // 판정(tempoVerdict)도 같은 기준: 투구 골반 값은 판정에 안 씀
+  assert.equal(tempoVerdict(base({ motion: "pitch", footToPelvis: -500 })).status, "in");
+  // 화면은 자체 목록 대신 videoReliable · coachableVideoMetrics를 씀
+  const diag = readFileSync(new URL("../components/VideoDiagnosis.tsx", import.meta.url), "utf8");
+  const coach = readFileSync(new URL("../components/VideoCoach.tsx", import.meta.url), "utf8");
+  assert.ok(!/reliable: motion === "swing"/.test(diag), "VideoDiagnosis 자체 신뢰 목록");
+  assert.match(diag, /videoReliable\(/);
+  assert.match(coach, /coachableVideoMetrics\(/);
+  assert.match(coach, /videoReliable\(/);
+  // 빈 상태 설명: 통과했지만 신뢰 기준을 못 넘은 지표를 사실대로 밝힘
+  const d = noCueDetail("구속", ["앞발 착지 → 손 최고 속도 시간", "앞발 착지 → 골반 45° 회전 시간"], 100, ["앞발 착지 → 골반 45° 회전 시간"]);
+  assert.match(d, /골반 45° 회전 시간만 통과했지만, 영상으로 잰 값의 오차가 측정 선수 사이 차이보다 커서 코칭에 쓰지 않아요\.$/);
+  assertNoBannedWords(d);
+  assert.match(noCueDetail("구속", ["x"], 1), /검사했지만, 통과한 지표가 없어요\.$/);
+});
+
 test("noCueDetail: 받침에 맞는 조사, 금지어 없음", () => {
   const a = noCueDetail("배트 속도", ["앞발 착지 → 손 최고 속도 시간", "앞발 착지 → 골반 45° 회전 시간"], 102);
   assert.match(a, /배트 속도와 함께/);

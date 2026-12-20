@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChainResult, RefRow } from "@/lib/chain";
 import { formatValue, loadCoach, videoCues, type CoachData, type VideoCue } from "@/lib/coach";
-import { COACH_COPY, noCueDetail } from "@/lib/field";
+import { COACH_COPY, coachableVideoMetrics, noCueDetail, videoReliable } from "@/lib/field";
 import { metricsFromResult } from "@/lib/session";
 import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, EvidenceBadge, LoadingState } from "./ui";
 
@@ -39,8 +39,13 @@ export default function VideoCoach({
   useEffect(load, [load]);
 
   const data = state.kind === "ok" ? state.data : null;
-  const cues = useMemo(() => (data ? videoCues(metricsFromResult(res, manualEvents), motion, rows, data) : []), [data, res, manualEvents, motion, rows]);
-  const passed = data ? data.video.metrics.filter((m) => m.assoc.pass) : [];
+  // 타이밍 판정과 같은 신뢰 기준(lib/field.ts videoReliable)을 넘는 지표만 코칭
+  const cues = useMemo(
+    () => (data ? videoCues(metricsFromResult(res, manualEvents), motion, rows, data).filter((c) => videoReliable(c.code, motion)) : []),
+    [data, res, manualEvents, motion, rows],
+  );
+  const passed = data ? coachableVideoMetrics(data, motion) : [];
+  const unreliable = data ? data.video.metrics.filter((m) => m.assoc.pass && !videoReliable(m.code, motion)).map((m) => m.name) : [];
 
   return (
     <Card as="section" pad="p" className="flex flex-col gap-4" aria-labelledby="video-coach-title">
@@ -74,7 +79,7 @@ export default function VideoCoach({
       )}
       {data &&
         (cues.length > 0 ? (
-          cues.map((c) => <CueCard key={c.code} cue={c} motion={motion} onShowFoot={onShowFoot} />)
+          cues.map((c) => <CueCard key={c.code} cue={c} onShowFoot={onShowFoot} />)
         ) : passed.length > 0 ? (
           <EmptyState
             title={COACH_COPY.missingTitle}
@@ -90,7 +95,7 @@ export default function VideoCoach({
             title={COACH_COPY.noneTitle}
             detail={
               <>
-                {noCueDetail(data.outcome.name, data.video.metrics.map((m) => m.name), data.n_athletes)} {COACH_COPY.exploreHint}
+                {noCueDetail(data.outcome.name, data.video.metrics.map((m) => m.name), data.n_athletes, unreliable)} {COACH_COPY.exploreHint}
               </>
             }
             action={
@@ -104,13 +109,9 @@ export default function VideoCoach({
   );
 }
 
-function CueCard({ cue, motion, onShowFoot }: { cue: VideoCue; motion: "pitch" | "swing"; onShowFoot: () => void }) {
+function CueCard({ cue, onShowFoot }: { cue: VideoCue; onShowFoot: () => void }) {
   const p = Math.round(cue.percentile);
-  const limits = [
-    cue.copy.tail,
-    ...(motion === "pitch" && cue.code === "foot_to_pelvis45_ms" ? [COACH_COPY.pitchPelvisLimit] : []),
-    COACH_COPY.phoneLimit,
-  ];
+  const limits = [cue.copy.tail, COACH_COPY.phoneLimit];
   return (
     <article className="card-inset flex flex-col gap-4 p-4" aria-label={cue.copy.title}>
       <div className="flex flex-wrap items-center justify-between gap-2">
