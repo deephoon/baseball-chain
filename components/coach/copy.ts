@@ -1,0 +1,216 @@
+// 코칭 화면 문구. 해요체, 인과 · 평가 표현 없음(lib/coach.ts 금지어로 시험: scripts/coachUi.test.ts)
+// "약점"은 코스 기록 문구(COURSE)에만 씀. 동작 지표는 "낮은 항목"
+// 속도 값은 호출 쪽에서 단위 설정대로 바꾼 글자(formatSpeed)로 넘김
+
+import type { MotionType } from "../../lib/trial";
+import { hasBatchim, subjectParticle, topicParticle } from "../../lib/coach";
+import { rankText } from "./model";
+
+const subj = (w: string) => `${w}${subjectParticle(w)}`;
+const topic = (w: string) => `${w}${topicParticle(w)}`;
+// 서술격 조사 고르기(이에요 · 예요)
+const copula = (w: string) => `${w}${hasBatchim(w) ? "이에요" : "예요"}`;
+// 수량 단위: 투구 구, 타격 스윙
+const motionUnit = (m: MotionType) => (m === "pitch" ? "구" : "스윙");
+
+// 에너지 관절 이름 줄임: "뒤 고관절 에너지 생성(다리 최고점→착지)" → "뒤 고관절"
+export const jointShort = (name: string) => name.replace(/\s*에너지.*$/, "").trim();
+
+export const COPY = {
+  panelTitle: "코칭",
+  panelHint: (n: number) => `측정 선수 ${n}명과 견줘 봤어요.`,
+  assocBadge: "선수 사이 연관",
+  assocNote: (outcome: string) =>
+    `${subj(outcome)} 빠른 선수들에게서 본 경향이에요. 한 선수가 자세를 바꾸면 ${subj(outcome)} 그만큼 달라진다는 뜻은 아니에요.`,
+
+  // 상태
+  loading: "코칭 자료를 불러오는 중...",
+  errorTitle: "코칭 자료를 불러오지 못했어요",
+  // 엔진 오류 글이 제목과 같으면 빼고 다음 행동만
+  errorDetail: (msg: string) => `${msg && msg.replace(/\.$/, "") !== "코칭 자료를 불러오지 못했어요" ? `${msg} ` : ""}연결을 확인하고 다시 시도해 주세요.`,
+  retry: "다시 시도",
+  missingTitle: "이 기록은 코칭 비교 자료에 없어요",
+  missingDetail: (motion: MotionType) =>
+    `코칭 비교는 장면 순서 검사(${motion === "pitch" ? "다리 들기 · 앞발 착지 · 레이백 · 릴리스" : "앞발 착지 · 앞발 고정 · 임팩트"} 순서)를 통과한 측정 기록만 담고 있어요. ` +
+    "이 기록은 검사에서 빠졌거나 측정 기록 목록에 없어요. 아래에는 측정 선수 전체의 기준값만 보여 드려요.",
+  referenceTitle: "측정 선수 기준값",
+  referenceHint: "통과 지표마다 측정 선수 중앙값과 빠른 쪽 상위 25% 선이에요. 내 값을 재 보면 어디쯤인지 견줄 수 있어요.",
+  referenceCols: ["지표", "중앙값", "빠른 쪽 상위 25% 선", "빠른 쪽"] as const,
+  dirWord: (dir: 1 | -1) => (dir > 0 ? "클수록" : "작을수록"),
+
+  // 한 줄 요약
+  summaryLabel: "한눈에 보기",
+  focusLabel: "먼저 점검해 볼 부분",
+  strengthLabel: "강점",
+  headline: (cue: string | null, strength: { name: string; percentile: number } | null) => {
+    if (cue && strength) return `${topic(cue)} 빠른 선수 경향과 거리가 있고, ${topic(strength.name)} 빠른 쪽 ${rankText(strength.percentile)}예요.`;
+    if (cue) return `${topic(cue)} 빠른 선수 경향과 거리가 있어요. 중앙값보다 빠른 쪽에 있는 통과 지표는 없어요.`;
+    if (strength) return `통과 지표가 모두 중앙값보다 빠른 쪽에 있어요. 그중 ${topic(strength.name)} ${rankText(strength.percentile)}예요.`;
+    return "이 기록에는 견줄 통과 지표 값이 없어요.";
+  },
+  rankLine: (p: number) => `빠른 쪽 방향 기준 ${rankText(p)}`,
+  stripTitle: (n: number) => `통과 지표 ${n}개의 위치`,
+  stripAxis: ["빠른 선수 경향 반대쪽", "중앙값", "빠른 쪽"] as const,
+  stripSummary: (n: number, k: number) => `통과 지표 ${n}개 중 ${k}개가 중앙값보다 빠른 쪽이에요.`,
+  stripDot: (name: string, p: number) => `${name}: ${rankText(p)}`,
+  tier: (t: string) => `연관 ${t}`,
+  within: "같은 선수 안에서도 같은 방향",
+  seeScene: (event: string) => `${event} 장면 보기`,
+  noSceneEvent: "이 국면은 앱에 장면 표시가 없어요",
+  noSceneTime: "이 기록에 이 장면 시각이 없어요",
+
+  // 결과가 만들어지는 과정 · 타격
+  swingProcessTitle: "타구가 만들어지는 과정",
+  swingProcessHint: "배트 속도와 타구 속도의 관계, 그리고 어택 앵글과 접촉 깊이로 어림한 발사각이에요.",
+  batSpeedLabel: "이 스윙 배트 속도",
+  slopeTitle: "배트 속도와 타구 속도",
+  slopeChipBat: (unit: string) => `배트 +1 ${unit}`,
+  slopeChipBall: (slope: number, unit: string) => `타구 +${slope.toFixed(2)} ${unit}`,
+  attackTerm: "어택 앵글",
+  slopeText: (slope: number, unit: string) => `배트 속도가 1 ${unit} 빠른 스윙일수록 타구 속도가 평균 ${slope.toFixed(2)} ${unit} 빨랐어요.`,
+  slopeExample: (slope: number, unit: string) => `배트 속도가 5 ${unit} 다른 스윙끼리는 타구 속도가 평균 ${(5 * slope).toFixed(1)} ${unit} 달랐어요.`,
+  slopeRange: (lo: number, hi: number) => `95% 범위 ${lo.toFixed(2)}~${hi.toFixed(2)}배`,
+  slopeNote: (ball: string) => `여러 스윙을 함께 놓고 본 설명용 기울기예요. 공 속도가 거의 같은 머신 공(약 ${ball})에서 잰 값이에요.`,
+  laTitle: "추정 발사각",
+  laText: (deg: number) => `어택 앵글과 접촉 깊이로 어림한 이 스윙의 발사각은 ${deg.toFixed(1)}°예요.`,
+  laParts: { base: "기본값", attack: "어택 앵글 몫", depth: "접촉 깊이 몫", total: "추정 발사각" },
+  laAttack: (deg: number, coef: number) => `어택 앵글 ${deg.toFixed(1)}° × ${coef.toFixed(2)}`,
+  laDepthFraction: (x: number, coef: number) => `접촉 깊이 ${x.toFixed(3)}(키 대비 비율) × ${coef.toFixed(2)}`,
+  laDepthInch: (inch: number, coef: number) => `접촉 깊이 ${inch.toFixed(1)} in × ${coef.toFixed(2)}`,
+  laDepthSmall: "접촉 깊이 계수가 작아 이 몫은 0°에 가까워요.",
+  laModelNote: (r2: number, lo: number, hi: number) =>
+    `이 어림은 발사각 차이의 ${Math.round(r2 * 100)}% 정도만 설명해요(교차검증 R² ${r2.toFixed(2)}, 95% 범위 ${lo.toFixed(2)}~${hi.toFixed(2)}). 공 높이 · 타이밍 같은 다른 요인이 나머지에 섞여 있어요.`,
+  laMissing: "어택 앵글이나 접촉 깊이 값이 없거나, 발사각 모델이 사전 기준을 넘지 못해 어림하지 않았어요.",
+  laFigure: (aa: number, la: number) => `옆에서 본 그림. 배트가 ${aa.toFixed(1)}° 기울기로 들어가고, 공은 ${la.toFixed(1)}° 각도로 떠요.`,
+  laFigureBat: "배트 진입",
+  laFigureBall: "추정 발사각",
+
+  // 결과가 만들어지는 과정 · 투구
+  pitchProcessTitle: "구속이 만들어지는 과정",
+  pitchProcessHint: "다리에서 만든 에너지가 골반 → 몸통 → 어깨 → 팔꿈치로 넘어가는 흐름이에요. 값은 체중 1 kg당 에너지(J/kg)예요.",
+  energyHeadline: (gen: { name: string; value: number } | null, link: number | null) => {
+    const a = gen ? `에너지를 가장 많이 만든 관절은 ${copula(jointShort(gen.name))}(${gen.value.toFixed(2)} J/kg).` : "";
+    const b = link !== null ? ` 몸통에서 던지는 어깨로는 ${link.toFixed(2)} J/kg이 넘어갔어요.` : "";
+    return (a + b).trim() || "이 기록에는 에너지 경로 값이 없어요.";
+  },
+  kind: { generation: "생성", transfer: "전달", absorption: "흡수" } as const,
+  kindLegend: "생성 = 관절 근육이 새로 만든 에너지 · 전달 = 관절을 거쳐 다음 마디로 넘어간 에너지 · 흡수 = 관절이 받아 낸 에너지",
+  fastMedian: "빠른 투수 중앙값",
+  fastRulePitch: (n: number, speed: string) => `빠른 투수 = 선수 평균 구속 상위 1/3 (${n}명, ${speed} 이상)`,
+  percentile: (p: number) => `백분위 ${Math.round(p)}`,
+  percentileLegend: "백분위 = 측정 선수 값 중 이 값보다 작은 비율이에요(이 선수의 다른 시행 제외).",
+  cueBadge: "점검 대상",
+  explainBadge: "설명용",
+  explainNote: "설명용 관절은 구속 바로 앞 단계이거나 빠른 투수와 차이가 뚜렷하지 않아 점검 순위에 넣지 않아요.",
+  jointTable: (n: number) => `관절 ${n}개 값 표로 보기`,
+  jointCols: ["관절", "종류", "이 투구", "빠른 투수 중앙값", "백분위", "구분"] as const,
+  energyMissing: "이 기록에는 에너지 경로 값이 없어요.",
+  stageNoValue: "값 없음",
+
+  // 점검해 볼 부분
+  cuesTitle: "점검해 볼 부분 Top 3",
+  cuesHint: (outcome: string) => `${subj(outcome)} 빠른 선수들의 경향과 거리가 큰 통과 지표 순서예요.`,
+  refLine: (target: string) => `참고 기준 · 빠른 쪽 상위 25% 선 ${target}`,
+  fastSide: "빠른 쪽",
+  positiveTitle: "이 기록은 통과한 지표 모두 빠른 쪽에 있어요",
+  positiveDetail: "통과 지표가 모두 측정 선수 중앙값보다 빠른 선수 경향 쪽이에요. 구간 곡선과 전체 성적표에서 세부 위치를 볼 수 있어요.",
+  noCueValues: "이 기록에는 통과 지표 값이 없어요",
+  noCueValuesDetail: "기록에 값이 비어 있으면 견주지 않아요. 전체 성적표에서 값이 있는 지표를 볼 수 있어요.",
+
+  // 탭
+  tabsLabel: "코칭 자세히 보기",
+  tabs: { curve: "구간 곡선", peers: "비슷한 선수", low: "낮은 항목 · 코스", repeat: "재현성", score: "전체 성적표" } as const,
+
+  // 구간 곡선
+  curveTitle: "구간 곡선",
+  curveHint: "국면마다 길이를 맞춘 곡선이에요. 그래프를 누르거나 화살표로 시점을 고르면 그 장면으로 이동해요.",
+  channel: "채널",
+  channelWindows: "통과 구간 있는 채널",
+  channelOthers: "그 외 채널",
+  legend: { trial: "이 기록", fast: "빠른 집단 평균 ± SD", all: "측정 선수 전체 ± SD", window: "통과 구간", now: "지금 장면" },
+  fastRule: (outcome: string, n: number, speed: string) => `빠른 집단 = 선수 평균 ${outcome} 상위 1/3 (${n}명, ${speed} 이상)`,
+  gap: (abs: string, higher: boolean) => `통과 구간에서 이 기록은 빠른 집단 평균보다 평균 ${abs} ${higher ? "높았어요" : "낮았어요"}.`,
+  noWindow: "이 채널에는 통과 구간이 없어요. 띠는 참고로만 봐요.",
+  showTable: "표로 보기",
+  showChart: "그래프로 보기",
+  curveCols: ["국면 · 위치", "이 기록", "빠른 집단 평균", "전체 평균", "통과 구간", "장면"] as const,
+  yes: "예",
+  seekHere: "이 시점 보기",
+  chartAria: (name: string) => `${name} 곡선. 이 기록과 빠른 집단 · 측정 선수 전체 띠. 화살표로 시점을 고르고 Enter로 그 장면으로 이동해요.`,
+  curveEmpty: "이 기록에서 그릴 수 있는 곡선이 없어요",
+  curveEmptyDetail: "기록 파일에 국면 이벤트나 해당 열이 없으면 곡선을 만들지 않아요.",
+  tipTrial: "이 기록",
+  tipFast: "빠른 집단",
+  tipAll: "전체",
+
+  // 비슷한 선수
+  peersTitle: (outcome: string) => `비슷한 체격 · 동작에서 ${subj(outcome)} 더 빠른 선수`,
+  peersHint: "체격과 동작이 가까운 선수 중 결과가 더 높은 선수예요. 차이가 큰 통과 지표 3개를 보여 줘요.",
+  peerHead: (outcome: string) => `선수 평균 ${outcome}`,
+  peerDist: (d: number) => `가까운 정도 ${d.toFixed(2)} · 작을수록 비슷`,
+  peerDiff: (name: string, abs: string, bigger: boolean) => `${subj(name)} 지금보다 ${abs} ${bigger ? "컸어요" : "작았어요"}`,
+  peerOpen: "이 선수 기록 열기",
+  peersEmpty: "견줄 만한 선수를 찾지 못했어요",
+  peersEmptyDetail: "측정 선수 중 가장 빠른 쪽이면 더 빠른 비슷한 선수가 없을 수 있어요.",
+
+  // 낮은 항목(동작)
+  lowTitle: "측정 선수 대비 낮은 항목",
+  lowHint: (k: number, n: number) => `통과 지표 ${n}개 중 ${k}개가 중앙값보다 빠른 선수 경향의 반대쪽에 있어요.`,
+
+  // 재현성
+  repeatTitle: "재현성",
+  repeatHint: "같은 날 같은 선수가 다시 해도 값이 얼마나 비슷하게 나오는지예요. 이 범위보다 작은 차이는 같은 날 흔들림과 가려내기 어려워요.",
+  repeatLevels: ["시행마다 많이 달라져요", "시행마다 꽤 달라져요", "일정한 편이에요", "매우 일정해요"] as const,
+  sameDay: (v: string) => `${v} 정도 차이는 같은 날 시행끼리도 흔히 생겨요`,
+  fvsClear: (abs: string, bigger: boolean) => `같은 선수의 빠른 시행에서 ${abs} ${bigger ? "컸어요" : "작았어요"}`,
+  fvsUnclear: "같은 선수의 빠른 · 느린 시행 차이는 뚜렷하지 않았어요",
+  repeatNote: "일정한 정도는 같은 선수 시행끼리 닮은 정도(ICC)로 나눴어요. 같은 날 차이는 선수 안 변동 비율(CV)에 지금 값을 곱해 어림했어요.",
+  repeatNoCv: "이 지표는 같은 날 차이를 어림하지 않았어요",
+
+  // 전체 성적표
+  scoreTitle: "전체 성적표",
+  scoreHint: (n: number) => `이 기록에 값이 있는 지표 ${n}개를 국면별로 묶었어요. 위치는 이 선수의 다른 시행을 뺀 측정 선수 분포 기준이에요.`,
+  scoreFilter: { pass: "통과 지표만", all: "모든 지표" },
+  scoreCols: ["지표", "지금 값", "측정 선수 중 위치", "백분위", "근거", "연관"] as const,
+  scorePass: (t: string) => `통과 · 연관 ${t}`,
+  scoreFail: "기준 미달",
+  scoreRef: "참고",
+  scoreLegend: "막대는 측정 선수 10~90%(옅게) · 25~75%(짙게), 세로 눈금은 중앙값, 점은 이 기록이에요. 범위 밖이라고 나쁘다는 뜻은 아니에요.",
+  scoreEmpty: "통과 지표 중 이 기록에 값이 있는 지표가 없어요",
+
+  // 근거와 한계
+  limitsTitle: "근거와 한계",
+  limits: (p: {
+    motion: MotionType;
+    outcome: string;
+    nAthletes: number;
+    nTrials: number;
+    college: number | null;
+    license: string;
+    ball: string | null;
+  }) => [
+    `선수 사이 연관이에요. ${subj(p.outcome)} 빠른 선수일수록 어떤 값이 큰 경향이 있었다는 뜻이지, 한 선수가 그 값을 바꾸면 ${subj(p.outcome)} 그만큼 달라진다는 뜻이 아니에요. 같은 선수 안에서 본 연관은 선수 사이보다 훨씬 작았어요.`,
+    `표본은 측정 선수 ${p.nAthletes}명 · ${copula(`${p.nTrials}${motionUnit(p.motion)}`)}.` +
+      (p.college !== null ? ` 대학 선수가 ${p.college}%예요. ` : " ") +
+      (p.motion === "pitch" ? "모두 직구라 변화구 · 실전 투구로 넓혀 말할 수 없어요." : `머신 공(약 ${p.ball ?? "59 mph"})만 있어 실전 투구로 넓혀 말할 수 없어요.`),
+    "여러 지표를 함께 볼 때 우연을 거른 기준(BH q 0.10 이하)을 넘은 지표만 점검에 썼어요. 그래도 통과 지표 10개 중 1개쯤은 우연일 수 있어요.",
+    "선수마다 측정한 날이 하루라 날마다 달라지는 정도는 몰라요. 재현성은 같은 날 시행끼리의 값이에요.",
+    "결과 바로 앞 단계 지표(몸통 → 어깨 에너지, 리드 팔 위팔 각속도)는 설명용으로만 보여 주고 점검 순위에서 뺐어요.",
+    `출처: ${p.license}. 비상업 용도로만 쓰고, 같은 조건으로 나누며, 출처를 밝혀야 해요.`,
+  ],
+} as const;
+
+// 코스 기록 문구. "약점"은 여기서만 씀(동작 지표 문구 금지어 검사에서 제외)
+export const COURSE = {
+  title: "코스 약점",
+  body: (motion: MotionType) =>
+    motion === "swing"
+      ? "자세 지표만으로 어느 코스에 약한지 맞힐 근거는 없어요. 측정 자료는 선수당 스윙이 7개 안팎이라 코스를 13칸으로 나눠 볼 수 없어요. 코스별 약점 · 강점은 내 실제 기록으로 봐요."
+      : "자세 지표만으로 어느 코스 제구가 흔들리는지 맞힐 근거는 없어요. 측정 자료는 직구 몇 구뿐이라 코스를 나눠 볼 수 없어요. 코스별 약점 · 강점은 내 실제 기록으로 봐요.",
+  reportLink: "내 기록 약점 · 강점 지도 열기",
+  zoneTitle: "HitTrax 존별 측정 선수 요약",
+  zoneHint: "측정 선수 전체의 존별 중앙값이에요(머신 공). 이 선수의 코스 약점을 뜻하지 않아요. 5스윙 미만 존은 값을 숨기고, 20스윙 미만은 적음으로 표시해요.",
+  zoneCols: ["존", "스윙", "타구 속도", "발사각", "어택 앵글"] as const,
+  lowSample: "표본 부족",
+  few: "적음",
+} as const;
