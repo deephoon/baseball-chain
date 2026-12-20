@@ -7,3 +7,6 @@ import chainRef from "@/public/data/chain-ref.json";
 import { joinObp, type BatRefFile, type ChainRefFile } from "./obp";
 
 export const OBP = joinObp(chainRef as unknown as ChainRefFile, batRef as unknown as BatRefFile);
+
+// 배트 지표 원본(타격 677스윙). 동작 비교 화면 배트 지표 패널이 같은 리그 분포를 계산할 때 씀
+export const BAT_ROWS = (batRef as unknown as BatRefFile).swing;

@@ -276,7 +276,8 @@ export const POST_EVENT_MS = { pitch: 40, swing: 150 } as const;
 
 export function computeChain(
   input: ChainInput,
-  opts: { cutoffHz?: number; eventHintIdx?: number; footHintIdx?: number | null; postEventMs?: number } = {},
+  // curveHz: 그래프 곡선 표본 간격(기본 120 Hz). 동작 비교 파형은 측정 속도 그대로(360 Hz) 씀
+  opts: { cutoffHz?: number; eventHintIdx?: number; footHintIdx?: number | null; postEventMs?: number; curveHz?: number } = {},
 ): ChainResult {
   const { hz } = input;
   const n = input.leadHip.length / 3;
@@ -366,7 +367,7 @@ export function computeChain(
   // 5) 그래프: 이벤트 -400 ~ +100 ms, 각 곡선을 구간 최대값으로 나눕니다.
   const g0 = Math.max(0, eventIdx - Math.round(0.4 * hz));
   const g1 = Math.min(n - 1, eventIdx + Math.round(Math.max(0.1, (opts.postEventMs ?? 40) / 1000) * hz));
-  const step = Math.max(1, Math.round(hz / 120));
+  const step = Math.max(1, Math.round(hz / (opts.curveHz ?? 120)));
   const curve: ChainResult["curve"] = { ms: [], values: { pelvis: [], torso: [], arm: [], hand: [] } };
   const maxOf = (k: ChainKey) => {
     let m = 1e-9;

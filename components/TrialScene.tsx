@@ -31,6 +31,8 @@ export function heatColor(ratio: number, out: THREE.Color) {
 
 const SKIN = new THREE.Color("#cdbba7");
 const JOINT = new THREE.Color("#52525b");
+// 지면 반력 모드: 몸은 무채색으로 낮추고 반력 화살표만 강조
+export const GRF_BODY = new THREE.Color("#5c5c70");
 
 type Profile = [number, number][];
 const PROFILES: Record<Shape, Profile> = {
@@ -73,7 +75,8 @@ function apply(obj: THREE.Object3D, p: Pose) {
   obj.scale.set(...p.scale);
 }
 
-export type ColorMode = "energy" | "flow" | "plain";
+// grf = 지면 반력 강조(몸 회색 · 화살표 굵게)
+export type ColorMode = "energy" | "flow" | "grf" | "plain";
 export type BodyModel = "human" | "mannequin";
 export type CameraView = "side" | "front" | "back" | "top" | "upper";
 
@@ -241,6 +244,9 @@ function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: b
         thermal(h, color);
         mat.color.copy(color);
         mat.emissive.copy(color).multiplyScalar(0.5);
+      } else if (mode === "grf") {
+        mat.color.copy(GRF_BODY);
+        mat.emissive.setRGB(0, 0, 0);
       } else if (mode === "energy" && k && k.max > 0) {
         const ratio = value(trial, f, k.col) / k.max;
         const clamped = Number.isNaN(ratio) ? 0 : Math.min(1, Math.max(0, ratio));
@@ -316,12 +322,12 @@ function Body({ trial, frameRef, mode, showParts, flow }: Props & { showParts: b
           visible={false}
         >
           {/* 지면 반력 화살표 (초록) */}
-          {/* 반력은 다리 안쪽을 지나므로 몸에 가리지 않게 맨 위에 그립니다. */}
-          <mesh position={[0, 0.4, 0]} renderOrder={10}>
+          {/* 반력은 다리 안쪽을 지나므로 몸에 가리지 않게 맨 위에 그립니다. 지면 반력 모드에서는 굵게 */}
+          <mesh position={[0, 0.4, 0]} renderOrder={10} scale={mode === "grf" ? [1.7, 1, 1.7] : 1}>
             <cylinderGeometry args={[0.04, 0.04, 0.8, 12]} />
             <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.88} depthTest={false} />
           </mesh>
-          <mesh position={[0, 0.9, 0]} renderOrder={10}>
+          <mesh position={[0, 0.9, 0]} renderOrder={10} scale={mode === "grf" ? [1.4, 1, 1.4] : 1}>
             <coneGeometry args={[0.1, 0.2, 16]} />
             <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.4} transparent opacity={0.88} depthTest={false} />
           </mesh>
@@ -456,13 +462,13 @@ export default function TrialScene({
   const center = useCenter(trial);
   const flow = useMemo(() => flowField(trial), [trial]);
   return (
+    // 바탕은 투명: 무대 틀(TrialViewer)의 붉은 빛 그라디언트가 선수 뒤에 보이게 함
     <Canvas
       shadows="percentage"
-      gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+      gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       camera={{ position: [center[0] + 0.9, 1.4, center[2] + 4.4], fov: 38 }}
       dpr={[1, 2]}
     >
-      <color attach="background" args={["#0b0b0f"]} />
       <StudioLights center={center} />
       <Body trial={trial} frameRef={frameRef} mode={mode} showParts={model === "mannequin"} flow={flow} />
       {model === "human" && (
