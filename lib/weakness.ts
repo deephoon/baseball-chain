@@ -138,6 +138,15 @@ export function whiffMap(rows: SwingInput[], dim: MapDim): WhiffMap {
   return estimateCells(keys, n, w, dim);
 }
 
+// 지도가 닫혀 있을 때 진행 막대 값(0 ≤ now ≤ max)
+// 스윙 수 미달: 존 안 스윙 / 문턱. 스윙 수는 넘었는데 헛스윙 · 맞힌 스윙이 MIN_EACH개 미만(tooFew): 모자란 쪽 개수 / MIN_EACH
+export function progressOf(map: WhiffMap): { now: number; max: number; tooFew: boolean } {
+  const contacts = map.swings - map.whiffs;
+  const tooFew = map.swings >= map.need && (map.whiffs < MIN_EACH || contacts < MIN_EACH);
+  if (tooFew) return { now: Math.min(map.whiffs, contacts, MIN_EACH), max: MIN_EACH, tooFew };
+  return { now: Math.min(map.swings, map.need), max: map.need, tooFew };
+}
+
 // ---------- 투수 제구 지도 ----------
 // 노린 칸과 실제 칸의 거리(칸 단위, 대각선 1칸 = √2). 존 밖은 거리 대신 따로 셈
 

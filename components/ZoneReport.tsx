@@ -6,7 +6,7 @@
 import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
 import { prefsServerSnapshot, prefsSnapshot, subscribePrefs } from "@/lib/prefs";
 import { recordsError, recordsServerSnapshot, recordsSnapshot, subscribeRecords } from "@/lib/session";
-import { MIN_EACH, commandMap, whiffMap, type MapCell, type MapDim, type WhiffMap } from "@/lib/weakness";
+import { MIN_EACH, commandMap, progressOf, whiffMap, type MapCell, type MapDim, type WhiffMap } from "@/lib/weakness";
 import { COLS, ROWS, ZONE_GRID, zoneName } from "./ZonePad";
 import { Badge, Card, CardHeader, EvidenceBadge, Segmented, cx } from "./ui";
 
@@ -68,7 +68,9 @@ function WhiffView({ map }: { map: WhiffMap }) {
           ))}
         </div>
         <p className="text-[11px] text-ink-3">
-          {map.dim === "zone" ? "열: 몸쪽 · 가운데 · 바깥쪽, 행: 높음 · 중간 · 낮음 (타자 기준)" : "존 안 공에 휘두른 스윙만 셉니다."}
+          {map.dim === "zone"
+            ? "열: 몸쪽 · 가운데 · 바깥쪽, 행: 높음 · 중간 · 낮음 (타자 기준)"
+            : "존 안 공에 휘두른 스윙만 셉니다. 구종을 '모름'으로 적은 공과 영상 진단 기록은 구종 지도에서 빠져서, 코스 지도보다 스윙 수가 적을 수 있습니다."}
         </p>
       </div>
       <div className="flex flex-col gap-3 text-sm text-ink-2">
@@ -113,10 +115,9 @@ function Flags({ label, tone, cells, name, empty }: { label: string; tone: "rose
 }
 
 function Progress({ map }: { map: WhiffMap }) {
-  const done = Math.min(1, map.swings / map.need);
-  // 스윙 수는 넘었지만 헛스윙이나 맞힌 스윙이 MIN_EACH개 미만인 경우
+  // 막대 값은 늘 0 ~ max. 스윙 수는 넘었지만 헛스윙이나 맞힌 스윙이 MIN_EACH개 미만이면(tooFew) 모자란 쪽 개수 / MIN_EACH
+  const { now, max, tooFew } = progressOf(map);
   const contacts = map.swings - map.whiffs;
-  const tooFew = map.swings >= map.need && (map.whiffs < MIN_EACH || contacts < MIN_EACH);
   return (
     <div className="flex flex-col gap-2">
       <p>
@@ -129,8 +130,8 @@ function Progress({ map }: { map: WhiffMap }) {
           <>기록 모으는 중 · 존 안 스윙 <span className="font-semibold tabular-nums text-ink">{map.swings}</span>/{map.need}</>
         )}
       </p>
-      <div className="h-2 overflow-hidden rounded-full bg-raised ring-1 ring-inset ring-line" role="progressbar" aria-valuemin={0} aria-valuemax={map.need} aria-valuenow={map.swings}>
-        <div className="h-full bg-ink" style={{ width: `${done * 100}%` }} />
+      <div className="h-2 overflow-hidden rounded-full bg-raised ring-1 ring-inset ring-line" role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={now} aria-valuetext={tooFew ? `${map.whiffs < MIN_EACH ? "헛스윙" : "맞힌 스윙"} ${now}/${max}개` : `존 안 스윙 ${now}/${max}개`}>
+        <div className="h-full bg-ink" style={{ width: `${(now / max) * 100}%` }} />
       </div>
       <p className="text-[11px] leading-relaxed text-ink-3">
         {map.dim === "zone"

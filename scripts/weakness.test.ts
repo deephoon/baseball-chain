@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { commandMap, estimateCells, ibeta, whiffMap, ZONE_KEYS, PITCH_KEYS } from "../lib/weakness.ts";
+import { commandMap, estimateCells, ibeta, progressOf, whiffMap, MIN_EACH, ZONE_KEYS, PITCH_KEYS } from "../lib/weakness.ts";
 
 const close = (a: number, b: number, tol = 1e-4, msg = "") => assert.ok(Math.abs(a - b) <= tol, `${msg} ${a} vs ${b}`);
 
@@ -166,4 +166,20 @@ test("헛스윙 5개 미만 또는 맞힌 스윙(스윙 − 헛스윙) 5개 미�
   assert.equal(at([5, 5, 5, 5, 4, 6, 5, 6, 5]).ready, false, "맞힌 스윙 4개");
   assert.equal(at([5, 5, 5, 5, 4, 6, 5, 5, 5]).ready, true, "맞힌 스윙 5개");
   assert.ok(at([1, 1, 1, 1, 0, 0, 0, 0, 0]).cells.every((c) => c.flag === null));
+});
+
+test("G5 진행 막대: 값이 늘 0 ~ 최대 안. 스윙 수를 넘겼는데 헛스윙 · 맞힌 스윙이 모자라면 모자란 쪽 개수 / MIN_EACH", () => {
+  const n50 = [6, 6, 5, 6, 5, 6, 5, 6, 5];
+  // 스윙 수 미달: 스윙 / 문턱
+  assert.deepEqual(progressOf(estimateCells(ZONE_KEYS, [3, 3, 3, 3, 3, 3, 3, 3, 3], [1, 1, 1, 1, 1, 0, 0, 0, 0], "zone")), { now: 27, max: 50, tooFew: false });
+  // 스윙 120(문턱 넘음) · 헛스윙 2개: 헛스윙 2 / 5
+  const many = estimateCells(ZONE_KEYS, n50.map((v) => v * 2 + 2), [1, 1, 0, 0, 0, 0, 0, 0, 0], "zone");
+  assert.equal(many.swings > many.need, true);
+  assert.deepEqual(progressOf(many), { now: 2, max: MIN_EACH, tooFew: true });
+  // 맞힌 스윙 4개
+  assert.deepEqual(progressOf(estimateCells(ZONE_KEYS, n50, [5, 5, 5, 5, 4, 6, 5, 6, 5], "zone")), { now: 4, max: MIN_EACH, tooFew: true });
+  for (const m of [many, estimateCells(PITCH_KEYS, [300, 0, 0], [0, 0, 0], "pitch")]) {
+    const p = progressOf(m);
+    assert.ok(p.now >= 0 && p.now <= p.max, `aria-valuenow ${p.now} > aria-valuemax ${p.max}`);
+  }
 });

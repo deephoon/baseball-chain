@@ -3,15 +3,18 @@
 // 저장 순서: 이 기기(IndexedDB) 먼저, 가능하면 Supabase(video_sessions)에도 올림.
 // 클라우드 저장은 Supabase 익명 로그인 사용. 익명 로그인이 꺼져 있거나 표가 없으면 기기에만 남음.
 // 익명 계정은 기기마다 따로라서, 클라우드 읽기는 같은 기기의 기록 복구·누락 업로드용.
-// 경합 막기: 클라우드 작업(저장 · 삭제 · 동기화)은 한 줄로 차례 실행. 저장 완료 표시는 rev가 같을 때만,
+// 경합 막기: 클라우드 작업(업로드 · 삭제 · 동기화 · 익명 로그인)은 탭 사이 잠금(cloudQueue) 안에서 한 줄로 차례 실행.
+// 같은 기기의 다른 탭 작업과도 겹치지 않음. 저장 완료 표시는 rev가 같을 때만,
 // 지운 기록은 tombstone으로 남겨 클라우드 삭제가 끝날 때까지 받아 오기에서 되살리지 않음.
 // 클라우드 삭제 완료는 시작 때 읽은 tombstone과 같을 때만 tombstone을 지움(그 뒤 재저장 · 재삭제 보존)
 // 지운 기록 부활 막는 불변 조건(코드 구조로 보장)
+// 0. 클라우드 작업은 모두 cloudQueue(탭 사이 잠금 "bc-cloud", 미지원 브라우저는 탭 안 큐) 안에서만 실행
+//    → 한 탭의 업로드 응답 대기 중 다른 탭의 삭제 · 동기화 · 익명 로그인이 끼어들지 않음
 // 1. 클라우드 행이 생기는 경로는 업로드(upload)뿐. 모든 업로드(saveCloud, 동기화 push)는 cloudQueue 안에서,
 //    네트워크 호출 직전에 IndexedDB를 다시 읽어 "기기에 있고 tombstone이 없는 기록"의 지금 값만 올림.
 //    함수 인자 · 미리 찍은 스냅샷은 올리지 않음. 저장 표시는 보낸 rev 기준(markSaved)
 // 2. tombstone은 원격 삭제 성공 뒤, 시작 때 읽은 것과 같을 때만 지움(compare-and-delete)
-// 3. 1 · 2의 결과: tombstone이 사라진 뒤 그 id의 원격 행을 다시 만드는 것은 기기에 그 id를 다시 저장한 경우뿐
+// 3. 0 · 1 · 2의 결과: tombstone이 사라진 뒤 그 id의 원격 행을 다시 만드는 것은 기기(어느 탭이든)에 그 id를 다시 저장한 경우뿐
 //    (지우기 뒤 큐에 들어간 업로드는 다시 읽을 때 기록이 없거나 tombstone이 있어 건너뜀)
 // 4. 받아 오기 병합은 tombstone id와 기기 쪽 미업로드 기록을 덮지 않음
 
@@ -408,7 +411,8 @@ export async function removeRecord(id: string): Promise<void> {
 
 // ---------- 클라우드 저장 ----------
 
-export type CloudResult = { ok: true } | { ok: false; reason: string };
+// skipped: 차례가 왔을 때 기기에서 지워진 기록이라 올리지 않음(저장 완료와 구분)
+export type CloudResult = { ok: true; skipped?: "deleted" } | { ok: false; reason: string };
 
 function toRow(r: SessionRecord) {
   return {
@@ -496,8 +500,8 @@ async function client(): Promise<Cloud | null> {
 }
 
 // 익명 로그인입니다. 세션은 브라우저에 남아서 같은 기기는 같은 계정을 씁니다.
-// 동시 호출은 진행 중 로그인을 같이 기다림(세션 없을 때 익명 계정이 두 개 생기는 것 막기)
-const ensureUser = singleFlight(async () => {
+// cloudQueue 안에서만 부름. 잠금을 잡은 뒤 세션을 다시 확인하므로, 다른 탭이 먼저 만든 세션을 씀(익명 계정 2개 막기)
+async function ensureUser(): Promise<{ sb: Cloud | null; error: string | null }> {
   const sb = await client();
   if (!sb) return { sb: null, error: "클라우드 설정이 없습니다." };
   const { data } = await sb.auth.getSession();
@@ -505,10 +509,18 @@ const ensureUser = singleFlight(async () => {
   const { error } = await sb.auth.signInAnonymously();
   if (error) return { sb: null, error: "클라우드 저장이 아직 켜지지 않았습니다(익명 로그인 꺼짐)." };
   return { sb, error: null };
-});
+}
 
 // 클라우드 작업 차례 실행(저장 응답 전 삭제가 먼저 닿아 행이 남는 경합 막기)
-const cloudQueue = serialQueue();
+// 탭 사이 잠금(Web Locks, 이름별 요청 순서대로 하나씩): 같은 기기의 모든 탭 작업이 한 줄
+// navigator.locks 없는 브라우저는 탭 안 큐로 대체(그때는 탭 사이 순서 보장 없음)
+const CLOUD_LOCK = "bc-cloud";
+const tabQueue = serialQueue();
+// 잠금 요청은 부른 즉시(첫 await 전) 들어가므로 같은 탭의 부른 순서가 유지됨
+async function cloudQueue<T>(fn: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+  return locks ? await locks.request(CLOUD_LOCK, { mode: "exclusive" }, () => fn()) : await tabQueue(fn);
+}
 
 // 표가 없거나(0002 미실행) 새 칸이 없으면(0003 미실행) 준비 안 됨으로 안내
 function cloudReason(e: { code?: string; message: string }, fallback: string): string {
@@ -519,25 +531,27 @@ function cloudReason(e: { code?: string; message: string }, fallback: string): s
 
 // 업로드(클라우드 행을 만드는 유일한 경로, 불변 조건 1). cloudQueue 안에서만 부름
 // ids 기록을 네트워크 호출 직전에 기기에서 다시 읽어 올림. 지웠거나 tombstone이 있는 id는 건너뜀
-// 성공하면 보낸 rev 기준 saved 표시(표시 실패는 무시: local로 남아 다음 동기화가 다시 올림). 실패하면 이유 반환
-async function upload(sb: Cloud, ids: string[], fallback: string): Promise<string | null> {
+// 성공하면 보낸 rev 기준 saved 표시(표시 실패는 무시: local로 남아 다음 동기화가 다시 올림)
+// 반환: 실패 이유(error)와 실제로 보낸 개수(sent, 건너뛴 id 제외)
+async function upload(sb: Cloud, ids: string[], fallback: string): Promise<{ error: string | null; sent: number }> {
   const recs = await readUploadable(ids);
-  if (!recs.length) return null;
+  if (!recs.length) return { error: null, sent: 0 };
   const { error } = await sb.from("video_sessions").upsert(recs.map(toRow));
-  if (error) return cloudReason(error, fallback);
+  if (error) return { error: cloudReason(error, fallback), sent: 0 };
   await markSaved(recs).catch(() => {});
-  return null;
+  return { error: null, sent: recs.length };
 }
 
 // 클라우드에 올림(앞선 클라우드 작업 뒤 차례로). target은 id만 씀: 올리는 값은 차례가 왔을 때의 기기 기록
-// 그 사이 지운 기록은 올리지 않고 성공으로 봄(올릴 것 없음)
+// 그 사이 지운 기록은 올리지 않고 skipped: "deleted"로 알림(실패 아님)
 export function saveCloud(target: { id: string }): Promise<CloudResult> {
   return cloudQueue(async (): Promise<CloudResult> => {
     try {
       const { sb, error } = await ensureUser();
       if (!sb) return { ok: false, reason: error ?? "클라우드에 연결하지 못했습니다." };
-      const e = await upload(sb, [target.id], "클라우드 저장에 실패했습니다.");
-      return e ? { ok: false, reason: e } : { ok: true };
+      const { error: e, sent } = await upload(sb, [target.id], "클라우드 저장에 실패했습니다.");
+      if (e) return { ok: false, reason: e };
+      return sent ? { ok: true } : { ok: true, skipped: "deleted" };
     } catch {
       return { ok: false, reason: "네트워크 문제로 클라우드에 저장하지 못했습니다." };
     }
@@ -593,8 +607,9 @@ async function syncOnce(): Promise<SyncResult> {
     if (!sb) return { ok: false, reason: "클라우드 설정이 없습니다." };
     // 로그인 세션이 없으면 받아 올 본인 기록도 없음. 올릴 기록이 있을 때만 익명 로그인
     // 이 목록은 로그인 여부 판단에만 씀. 올릴 대상은 아래에서 다시 읽음(인증 대기 중 지운 기록 제외)
+    // 탭 메모리 사본(cache)이 아니라 IndexedDB에서 읽음(다른 탭이 방금 저장한 기록 포함)
     await ensureLoaded();
-    const hasPending = recordsSnapshot().some((r) => r.cloud === "local");
+    const hasPending = (await readUploadable()).length > 0;
     const { data } = await sb.auth.getSession();
     if (!data.session && !hasPending) return { ok: true, pushed: 0, pulled: 0 };
     const { sb: user, error } = await ensureUser();

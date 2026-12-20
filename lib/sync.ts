@@ -37,19 +37,20 @@ export function mergePulled(current: Map<string, SessionRecord>, pulled: Session
 }
 
 // size개씩 올림. 성공한 묶음마다 onSaved. 실패하면 멈추고 이유 반환(앞 묶음 표시는 남음)
+// pushed는 push가 알린 실제로 보낸 개수의 합(올리기 직전 지워 건너뛴 항목 제외)
 export async function pushInBatches<R>(
   items: R[],
   size: number,
-  push: (part: R[]) => Promise<string | null>,
+  push: (part: R[]) => Promise<{ error: string | null; sent: number }>,
   onSaved: (part: R[]) => Promise<void>,
 ): Promise<{ pushed: number; error: string | null }> {
   let pushed = 0;
   for (let i = 0; i < items.length; i += size) {
     const part = items.slice(i, i + size);
-    const e = await push(part);
-    if (e) return { pushed, error: e };
+    const { error, sent } = await push(part);
+    if (error) return { pushed, error };
     await onSaved(part);
-    pushed += part.length;
+    pushed += sent;
   }
   return { pushed, error: null };
 }
