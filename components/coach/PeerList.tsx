@@ -1,7 +1,7 @@
 "use client";
 
 // 비슷한 체격 · 동작에서 결과가 더 높은 선수(엔진 peersFor, 최대 3명)와 차이가 큰 통과 지표 3개
-// 엔진 diffs[].text는 mph를 그대로 담아 쓰지 않고, 같은 값으로 문장을 다시 만듦(속도는 단위 설정을 따름)
+// 엔진 diffs는 숫자 · 단위만. 문장은 여기서 만듦(속도는 단위 설정을 따름)
 
 import { memo } from "react";
 import type { CoachData, PeerItem } from "@/lib/coach";

@@ -33,7 +33,6 @@ import {
   linePath,
   markLabels,
   niceTicks,
-  parseFastRule,
   PHASE_ORDER,
   pointLabel,
   rankText,
@@ -242,9 +241,16 @@ test("zoneRows · parseFastRule", () => {
   }
   assert.ok(z.some((r) => r.low) && z.some((r) => r.few && !r.low));
   assert.deepEqual(zoneRows(undefined), []);
-  assert.deepEqual(parseFastRule(DATA.swing.curves.fast_rule), { n: 33, mph: 67.99 });
-  assert.deepEqual(parseFastRule(DATA.pitch.energy!.fast_rule), { n: 34, mph: 87.24 });
-  assert.equal(parseFastRule("형식 다름"), null);
+});
+
+test("빠른 집단 기준 · 머신 공: 화면은 자료 구조 필드를 씀(문자열 정규식 · 상수 없음)", async () => {
+  const model = await import("../components/coach/model.ts");
+  assert.equal("parseFastRule" in model, false, "parseFastRule 정규식");
+  assert.equal("MACHINE_BALL_MPH" in model, false, "머신 공 상수");
+  for (const f of ["components/coach/CurveChart.tsx", "components/coach/EnergyFlow.tsx", "components/coach/Limits.tsx", "components/coach/BattedBall.tsx"]) {
+    const src = readFileSync(new URL(f, root), "utf8");
+    assert.ok(!/parseFastRule|MACHINE_BALL_MPH|fast_rule/.test(src), f);
+  }
 });
 
 // ---------- 곡선 ----------
@@ -332,21 +338,45 @@ test("channelEvidenceKey: 기록 파일 근거 키", () => {
   }
 });
 
+test("비슷한 선수 문장: 화면이 숫자로 만들고 mph 없음, fraction은 키의 N.N%", () => {
+  let nFrac = 0;
+  for (const d of [DATA.pitch, DATA.swing]) {
+    for (const id of Object.keys(d.trials)) {
+      for (const p of peersFor(d, id)) {
+        for (const x of p.diffs) {
+          const s = COPY.peerDiff(x.name, fmtValue(Math.abs(x.diff), x.unit), x.diff > 0);
+          assert.match(s, /(컸어요|작았어요)$/);
+          assert.ok(!s.includes("mph"), s);
+          if (x.unit === "fraction") {
+            nFrac++;
+            assert.match(s, /지금보다 키의 \d+\.\d% /, s);
+          }
+        }
+      }
+    }
+  }
+  assert.ok(nFrac > 0);
+  assert.equal(fmtValue(0.0097, "fraction"), "키의 1.0%");
+});
+
 // ---------- 재현성 · 기준값 ----------
 
-test("repeatability: ICC 단계 · 같은 날 차이(선수 안 CV × 값) · 빠른−느린 뚜렷함", () => {
+test("repeatability: ICC 단계 · 같은 날 차이(REPORT F SEM · MDC95) · 빠른−느린 뚜렷함", () => {
   assert.deepEqual([0.95, 0.9, 0.8, 0.6, 0.43, null].map(iccLevel), [3, 3, 2, 1, 0, null]);
   const d = DATA.swing;
-  const r = repeatability(d, "pelvis_angular_velocity_swing_max_x", 700);
-  const c = d.consistency.pelvis_angular_velocity_swing_max_x;
-  assert.ok(Math.abs(r.sameDay! - c.within_cv! * 700) < 1e-9);
+  // REPORT F 표: 골반 회전 속도 SEM 30 · MDC95 83.1, 몸통 회전 속도(투구) SEM 21.5 · MDC95 59.7
+  const r = repeatability(d, "pelvis_angular_velocity_swing_max_x");
+  assert.equal(r.sameDay, 30);
+  assert.equal(r.mdc95, 83.1);
+  const p = repeatability(DATA.pitch, "max_torso_rotational_velo");
+  assert.deepEqual([p.sameDay, p.mdc95], [21.5, 59.7]);
   assert.equal(r.fvs!.clear, true);
-  const t = repeatability(d, "torso_angular_velocity_swing_max_x", 700);
+  const t = repeatability(d, "torso_angular_velocity_swing_max_x");
   assert.equal(t.fvs!.clear, false);
-  // 선수 안 CV가 없는 각도 지표
-  assert.equal(repeatability(d, "contact_depth", 0.05).sameDay, null);
-  assert.equal(repeatability(d, "contact_depth", 0.05).level, 0);
-  assert.deepEqual(repeatability(d, "no_such", 1), { icc: null, level: null, sameDay: null, fvs: null });
+  // 선수 안 CV가 없는 각도 지표도 SEM은 있음
+  assert.deepEqual([repeatability(d, "contact_depth").sameDay, repeatability(d, "contact_depth").mdc95], [0.0587, 0.163]);
+  assert.equal(repeatability(d, "contact_depth").level, 0);
+  assert.deepEqual(repeatability(d, "no_such"), { icc: null, level: null, sameDay: null, mdc95: null, fvs: null });
 });
 
 test("referenceRows: 통과 지표마다 중앙값 · 빠른 쪽 상위 25% 선(방향 반영)", () => {
@@ -419,6 +449,7 @@ function copyTexts(): string[] {
         .flatMap((id) => peersFor(P, id).flatMap((p) => p.diffs.map((x) => COPY.peerDiff(x.name, fmtValue(Math.abs(x.diff), x.unit), x.diff > 0)))),
     lowHint: () => [COPY.lowHint(3, 14)],
     sameDay: () => [COPY.sameDay("±27°/s")],
+    mdc95: () => [COPY.mdc95("59.7°/s"), COPY.mdc95("키의 16.3%")],
     fvsClear: () => [COPY.fvsClear("5.2°/s", true), COPY.fvsClear("0.5°", false)],
     scoreHint: () => [COPY.scoreHint(78)],
     scorePass: () => ["약", "중", "강"].map(COPY.scorePass),
@@ -466,7 +497,8 @@ test("문구: 조사 · 수량 단위", () => {
   assert.ok(COPY.assocNote("배트 속도").startsWith("배트 속도가 빠른 선수들"));
   assert.equal(COPY.energyHeadline({ name: "뒤 고관절 에너지 생성(다리 최고점→착지)", value: 1.786 }, null), "에너지를 가장 많이 만든 관절은 뒤 고관절이에요(1.79 J/kg).");
   assert.equal(COPY.energyHeadline({ name: "던지는 어깨 에너지 생성(착지→릴리스)", value: 0.41 }, null), "에너지를 가장 많이 만든 관절은 던지는 어깨예요(0.41 J/kg).");
-  // 괄호가 있으면 괄호 속 끝 글자로 조사(엔진 subjectParticle 규칙)
+  // 끝 괄호 묶음은 건너뛰고 그 앞 낱말로 조사(엔진 subjectParticle 규칙)
   assert.equal(COPY.peerDiff("손 경로 길이(배트 가속→임팩트)", "키의 2.1%", true), "손 경로 길이(배트 가속→임팩트)가 지금보다 키의 2.1% 컸어요");
+  assert.equal(COPY.peerDiff("팔 각도(암 슬롯)", "2.0°", true), "팔 각도(암 슬롯)가 지금보다 2.0° 컸어요");
   assert.equal(COPY.peerDiff("몸통 최고 회전 속도", "12°/s", false), "몸통 최고 회전 속도가 지금보다 12°/s 작았어요");
 });

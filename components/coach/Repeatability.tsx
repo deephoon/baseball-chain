@@ -1,6 +1,6 @@
 "use client";
 
-// 재현성: 통과 지표마다 같은 선수 안 변동(consistency ICC · 선수 안 CV)과 빠른 − 느린 시행 차이(fast_vs_slow)를 쉬운 말로
+// 재현성: 통과 지표마다 같은 선수 안 변동(consistency ICC · SEM · MDC95)과 빠른 − 느린 시행 차이(fast_vs_slow)를 쉬운 말로
 
 import { memo } from "react";
 import type { CoachData } from "@/lib/coach";
@@ -26,7 +26,7 @@ export const Repeatability = memo(function Repeatability({ positions, data }: { 
       <SectionHead title={COPY.repeatTitle} hint={COPY.repeatHint} right={<EvidenceBadge kind="계산" />} />
       <ul className="flex flex-col divide-y divide-line rounded-el border border-line">
         {positions.map((p) => {
-          const r = repeatability(data, p.code, p.value);
+          const r = repeatability(data, p.code);
           return (
             <li key={p.code} className="grid gap-x-4 gap-y-1.5 px-3.5 py-3 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
               <div className="min-w-0">
@@ -42,6 +42,7 @@ export const Repeatability = memo(function Repeatability({ positions, data }: { 
                   </p>
                 )}
                 <p className="text-sup text-ink-3">{r.sameDay !== null ? COPY.sameDay(`±${fmtValue(r.sameDay, p.unit)}`) : COPY.repeatNoCv}</p>
+                {r.mdc95 !== null && <p className="text-sup text-ink-3">{COPY.mdc95(fmtValue(r.mdc95, p.unit))}</p>}
                 {r.fvs && (
                   <p className="text-sup text-ink-3">
                     {r.fvs.clear ? COPY.fvsClear(fmtValue(Math.abs(r.fvs.diff), p.unit), r.fvs.diff > 0) : COPY.fvsUnclear}

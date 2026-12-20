@@ -9,7 +9,7 @@ import { formatSpeed, mphToKmh } from "@/lib/units";
 import { useSpeedUnit } from "../Speed";
 import { EmptyState, EvidenceBadge, TableRegion } from "../ui";
 import { COPY } from "./copy";
-import { MACHINE_BALL_MPH, fmtValue, referenceRows } from "./model";
+import { fmtValue, referenceRows } from "./model";
 import { SectionHead } from "./parts";
 
 export const Limits = memo(function Limits({ data, motion }: { data: CoachData; motion: MotionType }) {
@@ -24,7 +24,7 @@ export const Limits = memo(function Limits({ data, motion }: { data: CoachData; 
     nTrials: data.n_trials,
     college,
     license: data.license,
-    ball: motion === "swing" ? formatSpeed(mphToKmh(MACHINE_BALL_MPH), unit) : null,
+    ball: motion === "swing" && data.batted ? formatSpeed(mphToKmh(data.batted.machine_mph), unit) : null,
   });
   return (
     <details className="group card">
