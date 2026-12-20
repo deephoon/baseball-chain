@@ -1,0 +1,472 @@
+// components/coach/model.ts · copy.ts 시험(코칭 화면 순수 계산 · 문구). 실제 코칭 JSON과 샘플 시행 파일을 fs로 읽음
+// 실행: pnpm test:web
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  assertNoBannedWords,
+  battedBall,
+  cueMetrics,
+  energyPath,
+  parseCoach,
+  peersFor,
+  percentileFor,
+  rankCues,
+  trialCurve,
+  type CoachData,
+  type CurveChannel,
+} from "../lib/coach.ts";
+import { quantile } from "../lib/chain.ts";
+import type { Trial, TrialHeader } from "../lib/trial.ts";
+import {
+  bandPath,
+  curveChoices,
+  curveDomain,
+  distStats,
+  energyStages,
+  eventMs,
+  fmtValue,
+  iccLevel,
+  isExplainOnly,
+  launchParts,
+  linePath,
+  markLabels,
+  niceTicks,
+  parseFastRule,
+  PHASE_ORDER,
+  pointLabel,
+  rankText,
+  referenceRows,
+  repeatability,
+  scorecard,
+  strengths,
+  topGenerator,
+  cuePositions,
+  viewFor,
+  windowGap,
+  zoneRows,
+  channelEvidenceKey,
+} from "../components/coach/model.ts";
+import { COPY, COURSE, jointShort } from "../components/coach/copy.ts";
+
+const root = new URL("../", import.meta.url);
+const readJson = (p: string) => JSON.parse(readFileSync(new URL(p, root), "utf8"));
+const DATA: Record<"pitch" | "swing", CoachData> = {
+  pitch: parseCoach(readJson("public/data/coach/pitch.json")),
+  swing: parseCoach(readJson("public/data/coach/swing.json")),
+};
+
+function loadSample(motion: "pitch" | "swing", id: string): Trial {
+  const header = readJson(`public/samples/${motion}/${id}.json`) as TrialHeader;
+  const buf = readFileSync(new URL(`public/samples/${motion}/${id}.bin`, root));
+  const data = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4);
+  const index = new Map(header.columns.map((c, i) => [c, i]));
+  return { header, data, motionType: motion, source: "sample", col: (n) => index.get(n) ?? -1 };
+}
+const SAMPLES = { pitch: loadSample("pitch", "pitch-1031_2"), swing: loadSample("swing", "swing-103_1") };
+
+// ---------- 숫자 표시 ----------
+
+test("fmtValue: 키 대비 비율 · 각도 1자리 · ms 정수 · 0/1, 나머지는 엔진 formatValue", () => {
+  assert.equal(fmtValue(0.0431, "fraction"), "키의 4.3%");
+  assert.equal(fmtValue(-0.118, "fraction"), "키의 -11.8%");
+  assert.equal(fmtValue(5.8, "deg"), "5.8°");
+  assert.equal(fmtValue(123.45, "deg"), "123.5°");
+  assert.equal(fmtValue(84.3, "ms"), "84 ms");
+  assert.equal(fmtValue(1, "0/1"), "예");
+  assert.equal(fmtValue(0, "0/1"), "아니오");
+  assert.equal(fmtValue(776, "deg/s"), "776°/s");
+  assert.equal(fmtValue(4.297, "J/kg"), "4.30 J/kg");
+});
+
+test("rankText: 엔진 cueCopy.current의 순위 글자와 같음", () => {
+  for (const d of [DATA.pitch, DATA.swing]) {
+    let n = 0;
+    for (const id of Object.keys(d.trials).slice(0, 80)) {
+      for (const c of rankCues(d, id, { limit: 99 })) {
+        assert.ok(c.copy.current.includes(`기준 ${rankText(c.percentile)}예요`), c.copy.current);
+        n++;
+      }
+    }
+    assert.ok(n > 20);
+  }
+  assert.equal(rankText(0.2), "하위 1%");
+  assert.equal(rankText(49.4), "하위 49%");
+  assert.equal(rankText(50), "상위 50%");
+  assert.equal(rankText(99.9), "상위 1%");
+});
+
+// ---------- 분포 · 위치 ----------
+
+test("distStats: 그 선수 시행을 뺀 분포(엔진 percentileFor와 같은 표본)", () => {
+  const d = DATA.pitch;
+  const id = "pitch-1031_2";
+  const me = d.trials[id];
+  const code = "max_torso_rotational_velo";
+  const others = Object.values(d.trials).filter((t) => t.athlete !== me.athlete).map((t) => t.v[code]).filter(Number.isFinite);
+  const st = distStats(d, code, me.athlete)!;
+  assert.equal(st.n, others.length);
+  assert.equal(st.med, quantile(others, 0.5));
+  assert.ok(st.n < distStats(d, code, null)!.n);
+  assert.equal(distStats(d, "no_such", null), null);
+});
+
+test("cuePositions · strengths: 통과 지표만, 빠른 쪽 방향 백분위, 강점은 50 초과 높은 순", () => {
+  for (const d of [DATA.pitch, DATA.swing]) {
+    const cueCodes = new Set(cueMetrics(d).map((m) => m.code));
+    for (const id of Object.keys(d.trials).slice(0, 60)) {
+      const t = d.trials[id];
+      const ps = cuePositions(d, id);
+      for (const p of ps) {
+        assert.ok(cueCodes.has(p.code));
+        const raw = percentileFor(d, p.code, t.v[p.code], { excludeAthlete: t.athlete })!;
+        assert.equal(p.percentile, p.dir > 0 ? raw : 100 - raw);
+      }
+      const s = strengths(ps);
+      for (let i = 1; i < s.length; i++) assert.ok(s[i - 1].percentile >= s[i].percentile);
+      assert.ok(s.every((p) => p.percentile > 50));
+      // 점검 순위(중앙값 아래)와 강점은 겹치지 않음
+      const low = new Set(rankCues(d, id, { limit: 99 }).map((c) => c.code));
+      assert.ok(s.every((p) => !low.has(p.code)));
+    }
+  }
+  assert.deepEqual(cuePositions(DATA.pitch, "no-such"), []);
+});
+
+// ---------- 장면 이동 ----------
+
+test("eventMs · viewFor: 이벤트 시각, 없으면 null · 부위별 카메라", () => {
+  const tr = SAMPLES.pitch;
+  assert.equal(eventMs(tr, "foot_contact"), tr.header.events_ms.foot_contact);
+  assert.equal(eventMs(tr, null), null);
+  assert.equal(eventMs(tr, "contact"), null);
+  assert.equal(viewFor({ code: "max_shoulder_external_rotation", part: "던지는 팔" }), "upper");
+  assert.equal(viewFor({ code: "max_rotation_hip_shoulder_separation", part: "골반·몸통" }), "top");
+  assert.equal(viewFor({ code: "stride_angle", part: "다리" }), "top");
+  assert.equal(viewFor({ code: "torso_lateral_tilt_fp", part: "몸통" }), "front");
+  assert.equal(viewFor({ code: "lead_grf_z_max", part: "앞다리" }), "side");
+  // 모든 통과 지표 이벤트는 앱 이벤트 이름이거나 null
+  const known = new Set(Object.keys(SAMPLES.pitch.header.events_ms).concat(Object.keys(SAMPLES.swing.header.events_ms)));
+  for (const d of [DATA.pitch, DATA.swing]) for (const m of cueMetrics(d)) assert.ok(m.event === null || known.has(m.event), `${m.code} ${m.event}`);
+});
+
+// ---------- 전체 성적표 ----------
+
+test("scorecard: 값 있는 지표 전부 한 번씩, 국면 순서, 국면 안 통과 먼저", () => {
+  for (const [motion, d] of [["pitch", DATA.pitch], ["swing", DATA.swing]] as const) {
+    // 자료의 모든 국면이 표시 순서 목록에 있음(새 국면이 생기면 이 시험이 알림)
+    for (const m of d.metrics) assert.ok(PHASE_ORDER[motion].includes(m.phase), `${motion} 국면 ${m.phase}`);
+    for (const id of Object.keys(d.trials).slice(0, 20)) {
+      const t = d.trials[id];
+      const groups = scorecard(d, id, motion);
+      const codes = groups.flatMap((g) => g.rows.map((r) => r.m.code));
+      const expected = d.metrics.filter((m) => Number.isFinite(t.v[m.code])).map((m) => m.code);
+      assert.deepEqual([...codes].sort(), [...expected].sort());
+      const order = groups.map((g) => PHASE_ORDER[motion].indexOf(g.phase));
+      assert.deepEqual(order, [...order].sort((a, b) => a - b));
+      for (const g of groups) {
+        const firstFail = g.rows.findIndex((r) => !r.pass);
+        if (firstFail >= 0) assert.ok(g.rows.slice(firstFail).every((r) => !r.pass));
+        for (const r of g.rows) assert.equal(r.percentile, percentileFor(d, r.m.code, r.value, { excludeAthlete: t.athlete }));
+      }
+    }
+  }
+  assert.ok(isExplainOnly(DATA.pitch, "thorax_distal_transfer_fp_br"));
+  assert.ok(isExplainOnly(DATA.pitch, "shoulder_transfer_fp_br"));
+  assert.ok(!isExplainOnly(DATA.pitch, "shoulder_generation_fp_br"));
+  assert.deepEqual(scorecard(DATA.pitch, "no-such", "pitch"), []);
+});
+
+// ---------- 에너지 경로 ----------
+
+test("energyStages: 관절 20개 모두 마디에 들어가고, 마디 사이 전달은 정해진 관절", () => {
+  const items = energyPath(DATA.pitch, "pitch-1031_2")!;
+  const { stages, others } = energyStages(items);
+  assert.deepEqual(others, []);
+  assert.equal(stages.reduce((n, s) => n + s.items.length + s.out.length, 0), items.length);
+  const out = Object.fromEntries(stages.map((s) => [s.key, s.out.map((o) => o.code).sort()]));
+  assert.deepEqual(out, {
+    leg: ["lead_hip_transfer_fp_br", "rear_hip_transfer_pkh_fp"],
+    pelvis: ["pelvis_lumbar_transfer_fp_br"],
+    torso: ["thorax_distal_transfer_fp_br"],
+    shoulder: ["shoulder_transfer_fp_br"],
+    elbow: ["elbow_transfer_fp_br"],
+  });
+  assert.equal(stages.find((s) => s.key === "leg")!.items.length, 10);
+  // 모르는 관절은 others로
+  assert.equal(energyStages([{ ...items[0], code: "mystery" }]).others.length, 1);
+  const g = topGenerator(items)!;
+  assert.equal(g.kind, "generation");
+  assert.ok(items.every((i) => i.kind !== "generation" || i.value === null || i.value <= g.value!));
+  assert.equal(topGenerator([]), null);
+  assert.equal(jointShort("뒤 고관절 에너지 생성(다리 최고점→착지)"), "뒤 고관절");
+  assert.equal(jointShort("몸통→던지는 어깨 에너지 전달"), "몸통→던지는 어깨");
+});
+
+// ---------- 발사각 ----------
+
+test("launchParts: 몫의 합 = 엔진 battedBall 발사각, 모델 고르는 규칙도 같음", () => {
+  const d = DATA.swing;
+  let n = 0;
+  for (const t of Object.values(d.trials)) {
+    const r = battedBall(d, t.v)!;
+    const p = launchParts(d.batted, t.v);
+    if (r.launchAngle === null) {
+      assert.equal(p, null);
+      continue;
+    }
+    n++;
+    assert.equal(p!.model, "mocap");
+    assert.ok(Math.abs(p!.total - r.launchAngle) < 1e-9);
+    assert.ok(Math.abs(p!.intercept + p!.attack.part + p!.depth.part - p!.total) < 1e-12);
+  }
+  assert.ok(n > 500);
+  const h = launchParts(d.batted, { attack_angle_contact_x: 10, poi_z_in: 5, contact_depth: 0.1 })!;
+  assert.equal(h.model, "hittrax");
+  assert.ok(Math.abs(h.total - battedBall(d, { attack_angle_contact_x: 10, poi_z_in: 5, contact_depth: 0.1 })!.launchAngle!) < 1e-12);
+  assert.equal(launchParts(d.batted, { attack_angle_contact_x: 10 }), null);
+  assert.equal(launchParts(undefined, { attack_angle_contact_x: 10, poi_z_in: 5 }), null);
+  const off = structuredClone(d);
+  off.batted!.la_model.pass = false;
+  off.batted!.la_model_mocap!.pass = false;
+  assert.equal(launchParts(off.batted, { attack_angle_contact_x: 10, poi_z_in: 5, contact_depth: 0.1 }), null);
+});
+
+test("zoneRows · parseFastRule", () => {
+  const z = zoneRows(DATA.swing.batted);
+  assert.equal(z.length, 13);
+  for (const r of z) {
+    assert.equal(r.low, r.n < 5);
+    assert.equal(r.few, r.n < 20);
+  }
+  assert.ok(z.some((r) => r.low) && z.some((r) => r.few && !r.low));
+  assert.deepEqual(zoneRows(undefined), []);
+  assert.deepEqual(parseFastRule(DATA.swing.curves.fast_rule), { n: 33, mph: 67.99 });
+  assert.deepEqual(parseFastRule(DATA.pitch.energy!.fast_rule), { n: 34, mph: 87.24 });
+  assert.equal(parseFastRule("형식 다름"), null);
+});
+
+// ---------- 곡선 ----------
+
+test("curveChoices: 샘플은 모든 채널, 통과 구간 있는 채널 먼저", () => {
+  for (const motion of ["pitch", "swing"] as const) {
+    const d = DATA[motion];
+    const cs = curveChoices(d, SAMPLES[motion], motion);
+    assert.equal(cs.length, d.curves.channels.length);
+    const k = cs.findIndex((c) => !c.ch.windows.length);
+    assert.ok(k > 0);
+    assert.ok(cs.slice(0, k).every((c) => c.ch.windows.length) && cs.slice(k).every((c) => !c.ch.windows.length));
+    for (const c of cs) assert.deepEqual(c.curve, trialCurve(SAMPLES[motion], c.ch.code, motion, d));
+  }
+  // 열이 없으면 빠짐
+  const tr = SAMPLES.swing;
+  const noCol: Trial = { ...tr, col: (n) => (n === "lead_knee_angular_velocity_x" ? -1 : tr.col(n)) };
+  assert.ok(!curveChoices(DATA.swing, noCol, "swing").some((c) => c.ch.code === "lead_knee_angular_velocity_x"));
+});
+
+test("markLabels · pointLabel: 국면 경계 이름과 국면 안 %", () => {
+  assert.deepEqual(markLabels("pitch"), ["레그킥", "앞발 착지", "레이백", "릴리스"]);
+  assert.equal(markLabels("swing")[0], "앞발 고정 400 ms 전");
+  assert.equal(markLabels("swing", true)[0], "−400 ms");
+  assert.equal(pointLabel(0, "pitch"), "레그킥 → 앞발 착지 0%");
+  assert.equal(pointLabel(101 + 40, "pitch"), "앞발 착지 → 레이백 40%");
+  assert.equal(pointLabel(302, "pitch"), "레이백 → 릴리스 100%");
+  assert.equal(pointLabel(201, "swing"), "앞발 고정 → 임팩트 100%");
+});
+
+const ch = (windows: [number, number][], fast: (number | null)[]): CurveChannel => ({
+  code: "x",
+  name: "x",
+  unit: "deg",
+  windows,
+  fast: { mean: fast, sd: fast.map(() => 1) },
+  all: { mean: fast, sd: fast.map(() => 2) },
+});
+
+test("windowGap: 통과 구간 안 (시행 − 빠른 평균) 평균, 결측 점 제외", () => {
+  const curve = Float64Array.from([1, 2, 3, NaN, 5]);
+  const c = ch([[1, 4]], [0, 0, 1, 0, null]);
+  // 점 1: 2 − 0, 점 2: 3 − 1, 점 3: NaN 제외, 점 4: 빠른 평균 null 제외
+  assert.deepEqual(windowGap(curve, c), { diff: 2, n: 2 });
+  assert.equal(windowGap(curve, ch([], [0, 0, 0, 0, 0])), null);
+  // 실제 자료: 통과 구간 있는 샘플 채널은 값이 나옴
+  const s = curveChoices(DATA.swing, SAMPLES.swing, "swing")[0];
+  const g = windowGap(s.curve, s.ch)!;
+  assert.ok(Number.isFinite(g.diff) && g.n > 0);
+});
+
+test("linePath · bandPath: 결측에서 끊김", () => {
+  const id = (v: number) => v;
+  assert.equal(linePath([1, 2, NaN, 4, 5], id, id), "M0.0 1.0L1.0 2.0M3.0 4.0L4.0 5.0");
+  assert.equal(linePath([null, 1], id, id), "M1.0 1.0");
+  const b = bandPath([1, 1, null, 2, 2, 2], [1, 1, 1, 1, 1, 1], id, id);
+  assert.equal((b.match(/M/g) ?? []).length, 2);
+  assert.equal((b.match(/Z/g) ?? []).length, 2);
+  // 점 하나짜리 구간은 그리지 않음
+  assert.equal(bandPath([1, null, 2], [1, 1, 1], id, id), "");
+});
+
+test("curveDomain · niceTicks", () => {
+  const c = ch([], [0, 10]);
+  const [lo, hi] = curveDomain(Float64Array.from([-5, 3]), c);
+  // 띠: 평균 ± 2(전체 SD) → −2 ~ 12, 시행 −5 ~ 3 → −5 ~ 12에 6% 여유
+  assert.ok(Math.abs(lo - (-5 - 17 * 0.06)) < 1e-9 && Math.abs(hi - (12 + 17 * 0.06)) < 1e-9);
+  assert.deepEqual(niceTicks(0, 10, 4), [0, 2, 4, 6, 8, 10]);
+  assert.deepEqual(niceTicks(-0.37, 0.81, 4), [-0.2, 0, 0.2, 0.4, 0.6, 0.8]);
+  assert.deepEqual(niceTicks(-1.2, 3.7, 4), [-1, 0, 1, 2, 3]);
+  assert.deepEqual(niceTicks(5, 5), [5]);
+  for (const t of niceTicks(-0.37, 0.81)) assert.ok(t >= -0.37 && t <= 0.81);
+});
+
+test("channelEvidenceKey: 기록 파일 근거 키", () => {
+  assert.equal(channelEvidenceKey("lead_force_z_bw"), "force");
+  assert.equal(channelEvidenceKey("thorax_dist_seg_pwr"), "energy_flow");
+  assert.equal(channelEvidenceKey("elbow_energy_generated"), "energy_flow");
+  assert.equal(channelEvidenceKey("shoulder_velo_z"), "joint_velo");
+  assert.equal(channelEvidenceKey("lead_knee_angular_velocity_x"), "joint_velo");
+  assert.equal(channelEvidenceKey("pelvis_angle_z"), "joint_angle");
+  // 모든 채널 키가 샘플 헤더 근거에 있음
+  for (const motion of ["pitch", "swing"] as const) {
+    for (const c of DATA[motion].curves.channels) assert.ok(channelEvidenceKey(c.code) in SAMPLES[motion].header.evidence, c.code);
+  }
+});
+
+// ---------- 재현성 · 기준값 ----------
+
+test("repeatability: ICC 단계 · 같은 날 차이(선수 안 CV × 값) · 빠른−느린 뚜렷함", () => {
+  assert.deepEqual([0.95, 0.9, 0.8, 0.6, 0.43, null].map(iccLevel), [3, 3, 2, 1, 0, null]);
+  const d = DATA.swing;
+  const r = repeatability(d, "pelvis_angular_velocity_swing_max_x", 700);
+  const c = d.consistency.pelvis_angular_velocity_swing_max_x;
+  assert.ok(Math.abs(r.sameDay! - c.within_cv! * 700) < 1e-9);
+  assert.equal(r.fvs!.clear, true);
+  const t = repeatability(d, "torso_angular_velocity_swing_max_x", 700);
+  assert.equal(t.fvs!.clear, false);
+  // 선수 안 CV가 없는 각도 지표
+  assert.equal(repeatability(d, "contact_depth", 0.05).sameDay, null);
+  assert.equal(repeatability(d, "contact_depth", 0.05).level, 0);
+  assert.deepEqual(repeatability(d, "no_such", 1), { icc: null, level: null, sameDay: null, fvs: null });
+});
+
+test("referenceRows: 통과 지표마다 중앙값 · 빠른 쪽 상위 25% 선(방향 반영)", () => {
+  const rows = referenceRows(DATA.pitch);
+  assert.equal(rows.length, cueMetrics(DATA.pitch).length);
+  const arm = rows.find((r) => r.m.code === "arm_slot")!;
+  assert.equal(arm.dir, -1);
+  const xs = Object.values(DATA.pitch.trials).map((t) => t.v.arm_slot).filter(Number.isFinite);
+  assert.equal(arm.top, quantile(xs, 0.25));
+  assert.ok(arm.top < arm.med);
+});
+
+// ---------- 문구 ----------
+
+// COPY의 모든 함수 문구를 실제 자료로 만들어 봄. 새 함수가 생기면 여기 없다는 이유로 실패
+function copyTexts(): string[] {
+  const out: string[] = [];
+  const P = DATA.pitch, S = DATA.swing;
+  const names = [...P.metrics, ...S.metrics].map((m) => m.name);
+  const calls: Record<string, () => unknown> = {
+    panelHint: () => [COPY.panelHint(P.n_athletes)],
+    assocNote: () => [COPY.assocNote(P.outcome.name), COPY.assocNote(S.outcome.name)],
+    errorDetail: () => [COPY.errorDetail("코칭 자료를 불러오지 못했어요.")],
+    missingDetail: () => [COPY.missingDetail("pitch"), COPY.missingDetail("swing")],
+    dirWord: () => [COPY.dirWord(1), COPY.dirWord(-1)],
+    headline: () =>
+      names.flatMap((n) => [
+        COPY.headline(n, { name: n, percentile: 80 }),
+        COPY.headline(n, null),
+        COPY.headline(null, { name: n, percentile: 99 }),
+        COPY.headline(null, null),
+      ]),
+    rankLine: () => [0, 12, 50, 88, 100].map(COPY.rankLine),
+    stripTitle: () => [COPY.stripTitle(14)],
+    stripSummary: () => [COPY.stripSummary(14, 9)],
+    stripDot: () => names.map((n) => COPY.stripDot(n, 30)),
+    tier: () => ["약", "중", "강"].map(COPY.tier),
+    seeScene: () => Object.keys(SAMPLES.pitch.header.events_ms).map(COPY.seeScene),
+    slopeChipBat: () => [COPY.slopeChipBat("km/h")],
+    slopeChipBall: () => [COPY.slopeChipBall(1.12, "mph")],
+    slopeText: () => [COPY.slopeText(1.12, "km/h"), COPY.slopeText(1.12, "mph")],
+    slopeExample: () => [COPY.slopeExample(1.12, "km/h")],
+    slopeRange: () => [COPY.slopeRange(0.96, 1.32)],
+    slopeNote: () => [COPY.slopeNote("95.0 km/h")],
+    laText: () => [COPY.laText(18.7)],
+    laAttack: () => [COPY.laAttack(-5, 0.72)],
+    laDepthFraction: () => [COPY.laDepthFraction(0.043, 0.4)],
+    laDepthInch: () => [COPY.laDepthInch(5, 0.1)],
+    laModelNote: () => [COPY.laModelNote(0.1, 0.05, 0.148)],
+    laFigure: () => [COPY.laFigure(5.8, 18.7)],
+    energyHeadline: () => [
+      ...P.energy!.joints.map((j) => COPY.energyHeadline({ name: j.name, value: 1.2 }, 4.3)),
+      COPY.energyHeadline(null, 4.3),
+      COPY.energyHeadline(null, null),
+    ],
+    fastRulePitch: () => [COPY.fastRulePitch(34, "140.4 km/h")],
+    percentile: () => [COPY.percentile(62.4)],
+    jointTable: () => [COPY.jointTable(20)],
+    cuesHint: () => [COPY.cuesHint(P.outcome.name), COPY.cuesHint(S.outcome.name)],
+    refLine: () => [COPY.refLine("776°/s")],
+    fastRule: () => [COPY.fastRule(S.outcome.name, 33, "109.4 km/h")],
+    gap: () => [COPY.gap("12.0°/s", true), COPY.gap("0.05 BW", false)],
+    chartAria: () => [...P.curves.channels, ...S.curves.channels].map((c) => COPY.chartAria(c.name)),
+    peersTitle: () => [COPY.peersTitle(P.outcome.name), COPY.peersTitle(S.outcome.name)],
+    peerHead: () => [COPY.peerHead(P.outcome.name)],
+    peerDist: () => [COPY.peerDist(1.33)],
+    peerDiff: () =>
+      Object.keys(P.trials)
+        .slice(0, 100)
+        .flatMap((id) => peersFor(P, id).flatMap((p) => p.diffs.map((x) => COPY.peerDiff(x.name, fmtValue(Math.abs(x.diff), x.unit), x.diff > 0)))),
+    lowHint: () => [COPY.lowHint(3, 14)],
+    sameDay: () => [COPY.sameDay("±27°/s")],
+    fvsClear: () => [COPY.fvsClear("5.2°/s", true), COPY.fvsClear("0.5°", false)],
+    scoreHint: () => [COPY.scoreHint(78)],
+    scorePass: () => ["약", "중", "강"].map(COPY.scorePass),
+    limits: () => [
+      ...COPY.limits({ motion: "pitch", outcome: P.outcome.name, nAthletes: P.n_athletes, nTrials: P.n_trials, college: 75, license: P.license, ball: null }),
+      ...COPY.limits({ motion: "swing", outcome: S.outcome.name, nAthletes: S.n_athletes, nTrials: S.n_trials, college: null, license: S.license, ball: "95.0 km/h" }),
+    ],
+  };
+  const fnKeys = Object.entries(COPY)
+    .filter(([, v]) => typeof v === "function")
+    .map(([k]) => k)
+    .sort();
+  assert.deepEqual(Object.keys(calls).sort(), fnKeys, "COPY 함수 문구 시험 목록");
+  const walk = (v: unknown) => {
+    if (typeof v === "string") out.push(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  for (const [k, v] of Object.entries(COPY)) walk(typeof v === "function" ? calls[k]() : v);
+  return out;
+}
+
+test("문구: COPY 전부 금지어 없음(약점 포함), COURSE는 약점만 허용", () => {
+  const texts = copyTexts();
+  assert.ok(texts.length > 300);
+  for (const s of texts) assertNoBannedWords(s);
+  const course: string[] = [];
+  const walk = (v: unknown) => {
+    if (typeof v === "string") course.push(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    else if (typeof v === "function") walk([v("pitch"), v("swing")]);
+  };
+  walk(COURSE);
+  assert.ok(course.some((s) => s.includes("약점")));
+  for (const s of course) assertNoBannedWords(s, { metric: false });
+});
+
+test("문구: 조사 · 수량 단위", () => {
+  const [, sample] = COPY.limits({ motion: "pitch", outcome: "구속", nAthletes: 100, nTrials: 402, college: 75, license: "", ball: null });
+  assert.ok(sample.startsWith("표본은 측정 선수 100명 · 402구예요. 대학 선수가 75%예요."), sample);
+  const [, s2] = COPY.limits({ motion: "swing", outcome: "배트 속도", nAthletes: 97, nTrials: 643, college: null, license: "", ball: "95.0 km/h" });
+  assert.ok(s2.startsWith("표본은 측정 선수 97명 · 643스윙이에요. 머신 공(약 95.0 km/h)"), s2);
+  assert.ok(COPY.assocNote("구속").startsWith("구속이 빠른 선수들"));
+  assert.ok(COPY.assocNote("배트 속도").startsWith("배트 속도가 빠른 선수들"));
+  assert.equal(COPY.energyHeadline({ name: "뒤 고관절 에너지 생성(다리 최고점→착지)", value: 1.786 }, null), "에너지를 가장 많이 만든 관절은 뒤 고관절이에요(1.79 J/kg).");
+  assert.equal(COPY.energyHeadline({ name: "던지는 어깨 에너지 생성(착지→릴리스)", value: 0.41 }, null), "에너지를 가장 많이 만든 관절은 던지는 어깨예요(0.41 J/kg).");
+  // 괄호가 있으면 괄호 속 끝 글자로 조사(엔진 subjectParticle 규칙)
+  assert.equal(COPY.peerDiff("손 경로 길이(배트 가속→임팩트)", "키의 2.1%", true), "손 경로 길이(배트 가속→임팩트)가 지금보다 키의 2.1% 컸어요");
+  assert.equal(COPY.peerDiff("몸통 최고 회전 속도", "12°/s", false), "몸통 최고 회전 속도가 지금보다 12°/s 작았어요");
+});
