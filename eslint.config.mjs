@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // 빌드 때 node_modules에서 복사하는 MediaPipe WASM 로더
     "public/mediapipe/**",
     "public/ort/**",
+    // 파이썬 가상환경(gitignore). 설치된 패키지의 JS 제외
+    "pipeline/.venv/**",
   ]),
 ]);
 
