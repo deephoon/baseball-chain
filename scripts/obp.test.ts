@@ -70,7 +70,8 @@ const row = (id: string, kmh: number | null, level = "college", over: Partial<Ob
 
 test(`getPeerCohort: 같은 리그 · 같은 10 km/h 구간이 ${MIN_PEERS}건이면 구간 비교군`, () => {
   const me = row("pitch-me", 145.5);
-  const band = Array.from({ length: MIN_PEERS - 1 }, (_, i) => row(`pitch-b${i}`, 140 + i * 0.5));
+  // 본인은 비교군에서 빠지므로(F3) 다른 기록만 MIN_PEERS건
+  const band = Array.from({ length: MIN_PEERS }, (_, i) => row(`pitch-b${i}`, 140 + i * 0.5));
   const other = [row("pitch-hs", 145, "high_school"), row("pitch-fast", 150), row("pitch-slow", 139.9)];
   const c = getPeerCohort(me, [me, ...band, ...other]);
   assert.equal(c.scope, "band");
@@ -87,16 +88,18 @@ test(`getPeerCohort: 구간 기록이 ${MIN_PEERS}건 미만이면 같은 리그
   const pool = [me, ...band, ...outside, row("pitch-hs", 145, "high_school")];
   const c = getPeerCohort(me, pool);
   assert.equal(c.scope, "level");
-  assert.equal(c.peers.length, MIN_PEERS - 1 + 2);
+  // 본인 제외(F3): 구간 MIN_PEERS − 2건 + 구간 밖 2건
+  assert.equal(c.peers.length, MIN_PEERS - 2 + 2);
   assert.equal(c.bandLo, null);
-  assert.equal(cohortLabel(c, "pitch", "kmh"), `대학 전체 투수 기록 ${MIN_PEERS + 1}건`);
+  assert.equal(cohortLabel(c, "pitch", "kmh"), `대학 전체 투수 기록 ${MIN_PEERS}건`);
 });
 
 test("getPeerCohort: 속도 없는 기록은 같은 리그 전체", () => {
   const me = row("pitch-me", null);
   const c = getPeerCohort(me, [me, row("pitch-a", 140), row("pitch-b", 130, "milb")]);
   assert.equal(c.scope, "level");
-  assert.equal(c.peers.length, 2);
+  // 본인 제외(F3)
+  assert.deepEqual(c.peers.map((p) => p.id), ["pitch-a"]);
 });
 
 test("getPeerCohort: 선수 수는 id 앞자리가 아니라 넘겨받은 athlete 기준", () => {
@@ -105,26 +108,54 @@ test("getPeerCohort: 선수 수는 id 앞자리가 아니라 넘겨받은 athlet
   const pool = [me, ...Array.from({ length: 20 }, (_, i) => row(`pitch-${1032 + i}_1`, 142))];
   const athlete = (id: string) => (id === "pitch-1031_2" || id === "pitch-1032_1" ? "750" : `a${id}`);
   const c = getPeerCohort(me, pool, athlete);
-  assert.equal(c.peers.length, 21);
-  assert.equal(c.athletes, 20);
-  assert.equal(cohortLabel(c, "pitch", "kmh"), "대학 140~150 km/h 투수 20명");
+  // 같은 선수 750의 두 기록은 빠짐(F3). 1032_1은 세션 번호가 달라도 선수 기준으로 빠짐
+  assert.equal(c.peers.length, 19);
+  assert.equal(c.athletes, 19);
+  assert.equal(cohortLabel(c, "pitch", "kmh"), "대학 140~150 km/h 투수 19명");
   // 선수를 모르는 기록이 섞이면 선수 수를 말하지 않음
   assert.equal(getPeerCohort(me, pool, () => undefined).athletes, null);
 });
 
-test("실데이터: 대표 투구 #1031_2 비교군 = 대학 140~150 km/h 95건(mph 라벨은 경계 환산)", () => {
+test("실데이터: 대표 투구 #1031_2 비교군 = 대학 140~150 km/h 93건(본인 1031_2 · 같은 세션 1031_3 제외, mph 라벨은 경계 환산)", () => {
   const me = DATA.pitch.find((r) => r.id === "pitch-1031_2")!;
   assert.equal(me.kmh!.toFixed(1), "145.5");
   const c = getPeerCohort(me, DATA.pitch);
   assert.equal(c.scope, "band");
-  assert.equal(c.peers.length, 95);
-  assert.equal(cohortLabel(c, "pitch", "kmh"), "대학 140~150 km/h 투수 기록 95건");
-  assert.equal(cohortLabel(c, "pitch", "mph"), "대학 87~93 mph 투수 기록 95건");
-  // 시안 샌드박스 값: 앞무릎 각도 115.8°는 비교군 p10(118.7°)보다 작아 범위 이탈
+  assert.equal(c.peers.length, 93);
+  assert.equal(cohortLabel(c, "pitch", "kmh"), "대학 140~150 km/h 투수 기록 93건");
+  assert.equal(cohortLabel(c, "pitch", "mph"), "대학 87~93 mph 투수 기록 93건");
+  // 앞무릎 각도 115.8°는 비교군 p10(본인 세션 제외 119.3°)보다 작아 범위 이탈
   const st = calcStats(c.peers.map((r) => r.kneeFoot))!;
-  assert.equal(st.p10.toFixed(1), "118.7");
-  assert.equal(st.p90.toFixed(1), "150.9");
+  assert.equal(st.p10.toFixed(1), "119.3");
+  assert.equal(st.p90.toFixed(1), "151.2");
   assert.equal(judgeRange(me.kneeFoot, st), "out");
+});
+
+// ---------- F3: 본인 · 같은 선수 시행은 비교 분포에서 뺌(REVIEW R-11) ----------
+
+test("F3 getPeerCohort: 실데이터 pitch-1808_1 비교군에 같은 세션(1808_*) 시행 없음", () => {
+  const me = DATA.pitch.find((r) => r.id === "pitch-1808_1")!;
+  const c = getPeerCohort(me, DATA.pitch);
+  assert.deepEqual(c.peers.filter((p) => p.id.startsWith("pitch-1808_")).map((p) => p.id), []);
+});
+
+test("F3 getPeerCohort: 같은 선수(athlete) 시행은 세션 번호가 달라도 빠지고, 선수 수 · 기록 수는 뺀 뒤 값", () => {
+  const me = row("pitch-1031_2", 145.5);
+  const pool = [me, ...Array.from({ length: 20 }, (_, i) => row(`pitch-${1032 + i}_1`, 142))];
+  const athlete = (id: string) => (id === "pitch-1031_2" || id === "pitch-1032_1" ? "750" : `a${id}`);
+  const c = getPeerCohort(me, pool, athlete);
+  assert.ok(c.peers.every((p) => athlete(p.id) !== "750"));
+  assert.equal(c.peers.length, 19);
+  assert.equal(c.athletes, 19);
+});
+
+test("F3 변이: 본인 다른 시행 값을 극단값으로 바꿔도 비교군 통계 · 판정 불변", () => {
+  const me = DATA.pitch.find((r) => r.id === "pitch-1808_1")!;
+  const base = getPeerCohort(me, DATA.pitch);
+  const mutated = DATA.pitch.map((r) => (r.id.startsWith("pitch-1808_") && r.id !== me.id ? { ...r, kneeFoot: 1e6, kmh: me.kmh } : r));
+  const m = getPeerCohort(me, mutated);
+  assert.deepEqual(calcStats(m.peers.map((r) => r.kneeFoot)), calcStats(base.peers.map((r) => r.kneeFoot)));
+  assert.equal(m.peers.length, base.peers.length);
 });
 
 // ---------- 연쇄 단계 집계 ----------

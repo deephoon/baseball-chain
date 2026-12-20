@@ -174,14 +174,30 @@ export type PeerCohort = {
   athletes: number | null; // 선수 수. athleteOf를 넘겼을 때만(선수 묶음은 TrialRow.athlete 기준)
 };
 
+// 세션 번호(id의 "_" 앞). "pitch-1808_1" → "1808"
+export const sessionOf = (id: string) => shortId(id).split("_")[0];
+
+// 이 기록과 같은 선수의 기록인지 판별 함수. 선수를 둘 다 알면 선수로, 모르면 같은 세션 번호로 판단
+// 비교 분포에서 본인 시행을 빼기 위함(REVIEW R-11)
+export function sameAthlete(id: string, athleteOf?: (id: string) => string | null | undefined): (other: string) => boolean {
+  const me = athleteOf?.(id) ?? null;
+  const session = sessionOf(id);
+  return (other) => {
+    if (other === id) return true;
+    const who = athleteOf?.(other) ?? null;
+    return me != null && who != null ? who === me : sessionOf(other) === session;
+  };
+}
+
 // 비교군 규칙(사양서 4.3): 같은 리그 + 같은 10 km/h 구간. 15건 미만이면 같은 리그 전체로 넓힘
-// 속도가 없는 기록은 같은 리그 전체
+// 속도가 없는 기록은 같은 리그 전체. 같은 선수 시행은 뺀 뒤 건수 · 선수 수를 셈
 export function getPeerCohort(
   row: ObpRow,
   pool: readonly ObpRow[],
   athleteOf?: (id: string) => string | null | undefined,
 ): PeerCohort {
-  const sameLevel = pool.filter((r) => r.mode === row.mode && r.level === row.level);
+  const mine = sameAthlete(row.id, athleteOf);
+  const sameLevel = pool.filter((r) => r.mode === row.mode && r.level === row.level && !mine(r.id));
   const countAthletes = (rows: ObpRow[]) => {
     if (!athleteOf) return null;
     const ids = new Set<string>();

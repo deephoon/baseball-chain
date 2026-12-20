@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { createClock, nearestIndex } from "../lib/clock.ts";
 import {
   activeSegment,
+  batSummary,
   buildCompare,
   coachingCue,
   footEvent,
@@ -181,6 +182,30 @@ test("quickPicks: 열 수 있는 대표 기록만, 현재 기록이 없으면 �
   );
   const other = DATA.pitch[5].id;
   assert.equal(quickPicks(DATA, other, (id) => samples.has(id))[0].id, other);
+});
+
+// ---------- F3: 배트 지표 비교도 같은 선수 스윙을 뺌 ----------
+
+const BAT = read("bat-ref.json").swing as import("../lib/obp.ts").BatRow[];
+
+test("F3 batSummary: 같은 세션(선수를 모를 때) 스윙은 분포에서 빠지고, peers는 뺀 뒤 건수", () => {
+  const me = BAT.find((r) => BAT.filter((o) => o.id.split("_")[0] === r.id.split("_")[0]).length > 2 && r.level)!;
+  const sess = me.id.split("_")[0];
+  const s = batSummary(BAT, me.id)!;
+  const same = BAT.filter((r) => r.level === me.level && r.id.split("_")[0] === sess).length;
+  assert.equal(s.peers, BAT.filter((r) => r.level === me.level).length - same);
+  // 변이: 같은 세션 다른 스윙 값을 극단값으로 바꿔도 통계 불변
+  const mutated = BAT.map((r) => (r.id !== me.id && r.id.split("_")[0] === sess ? { ...r, exitKmh: 1e6, batSensorKmh: -1e6 } : r));
+  assert.deepEqual(batSummary(mutated, me.id)!.stats, s.stats);
+});
+
+test("F3 batSummary: 선수 정보가 있으면 세션 번호가 달라도 같은 선수 스윙을 뺌", () => {
+  const me = BAT.find((r) => r.level)!;
+  const other = BAT.find((r) => r.level === me.level && r.id.split("_")[0] !== me.id.split("_")[0])!;
+  const athleteOf = (id: string) => (id === me.id || id === other.id ? "A" : `x${id}`);
+  const base = batSummary(BAT, me.id, athleteOf)!;
+  const mutated = BAT.map((r) => (r.id === other.id ? { ...r, exitKmh: 1e6 } : r));
+  assert.deepEqual(batSummary(mutated, me.id, athleteOf)!.stats, base.stats);
 });
 
 // ---------- 표시 ----------

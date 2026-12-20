@@ -7,7 +7,7 @@
 import { quantile, type ChainResult } from "./chain";
 import { nearestIndex } from "./clock";
 import type { Evidence, TermKey } from "./glossary";
-import { calcStats, cohortLabel, getPeerCohort, signedInt, type BatRow, type Mode, type ObpData, type ObpRow, type RangeStatus, type Stats } from "./obp";
+import { calcStats, cohortLabel, getPeerCohort, sameAthlete, signedInt, type BatRow, type Mode, type ObpData, type ObpRow, type RangeStatus, type Stats } from "./obp";
 import { series, type MotionType, type Trial } from "./trial";
 import { speedIn, unitLabel, type SpeedUnit } from "./units";
 
@@ -280,11 +280,12 @@ export function metricParts(unit: MetricDef["unit"], v: number, speedUnit: Speed
 export type BatKey = "batSensorKmh" | "batContactKmh" | "attackDeg" | "exitKmh";
 export type BatSummary = { row: BatRow; level: string | null; peers: number; stats: Partial<Record<BatKey, Stats>> };
 
-// 같은 리그 스윙과 비교(리그 정보가 없으면 전체)
-export function batSummary(rows: readonly BatRow[], id: string): BatSummary | null {
+// 같은 리그 스윙과 비교(리그 정보가 없으면 전체). 같은 선수 스윙은 뺌(선수를 모르면 같은 세션 번호)
+export function batSummary(rows: readonly BatRow[], id: string, athleteOf?: (id: string) => string | null | undefined): BatSummary | null {
   const row = rows.find((r) => r.id === id);
   if (!row) return null;
-  const peers = row.level ? rows.filter((r) => r.level === row.level) : rows;
+  const mine = sameAthlete(id, athleteOf);
+  const peers = rows.filter((r) => (!row.level || r.level === row.level) && !mine(r.id));
   const stats: BatSummary["stats"] = {};
   for (const k of ["batSensorKmh", "batContactKmh", "attackDeg", "exitKmh"] as const) {
     const st = calcStats(peers.map((p) => p[k]));
