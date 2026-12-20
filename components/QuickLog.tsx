@@ -71,6 +71,12 @@ export default function QuickLog() {
   // 저장 · 되돌리기 잠금. 진행 중 연타는 새로 실행하지 않음(같은 공 2건 저장 막기)
   const lock = useRef(singleFlight((job: () => Promise<void>) => job()));
   const [busy, setBusy] = useState(false);
+  // 저장 · 되돌리기 동안 결과 버튼이 잠기면 키보드 초점이 페이지 맨 앞으로 빠짐. 끝나면 칸 패드 첫 칸으로 되돌림
+  const padRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (busy || document.activeElement !== document.body) return;
+    padRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
+  }, [busy]);
   const exclusive = (job: () => Promise<void>) =>
     void lock.current(async () => {
       setBusy(true);
@@ -247,7 +253,7 @@ export default function QuickLog() {
       </div>
 
       <div className="grid gap-5 tablet:grid-cols-2 tablet:items-start">
-        <div className="flex flex-col gap-2">
+        <div ref={padRef} className="flex flex-col gap-2">
           <Step n={1} on={batter ? !zone : !intended} done={batter ? !!zone : !!intended}>
             {batter ? "공이 들어온 칸" : "노린 칸"}
           </Step>
