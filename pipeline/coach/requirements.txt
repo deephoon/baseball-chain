@@ -1,0 +1,3 @@
+# pipeline/coach 의존성. pipeline/requirements.txt(pandas, numpy, pyarrow, ezc3d)로 충분함
+# ezc3d: 머리 이동(C3D 머리 마커) 계산에 필요. 없으면 features.py --no-c3d
+-r ../requirements.txt

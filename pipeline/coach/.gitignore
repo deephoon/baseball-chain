@@ -1,0 +1,2 @@
+# 시간 정규화 곡선(수십 MB). curves.py로 다시 만듦
+results/curves_*.npz

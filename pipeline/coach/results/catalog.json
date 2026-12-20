@@ -1,0 +1,7142 @@
+{
+ "generated_by": "pipeline/coach/catalog.py",
+ "params": {
+  "missing_max": 0.2,
+  "mean_reliability_min": 0.7,
+  "duplicate_abs_r": 0.98,
+  "cluster_abs_r": 0.7,
+  "cluster_level": "athlete means",
+  "duplicate_level": "trials"
+ },
+ "metadata_units": {
+  "pitching": {
+   "mass": "kg",
+   "height": "m"
+  },
+  "hitting": {
+   "mass": "lbs → kg",
+   "height": "in → m"
+  }
+ },
+ "notes": [
+  "착지 이벤트: fp_10 = 앞발 수직 힘이 체중 10%를 넘은 순간, fp_100 = 100%를 넘은 순간(힘판 교차 시각과 차이 중앙값 1~3 ms).",
+  "투구 착지는 fp_10, 타격 착지는 fp_100. 타격은 토탭 등으로 fp_100 - fp_10 > 150 ms 시행이 79개(최대 0.69 s).",
+  "이벤트 순서 검사 탈락: 투구 9개(힘판 없음 8 + 2918_3 착지가 릴리스 뒤), 타격 34개(fp_100 없음 25 + 임팩트가 fp_100과 같거나 이전 9).",
+  "투구 POI의 _fp 값은 전체 신호의 fp_10·fp_100 어느 시각 값과도 정확히 같지 않음(r 0.65~0.92). 레이백·릴리스 값은 정확히 같음. 타격 착지 값도 같은 문제(r 0.27~0.82).",
+  "투구 energy_flow 단위는 W로 확인(fp_100~릴리스 적분 / POI J 값의 중앙값 비율 0.98~1.10, 어깨·팔꿈치·앞뒤 고관절).",
+  "투구 사전의 rear_hip·rear_knee *_pkh_fp 설명은 '착지~릴리스'로 잘못 적혀 있음. rear_hip 적분 확인 결과 다리 최고점~착지(열 이름과 같음).",
+  "투구 좌우: POI 각도는 이미 오른손 기준으로 맞춰져 있음(우·좌 중앙값 비슷). rear_grf_y_max만 다름.",
+  "타격 hand_speed_mag_*, upper_arm_speed_mag_*는 손·위팔 분절 각속도(deg/s)이지 손 속도가 아님.",
+  "타격 *_seq_max와 *_swing_max는 같은 값(r = 1). bat_torso_angle_connection_x = bat_torso_angle_ds_y.",
+  "타격 단일 값 열의 _x는 병합 흔적. 축은 사전 설명 괄호를 따름(예: torso_pelvis_launchpos_x는 z).",
+  "타격 힘판 5개 시행(17_1~17_5)은 360 Hz로 들어 있음.",
+  "HitTrax: 51행은 공 속도·하강각 0(미측정), 89행은 poi_y 0(접촉점 미측정). 접촉 깊이는 poi_z(+ = 투수 쪽).",
+  "HitTrax poi_z는 마커 스윗스폿 x와 r = 0.54, poi_x는 스윗스폿 y와 r = -0.77. 즉 poi_x는 좌우, poi_z가 깊이.",
+  "메타데이터 단위: 타격 질량 lbs·키 in, 투구 kg·m. 여기서는 kg·m로 통일."
+ ],
+ "pitching": {
+  "athletes": 100,
+  "trials": 411,
+  "trials_per_athlete_median": 5.0,
+  "counts": {
+   "poi": {
+    "use": 66,
+    "duplicate": 0,
+    "exclude": 15
+   },
+   "derived": {
+    "use": 12,
+    "duplicate": 1,
+    "exclude": 4
+   }
+  },
+  "top_exclusion_reasons": {
+   "결과 인접": 4,
+   "간격": 4,
+   "식별자": 2,
+   "부하 지표": 2,
+   "단위 혼재": 2,
+   "범주": 1,
+   "단일 값": 1,
+   "결과 변수": 1
+  },
+  "candidates": [
+   "max_rotation_hip_shoulder_separation",
+   "elbow_flexion_fp",
+   "max_shoulder_horizontal_abduction",
+   "lead_knee_extension_angular_velo_br",
+   "pelvis_rotation_fp",
+   "max_cog_velo_x",
+   "torso_anterior_tilt_br",
+   "torso_lateral_tilt_mer",
+   "torso_rotation_mer",
+   "lead_hip_transfer_fp_br",
+   "rear_knee_generation_pkh_fp",
+   "rear_grf_mag_max",
+   "lead_grf_z_max",
+   "head_dx",
+   "max_torso_rotational_velo",
+   "max_shoulder_external_rotation",
+   "elbow_pronation_fp",
+   "shoulder_abduction_fp",
+   "shoulder_external_rotation_fp",
+   "torso_anterior_tilt_fp",
+   "torso_lateral_tilt_fp",
+   "pelvis_anterior_tilt_fp",
+   "pelvis_lateral_tilt_fp",
+   "torso_rotation_min",
+   "max_pelvis_rotational_velo",
+   "glove_shoulder_horizontal_abduction_fp",
+   "glove_shoulder_abduction_fp",
+   "glove_shoulder_external_rotation_fp",
+   "glove_shoulder_abduction_mer",
+   "elbow_flexion_mer",
+   "cog_velo_pkh",
+   "stride_angle",
+   "arm_slot",
+   "timing_peak_torso_to_peak_pelvis_rot_velo",
+   "shoulder_generation_fp_br",
+   "shoulder_absorption_fp_br",
+   "elbow_generation_fp_br",
+   "elbow_absorption_fp_br",
+   "lead_hip_generation_fp_br",
+   "lead_hip_absorption_fp_br",
+   "lead_knee_transfer_fp_br",
+   "lead_knee_generation_fp_br",
+   "lead_knee_absorption_fp_br",
+   "rear_hip_generation_pkh_fp",
+   "rear_hip_absorption_pkh_fp",
+   "rear_knee_transfer_pkh_fp",
+   "rear_knee_absorption_pkh_fp",
+   "pelvis_lumbar_transfer_fp_br",
+   "thorax_distal_transfer_fp_br",
+   "rear_grf_x_max",
+   "rear_grf_angle_at_max",
+   "lead_grf_x_max",
+   "lead_grf_y_max",
+   "lead_grf_angle_at_max",
+   "lead_brake_impulse",
+   "lead_vert_impulse",
+   "lead_vert_peak_ms",
+   "rear_prop_impulse",
+   "head_dy",
+   "head_dz",
+   "ef_gap_pelvis_trunk",
+   "ef_gap_trunk_upperarm",
+   "ef_gap_upperarm_forearm",
+   "ef_in_order"
+  ],
+  "clusters": [
+   {
+    "id": 0,
+    "representative": "max_rotation_hip_shoulder_separation",
+    "members": [
+     "max_rotation_hip_shoulder_separation",
+     "rotation_hip_shoulder_separation_fp"
+    ],
+    "min_abs_r": 0.9224
+   },
+   {
+    "id": 1,
+    "representative": "elbow_flexion_fp",
+    "members": [
+     "max_elbow_flexion",
+     "elbow_flexion_fp"
+    ],
+    "min_abs_r": 0.7749
+   },
+   {
+    "id": 2,
+    "representative": "max_shoulder_horizontal_abduction",
+    "members": [
+     "shoulder_horizontal_abduction_fp",
+     "max_shoulder_horizontal_abduction"
+    ],
+    "min_abs_r": 0.8261
+   },
+   {
+    "id": 3,
+    "representative": "lead_knee_extension_angular_velo_br",
+    "members": [
+     "lead_knee_extension_angular_velo_br",
+     "lead_knee_extension_angular_velo_max"
+    ],
+    "min_abs_r": 0.8449
+   },
+   {
+    "id": 4,
+    "representative": "pelvis_rotation_fp",
+    "members": [
+     "torso_rotation_fp",
+     "pelvis_rotation_fp"
+    ],
+    "min_abs_r": 0.8295
+   },
+   {
+    "id": 5,
+    "representative": "max_cog_velo_x",
+    "members": [
+     "max_cog_velo_x",
+     "stride_length"
+    ],
+    "min_abs_r": 0.7267
+   },
+   {
+    "id": 6,
+    "representative": "torso_anterior_tilt_br",
+    "members": [
+     "torso_anterior_tilt_mer",
+     "torso_anterior_tilt_br"
+    ],
+    "min_abs_r": 0.9357
+   },
+   {
+    "id": 7,
+    "representative": "torso_lateral_tilt_mer",
+    "members": [
+     "torso_lateral_tilt_mer",
+     "torso_lateral_tilt_br"
+    ],
+    "min_abs_r": 0.9223
+   },
+   {
+    "id": 8,
+    "representative": "torso_rotation_mer",
+    "members": [
+     "torso_rotation_mer",
+     "torso_rotation_br"
+    ],
+    "min_abs_r": 0.8981
+   },
+   {
+    "id": 9,
+    "representative": "lead_hip_transfer_fp_br",
+    "members": [
+     "lead_knee_extension_from_fp_to_br",
+     "lead_hip_transfer_fp_br"
+    ],
+    "min_abs_r": 0.7633
+   },
+   {
+    "id": 10,
+    "representative": "rear_knee_generation_pkh_fp",
+    "members": [
+     "rear_hip_transfer_pkh_fp",
+     "rear_knee_generation_pkh_fp"
+    ],
+    "min_abs_r": 0.76
+   },
+   {
+    "id": 11,
+    "representative": "rear_grf_mag_max",
+    "members": [
+     "rear_grf_z_max",
+     "rear_grf_mag_max"
+    ],
+    "min_abs_r": 0.9523
+   },
+   {
+    "id": 12,
+    "representative": "lead_grf_z_max",
+    "members": [
+     "lead_grf_z_max",
+     "lead_grf_mag_max"
+    ],
+    "min_abs_r": 0.9512
+   },
+   {
+    "id": 13,
+    "representative": "head_dx",
+    "members": [
+     "head_dx",
+     "head_disp"
+    ],
+    "min_abs_r": 0.9557
+   },
+   {
+    "id": 14,
+    "representative": "max_torso_rotational_velo",
+    "members": [
+     "max_torso_rotational_velo"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 15,
+    "representative": "max_shoulder_external_rotation",
+    "members": [
+     "max_shoulder_external_rotation"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 16,
+    "representative": "elbow_pronation_fp",
+    "members": [
+     "elbow_pronation_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 17,
+    "representative": "shoulder_abduction_fp",
+    "members": [
+     "shoulder_abduction_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 18,
+    "representative": "shoulder_external_rotation_fp",
+    "members": [
+     "shoulder_external_rotation_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 19,
+    "representative": "torso_anterior_tilt_fp",
+    "members": [
+     "torso_anterior_tilt_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 20,
+    "representative": "torso_lateral_tilt_fp",
+    "members": [
+     "torso_lateral_tilt_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 21,
+    "representative": "pelvis_anterior_tilt_fp",
+    "members": [
+     "pelvis_anterior_tilt_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 22,
+    "representative": "pelvis_lateral_tilt_fp",
+    "members": [
+     "pelvis_lateral_tilt_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 23,
+    "representative": "torso_rotation_min",
+    "members": [
+     "torso_rotation_min"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 24,
+    "representative": "max_pelvis_rotational_velo",
+    "members": [
+     "max_pelvis_rotational_velo"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 25,
+    "representative": "glove_shoulder_horizontal_abduction_fp",
+    "members": [
+     "glove_shoulder_horizontal_abduction_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 26,
+    "representative": "glove_shoulder_abduction_fp",
+    "members": [
+     "glove_shoulder_abduction_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 27,
+    "representative": "glove_shoulder_external_rotation_fp",
+    "members": [
+     "glove_shoulder_external_rotation_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 28,
+    "representative": "glove_shoulder_abduction_mer",
+    "members": [
+     "glove_shoulder_abduction_mer"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 29,
+    "representative": "elbow_flexion_mer",
+    "members": [
+     "elbow_flexion_mer"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 30,
+    "representative": "cog_velo_pkh",
+    "members": [
+     "cog_velo_pkh"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 31,
+    "representative": "stride_angle",
+    "members": [
+     "stride_angle"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 32,
+    "representative": "arm_slot",
+    "members": [
+     "arm_slot"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 33,
+    "representative": "timing_peak_torso_to_peak_pelvis_rot_velo",
+    "members": [
+     "timing_peak_torso_to_peak_pelvis_rot_velo"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 34,
+    "representative": "shoulder_generation_fp_br",
+    "members": [
+     "shoulder_generation_fp_br"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 35,
+    "representative": "shoulder_absorption_fp_br",
+    "members": [
+     "shoulder_absorption_fp_br"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 36,
+    "representative": "elbow_generation_fp_br",
+    "members": [
+     "elbow_generation_fp_br"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 37,
+    "representative": "elbow_absorption_fp_br",
+    "members": [
+     "elbow_absorption_fp_br"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 38,
+    "representative": "lead_hip_generation_fp_br",
+    "members": [
+     "lead_hip_generation_fp_br"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 39,
+    "representative": "lead_hip_absorption_fp_br",
+    "members": [
+     "lead_hip_absorption_fp_br"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 40,
+    "representative": "lead_knee_transfer_fp_br",
+    "members": [
+     "lead_knee_transfer_fp_br"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 41,
+    "representative": "lead_knee_generation_fp_br",
+    "members": [
+     "lead_knee_generation_fp_br"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 42,
+    "representative": "lead_knee_absorption_fp_br",
+    "members": [
+     "lead_knee_absorption_fp_br"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 43,
+    "representative": "rear_hip_generation_pkh_fp",
+    "members": [
+     "rear_hip_generation_pkh_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 44,
+    "representative": "rear_hip_absorption_pkh_fp",
+    "members": [
+     "rear_hip_absorption_pkh_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 45,
+    "representative": "rear_knee_transfer_pkh_fp",
+    "members": [
+     "rear_knee_transfer_pkh_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 46,
+    "representative": "rear_knee_absorption_pkh_fp",
+    "members": [
+     "rear_knee_absorption_pkh_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 47,
+    "representative": "pelvis_lumbar_transfer_fp_br",
+    "members": [
+     "pelvis_lumbar_transfer_fp_br"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 48,
+    "representative": "thorax_distal_transfer_fp_br",
+    "members": [
+     "thorax_distal_transfer_fp_br"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 49,
+    "representative": "rear_grf_x_max",
+    "members": [
+     "rear_grf_x_max"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 50,
+    "representative": "rear_grf_angle_at_max",
+    "members": [
+     "rear_grf_angle_at_max"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 51,
+    "representative": "lead_grf_x_max",
+    "members": [
+     "lead_grf_x_max"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 52,
+    "representative": "lead_grf_y_max",
+    "members": [
+     "lead_grf_y_max"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 53,
+    "representative": "lead_grf_angle_at_max",
+    "members": [
+     "lead_grf_angle_at_max"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 54,
+    "representative": "lead_brake_impulse",
+    "members": [
+     "lead_brake_impulse"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 55,
+    "representative": "lead_vert_impulse",
+    "members": [
+     "lead_vert_impulse"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 56,
+    "representative": "lead_vert_peak_ms",
+    "members": [
+     "lead_vert_peak_ms"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 57,
+    "representative": "rear_prop_impulse",
+    "members": [
+     "rear_prop_impulse"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 58,
+    "representative": "head_dy",
+    "members": [
+     "head_dy"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 59,
+    "representative": "head_dz",
+    "members": [
+     "head_dz"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 60,
+    "representative": "ef_gap_pelvis_trunk",
+    "members": [
+     "ef_gap_pelvis_trunk"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 61,
+    "representative": "ef_gap_trunk_upperarm",
+    "members": [
+     "ef_gap_trunk_upperarm"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 62,
+    "representative": "ef_gap_upperarm_forearm",
+    "members": [
+     "ef_gap_upperarm_forearm"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 63,
+    "representative": "ef_in_order",
+    "members": [
+     "ef_in_order"
+    ],
+    "min_abs_r": null
+   }
+  ],
+  "columns": [
+   {
+    "code": "max_rotation_hip_shoulder_separation",
+    "source": "poi",
+    "name": "최대 골반-어깨 분리",
+    "unit_raw": "deg",
+    "phase": "착지 전후",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "peak separation between thorax and pelvis (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9637,
+    "mean_reliability": 0.9925,
+    "range_p1_p50_p99": [
+     18.9461,
+     32.3166,
+     48.6534
+    ],
+    "sd": 6.6074,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 0,
+    "cluster_rep": true
+   },
+   {
+    "code": "rotation_hip_shoulder_separation_fp",
+    "source": "poi",
+    "name": "착지 때 골반-어깨 분리",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "hip-shoulder separation angle at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9345,
+    "mean_reliability": 0.9862,
+    "range_p1_p50_p99": [
+     13.3417,
+     29.9915,
+     45.1056
+    ],
+    "sd": 6.8174,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 0,
+    "cluster_rep": false
+   },
+   {
+    "code": "elbow_flexion_fp",
+    "source": "poi",
+    "name": "착지 때 팔꿈치 굽힘",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "던지는 팔",
+    "evidence": "실측",
+    "definition": "elbow flexion angle at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9801,
+    "mean_reliability": 0.996,
+    "range_p1_p50_p99": [
+     58.6684,
+     102.4064,
+     136.9626
+    ],
+    "sd": 16.3952,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 1,
+    "cluster_rep": true
+   },
+   {
+    "code": "max_elbow_flexion",
+    "source": "poi",
+    "name": "최대 팔꿈치 굽힘",
+    "unit_raw": "deg",
+    "phase": "착지→릴리스",
+    "body": "던지는 팔",
+    "evidence": "실측",
+    "definition": "peak elbow flexion angle (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9773,
+    "mean_reliability": 0.9954,
+    "range_p1_p50_p99": [
+     94.3179,
+     119.269,
+     137.966
+    ],
+    "sd": 10.0197,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 1,
+    "cluster_rep": false
+   },
+   {
+    "code": "max_shoulder_horizontal_abduction",
+    "source": "poi",
+    "name": "최대 어깨 수평 벌림(팔 뒤로 당김)",
+    "unit_raw": "deg",
+    "phase": "착지 전후",
+    "body": "던지는 팔",
+    "evidence": "실측",
+    "definition": "peak shoulder horizontal abduction angle (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9716,
+    "mean_reliability": 0.9942,
+    "range_p1_p50_p99": [
+     19.8388,
+     50.6812,
+     73.5302
+    ],
+    "sd": 12.3908,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 2,
+    "cluster_rep": true
+   },
+   {
+    "code": "shoulder_horizontal_abduction_fp",
+    "source": "poi",
+    "name": "착지 때 어깨 수평 벌림",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "던지는 팔",
+    "evidence": "실측",
+    "definition": "shoulder horizontal abduction angle at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.965,
+    "mean_reliability": 0.9928,
+    "range_p1_p50_p99": [
+     -1.6051,
+     43.9552,
+     67.6122
+    ],
+    "sd": 13.7421,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 2,
+    "cluster_rep": false
+   },
+   {
+    "code": "lead_knee_extension_angular_velo_br",
+    "source": "poi",
+    "name": "릴리스 때 앞무릎 펴는 속도",
+    "unit_raw": "deg/s",
+    "phase": "릴리스",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "lead knee extension angular velocity at ball release (deg/s)",
+    "unit": "deg/s",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.8972,
+    "mean_reliability": 0.9776,
+    "range_p1_p50_p99": [
+     5.2947,
+     267.9216,
+     749.5276
+    ],
+    "sd": 162.0029,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 3,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_knee_extension_angular_velo_max",
+    "source": "poi",
+    "name": "앞무릎 최고 펴는 속도",
+    "unit_raw": "deg/s",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "peak knee extension angular velocity (deg/s)",
+    "unit": "deg/s",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.8788,
+    "mean_reliability": 0.9732,
+    "range_p1_p50_p99": [
+     120.8671,
+     347.844,
+     777.9761
+    ],
+    "sd": 148.4853,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 3,
+    "cluster_rep": false
+   },
+   {
+    "code": "pelvis_rotation_fp",
+    "source": "poi",
+    "name": "착지 때 골반 회전",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis axial rotation at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.8316,
+    "mean_reliability": 0.9611,
+    "range_p1_p50_p99": [
+     5.3826,
+     34.3144,
+     68.4448
+    ],
+    "sd": 11.9049,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 4,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_rotation_fp",
+    "source": "poi",
+    "name": "착지 때 몸통 회전",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "trunk axial rotation at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.819,
+    "mean_reliability": 0.9577,
+    "range_p1_p50_p99": [
+     -28.6455,
+     5.5348,
+     36.7979
+    ],
+    "sd": 12.9991,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 4,
+    "cluster_rep": false
+   },
+   {
+    "code": "max_cog_velo_x",
+    "source": "poi",
+    "name": "무게중심 최고 전진 속도",
+    "unit_raw": "m/s",
+    "phase": "스트라이드",
+    "body": "전신",
+    "evidence": "실측",
+    "definition": "peak center of gravity velocity towards home plate (m/s)",
+    "unit": "m/s",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9517,
+    "mean_reliability": 0.9899,
+    "range_p1_p50_p99": [
+     2.3688,
+     3.0754,
+     3.5471
+    ],
+    "sd": 0.2552,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 5,
+    "cluster_rep": true
+   },
+   {
+    "code": "stride_length",
+    "source": "poi",
+    "name": "보폭(키 대비)",
+    "unit_raw": "fraction",
+    "phase": "착지",
+    "body": "다리",
+    "evidence": "실측",
+    "definition": "stride length (%body height)",
+    "unit": "fraction",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9393,
+    "mean_reliability": 0.9872,
+    "range_p1_p50_p99": [
+     0.7007,
+     0.8374,
+     0.9728
+    ],
+    "sd": 0.0589,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 5,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_anterior_tilt_br",
+    "source": "poi",
+    "name": "릴리스 때 몸통 앞 숙임",
+    "unit_raw": "deg",
+    "phase": "릴리스",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "trunk flexion angle at ball release (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9776,
+    "mean_reliability": 0.9954,
+    "range_p1_p50_p99": [
+     11.6244,
+     34.698,
+     58.7268
+    ],
+    "sd": 10.5459,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 6,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_anterior_tilt_mer",
+    "source": "poi",
+    "name": "레이백 때 몸통 앞 숙임",
+    "unit_raw": "deg",
+    "phase": "레이백",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "trunk flexion at maximum external rotation (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9762,
+    "mean_reliability": 0.9952,
+    "range_p1_p50_p99": [
+     -5.9296,
+     17.5376,
+     41.3716
+    ],
+    "sd": 10.857,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 6,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_lateral_tilt_br",
+    "source": "poi",
+    "name": "릴리스 때 몸통 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "릴리스",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "trunk lateral flexion angle at ball release (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9651,
+    "mean_reliability": 0.9928,
+    "range_p1_p50_p99": [
+     -4.2513,
+     18.0679,
+     34.8529
+    ],
+    "sd": 9.0294,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 7,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_lateral_tilt_mer",
+    "source": "poi",
+    "name": "레이백 때 몸통 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "레이백",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "trunk lateral flexion at maximum external rotation (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9658,
+    "mean_reliability": 0.993,
+    "range_p1_p50_p99": [
+     1.7571,
+     22.909,
+     43.7659
+    ],
+    "sd": 9.6574,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 7,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_rotation_br",
+    "source": "poi",
+    "name": "릴리스 때 몸통 회전",
+    "unit_raw": "deg",
+    "phase": "릴리스",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "trunk axial rotation angle at ball release (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9711,
+    "mean_reliability": 0.9941,
+    "range_p1_p50_p99": [
+     96.6927,
+     118.5337,
+     142.7861
+    ],
+    "sd": 9.3931,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 8,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_rotation_mer",
+    "source": "poi",
+    "name": "레이백 때 몸통 회전",
+    "unit_raw": "deg",
+    "phase": "레이백",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "trunk axial rotation at maximum external rotation (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9751,
+    "mean_reliability": 0.9949,
+    "range_p1_p50_p99": [
+     80.2852,
+     105.5574,
+     123.6752
+    ],
+    "sd": 10.2586,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 8,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_hip_transfer_fp_br",
+    "source": "poi",
+    "name": "앞 고관절 에너지 전달(착지→릴리스)",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "계산",
+    "definition": "energy transfer across lead hip between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.9253,
+    "mean_reliability": 0.9841,
+    "range_p1_p50_p99": [
+     0.0921,
+     0.4603,
+     1.6441
+    ],
+    "sd": 0.316,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 9,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_knee_extension_from_fp_to_br",
+    "source": "poi",
+    "name": "착지→릴리스 앞무릎 펴진 각도",
+    "unit_raw": "deg",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "difference in lead knee extension angle between foot plant and ball release (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9083,
+    "mean_reliability": 0.9802,
+    "range_p1_p50_p99": [
+     -9.5907,
+     10.0228,
+     42.9337
+    ],
+    "sd": 11.7002,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 9,
+    "cluster_rep": false
+   },
+   {
+    "code": "rear_hip_transfer_pkh_fp",
+    "source": "poi",
+    "name": "뒤 고관절 에너지 전달(다리 최고점→착지)",
+    "unit_raw": "J",
+    "phase": "다리 최고점→착지",
+    "body": "뒷다리",
+    "evidence": "계산",
+    "definition": "energy transfer across rear hip between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8792,
+    "mean_reliability": 0.9733,
+    "range_p1_p50_p99": [
+     0.1142,
+     1.1072,
+     2.4221
+    ],
+    "sd": 0.4287,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 10,
+    "cluster_rep": false
+   },
+   {
+    "code": "rear_knee_generation_pkh_fp",
+    "source": "poi",
+    "name": "뒷무릎 에너지 생성(다리 최고점→착지)",
+    "unit_raw": "J",
+    "phase": "다리 최고점→착지",
+    "body": "뒷다리",
+    "evidence": "계산",
+    "definition": "energy generation across rear knee between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.9211,
+    "mean_reliability": 0.9832,
+    "range_p1_p50_p99": [
+     0.0212,
+     0.6142,
+     1.8527
+    ],
+    "sd": 0.3951,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 10,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_grf_mag_max",
+    "source": "poi",
+    "name": "뒷발 최고 합력",
+    "unit_raw": "N",
+    "phase": "스트라이드",
+    "body": "뒷다리",
+    "evidence": "실측",
+    "definition": "peak resultant ground reaction force on the rear leg (N)",
+    "unit": "N/BW",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.869,
+    "mean_reliability": 0.9707,
+    "range_p1_p50_p99": [
+     1.2784,
+     1.6555,
+     2.1161
+    ],
+    "sd": 0.2019,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 11,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_grf_z_max",
+    "source": "poi",
+    "name": "뒷발 최고 수직력",
+    "unit_raw": "N",
+    "phase": "스트라이드",
+    "body": "뒷다리",
+    "evidence": "실측",
+    "definition": "peak vertical ground reaction force on the rear leg (N)",
+    "unit": "N/BW",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8517,
+    "mean_reliability": 0.9664,
+    "range_p1_p50_p99": [
+     1.113,
+     1.4457,
+     1.8572
+    ],
+    "sd": 0.1744,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 11,
+    "cluster_rep": false
+   },
+   {
+    "code": "lead_grf_mag_max",
+    "source": "poi",
+    "name": "앞발 최고 합력",
+    "unit_raw": "N",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "peak resultant ground reaction force on the lead leg (N)",
+    "unit": "N/BW",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8026,
+    "mean_reliability": 0.9531,
+    "range_p1_p50_p99": [
+     1.7559,
+     2.3084,
+     3.4136
+    ],
+    "sd": 0.3289,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 12,
+    "cluster_rep": false
+   },
+   {
+    "code": "lead_grf_z_max",
+    "source": "poi",
+    "name": "앞발 최고 수직력",
+    "unit_raw": "N",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "peak vertical ground reaction force on the lead leg (N)",
+    "unit": "N/BW",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8215,
+    "mean_reliability": 0.9583,
+    "range_p1_p50_p99": [
+     1.5335,
+     1.9889,
+     3.1592
+    ],
+    "sd": 0.2973,
+    "outliers_6mad": 1,
+    "status": "use",
+    "cluster": 12,
+    "cluster_rep": true
+   },
+   {
+    "code": "head_disp",
+    "source": "derived",
+    "name": "머리 이동 거리(착지→릴리스·임팩트)",
+    "unit_raw": "fraction",
+    "unit": "fraction",
+    "phase": "착지→릴리스·임팩트",
+    "body": "머리",
+    "evidence": "실측",
+    "definition": "두 시점 머리 중심 사이 3차원 거리 / 키",
+    "n": 399,
+    "missing_rate": 0.0292,
+    "icc": 0.8673,
+    "mean_reliability": 0.9703,
+    "range_p1_p50_p99": [
+     0.2517,
+     0.3578,
+     0.5464
+    ],
+    "sd": 0.0661,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 13,
+    "cluster_rep": false
+   },
+   {
+    "code": "head_dx",
+    "source": "derived",
+    "name": "머리 앞뒤 이동(착지→릴리스·임팩트)",
+    "unit_raw": "fraction",
+    "unit": "fraction",
+    "phase": "착지→릴리스·임팩트",
+    "body": "머리",
+    "evidence": "실측",
+    "definition": "머리 마커 4개 중심의 x 이동 / 키. + = 홈(투수)·마운드(타자) 쪽",
+    "n": 399,
+    "missing_rate": 0.0292,
+    "icc": 0.8788,
+    "mean_reliability": 0.9732,
+    "range_p1_p50_p99": [
+     0.1979,
+     0.3165,
+     0.5333
+    ],
+    "sd": 0.0687,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 13,
+    "cluster_rep": true
+   },
+   {
+    "code": "max_torso_rotational_velo",
+    "source": "poi",
+    "name": "몸통 최고 회전 속도",
+    "unit_raw": "deg/s",
+    "phase": "착지→릴리스",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "peak torso axial rotation (Z) velocity (deg/s)",
+    "unit": "deg/s",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9409,
+    "mean_reliability": 0.9876,
+    "range_p1_p50_p99": [
+     869.975,
+     1049.6915,
+     1321.0856
+    ],
+    "sd": 88.2517,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 14,
+    "cluster_rep": true
+   },
+   {
+    "code": "max_shoulder_external_rotation",
+    "source": "poi",
+    "name": "최대 어깨 외회전(레이백)",
+    "unit_raw": "deg",
+    "phase": "레이백",
+    "body": "던지는 팔",
+    "evidence": "실측",
+    "definition": "peak shoulder external rotation (layback) (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9759,
+    "mean_reliability": 0.9951,
+    "range_p1_p50_p99": [
+     146.654,
+     169.3067,
+     189.2067
+    ],
+    "sd": 9.87,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 15,
+    "cluster_rep": true
+   },
+   {
+    "code": "elbow_pronation_fp",
+    "source": "poi",
+    "name": "착지 때 아래팔 회내",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "던지는 팔",
+    "evidence": "실측",
+    "definition": "wrist pronation angle at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9693,
+    "mean_reliability": 0.9937,
+    "range_p1_p50_p99": [
+     -32.92,
+     12.2514,
+     57.8239
+    ],
+    "sd": 18.1049,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 16,
+    "cluster_rep": true
+   },
+   {
+    "code": "shoulder_abduction_fp",
+    "source": "poi",
+    "name": "착지 때 어깨 벌림",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "던지는 팔",
+    "evidence": "실측",
+    "definition": "shoulder abduction angle at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.951,
+    "mean_reliability": 0.9898,
+    "range_p1_p50_p99": [
+     66.7058,
+     85.9247,
+     108.8427
+    ],
+    "sd": 9.2404,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 17,
+    "cluster_rep": true
+   },
+   {
+    "code": "shoulder_external_rotation_fp",
+    "source": "poi",
+    "name": "착지 때 어깨 외회전",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "던지는 팔",
+    "evidence": "실측",
+    "definition": "shoulder external rotation angle at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.8706,
+    "mean_reliability": 0.9711,
+    "range_p1_p50_p99": [
+     -4.5114,
+     47.2429,
+     92.8889
+    ],
+    "sd": 20.9003,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 18,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_anterior_tilt_fp",
+    "source": "poi",
+    "name": "착지 때 몸통 앞 숙임",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "trunk flexion at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.8845,
+    "mean_reliability": 0.9746,
+    "range_p1_p50_p99": [
+     -33.0176,
+     -6.4603,
+     14.7898
+    ],
+    "sd": 9.5648,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 19,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_lateral_tilt_fp",
+    "source": "poi",
+    "name": "착지 때 몸통 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "trunk lateral flexion at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.915,
+    "mean_reliability": 0.9818,
+    "range_p1_p50_p99": [
+     -21.2546,
+     -4.3166,
+     12.9079
+    ],
+    "sd": 7.4729,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 20,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_anterior_tilt_fp",
+    "source": "poi",
+    "name": "착지 때 골반 앞 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis anterior tilt at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9531,
+    "mean_reliability": 0.9903,
+    "range_p1_p50_p99": [
+     -10.1329,
+     7.5629,
+     22.6703
+    ],
+    "sd": 7.3839,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 21,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_lateral_tilt_fp",
+    "source": "poi",
+    "name": "착지 때 골반 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis lateral tilt at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9253,
+    "mean_reliability": 0.9841,
+    "range_p1_p50_p99": [
+     -10.0483,
+     -0.1174,
+     12.8332
+    ],
+    "sd": 4.5869,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 22,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_rotation_min",
+    "source": "poi",
+    "name": "몸통 최대 반대 회전(꼬임)",
+    "unit_raw": "deg",
+    "phase": "다리 들기→착지",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "peak torso counterrotation angle (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9204,
+    "mean_reliability": 0.983,
+    "range_p1_p50_p99": [
+     -69.8574,
+     -37.5398,
+     -21.7191
+    ],
+    "sd": 9.9808,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 23,
+    "cluster_rep": true
+   },
+   {
+    "code": "max_pelvis_rotational_velo",
+    "source": "poi",
+    "name": "골반 최고 회전 속도",
+    "unit_raw": "deg/s",
+    "phase": "착지 전후",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "peak pelvis axial rotation angular velocity (deg/s)",
+    "unit": "deg/s",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.8996,
+    "mean_reliability": 0.9782,
+    "range_p1_p50_p99": [
+     572.1533,
+     742.0925,
+     1004.9812
+    ],
+    "sd": 93.5539,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 24,
+    "cluster_rep": true
+   },
+   {
+    "code": "glove_shoulder_horizontal_abduction_fp",
+    "source": "poi",
+    "name": "착지 때 글러브 팔 어깨 수평 벌림",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "글러브 팔",
+    "evidence": "실측",
+    "definition": "glove shoulder horizontal abduction angle at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9425,
+    "mean_reliability": 0.988,
+    "range_p1_p50_p99": [
+     7.7427,
+     37.5594,
+     69.6921
+    ],
+    "sd": 13.3879,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 25,
+    "cluster_rep": true
+   },
+   {
+    "code": "glove_shoulder_abduction_fp",
+    "source": "poi",
+    "name": "착지 때 글러브 팔 어깨 벌림",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "글러브 팔",
+    "evidence": "실측",
+    "definition": "glove shoulder abduction angle at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9233,
+    "mean_reliability": 0.9837,
+    "range_p1_p50_p99": [
+     51.2595,
+     74.998,
+     105.3605
+    ],
+    "sd": 10.5335,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 26,
+    "cluster_rep": true
+   },
+   {
+    "code": "glove_shoulder_external_rotation_fp",
+    "source": "poi",
+    "name": "착지 때 글러브 팔 어깨 외회전",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "글러브 팔",
+    "evidence": "실측",
+    "definition": "glove shoulder external rotation angle at foot plant (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9573,
+    "mean_reliability": 0.9912,
+    "range_p1_p50_p99": [
+     -77.434,
+     -40.3079,
+     12.3241
+    ],
+    "sd": 18.9611,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 27,
+    "cluster_rep": true
+   },
+   {
+    "code": "glove_shoulder_abduction_mer",
+    "source": "poi",
+    "name": "레이백 때 글러브 팔 어깨 벌림",
+    "unit_raw": "deg",
+    "phase": "레이백",
+    "body": "글러브 팔",
+    "evidence": "실측",
+    "definition": "glove shoulder abduction angle at maximum external rotation (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9496,
+    "mean_reliability": 0.9895,
+    "range_p1_p50_p99": [
+     13.834,
+     35.8329,
+     66.1625
+    ],
+    "sd": 9.5714,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 28,
+    "cluster_rep": true
+   },
+   {
+    "code": "elbow_flexion_mer",
+    "source": "poi",
+    "name": "레이백 때 팔꿈치 굽힘",
+    "unit_raw": "deg",
+    "phase": "레이백",
+    "body": "던지는 팔",
+    "evidence": "실측",
+    "definition": "elbow flexion angle at maximum external rotation (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.931,
+    "mean_reliability": 0.9854,
+    "range_p1_p50_p99": [
+     72.7609,
+     92.6387,
+     113.6655
+    ],
+    "sd": 8.073,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 29,
+    "cluster_rep": true
+   },
+   {
+    "code": "cog_velo_pkh",
+    "source": "poi",
+    "name": "다리 최고점 때 무게중심 전진 속도",
+    "unit_raw": "m/s",
+    "phase": "다리 최고점",
+    "body": "전신",
+    "evidence": "실측",
+    "definition": "center of gravity velocity towards home plate at peak knee height (m/s)",
+    "unit": "m/s",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.8754,
+    "mean_reliability": 0.9723,
+    "range_p1_p50_p99": [
+     0.0893,
+     0.3214,
+     0.5528
+    ],
+    "sd": 0.1008,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 30,
+    "cluster_rep": true
+   },
+   {
+    "code": "stride_angle",
+    "source": "poi",
+    "name": "보폭 방향(+ = 몸 건너 디딤)",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "다리",
+    "evidence": "실측",
+    "definition": "stride angle (+ = cross-body stride) (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9311,
+    "mean_reliability": 0.9854,
+    "range_p1_p50_p99": [
+     -10.1076,
+     2.5951,
+     13.7613
+    ],
+    "sd": 6.0136,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 31,
+    "cluster_rep": true
+   },
+   {
+    "code": "arm_slot",
+    "source": "poi",
+    "name": "팔 각도(암 슬롯)",
+    "unit_raw": "deg",
+    "phase": "릴리스",
+    "body": "던지는 팔",
+    "evidence": "실측",
+    "definition": "arm slot (global forearm projection angle) (deg)",
+    "unit": "deg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9192,
+    "mean_reliability": 0.9827,
+    "range_p1_p50_p99": [
+     22.9822,
+     42.1042,
+     58.1456
+    ],
+    "sd": 7.4396,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 32,
+    "cluster_rep": true
+   },
+   {
+    "code": "timing_peak_torso_to_peak_pelvis_rot_velo",
+    "source": "poi",
+    "name": "골반→몸통 최고 회전 속도 시간차",
+    "unit_raw": "s",
+    "phase": "착지→릴리스",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "time from peak pelvis angular velocity to peak torso angular velocity (s)",
+    "unit": "ms",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.7371,
+    "mean_reliability": 0.9334,
+    "range_p1_p50_p99": [
+     -13.54,
+     8.3,
+     91.42
+    ],
+    "sd": 20.2482,
+    "outliers_6mad": 9,
+    "status": "use",
+    "cluster": 33,
+    "cluster_rep": true
+   },
+   {
+    "code": "shoulder_generation_fp_br",
+    "source": "poi",
+    "name": "던지는 어깨 에너지 생성(착지→릴리스)",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "던지는 팔",
+    "evidence": "계산",
+    "definition": "energy generation across throwing shoulder between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9161,
+    "mean_reliability": 0.982,
+    "range_p1_p50_p99": [
+     0.0222,
+     0.3654,
+     0.8678
+    ],
+    "sd": 0.1754,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 34,
+    "cluster_rep": true
+   },
+   {
+    "code": "shoulder_absorption_fp_br",
+    "source": "poi",
+    "name": "던지는 어깨 에너지 흡수(착지→릴리스)",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "던지는 팔",
+    "evidence": "계산",
+    "definition": "energy absorption across throwing shoulder between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9312,
+    "mean_reliability": 0.9854,
+    "range_p1_p50_p99": [
+     0.0014,
+     0.2231,
+     0.7186
+    ],
+    "sd": 0.1662,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 35,
+    "cluster_rep": true
+   },
+   {
+    "code": "elbow_generation_fp_br",
+    "source": "poi",
+    "name": "던지는 팔꿈치 에너지 생성(착지→릴리스)",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "던지는 팔",
+    "evidence": "계산",
+    "definition": "energy generation across throwing elbow between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.7061,
+    "mean_reliability": 0.9231,
+    "range_p1_p50_p99": [
+     0.0025,
+     0.0466,
+     0.1357
+    ],
+    "sd": 0.0324,
+    "outliers_6mad": 2,
+    "status": "use",
+    "cluster": 36,
+    "cluster_rep": true
+   },
+   {
+    "code": "elbow_absorption_fp_br",
+    "source": "poi",
+    "name": "던지는 팔꿈치 에너지 흡수(착지→릴리스)",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "던지는 팔",
+    "evidence": "계산",
+    "definition": "energy absorption across throwing elbow between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.8769,
+    "mean_reliability": 0.9727,
+    "range_p1_p50_p99": [
+     0.2018,
+     0.5883,
+     0.9071
+    ],
+    "sd": 0.1663,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 37,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_hip_generation_fp_br",
+    "source": "poi",
+    "name": "앞 고관절 에너지 생성(착지→릴리스)",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "계산",
+    "definition": "energy generation across lead hip between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8432,
+    "mean_reliability": 0.9641,
+    "range_p1_p50_p99": [
+     0.0,
+     0.1947,
+     1.1051
+    ],
+    "sd": 0.229,
+    "outliers_6mad": 4,
+    "status": "use",
+    "cluster": 38,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_hip_absorption_fp_br",
+    "source": "poi",
+    "name": "앞 고관절 에너지 흡수(착지→릴리스)",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "계산",
+    "definition": "energy absorption across lead hip between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8592,
+    "mean_reliability": 0.9683,
+    "range_p1_p50_p99": [
+     0.0799,
+     1.0712,
+     2.2528
+    ],
+    "sd": 0.4236,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 39,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_knee_transfer_fp_br",
+    "source": "poi",
+    "name": "앞무릎 에너지 전달(착지→릴리스)",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "계산",
+    "definition": "energy transfer across lead knee between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8568,
+    "mean_reliability": 0.9677,
+    "range_p1_p50_p99": [
+     0.0995,
+     0.4727,
+     1.0851
+    ],
+    "sd": 0.2277,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 40,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_knee_generation_fp_br",
+    "source": "poi",
+    "name": "앞무릎 에너지 생성(착지→릴리스)",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "계산",
+    "definition": "energy generation across lead knee between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.9059,
+    "mean_reliability": 0.9796,
+    "range_p1_p50_p99": [
+     0.0033,
+     0.3639,
+     0.9382
+    ],
+    "sd": 0.2113,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 41,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_knee_absorption_fp_br",
+    "source": "poi",
+    "name": "앞무릎 에너지 흡수(착지→릴리스)",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "계산",
+    "definition": "energy absorption across lead knee between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.765,
+    "mean_reliability": 0.9421,
+    "range_p1_p50_p99": [
+     0.0124,
+     0.2055,
+     0.7262
+    ],
+    "sd": 0.1493,
+    "outliers_6mad": 1,
+    "status": "use",
+    "cluster": 42,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_hip_generation_pkh_fp",
+    "source": "poi",
+    "name": "뒤 고관절 에너지 생성(다리 최고점→착지)",
+    "unit_raw": "J",
+    "phase": "다리 최고점→착지",
+    "body": "뒷다리",
+    "evidence": "계산",
+    "definition": "energy generation  across rear hip between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8675,
+    "mean_reliability": 0.9704,
+    "range_p1_p50_p99": [
+     0.3347,
+     1.6951,
+     3.0294
+    ],
+    "sd": 0.5742,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 43,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_hip_absorption_pkh_fp",
+    "source": "poi",
+    "name": "뒤 고관절 에너지 흡수(다리 최고점→착지)",
+    "unit_raw": "J",
+    "phase": "다리 최고점→착지",
+    "body": "뒷다리",
+    "evidence": "계산",
+    "definition": "energy absorption across rear hip between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8506,
+    "mean_reliability": 0.9661,
+    "range_p1_p50_p99": [
+     0.0225,
+     0.5558,
+     1.3064
+    ],
+    "sd": 0.2929,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 44,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_knee_transfer_pkh_fp",
+    "source": "poi",
+    "name": "뒷무릎 에너지 전달(다리 최고점→착지)",
+    "unit_raw": "J",
+    "phase": "다리 최고점→착지",
+    "body": "뒷다리",
+    "evidence": "계산",
+    "definition": "energy transfer across rear knee between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8516,
+    "mean_reliability": 0.9663,
+    "range_p1_p50_p99": [
+     0.0343,
+     0.5535,
+     1.4901
+    ],
+    "sd": 0.2687,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 45,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_knee_absorption_pkh_fp",
+    "source": "poi",
+    "name": "뒷무릎 에너지 흡수(다리 최고점→착지)",
+    "unit_raw": "J",
+    "phase": "다리 최고점→착지",
+    "body": "뒷다리",
+    "evidence": "계산",
+    "definition": "energy absorption across rear knee between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.855,
+    "mean_reliability": 0.9672,
+    "range_p1_p50_p99": [
+     0.0324,
+     0.4684,
+     1.0874
+    ],
+    "sd": 0.2507,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 46,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_lumbar_transfer_fp_br",
+    "source": "poi",
+    "name": "골반→몸통 에너지 전달",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "골반·몸통",
+    "evidence": "계산",
+    "definition": "energy transfer out of pelvis towards trunk between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.7708,
+    "mean_reliability": 0.9439,
+    "range_p1_p50_p99": [
+     0.3715,
+     1.3675,
+     4.9959
+    ],
+    "sd": 0.8503,
+    "outliers_6mad": 5,
+    "status": "use",
+    "cluster": 47,
+    "cluster_rep": true
+   },
+   {
+    "code": "thorax_distal_transfer_fp_br",
+    "source": "poi",
+    "name": "몸통→던지는 어깨 에너지 전달",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "몸통·던지는 팔",
+    "evidence": "계산",
+    "definition": "energy transfer out of trunk towards throwing shoulder between foot plant and ball release (J)",
+    "unit": "J/kg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9388,
+    "mean_reliability": 0.9871,
+    "range_p1_p50_p99": [
+     2.6875,
+     4.0161,
+     5.1079
+    ],
+    "sd": 0.5252,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 48,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_grf_x_max",
+    "source": "poi",
+    "name": "뒷발 최고 전진 미는 힘",
+    "unit_raw": "N",
+    "phase": "스트라이드",
+    "body": "뒷다리",
+    "evidence": "실측",
+    "definition": "peak anterior push-off ground reaction force (N)",
+    "unit": "N/BW",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8721,
+    "mean_reliability": 0.9715,
+    "range_p1_p50_p99": [
+     0.5917,
+     0.8999,
+     1.2171
+    ],
+    "sd": 0.1357,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 49,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_grf_angle_at_max",
+    "source": "poi",
+    "name": "뒷발 최고 합력 때 힘 방향 각도",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "뒷다리",
+    "evidence": "실측",
+    "definition": "rear ground reaction force vector projection angle at the time of peak ground reaction force magnitude (deg)",
+    "unit": "deg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.6656,
+    "mean_reliability": 0.9087,
+    "range_p1_p50_p99": [
+     50.3648,
+     58.8731,
+     79.8368
+    ],
+    "sd": 5.0118,
+    "outliers_6mad": 1,
+    "status": "use",
+    "cluster": 50,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_grf_x_max",
+    "source": "poi",
+    "name": "앞발 최고 제동력",
+    "unit_raw": "N",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "peak braking ground reaction force (N)",
+    "unit": "N/BW",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8481,
+    "mean_reliability": 0.9654,
+    "range_p1_p50_p99": [
+     0.6874,
+     1.1717,
+     1.7444
+    ],
+    "sd": 0.2097,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 51,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_grf_y_max",
+    "source": "poi",
+    "name": "앞발 최고 옆 제동력",
+    "unit_raw": "N",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "peak lateral braking ground reaction force (N)",
+    "unit": "N/BW",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.8259,
+    "mean_reliability": 0.9596,
+    "range_p1_p50_p99": [
+     0.0759,
+     0.2319,
+     0.6216
+    ],
+    "sd": 0.1145,
+    "outliers_6mad": 1,
+    "status": "use",
+    "cluster": 52,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_grf_angle_at_max",
+    "source": "poi",
+    "name": "앞발 최고 합력 때 힘 방향 각도",
+    "unit_raw": "deg",
+    "phase": "착지→릴리스",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "lead ground reaction force vector projection angle at the time of peak ground reaction force magnitude (deg)",
+    "unit": "deg",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.7948,
+    "mean_reliability": 0.9509,
+    "range_p1_p50_p99": [
+     50.6539,
+     60.1712,
+     73.1324
+    ],
+    "sd": 4.5169,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 53,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_brake_impulse",
+    "source": "derived",
+    "name": "앞발 제동 충격량",
+    "unit_raw": "BW·s",
+    "unit": "BW·s",
+    "phase": "착지→릴리스·임팩트",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "착지~릴리스(투구)·임팩트(타격) 동안 앞발 힘 중 홈 반대 방향(-x) 성분 적분 / 체중",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.926,
+    "mean_reliability": 0.9843,
+    "range_p1_p50_p99": [
+     0.0793,
+     0.1354,
+     0.1966
+    ],
+    "sd": 0.0245,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 54,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_vert_impulse",
+    "source": "derived",
+    "name": "앞발 수직 충격량",
+    "unit_raw": "BW·s",
+    "unit": "BW·s",
+    "phase": "착지→릴리스·임팩트",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "같은 구간 앞발 수직 힘 적분 / 체중",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.7997,
+    "mean_reliability": 0.9523,
+    "range_p1_p50_p99": [
+     0.1415,
+     0.2163,
+     0.4453
+    ],
+    "sd": 0.0462,
+    "outliers_6mad": 5,
+    "status": "use",
+    "cluster": 55,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_vert_peak_ms",
+    "source": "derived",
+    "name": "앞발 최고 수직력 시각(착지 후)",
+    "unit_raw": "ms",
+    "unit": "ms",
+    "phase": "착지→릴리스·임팩트",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "앞발 최고 수직력 시각 - 착지 시각",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.6679,
+    "mean_reliability": 0.9096,
+    "range_p1_p50_p99": [
+     19.4615,
+     116.6785,
+     208.3308
+    ],
+    "sd": 51.7277,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 56,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_prop_impulse",
+    "source": "derived",
+    "name": "뒷발 추진 충격량",
+    "unit_raw": "BW·s",
+    "unit": "BW·s",
+    "phase": "다리 들기·스트라이드→착지",
+    "body": "뒷다리",
+    "evidence": "실측",
+    "definition": "투구: 다리 최고점~착지, 타격: 착지 400 ms 전~착지 동안 뒷발 힘의 홈 방향(+x) 성분 적분 / 체중",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.6461,
+    "mean_reliability": 0.9013,
+    "range_p1_p50_p99": [
+     0.1482,
+     0.278,
+     0.3371
+    ],
+    "sd": 0.0363,
+    "outliers_6mad": 4,
+    "status": "use",
+    "cluster": 57,
+    "cluster_rep": true
+   },
+   {
+    "code": "head_dy",
+    "source": "derived",
+    "name": "머리 좌우 이동(착지→릴리스·임팩트)",
+    "unit_raw": "fraction",
+    "unit": "fraction",
+    "phase": "착지→릴리스·임팩트",
+    "body": "머리",
+    "evidence": "실측",
+    "definition": "y 이동 / 키, 좌투·좌타 거울 반전. + = 글러브 쪽(투수)·당기는 쪽(타자)",
+    "n": 399,
+    "missing_rate": 0.0292,
+    "icc": 0.9391,
+    "mean_reliability": 0.9872,
+    "range_p1_p50_p99": [
+     0.065,
+     0.1372,
+     0.238
+    ],
+    "sd": 0.0412,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 58,
+    "cluster_rep": true
+   },
+   {
+    "code": "head_dz",
+    "source": "derived",
+    "name": "머리 높이 변화(착지→릴리스·임팩트)",
+    "unit_raw": "fraction",
+    "unit": "fraction",
+    "phase": "착지→릴리스·임팩트",
+    "body": "머리",
+    "evidence": "실측",
+    "definition": "z 이동 / 키. - = 머리가 내려감",
+    "n": 399,
+    "missing_rate": 0.0292,
+    "icc": 0.9382,
+    "mean_reliability": 0.987,
+    "range_p1_p50_p99": [
+     -0.1886,
+     -0.0703,
+     0.043
+    ],
+    "sd": 0.0429,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 59,
+    "cluster_rep": true
+   },
+   {
+    "code": "ef_gap_pelvis_trunk",
+    "source": "derived",
+    "name": "에너지 흐름 간격: 골반→몸통",
+    "unit_raw": "ms",
+    "unit": "ms",
+    "phase": "다리 최고점→릴리스",
+    "body": "골반·몸통",
+    "evidence": "계산",
+    "definition": "ef_t_trunk - ef_t_pelvis. + = 순서대로",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.5849,
+    "mean_reliability": 0.8757,
+    "range_p1_p50_p99": [
+     -13.8891,
+     75.001,
+     236.0821
+    ],
+    "sd": 54.1817,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 60,
+    "cluster_rep": true
+   },
+   {
+    "code": "ef_gap_trunk_upperarm",
+    "source": "derived",
+    "name": "에너지 흐름 간격: 몸통→위팔",
+    "unit_raw": "ms",
+    "unit": "ms",
+    "phase": "다리 최고점→릴리스",
+    "body": "몸통·던지는 팔",
+    "evidence": "계산",
+    "definition": "ef_t_upperarm - ef_t_trunk",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.7017,
+    "mean_reliability": 0.9216,
+    "range_p1_p50_p99": [
+     -52.6374,
+     19.4441,
+     224.3333
+    ],
+    "sd": 37.7625,
+    "outliers_6mad": 5,
+    "status": "use",
+    "cluster": 61,
+    "cluster_rep": true
+   },
+   {
+    "code": "ef_gap_upperarm_forearm",
+    "source": "derived",
+    "name": "에너지 흐름 간격: 위팔→아래팔",
+    "unit_raw": "ms",
+    "unit": "ms",
+    "phase": "다리 최고점→릴리스",
+    "body": "던지는 팔",
+    "evidence": "계산",
+    "definition": "ef_t_forearm - ef_t_upperarm",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.7914,
+    "mean_reliability": 0.9499,
+    "range_p1_p50_p99": [
+     0.0,
+     11.1109,
+     55.5545
+    ],
+    "sd": 15.7296,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 62,
+    "cluster_rep": true
+   },
+   {
+    "code": "ef_in_order",
+    "source": "derived",
+    "name": "에너지 흐름 순서 지킴(골반→몸통→위팔→아래팔)",
+    "unit_raw": "0/1",
+    "unit": "0/1",
+    "phase": "다리 최고점→릴리스",
+    "body": "전신",
+    "evidence": "계산",
+    "definition": "세 간격이 모두 0 이상이면 1",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.5268,
+    "mean_reliability": 0.8477,
+    "range_p1_p50_p99": [
+     0.0,
+     1.0,
+     1.0
+    ],
+    "sd": 0.4433,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 63,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_vert_peak",
+    "source": "derived",
+    "name": "앞발 최고 수직력",
+    "unit_raw": "BW",
+    "unit": "BW",
+    "phase": "착지→릴리스·임팩트",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "같은 구간 앞발 수직 힘 최대 / 체중",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.8191,
+    "mean_reliability": 0.9577,
+    "range_p1_p50_p99": [
+     1.4343,
+     1.9788,
+     3.1612
+    ],
+    "sd": 0.3057,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "lead_grf_z_max",
+    "reason": "시행 단위 r = +0.990"
+   },
+   {
+    "code": "ef_t_forearm",
+    "source": "derived",
+    "name": "아래팔 에너지 유입 최고점 시각",
+    "unit_raw": "ms",
+    "unit": "ms",
+    "phase": "다리 최고점→릴리스",
+    "body": "던지는 팔",
+    "evidence": "계산",
+    "definition": "forearm_prox_seg_pwr 최대 시각 - 릴리스",
+    "status": "exclude",
+    "reason": "간격(ef_gap_*)의 재료. 릴리스 기준 시각 자체는 해석 기준이 아님",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.7936,
+    "mean_reliability": 0.9506,
+    "range_p1_p50_p99": [
+     -50.0086,
+     -41.6477,
+     -30.6127
+    ],
+    "sd": 3.7065,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "ef_t_pelvis",
+    "source": "derived",
+    "name": "골반 에너지 유입 최고점 시각",
+    "unit_raw": "ms",
+    "unit": "ms",
+    "phase": "다리 최고점→릴리스",
+    "body": "골반",
+    "evidence": "계산",
+    "definition": "양 고관절에서 골반으로 들어오는 분절 파워 합의 최대 시각 - 릴리스",
+    "status": "exclude",
+    "reason": "간격(ef_gap_*)의 재료. 릴리스 기준 시각 자체는 해석 기준이 아님",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.5534,
+    "mean_reliability": 0.861,
+    "range_p1_p50_p99": [
+     -313.857,
+     -155.5705,
+     -75.0038
+    ],
+    "sd": 48.1408,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "ef_t_trunk",
+    "source": "derived",
+    "name": "몸통 에너지 유입 최고점 시각",
+    "unit_raw": "ms",
+    "unit": "ms",
+    "phase": "다리 최고점→릴리스",
+    "body": "몸통",
+    "evidence": "계산",
+    "definition": "thorax_prox_seg_pwr 최대 시각 - 릴리스",
+    "status": "exclude",
+    "reason": "간격(ef_gap_*)의 재료. 릴리스 기준 시각 자체는 해석 기준이 아님",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.7044,
+    "mean_reliability": 0.9226,
+    "range_p1_p50_p99": [
+     -299.4495,
+     -74.9591,
+     -24.973
+    ],
+    "sd": 36.2587,
+    "outliers_6mad": 6
+   },
+   {
+    "code": "ef_t_upperarm",
+    "source": "derived",
+    "name": "위팔 에너지 유입 최고점 시각",
+    "unit_raw": "ms",
+    "unit": "ms",
+    "phase": "다리 최고점→릴리스",
+    "body": "던지는 팔",
+    "evidence": "계산",
+    "definition": "upper_arm_prox_seg_pwr 최대 시각 - 릴리스",
+    "status": "exclude",
+    "reason": "간격(ef_gap_*)의 재료. 릴리스 기준 시각 자체는 해석 기준이 아님",
+    "n": 402,
+    "missing_rate": 0.0219,
+    "icc": 0.7928,
+    "mean_reliability": 0.9503,
+    "range_p1_p50_p99": [
+     -91.6778,
+     -52.8136,
+     -38.8468
+    ],
+    "sd": 15.1094,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "elbow_transfer_fp_br",
+    "source": "poi",
+    "name": "던지는 팔꿈치 에너지 전달(착지→릴리스)",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "던지는 팔",
+    "evidence": "계산",
+    "definition": "energy transfer across throwing elbow between foot plant and ball release (J)",
+    "status": "exclude",
+    "reason": "결과 인접(코칭 후보 아님): 팔꿈치를 지나 아래팔·손으로 간 에너지(팔 최종 출력)",
+    "unit": "J/kg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9643,
+    "mean_reliability": 0.9926,
+    "range_p1_p50_p99": [
+     2.6607,
+     3.831,
+     4.9225
+    ],
+    "sd": 0.4915,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "elbow_varus_moment",
+    "source": "poi",
+    "name": "팔꿈치 내반 모멘트 최고",
+    "unit_raw": "N·m",
+    "phase": "레이백 전후",
+    "body": "던지는 팔",
+    "evidence": "계산",
+    "definition": "peak elbow varus moment (Nm)",
+    "status": "exclude",
+    "reason": "부하 지표(코칭 후보 아님): E에서 N·m/(BW·H), 구속 보정 후 정보로만",
+    "unit": "N·m/(BW·H)",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9239,
+    "mean_reliability": 0.9838,
+    "range_p1_p50_p99": [
+     0.0498,
+     0.0678,
+     0.092
+    ],
+    "sd": 0.0093,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "lead_knee_extension_angular_velo_fp",
+    "source": "poi",
+    "name": "착지 때 앞무릎 펴는 속도",
+    "unit_raw": "deg/s",
+    "phase": "착지",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "lead knee extension angular velocity at foot plant (deg/s)",
+    "status": "exclude",
+    "reason": "불안정: 착지 순간 값, 시행 SD 178~207 deg/s, 음수·양수 모두 나옴(하위 1% -402, 상위 1% 524)",
+    "unit": "deg/s",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.7333,
+    "mean_reliability": 0.9322,
+    "range_p1_p50_p99": [
+     -401.6753,
+     121.2015,
+     524.3004
+    ],
+    "sd": 186.0861,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "max_elbow_extension_velo",
+    "source": "poi",
+    "name": "팔꿈치 최고 펴는 속도",
+    "unit_raw": "deg/s",
+    "phase": "릴리스 직전",
+    "body": "던지는 팔",
+    "evidence": "실측",
+    "definition": "peak elbow extension velocity (deg/s)",
+    "status": "exclude",
+    "reason": "결과 인접(코칭 후보 아님): 팔 최종 출력",
+    "unit": "deg/s",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9599,
+    "mean_reliability": 0.9917,
+    "range_p1_p50_p99": [
+     1912.7866,
+     2445.8177,
+     3077.6327
+    ],
+    "sd": 238.96,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "max_shoulder_internal_rotational_velo",
+    "source": "poi",
+    "name": "어깨 최고 내회전 속도",
+    "unit_raw": "deg/s",
+    "phase": "릴리스 직후",
+    "body": "던지는 팔",
+    "evidence": "실측",
+    "definition": "peak shoulder internal rotation velocity (deg/s)",
+    "status": "exclude",
+    "reason": "결과 인접(코칭 후보 아님): 팔 최종 출력",
+    "unit": "deg/s",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.8642,
+    "mean_reliability": 0.9695,
+    "range_p1_p50_p99": [
+     3835.0674,
+     4533.248,
+     5219.6162
+    ],
+    "sd": 315.7832,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "p_throws",
+    "source": "poi",
+    "name": "던지는 손",
+    "unit_raw": "",
+    "phase": "",
+    "body": "",
+    "evidence": "",
+    "definition": "pitcher handedness",
+    "status": "exclude",
+    "reason": "범주(던지는 손): 공변량으로만 사용"
+   },
+   {
+    "code": "peak_rfd_lead",
+    "source": "poi",
+    "name": "앞발 최고 힘 증가율",
+    "unit_raw": "N/s",
+    "phase": "착지",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "peak rate of force development on the lead leg (N/s)",
+    "status": "exclude",
+    "reason": "단위 혼재: 같은 29개 시행만 약 1,000배 큰 값(중앙값 74, 이 시행들 77,358~144,367)",
+    "unit": "N/s",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.9668,
+    "mean_reliability": 0.9932,
+    "range_p1_p50_p99": [
+     23.1244,
+     73.9312,
+     119607.4894
+    ],
+    "sd": 24828.5586,
+    "outliers_6mad": 29
+   },
+   {
+    "code": "peak_rfd_rear",
+    "source": "poi",
+    "name": "뒷발 최고 힘 증가율",
+    "unit_raw": "N/s",
+    "phase": "스트라이드",
+    "body": "뒷다리",
+    "evidence": "실측",
+    "definition": "peak rate of force development on the rear leg (N/s)",
+    "status": "exclude",
+    "reason": "단위 혼재: 6개 세션 29개 시행만 약 1,000배 큰 값(중앙값 9.7, 이 시행들 7,855~16,303)",
+    "unit": "N/s",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.9579,
+    "mean_reliability": 0.9913,
+    "range_p1_p50_p99": [
+     3.7283,
+     9.7165,
+     12247.5864
+    ],
+    "sd": 2637.5045,
+    "outliers_6mad": 31
+   },
+   {
+    "code": "pitch_speed_mph",
+    "source": "poi",
+    "name": "구속",
+    "unit_raw": "mph",
+    "phase": "릴리스",
+    "body": "공",
+    "evidence": "실측",
+    "definition": "pitch speed (miles per hour)",
+    "status": "exclude",
+    "reason": "결과 변수",
+    "unit": "mph",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9831,
+    "mean_reliability": 0.9966,
+    "range_p1_p50_p99": [
+     72.06,
+     85.3,
+     93.1
+    ],
+    "sd": 4.7119,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "pitch_type",
+    "source": "poi",
+    "name": "구종",
+    "unit_raw": "",
+    "phase": "",
+    "body": "",
+    "evidence": "",
+    "definition": "pitch type",
+    "status": "exclude",
+    "reason": "단일 값(모두 FF)"
+   },
+   {
+    "code": "rear_grf_y_max",
+    "source": "poi",
+    "name": "뒷발 최고 옆 미는 힘",
+    "unit_raw": "N",
+    "phase": "스트라이드",
+    "body": "뒷다리",
+    "evidence": "실측",
+    "definition": "peak lateral push-off ground reaction force (N)",
+    "status": "exclude",
+    "reason": "좌우 부호 처리 의심: 중앙값 우투 94 N, 좌투 168 N(앞발 y는 202 vs 207로 같음)",
+    "unit": "N/BW",
+    "n": 403,
+    "missing_rate": 0.0195,
+    "icc": 0.9334,
+    "mean_reliability": 0.9859,
+    "range_p1_p50_p99": [
+     0.0259,
+     0.1259,
+     0.331
+    ],
+    "sd": 0.0669,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "session",
+    "source": "poi",
+    "name": "세션 ID",
+    "unit_raw": "",
+    "phase": "",
+    "body": "",
+    "evidence": "",
+    "definition": "unique session ID",
+    "status": "exclude",
+    "reason": "식별자"
+   },
+   {
+    "code": "session_pitch",
+    "source": "poi",
+    "name": "시행 ID",
+    "unit_raw": "",
+    "phase": "",
+    "body": "",
+    "evidence": "",
+    "definition": "unique pitch ID",
+    "status": "exclude",
+    "reason": "식별자"
+   },
+   {
+    "code": "shoulder_internal_rotation_moment",
+    "source": "poi",
+    "name": "어깨 내회전 모멘트 최고",
+    "unit_raw": "N·m",
+    "phase": "레이백 전후",
+    "body": "던지는 팔",
+    "evidence": "계산",
+    "definition": "peak shoulder internal rotation moment (Nm)",
+    "status": "exclude",
+    "reason": "부하 지표(코칭 후보 아님): E에서 N·m/(BW·H), 구속 보정 후 정보로만",
+    "unit": "N·m/(BW·H)",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9264,
+    "mean_reliability": 0.9844,
+    "range_p1_p50_p99": [
+     0.0473,
+     0.0654,
+     0.0858
+    ],
+    "sd": 0.0087,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "shoulder_transfer_fp_br",
+    "source": "poi",
+    "name": "던지는 어깨 에너지 전달(착지→릴리스)",
+    "unit_raw": "J",
+    "phase": "착지→릴리스",
+    "body": "던지는 팔",
+    "evidence": "계산",
+    "definition": "energy transfer across throwing shoulder between foot plant and ball release (J)",
+    "status": "exclude",
+    "reason": "결과 인접(코칭 후보 아님): 어깨를 지나 던지는 팔로 간 에너지(팔 최종 출력)",
+    "unit": "J/kg",
+    "n": 411,
+    "missing_rate": 0.0,
+    "icc": 0.9415,
+    "mean_reliability": 0.9877,
+    "range_p1_p50_p99": [
+     2.3502,
+     3.7474,
+     4.8521
+    ],
+    "sd": 0.508,
+    "outliers_6mad": 0
+   }
+  ]
+ },
+ "hitting": {
+  "athletes": 98,
+  "trials": 677,
+  "trials_per_athlete_median": 8.0,
+  "counts": {
+   "poi": {
+    "use": 68,
+    "duplicate": 20,
+    "exclude": 39
+   },
+   "derived": {
+    "use": 15,
+    "duplicate": 0,
+    "exclude": 1
+   }
+  },
+  "top_exclusion_reasons": {
+   "불안정": 11,
+   "hs": 9,
+   "결과 인접": 6,
+   "결과 변수": 4,
+   "결과 변수 성분": 3,
+   "식별자": 2,
+   "축 정의 미기재": 2,
+   "좌우 판별용 값": 2
+  },
+  "candidates": [
+   "torso_pelvis_stride_max_x",
+   "rear_elbow_stride_max_x",
+   "rear_elbow_fm_z",
+   "torso_pelvis_swing_max_x",
+   "torso_pelvis_stride_max_y",
+   "torso_launchpos_y",
+   "pelvis_angular_velocity_maxhss_x",
+   "pelvis_fm_x",
+   "pelvis_stride_max_y",
+   "pelvis_stride_max_z",
+   "pelvis_launchpos_x",
+   "torso_launchpos_z",
+   "torso_loadedpos_x",
+   "torso_load_max_x",
+   "pelvis_swing_max_z",
+   "torso_stride_max_x",
+   "torso_stride_max_y",
+   "torso_stride_max_z",
+   "torso_pelvis_load_max_x",
+   "lead_brake_impulse",
+   "bat_torso_angle_connection_x",
+   "attack_angle_contact_x",
+   "hand_speed_mag_maxhss_x",
+   "lead_knee_launchpos_x",
+   "lead_knee_stride_max_x",
+   "lead_wrist_fm_x",
+   "lead_wrist_swing_max_x",
+   "pelvis_angular_velocity_swing_max_x",
+   "pelvis_launchpos_y",
+   "pelvis_swing_max_x",
+   "pelvis_swing_max_y",
+   "rear_elbow_launchpos_x",
+   "rear_hip_stride_max_x",
+   "rear_hip_stride_max_y",
+   "rear_hip_stride_max_z",
+   "rear_shoulder_launchpos_x",
+   "rear_shoulder_stride_max_x",
+   "rear_shoulder_stride_max_y",
+   "rear_shoulder_stride_max_z",
+   "torso_angular_velocity_swing_max_x",
+   "torso_launchpos_x",
+   "torso_pelvis_fm_x",
+   "torso_swing_max_x",
+   "torso_swing_max_y",
+   "upper_arm_speed_mag_swing_max_velo_x",
+   "max_cog_velo_x",
+   "lead_vert_peak",
+   "lead_vert_peak_ms",
+   "rear_prop_impulse",
+   "head_dx",
+   "head_dy",
+   "head_dz",
+   "head_disp",
+   "hand_path_fp",
+   "hand_path_swing",
+   "swing_time_ms",
+   "bat_vangle_contact",
+   "bat_vangle_fp",
+   "contact_depth"
+  ],
+  "clusters": [
+   {
+    "id": 0,
+    "representative": "torso_pelvis_stride_max_x",
+    "members": [
+     "x_factor_fm_x",
+     "torso_pelvis_stride_max_x",
+     "x_factor_fp_x"
+    ],
+    "min_abs_r": 0.7221
+   },
+   {
+    "id": 1,
+    "representative": "rear_elbow_stride_max_x",
+    "members": [
+     "rear_elbow_fm_x",
+     "rear_elbow_stride_max_x",
+     "rear_elbow_swing_max_x"
+    ],
+    "min_abs_r": 0.7952
+   },
+   {
+    "id": 2,
+    "representative": "rear_elbow_fm_z",
+    "members": [
+     "rear_elbow_fm_z",
+     "rear_elbow_stride_max_z",
+     "rear_elbow_swing_max_z"
+    ],
+    "min_abs_r": 0.7611
+   },
+   {
+    "id": 3,
+    "representative": "torso_pelvis_swing_max_x",
+    "members": [
+     "torso_pelvis_launchpos_x",
+     "torso_pelvis_stride_max_z",
+     "torso_pelvis_swing_max_x"
+    ],
+    "min_abs_r": 0.8645
+   },
+   {
+    "id": 4,
+    "representative": "torso_pelvis_stride_max_y",
+    "members": [
+     "x_factor_fm_y",
+     "torso_pelvis_stride_max_y"
+    ],
+    "min_abs_r": 0.8293
+   },
+   {
+    "id": 5,
+    "representative": "torso_launchpos_y",
+    "members": [
+     "x_factor_fp_y",
+     "torso_launchpos_y"
+    ],
+    "min_abs_r": 0.8039
+   },
+   {
+    "id": 6,
+    "representative": "pelvis_angular_velocity_maxhss_x",
+    "members": [
+     "pelvis_angular_velocity_maxhss_x",
+     "upper_arm_speed_mag_maxhss_x"
+    ],
+    "min_abs_r": 0.7705
+   },
+   {
+    "id": 7,
+    "representative": "pelvis_fm_x",
+    "members": [
+     "pelvis_fm_x",
+     "pelvis_stride_max_x"
+    ],
+    "min_abs_r": 0.9271
+   },
+   {
+    "id": 8,
+    "representative": "pelvis_stride_max_y",
+    "members": [
+     "pelvis_fm_y",
+     "pelvis_stride_max_y"
+    ],
+    "min_abs_r": 0.807
+   },
+   {
+    "id": 9,
+    "representative": "pelvis_stride_max_z",
+    "members": [
+     "pelvis_fm_z",
+     "pelvis_stride_max_z"
+    ],
+    "min_abs_r": 0.8775
+   },
+   {
+    "id": 10,
+    "representative": "pelvis_launchpos_x",
+    "members": [
+     "pelvis_launchpos_x",
+     "rear_hip_launchpos_x"
+    ],
+    "min_abs_r": 0.8292
+   },
+   {
+    "id": 11,
+    "representative": "torso_launchpos_z",
+    "members": [
+     "pelvis_launchpos_z",
+     "torso_launchpos_z"
+    ],
+    "min_abs_r": 0.8808
+   },
+   {
+    "id": 12,
+    "representative": "torso_loadedpos_x",
+    "members": [
+     "pelvis_loadedpos_x",
+     "torso_loadedpos_x"
+    ],
+    "min_abs_r": 0.8137
+   },
+   {
+    "id": 13,
+    "representative": "torso_load_max_x",
+    "members": [
+     "pelvis_load_max_x",
+     "torso_load_max_x"
+    ],
+    "min_abs_r": 0.7956
+   },
+   {
+    "id": 14,
+    "representative": "pelvis_swing_max_z",
+    "members": [
+     "pelvis_swing_max_z",
+     "torso_swing_max_z"
+    ],
+    "min_abs_r": 0.8406
+   },
+   {
+    "id": 15,
+    "representative": "torso_stride_max_x",
+    "members": [
+     "torso_fm_x",
+     "torso_stride_max_x"
+    ],
+    "min_abs_r": 0.8756
+   },
+   {
+    "id": 16,
+    "representative": "torso_stride_max_y",
+    "members": [
+     "torso_fm_y",
+     "torso_stride_max_y"
+    ],
+    "min_abs_r": 0.9347
+   },
+   {
+    "id": 17,
+    "representative": "torso_stride_max_z",
+    "members": [
+     "torso_fm_z",
+     "torso_stride_max_z"
+    ],
+    "min_abs_r": 0.8982
+   },
+   {
+    "id": 18,
+    "representative": "torso_pelvis_load_max_x",
+    "members": [
+     "torso_pelvis_loadedpos_x",
+     "torso_pelvis_load_max_x"
+    ],
+    "min_abs_r": 0.9227
+   },
+   {
+    "id": 19,
+    "representative": "lead_brake_impulse",
+    "members": [
+     "lead_brake_impulse",
+     "lead_vert_impulse"
+    ],
+    "min_abs_r": 0.7601
+   },
+   {
+    "id": 20,
+    "representative": "bat_torso_angle_connection_x",
+    "members": [
+     "bat_torso_angle_connection_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 21,
+    "representative": "attack_angle_contact_x",
+    "members": [
+     "attack_angle_contact_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 22,
+    "representative": "hand_speed_mag_maxhss_x",
+    "members": [
+     "hand_speed_mag_maxhss_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 23,
+    "representative": "lead_knee_launchpos_x",
+    "members": [
+     "lead_knee_launchpos_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 24,
+    "representative": "lead_knee_stride_max_x",
+    "members": [
+     "lead_knee_stride_max_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 25,
+    "representative": "lead_wrist_fm_x",
+    "members": [
+     "lead_wrist_fm_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 26,
+    "representative": "lead_wrist_swing_max_x",
+    "members": [
+     "lead_wrist_swing_max_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 27,
+    "representative": "pelvis_angular_velocity_swing_max_x",
+    "members": [
+     "pelvis_angular_velocity_swing_max_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 28,
+    "representative": "pelvis_launchpos_y",
+    "members": [
+     "pelvis_launchpos_y"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 29,
+    "representative": "pelvis_swing_max_x",
+    "members": [
+     "pelvis_swing_max_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 30,
+    "representative": "pelvis_swing_max_y",
+    "members": [
+     "pelvis_swing_max_y"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 31,
+    "representative": "rear_elbow_launchpos_x",
+    "members": [
+     "rear_elbow_launchpos_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 32,
+    "representative": "rear_hip_stride_max_x",
+    "members": [
+     "rear_hip_stride_max_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 33,
+    "representative": "rear_hip_stride_max_y",
+    "members": [
+     "rear_hip_stride_max_y"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 34,
+    "representative": "rear_hip_stride_max_z",
+    "members": [
+     "rear_hip_stride_max_z"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 35,
+    "representative": "rear_shoulder_launchpos_x",
+    "members": [
+     "rear_shoulder_launchpos_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 36,
+    "representative": "rear_shoulder_stride_max_x",
+    "members": [
+     "rear_shoulder_stride_max_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 37,
+    "representative": "rear_shoulder_stride_max_y",
+    "members": [
+     "rear_shoulder_stride_max_y"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 38,
+    "representative": "rear_shoulder_stride_max_z",
+    "members": [
+     "rear_shoulder_stride_max_z"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 39,
+    "representative": "torso_angular_velocity_swing_max_x",
+    "members": [
+     "torso_angular_velocity_swing_max_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 40,
+    "representative": "torso_launchpos_x",
+    "members": [
+     "torso_launchpos_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 41,
+    "representative": "torso_pelvis_fm_x",
+    "members": [
+     "torso_pelvis_fm_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 42,
+    "representative": "torso_swing_max_x",
+    "members": [
+     "torso_swing_max_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 43,
+    "representative": "torso_swing_max_y",
+    "members": [
+     "torso_swing_max_y"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 44,
+    "representative": "upper_arm_speed_mag_swing_max_velo_x",
+    "members": [
+     "upper_arm_speed_mag_swing_max_velo_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 45,
+    "representative": "max_cog_velo_x",
+    "members": [
+     "max_cog_velo_x"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 46,
+    "representative": "lead_vert_peak",
+    "members": [
+     "lead_vert_peak"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 47,
+    "representative": "lead_vert_peak_ms",
+    "members": [
+     "lead_vert_peak_ms"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 48,
+    "representative": "rear_prop_impulse",
+    "members": [
+     "rear_prop_impulse"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 49,
+    "representative": "head_dx",
+    "members": [
+     "head_dx"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 50,
+    "representative": "head_dy",
+    "members": [
+     "head_dy"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 51,
+    "representative": "head_dz",
+    "members": [
+     "head_dz"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 52,
+    "representative": "head_disp",
+    "members": [
+     "head_disp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 53,
+    "representative": "hand_path_fp",
+    "members": [
+     "hand_path_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 54,
+    "representative": "hand_path_swing",
+    "members": [
+     "hand_path_swing"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 55,
+    "representative": "swing_time_ms",
+    "members": [
+     "swing_time_ms"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 56,
+    "representative": "bat_vangle_contact",
+    "members": [
+     "bat_vangle_contact"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 57,
+    "representative": "bat_vangle_fp",
+    "members": [
+     "bat_vangle_fp"
+    ],
+    "min_abs_r": null
+   },
+   {
+    "id": 58,
+    "representative": "contact_depth",
+    "members": [
+     "contact_depth"
+    ],
+    "min_abs_r": null
+   }
+  ],
+  "columns": [
+   {
+    "code": "torso_pelvis_stride_max_x",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 몸통-골반 분리 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "maximum torso-pelvis angle (x) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9384,
+    "mean_reliability": 0.9919,
+    "range_p1_p50_p99": [
+     -25.6421,
+     -7.1635,
+     6.135
+    ],
+    "sd": 6.8873,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 0,
+    "cluster_rep": true
+   },
+   {
+    "code": "x_factor_fm_x",
+    "source": "poi",
+    "name": "첫 움직임 때 몸통-골반 분리(K-Vest) 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "x-factor angle (x) at first move (same as torso-pelvis angle) - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9208,
+    "mean_reliability": 0.9894,
+    "range_p1_p50_p99": [
+     -21.8318,
+     -4.0668,
+     9.2518
+    ],
+    "sd": 7.279,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 0,
+    "cluster_rep": false
+   },
+   {
+    "code": "x_factor_fp_x",
+    "source": "poi",
+    "name": "착지 때 몸통-골반 분리(K-Vest) 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "x-factor angle (x) at foot plant (same as torso-pelvis angle) - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8941,
+    "mean_reliability": 0.9854,
+    "range_p1_p50_p99": [
+     -18.7542,
+     -3.445,
+     12.0112
+    ],
+    "sd": 7.1787,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 0,
+    "cluster_rep": false
+   },
+   {
+    "code": "rear_elbow_fm_x",
+    "source": "poi",
+    "name": "첫 움직임 때 뒷팔 팔꿈치 굽힘(x)",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "뒷팔",
+    "evidence": "실측",
+    "definition": "rear elbow angle (x) at first move (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9198,
+    "mean_reliability": 0.9892,
+    "range_p1_p50_p99": [
+     107.0244,
+     126.758,
+     141.2334
+    ],
+    "sd": 7.6092,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 1,
+    "cluster_rep": false
+   },
+   {
+    "code": "rear_elbow_stride_max_x",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 뒷팔 팔꿈치 굽힘(x)",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "뒷팔",
+    "evidence": "실측",
+    "definition": "maximum rear elbow angle (x) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9597,
+    "mean_reliability": 0.9948,
+    "range_p1_p50_p99": [
+     116.4023,
+     130.9614,
+     143.2569
+    ],
+    "sd": 6.6701,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 1,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_elbow_swing_max_x",
+    "source": "poi",
+    "name": "스윙 구간(로드→임팩트) 최대 뒷팔 팔꿈치 굽힘(x)",
+    "unit_raw": "deg",
+    "phase": "스윙",
+    "body": "뒷팔",
+    "evidence": "실측",
+    "definition": "maximum rear elbow angle (x) between the load and contact (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9523,
+    "mean_reliability": 0.9938,
+    "range_p1_p50_p99": [
+     116.4023,
+     131.7242,
+     143.2569
+    ],
+    "sd": 6.5132,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 1,
+    "cluster_rep": false
+   },
+   {
+    "code": "rear_elbow_fm_z",
+    "source": "poi",
+    "name": "첫 움직임 때 뒷팔 팔꿈치 아래팔 회내·회외(z)",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "뒷팔",
+    "evidence": "실측",
+    "definition": "rear elbow angle (z) at first move - wrist pronation/supination (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9,
+    "mean_reliability": 0.9863,
+    "range_p1_p50_p99": [
+     36.3613,
+     73.9915,
+     110.8301
+    ],
+    "sd": 16.2412,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 2,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_elbow_stride_max_z",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 뒷팔 팔꿈치 아래팔 회내·회외(z)",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "뒷팔",
+    "evidence": "실측",
+    "definition": "maximum rear elbow angle (z) between the load and foot plant - wrist pronation/supination (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8764,
+    "mean_reliability": 0.9827,
+    "range_p1_p50_p99": [
+     57.5322,
+     88.0341,
+     124.1816
+    ],
+    "sd": 14.1994,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 2,
+    "cluster_rep": false
+   },
+   {
+    "code": "rear_elbow_swing_max_z",
+    "source": "poi",
+    "name": "스윙 구간(로드→임팩트) 최대 뒷팔 팔꿈치 아래팔 회내·회외(z)",
+    "unit_raw": "deg",
+    "phase": "스윙",
+    "body": "뒷팔",
+    "evidence": "실측",
+    "definition": "maximum rear elbow angle (z) between the load and contact - wrist pronation/supination (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8909,
+    "mean_reliability": 0.9849,
+    "range_p1_p50_p99": [
+     66.716,
+     92.9751,
+     130.5699
+    ],
+    "sd": 14.2103,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 2,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_pelvis_launchpos_x",
+    "source": "poi",
+    "name": "착지(런치 자세) 때 몸통-골반 분리 회전",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "torso-pelvis angle (z) at foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8219,
+    "mean_reliability": 0.9736,
+    "range_p1_p50_p99": [
+     -34.8984,
+     -18.437,
+     2.0061
+    ],
+    "sd": 7.5308,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 3,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_pelvis_stride_max_z",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 몸통-골반 분리 회전",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "maximum torso-pelvis angle (z) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8538,
+    "mean_reliability": 0.979,
+    "range_p1_p50_p99": [
+     -35.24,
+     -19.9908,
+     -0.7436
+    ],
+    "sd": 7.1518,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 3,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_pelvis_swing_max_x",
+    "source": "poi",
+    "name": "스윙 구간(로드→임팩트) 최대 몸통-골반 분리 회전",
+    "unit_raw": "deg",
+    "phase": "스윙",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "maximum torso_pelvis angle (z) between the load and contact (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8966,
+    "mean_reliability": 0.9858,
+    "range_p1_p50_p99": [
+     -35.8617,
+     -20.5799,
+     -8.9866
+    ],
+    "sd": 6.1939,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 3,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_pelvis_stride_max_y",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 몸통-골반 분리 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "maximum torso-pelvis angle (y) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9401,
+    "mean_reliability": 0.9921,
+    "range_p1_p50_p99": [
+     -29.8033,
+     -16.9336,
+     -6.0352
+    ],
+    "sd": 5.4567,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 4,
+    "cluster_rep": true
+   },
+   {
+    "code": "x_factor_fm_y",
+    "source": "poi",
+    "name": "첫 움직임 때 몸통-골반 분리(K-Vest) 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "x-factor angle (y) at first move (same as torso-pelvis angle) - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8529,
+    "mean_reliability": 0.9789,
+    "range_p1_p50_p99": [
+     -24.9462,
+     -12.5892,
+     -0.9011
+    ],
+    "sd": 5.8726,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 4,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_launchpos_y",
+    "source": "poi",
+    "name": "착지(런치 자세) 때 몸통 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (y) at foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8006,
+    "mean_reliability": 0.9698,
+    "range_p1_p50_p99": [
+     -15.0662,
+     6.9552,
+     34.181
+    ],
+    "sd": 9.3911,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 5,
+    "cluster_rep": true
+   },
+   {
+    "code": "x_factor_fp_y",
+    "source": "poi",
+    "name": "착지 때 몸통-골반 분리(K-Vest) 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "x-factor angle (y) at foot plant (same as torso-pelvis angle) - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7679,
+    "mean_reliability": 0.9636,
+    "range_p1_p50_p99": [
+     -14.0038,
+     10.24,
+     23.5982
+    ],
+    "sd": 7.7155,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 5,
+    "cluster_rep": false
+   },
+   {
+    "code": "pelvis_angular_velocity_maxhss_x",
+    "source": "poi",
+    "name": "골반 회전 속도: 골반-어깨 분리 최대 순간",
+    "unit_raw": "deg/s",
+    "phase": "최대 분리",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angular velocity at maximum hip-shoulder separation (deg/sec)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8102,
+    "mean_reliability": 0.9716,
+    "range_p1_p50_p99": [
+     306.1588,
+     557.4522,
+     770.5639
+    ],
+    "sd": 104.7818,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 6,
+    "cluster_rep": true
+   },
+   {
+    "code": "upper_arm_speed_mag_maxhss_x",
+    "source": "poi",
+    "name": "리드 팔 위팔 분절(추정) 각속도 크기: 골반-어깨 분리 최대 순간",
+    "unit_raw": "deg/s",
+    "phase": "최대 분리",
+    "body": "앞팔",
+    "evidence": "실측",
+    "definition": "resultant upper arm speed at maximum hip-shoulder separation (deg/sec)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7357,
+    "mean_reliability": 0.957,
+    "range_p1_p50_p99": [
+     179.0366,
+     572.0565,
+     940.3815
+    ],
+    "sd": 147.2389,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 6,
+    "cluster_rep": false
+   },
+   {
+    "code": "pelvis_fm_x",
+    "source": "poi",
+    "name": "첫 움직임 때 골반 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (x) at first move (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.942,
+    "mean_reliability": 0.9924,
+    "range_p1_p50_p99": [
+     -36.2383,
+     -22.6583,
+     -6.1775
+    ],
+    "sd": 6.7446,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 7,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_stride_max_x",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 골반 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "maximum pelvis angle (x) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9255,
+    "mean_reliability": 0.99,
+    "range_p1_p50_p99": [
+     -38.4273,
+     -25.8031,
+     -10.5215
+    ],
+    "sd": 6.1601,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 7,
+    "cluster_rep": false
+   },
+   {
+    "code": "pelvis_fm_y",
+    "source": "poi",
+    "name": "첫 움직임 때 골반 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (y) at first move (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8993,
+    "mean_reliability": 0.9862,
+    "range_p1_p50_p99": [
+     -5.5209,
+     4.7515,
+     15.0237
+    ],
+    "sd": 4.219,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 8,
+    "cluster_rep": false
+   },
+   {
+    "code": "pelvis_stride_max_y",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 골반 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "maximum pelvis angle (y) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9251,
+    "mean_reliability": 0.99,
+    "range_p1_p50_p99": [
+     -3.6713,
+     8.0038,
+     20.0146
+    ],
+    "sd": 4.4779,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 8,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_fm_z",
+    "source": "poi",
+    "name": "첫 움직임 때 골반 회전",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (z) at first move (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8737,
+    "mean_reliability": 0.9823,
+    "range_p1_p50_p99": [
+     -132.8867,
+     -111.1398,
+     -89.6633
+    ],
+    "sd": 9.215,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 9,
+    "cluster_rep": false
+   },
+   {
+    "code": "pelvis_stride_max_z",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 골반 회전",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "maximum pelvis angle (z) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9147,
+    "mean_reliability": 0.9885,
+    "range_p1_p50_p99": [
+     -134.1811,
+     -114.4724,
+     -95.7103
+    ],
+    "sd": 8.1036,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 9,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_launchpos_x",
+    "source": "poi",
+    "name": "착지(런치 자세) 때 골반 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (x) at foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.903,
+    "mean_reliability": 0.9868,
+    "range_p1_p50_p99": [
+     -35.618,
+     -22.3518,
+     1.3875
+    ],
+    "sd": 7.1822,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 10,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_hip_launchpos_x",
+    "source": "poi",
+    "name": "착지(런치 자세) 때 뒤 고관절 굽힘(x)",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "뒷다리",
+    "evidence": "실측",
+    "definition": "rear hip angle (x) at foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8718,
+    "mean_reliability": 0.9819,
+    "range_p1_p50_p99": [
+     1.2761,
+     48.4866,
+     75.9961
+    ],
+    "sd": 14.9528,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 10,
+    "cluster_rep": false
+   },
+   {
+    "code": "pelvis_launchpos_z",
+    "source": "poi",
+    "name": "착지(런치 자세) 때 골반 회전",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (z) at foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7634,
+    "mean_reliability": 0.9627,
+    "range_p1_p50_p99": [
+     -124.5977,
+     -68.1584,
+     -31.1043
+    ],
+    "sd": 17.5764,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 11,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_launchpos_z",
+    "source": "poi",
+    "name": "착지(런치 자세) 때 몸통 회전",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (z) at foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7751,
+    "mean_reliability": 0.965,
+    "range_p1_p50_p99": [
+     -120.5284,
+     -91.1874,
+     -40.4722
+    ],
+    "sd": 15.3908,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 11,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_loadedpos_x",
+    "source": "poi",
+    "name": "로드 자세 때 골반 회전",
+    "unit_raw": "deg",
+    "phase": "로드",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (z) at loaded position (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9335,
+    "mean_reliability": 0.9912,
+    "range_p1_p50_p99": [
+     -119.5957,
+     -101.2424,
+     -84.3482
+    ],
+    "sd": 8.3863,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 12,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_loadedpos_x",
+    "source": "poi",
+    "name": "로드 자세 때 몸통 회전",
+    "unit_raw": "deg",
+    "phase": "로드",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "Torso angle (z) at loaded position (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9495,
+    "mean_reliability": 0.9934,
+    "range_p1_p50_p99": [
+     -115.4249,
+     -100.306,
+     -83.6842
+    ],
+    "sd": 7.6527,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 12,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_load_max_x",
+    "source": "poi",
+    "name": "로드 구간 최대 골반 회전",
+    "unit_raw": "deg",
+    "phase": "로드",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "maximum pelvis angle (z) between the start of the take and the loaded position (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9506,
+    "mean_reliability": 0.9935,
+    "range_p1_p50_p99": [
+     -111.3957,
+     -92.3997,
+     -74.7907
+    ],
+    "sd": 7.9364,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 13,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_load_max_x",
+    "source": "poi",
+    "name": "로드 구간 최대 몸통 회전",
+    "unit_raw": "deg",
+    "phase": "로드",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "maximum torso angle (z) between the start of the take and the load (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9509,
+    "mean_reliability": 0.9936,
+    "range_p1_p50_p99": [
+     -108.6421,
+     -93.7811,
+     -77.0856
+    ],
+    "sd": 7.4001,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 13,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_swing_max_z",
+    "source": "poi",
+    "name": "스윙 구간(로드→임팩트) 최대 골반 회전",
+    "unit_raw": "deg",
+    "phase": "스윙",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "maximum pelvis angle (z) between the load and contact (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8413,
+    "mean_reliability": 0.977,
+    "range_p1_p50_p99": [
+     -21.2831,
+     2.7979,
+     24.8853
+    ],
+    "sd": 10.9824,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 14,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_swing_max_z",
+    "source": "poi",
+    "name": "스윙 구간(로드→임팩트) 최대 몸통 회전",
+    "unit_raw": "deg",
+    "phase": "스윙",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "maximum torso angle (z) between the load and contact (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7455,
+    "mean_reliability": 0.9591,
+    "range_p1_p50_p99": [
+     -22.8334,
+     2.8658,
+     26.286
+    ],
+    "sd": 11.6989,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 14,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_fm_x",
+    "source": "poi",
+    "name": "첫 움직임 때 몸통 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (x) at first move (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8997,
+    "mean_reliability": 0.9863,
+    "range_p1_p50_p99": [
+     -39.0272,
+     -27.846,
+     -14.3842
+    ],
+    "sd": 5.7497,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 15,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_stride_max_x",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 몸통 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "maximum torso angle (x) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9084,
+    "mean_reliability": 0.9876,
+    "range_p1_p50_p99": [
+     -40.6853,
+     -30.4277,
+     -15.9195
+    ],
+    "sd": 5.0914,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 15,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_fm_y",
+    "source": "poi",
+    "name": "첫 움직임 때 몸통 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (y) at first move (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9133,
+    "mean_reliability": 0.9883,
+    "range_p1_p50_p99": [
+     -23.3713,
+     -10.1951,
+     2.1655
+    ],
+    "sd": 5.3216,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 16,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_stride_max_y",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 몸통 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "maximum torso angle (y) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9454,
+    "mean_reliability": 0.9928,
+    "range_p1_p50_p99": [
+     -24.2879,
+     -11.6015,
+     -2.8836
+    ],
+    "sd": 4.8516,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 16,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_fm_z",
+    "source": "poi",
+    "name": "첫 움직임 때 몸통 회전",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (z) at first move (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9005,
+    "mean_reliability": 0.9864,
+    "range_p1_p50_p99": [
+     -128.0765,
+     -112.4319,
+     -92.8303
+    ],
+    "sd": 7.8971,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 17,
+    "cluster_rep": false
+   },
+   {
+    "code": "torso_stride_max_z",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 몸통 회전",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "maximum torso angle (z) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9362,
+    "mean_reliability": 0.9916,
+    "range_p1_p50_p99": [
+     -131.4123,
+     -114.4035,
+     -99.7594
+    ],
+    "sd": 6.712,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 17,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_pelvis_load_max_x",
+    "source": "poi",
+    "name": "로드 구간 최대 몸통-골반 분리 회전",
+    "unit_raw": "deg",
+    "phase": "로드",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "maximum torso-pelvis angle (z) between the start of the take and the load (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9427,
+    "mean_reliability": 0.9925,
+    "range_p1_p50_p99": [
+     -18.0394,
+     -5.3006,
+     5.7758
+    ],
+    "sd": 4.8804,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 18,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_pelvis_loadedpos_x",
+    "source": "poi",
+    "name": "로드 자세 때 몸통-골반 분리 회전",
+    "unit_raw": "deg",
+    "phase": "로드",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "Torso-pelvis angle (z) at loaded position (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9334,
+    "mean_reliability": 0.9912,
+    "range_p1_p50_p99": [
+     -16.5493,
+     -3.897,
+     8.5708
+    ],
+    "sd": 5.2679,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 18,
+    "cluster_rep": false
+   },
+   {
+    "code": "lead_brake_impulse",
+    "source": "derived",
+    "name": "앞발 제동 충격량",
+    "unit_raw": "BW·s",
+    "unit": "BW·s",
+    "phase": "착지→릴리스·임팩트",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "착지~릴리스(투구)·임팩트(타격) 동안 앞발 힘 중 홈 반대 방향(-x) 성분 적분 / 체중",
+    "n": 632,
+    "missing_rate": 0.0665,
+    "icc": 0.862,
+    "mean_reliability": 0.9804,
+    "range_p1_p50_p99": [
+     0.0202,
+     0.0773,
+     0.1231
+    ],
+    "sd": 0.0216,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 19,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_vert_impulse",
+    "source": "derived",
+    "name": "앞발 수직 충격량",
+    "unit_raw": "BW·s",
+    "unit": "BW·s",
+    "phase": "착지→릴리스·임팩트",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "같은 구간 앞발 수직 힘 적분 / 체중",
+    "n": 632,
+    "missing_rate": 0.0665,
+    "icc": 0.8618,
+    "mean_reliability": 0.9803,
+    "range_p1_p50_p99": [
+     0.0495,
+     0.1871,
+     0.2672
+    ],
+    "sd": 0.0422,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 19,
+    "cluster_rep": false
+   },
+   {
+    "code": "bat_torso_angle_connection_x",
+    "source": "poi",
+    "name": "다운스윙 시작 때 배트-몸통 각도(얼리 커넥션)",
+    "unit_raw": "deg",
+    "phase": "다운스윙 시작",
+    "body": "배트·몸통",
+    "evidence": "실측",
+    "definition": "bat-torso angle at down swing event - this is the same as bat_torso_angle_ds and is what Blast Motion calls “Early Connection” (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9289,
+    "mean_reliability": 0.9905,
+    "range_p1_p50_p99": [
+     81.4814,
+     108.1412,
+     151.9139
+    ],
+    "sd": 13.857,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 20,
+    "cluster_rep": true
+   },
+   {
+    "code": "attack_angle_contact_x",
+    "source": "poi",
+    "name": "임팩트 어택 앵글",
+    "unit_raw": "deg",
+    "phase": "임팩트",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "vertical attack angle at contact (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.4573,
+    "mean_reliability": 0.8708,
+    "range_p1_p50_p99": [
+     -10.7113,
+     4.4269,
+     16.8526
+    ],
+    "sd": 5.8742,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 21,
+    "cluster_rep": true
+   },
+   {
+    "code": "hand_speed_mag_maxhss_x",
+    "source": "poi",
+    "name": "손 분절 각속도 크기: 골반-어깨 분리 최대 순간",
+    "unit_raw": "deg/s",
+    "phase": "최대 분리",
+    "body": "손",
+    "evidence": "실측",
+    "definition": "resultant hand speed at maximum hip-shoulder separation (deg/sec)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.6778,
+    "mean_reliability": 0.9439,
+    "range_p1_p50_p99": [
+     349.085,
+     675.1311,
+     1160.761
+    ],
+    "sd": 170.2063,
+    "outliers_6mad": 1,
+    "status": "use",
+    "cluster": 22,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_knee_launchpos_x",
+    "source": "poi",
+    "name": "착지(런치 자세) 때 앞무릎 굽힘(x)",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "lead knee angle (x) at foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7668,
+    "mean_reliability": 0.9634,
+    "range_p1_p50_p99": [
+     26.2331,
+     44.7071,
+     64.5423
+    ],
+    "sd": 8.6486,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 23,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_knee_stride_max_x",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 앞무릎 굽힘(x)",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "maximum knee angle (x) between load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9567,
+    "mean_reliability": 0.9944,
+    "range_p1_p50_p99": [
+     52.6601,
+     80.8601,
+     131.0711
+    ],
+    "sd": 16.2854,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 24,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_wrist_fm_x",
+    "source": "poi",
+    "name": "첫 움직임 때 앞손목 굽힘(x)",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "앞팔",
+    "evidence": "실측",
+    "definition": "lead wrist angle (x) at first move (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9253,
+    "mean_reliability": 0.99,
+    "range_p1_p50_p99": [
+     -11.8858,
+     31.5764,
+     63.2967
+    ],
+    "sd": 16.9704,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 25,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_wrist_swing_max_x",
+    "source": "poi",
+    "name": "스윙 구간(로드→임팩트) 최대 앞손목 굽힘(x)",
+    "unit_raw": "deg",
+    "phase": "스윙",
+    "body": "앞팔",
+    "evidence": "실측",
+    "definition": "maximum lead wrist angle (x) between load and contact (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8744,
+    "mean_reliability": 0.9824,
+    "range_p1_p50_p99": [
+     -32.6858,
+     -11.1681,
+     15.1025
+    ],
+    "sd": 10.0514,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 26,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_angular_velocity_swing_max_x",
+    "source": "poi",
+    "name": "골반 회전 속도: 스윙 구간(로드→임팩트) 최대",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "maximum pelvis angular velocity between load and contact (deg/sec)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8418,
+    "mean_reliability": 0.9771,
+    "range_p1_p50_p99": [
+     520.8205,
+     714.2352,
+     871.0715
+    ],
+    "sd": 74.9448,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 27,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_launchpos_y",
+    "source": "poi",
+    "name": "착지(런치 자세) 때 골반 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (y) at foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8734,
+    "mean_reliability": 0.9822,
+    "range_p1_p50_p99": [
+     -5.7848,
+     5.1664,
+     15.0243
+    ],
+    "sd": 4.2739,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 28,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_swing_max_x",
+    "source": "poi",
+    "name": "스윙 구간(로드→임팩트) 최대 골반 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "스윙",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "maximum pelvis angle (x) between the load and contact (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8951,
+    "mean_reliability": 0.9856,
+    "range_p1_p50_p99": [
+     -8.2096,
+     7.7963,
+     19.96
+    ],
+    "sd": 6.4032,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 29,
+    "cluster_rep": true
+   },
+   {
+    "code": "pelvis_swing_max_y",
+    "source": "poi",
+    "name": "스윙 구간(로드→임팩트) 최대 골반 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "스윙",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "maximum pelvis angle (y) between the load and contact (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8078,
+    "mean_reliability": 0.9711,
+    "range_p1_p50_p99": [
+     4.1537,
+     12.1849,
+     21.4142
+    ],
+    "sd": 3.6873,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 30,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_elbow_launchpos_x",
+    "source": "poi",
+    "name": "착지(런치 자세) 때 뒷팔 팔꿈치 굽힘(x)",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "뒷팔",
+    "evidence": "실측",
+    "definition": "rear elbow angle (x) at foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8811,
+    "mean_reliability": 0.9834,
+    "range_p1_p50_p99": [
+     96.8822,
+     123.1864,
+     139.1273
+    ],
+    "sd": 9.8775,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 31,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_hip_stride_max_x",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 뒤 고관절 굽힘(x)",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "뒷다리",
+    "evidence": "실측",
+    "definition": "maximum hip angle (x) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9187,
+    "mean_reliability": 0.9891,
+    "range_p1_p50_p99": [
+     37.331,
+     62.4977,
+     83.6182
+    ],
+    "sd": 9.0239,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 32,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_hip_stride_max_y",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 뒤 고관절 벌림(y)",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "뒷다리",
+    "evidence": "실측",
+    "definition": "maximum hip angle (y) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9112,
+    "mean_reliability": 0.988,
+    "range_p1_p50_p99": [
+     -23.6096,
+     -2.3864,
+     13.5681
+    ],
+    "sd": 6.9943,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 33,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_hip_stride_max_z",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 뒤 고관절 회전(z)",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "뒷다리",
+    "evidence": "실측",
+    "definition": "maximum hip angle (z) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7304,
+    "mean_reliability": 0.9559,
+    "range_p1_p50_p99": [
+     11.6373,
+     29.2565,
+     49.0818
+    ],
+    "sd": 7.8793,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 34,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_shoulder_launchpos_x",
+    "source": "poi",
+    "name": "착지(런치 자세) 때 뒷팔 어깨 벌림(y)",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "뒷팔",
+    "evidence": "실측",
+    "definition": "rear shoulder angle (y) at foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8074,
+    "mean_reliability": 0.971,
+    "range_p1_p50_p99": [
+     21.9867,
+     51.6214,
+     84.0166
+    ],
+    "sd": 15.1739,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 35,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_shoulder_stride_max_x",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 뒷팔 어깨 굽힘(x)",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "뒷팔",
+    "evidence": "실측",
+    "definition": "maximum rear shoulder angle (x) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9273,
+    "mean_reliability": 0.9903,
+    "range_p1_p50_p99": [
+     -29.2119,
+     -5.9709,
+     32.641
+    ],
+    "sd": 13.0724,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 36,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_shoulder_stride_max_y",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 뒷팔 어깨 벌림(y)",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "뒷팔",
+    "evidence": "실측",
+    "definition": "maximum rear shoulder angle (y) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9595,
+    "mean_reliability": 0.9948,
+    "range_p1_p50_p99": [
+     53.5173,
+     82.0423,
+     111.4541
+    ],
+    "sd": 12.4155,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 37,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_shoulder_stride_max_z",
+    "source": "poi",
+    "name": "스트라이드 구간(로드→착지) 최대 뒷팔 어깨 회전(z)",
+    "unit_raw": "deg",
+    "phase": "스트라이드",
+    "body": "뒷팔",
+    "evidence": "실측",
+    "definition": "maximum rear shoulder angle (z) between the load and foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9607,
+    "mean_reliability": 0.9949,
+    "range_p1_p50_p99": [
+     -8.4085,
+     27.809,
+     56.6488
+    ],
+    "sd": 15.5891,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 38,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_angular_velocity_swing_max_x",
+    "source": "poi",
+    "name": "몸통 회전 속도: 스윙 구간(로드→임팩트) 최대",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "maximum torso angular velocity between the load and contact (deg/sec)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7594,
+    "mean_reliability": 0.9619,
+    "range_p1_p50_p99": [
+     720.1141,
+     920.2983,
+     1087.1927
+    ],
+    "sd": 80.0438,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 39,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_launchpos_x",
+    "source": "poi",
+    "name": "착지(런치 자세) 때 몸통 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (x) at foot plant (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8687,
+    "mean_reliability": 0.9815,
+    "range_p1_p50_p99": [
+     -38.7789,
+     -26.7968,
+     0.393
+    ],
+    "sd": 7.7387,
+    "outliers_6mad": 3,
+    "status": "use",
+    "cluster": 40,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_pelvis_fm_x",
+    "source": "poi",
+    "name": "첫 움직임 때 몸통-골반 분리 회전",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "torso-pelvis angle (z) at first move (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8685,
+    "mean_reliability": 0.9814,
+    "range_p1_p50_p99": [
+     -23.2804,
+     -5.2813,
+     8.0372
+    ],
+    "sd": 7.3036,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 41,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_swing_max_x",
+    "source": "poi",
+    "name": "스윙 구간(로드→임팩트) 최대 몸통 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "스윙",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "maximum torso angle (x) between the load and contact (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7149,
+    "mean_reliability": 0.9525,
+    "range_p1_p50_p99": [
+     -6.8958,
+     15.8457,
+     30.7381
+    ],
+    "sd": 7.4978,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 42,
+    "cluster_rep": true
+   },
+   {
+    "code": "torso_swing_max_y",
+    "source": "poi",
+    "name": "스윙 구간(로드→임팩트) 최대 몸통 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "스윙",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "maximum torso angle (y) between the load and contact (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8462,
+    "mean_reliability": 0.9778,
+    "range_p1_p50_p99": [
+     18.7396,
+     33.4283,
+     49.7445
+    ],
+    "sd": 7.1497,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 43,
+    "cluster_rep": true
+   },
+   {
+    "code": "upper_arm_speed_mag_swing_max_velo_x",
+    "source": "poi",
+    "name": "리드 팔 위팔 분절(추정) 각속도 크기: 스윙 구간 최대",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "앞팔",
+    "evidence": "실측",
+    "definition": "maximum resultant upper arm speed between the load and contact (deg/sec)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.6957,
+    "mean_reliability": 0.9482,
+    "range_p1_p50_p99": [
+     913.7993,
+     1207.9437,
+     1513.9676
+    ],
+    "sd": 137.3252,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 44,
+    "cluster_rep": true
+   },
+   {
+    "code": "max_cog_velo_x",
+    "source": "poi",
+    "name": "무게중심 최고 전진 속도",
+    "unit_raw": "m/s",
+    "phase": "스트라이드",
+    "body": "전신",
+    "evidence": "실측",
+    "definition": "maximum center of gravity velocity from start of take to end of take (meters per second)",
+    "unit": "m/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7306,
+    "mean_reliability": 0.9559,
+    "range_p1_p50_p99": [
+     0.604,
+     1.0612,
+     1.5108
+    ],
+    "sd": 0.1964,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 45,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_vert_peak",
+    "source": "derived",
+    "name": "앞발 최고 수직력",
+    "unit_raw": "BW",
+    "unit": "BW",
+    "phase": "착지→릴리스·임팩트",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "같은 구간 앞발 수직 힘 최대 / 체중",
+    "n": 632,
+    "missing_rate": 0.0665,
+    "icc": 0.8418,
+    "mean_reliability": 0.977,
+    "range_p1_p50_p99": [
+     1.0901,
+     2.0061,
+     3.0999
+    ],
+    "sd": 0.4093,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 46,
+    "cluster_rep": true
+   },
+   {
+    "code": "lead_vert_peak_ms",
+    "source": "derived",
+    "name": "앞발 최고 수직력 시각(착지 후)",
+    "unit_raw": "ms",
+    "unit": "ms",
+    "phase": "착지→릴리스·임팩트",
+    "body": "앞다리",
+    "evidence": "실측",
+    "definition": "앞발 최고 수직력 시각 - 착지 시각",
+    "n": 632,
+    "missing_rate": 0.0665,
+    "icc": 0.4719,
+    "mean_reliability": 0.8773,
+    "range_p1_p50_p99": [
+     6.5193,
+     37.0279,
+     93.8902
+    ],
+    "sd": 19.852,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 47,
+    "cluster_rep": true
+   },
+   {
+    "code": "rear_prop_impulse",
+    "source": "derived",
+    "name": "뒷발 추진 충격량",
+    "unit_raw": "BW·s",
+    "unit": "BW·s",
+    "phase": "다리 들기·스트라이드→착지",
+    "body": "뒷다리",
+    "evidence": "실측",
+    "definition": "투구: 다리 최고점~착지, 타격: 착지 400 ms 전~착지 동안 뒷발 힘의 홈 방향(+x) 성분 적분 / 체중",
+    "n": 632,
+    "missing_rate": 0.0665,
+    "icc": 0.8055,
+    "mean_reliability": 0.9707,
+    "range_p1_p50_p99": [
+     0.0242,
+     0.0697,
+     0.1226
+    ],
+    "sd": 0.0208,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 48,
+    "cluster_rep": true
+   },
+   {
+    "code": "head_dx",
+    "source": "derived",
+    "name": "머리 앞뒤 이동(착지→릴리스·임팩트)",
+    "unit_raw": "fraction",
+    "unit": "fraction",
+    "phase": "착지→릴리스·임팩트",
+    "body": "머리",
+    "evidence": "실측",
+    "definition": "머리 마커 4개 중심의 x 이동 / 키. + = 홈(투수)·마운드(타자) 쪽",
+    "n": 636,
+    "missing_rate": 0.0606,
+    "icc": 0.8252,
+    "mean_reliability": 0.9742,
+    "range_p1_p50_p99": [
+     -0.0581,
+     -0.0063,
+     0.0519
+    ],
+    "sd": 0.0236,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 49,
+    "cluster_rep": true
+   },
+   {
+    "code": "head_dy",
+    "source": "derived",
+    "name": "머리 좌우 이동(착지→릴리스·임팩트)",
+    "unit_raw": "fraction",
+    "unit": "fraction",
+    "phase": "착지→릴리스·임팩트",
+    "body": "머리",
+    "evidence": "실측",
+    "definition": "y 이동 / 키, 좌투·좌타 거울 반전. + = 글러브 쪽(투수)·당기는 쪽(타자)",
+    "n": 636,
+    "missing_rate": 0.0606,
+    "icc": 0.8202,
+    "mean_reliability": 0.9733,
+    "range_p1_p50_p99": [
+     -0.0513,
+     -0.0148,
+     0.0263
+    ],
+    "sd": 0.0176,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 50,
+    "cluster_rep": true
+   },
+   {
+    "code": "head_dz",
+    "source": "derived",
+    "name": "머리 높이 변화(착지→릴리스·임팩트)",
+    "unit_raw": "fraction",
+    "unit": "fraction",
+    "phase": "착지→릴리스·임팩트",
+    "body": "머리",
+    "evidence": "실측",
+    "definition": "z 이동 / 키. - = 머리가 내려감",
+    "n": 636,
+    "missing_rate": 0.0606,
+    "icc": 0.803,
+    "mean_reliability": 0.9703,
+    "range_p1_p50_p99": [
+     -0.0495,
+     -0.0047,
+     0.0373
+    ],
+    "sd": 0.0183,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 51,
+    "cluster_rep": true
+   },
+   {
+    "code": "head_disp",
+    "source": "derived",
+    "name": "머리 이동 거리(착지→릴리스·임팩트)",
+    "unit_raw": "fraction",
+    "unit": "fraction",
+    "phase": "착지→릴리스·임팩트",
+    "body": "머리",
+    "evidence": "실측",
+    "definition": "두 시점 머리 중심 사이 3차원 거리 / 키",
+    "n": 636,
+    "missing_rate": 0.0606,
+    "icc": 0.6663,
+    "mean_reliability": 0.9411,
+    "range_p1_p50_p99": [
+     0.0069,
+     0.0333,
+     0.072
+    ],
+    "sd": 0.0152,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 52,
+    "cluster_rep": true
+   },
+   {
+    "code": "hand_path_fp",
+    "source": "derived",
+    "name": "손 경로 길이(착지→임팩트)",
+    "unit_raw": "fraction",
+    "unit": "fraction",
+    "phase": "착지→임팩트",
+    "body": "손",
+    "evidence": "실측",
+    "definition": "blast_hand 궤적 길이 / 키",
+    "n": 641,
+    "missing_rate": 0.0532,
+    "icc": 0.8362,
+    "mean_reliability": 0.9761,
+    "range_p1_p50_p99": [
+     0.1861,
+     0.525,
+     0.6306
+    ],
+    "sd": 0.0768,
+    "outliers_6mad": 15,
+    "status": "use",
+    "cluster": 53,
+    "cluster_rep": true
+   },
+   {
+    "code": "hand_path_swing",
+    "source": "derived",
+    "name": "손 경로 길이(배트 가속→임팩트)",
+    "unit_raw": "fraction",
+    "unit": "fraction",
+    "phase": "스윙",
+    "body": "손",
+    "evidence": "실측",
+    "definition": "배트 가속 시작~임팩트 blast_hand 궤적 길이 / 키",
+    "n": 641,
+    "missing_rate": 0.0532,
+    "icc": 0.6692,
+    "mean_reliability": 0.9418,
+    "range_p1_p50_p99": [
+     0.3847,
+     0.4705,
+     0.5721
+    ],
+    "sd": 0.0412,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 54,
+    "cluster_rep": true
+   },
+   {
+    "code": "swing_time_ms",
+    "source": "derived",
+    "name": "배트 가속 시간",
+    "unit_raw": "ms",
+    "unit": "ms",
+    "phase": "스윙",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "sweet_spot 속도가 임팩트 속도의 20% 아래였던 마지막 순간 → 임팩트",
+    "n": 643,
+    "missing_rate": 0.0502,
+    "icc": 0.6538,
+    "mean_reliability": 0.9379,
+    "range_p1_p50_p99": [
+     83.3341,
+     102.7801,
+     134.9471
+    ],
+    "sd": 10.202,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 55,
+    "cluster_rep": true
+   },
+   {
+    "code": "bat_vangle_contact",
+    "source": "derived",
+    "name": "임팩트 때 배트 수직 각도",
+    "unit_raw": "deg",
+    "unit": "deg",
+    "phase": "임팩트",
+    "body": "배트",
+    "evidence": "계산",
+    "definition": "손잡이→스윗스폿 벡터의 수평면 대비 각도. - = 헤드가 손보다 낮음",
+    "n": 643,
+    "missing_rate": 0.0502,
+    "icc": 0.6923,
+    "mean_reliability": 0.9474,
+    "range_p1_p50_p99": [
+     -46.3676,
+     -29.9263,
+     -12.6841
+    ],
+    "sd": 7.118,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 56,
+    "cluster_rep": true
+   },
+   {
+    "code": "bat_vangle_fp",
+    "source": "derived",
+    "name": "착지 때 배트 수직 각도",
+    "unit_raw": "deg",
+    "unit": "deg",
+    "phase": "착지",
+    "body": "배트",
+    "evidence": "계산",
+    "definition": "같은 정의, 착지 순간",
+    "n": 643,
+    "missing_rate": 0.0502,
+    "icc": 0.8586,
+    "mean_reliability": 0.9798,
+    "range_p1_p50_p99": [
+     -5.5757,
+     42.3709,
+     67.5354
+    ],
+    "sd": 12.9571,
+    "outliers_6mad": 1,
+    "status": "use",
+    "cluster": 57,
+    "cluster_rep": true
+   },
+   {
+    "code": "contact_depth",
+    "source": "derived",
+    "name": "접촉 깊이(앞발 기준)",
+    "unit_raw": "fraction",
+    "unit": "fraction",
+    "phase": "임팩트",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "(임팩트 때 스윗스폿 x - 앞발목 x) / 키. + = 앞발보다 투수 쪽",
+    "n": 643,
+    "missing_rate": 0.0502,
+    "icc": 0.4338,
+    "mean_reliability": 0.8597,
+    "range_p1_p50_p99": [
+     -0.1792,
+     0.0097,
+     0.171
+    ],
+    "sd": 0.0779,
+    "outliers_6mad": 0,
+    "status": "use",
+    "cluster": 58,
+    "cluster_rep": true
+   },
+   {
+    "code": "bat_torso_angle_ds_y",
+    "source": "poi",
+    "name": "다운스윙 시작 때 배트-몸통 각도 y",
+    "unit_raw": "deg",
+    "phase": "다운스윙 시작",
+    "body": "배트·몸통",
+    "evidence": "실측",
+    "definition": "vertical bat angle relative to the torso at down swing event - this is the same as bat_torso_angle_connection and is what Blast calls “Early Connection” (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9289,
+    "mean_reliability": 0.9905,
+    "range_p1_p50_p99": [
+     81.4814,
+     108.1412,
+     151.9139
+    ],
+    "sd": 13.857,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "bat_torso_angle_connection_x",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "pelvis_angle_fm_x",
+    "source": "poi",
+    "name": "첫 움직임 때 골반(K-Vest) 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (x) at first move - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.942,
+    "mean_reliability": 0.9924,
+    "range_p1_p50_p99": [
+     6.1775,
+     22.6583,
+     36.2383
+    ],
+    "sd": 6.7446,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "pelvis_fm_x",
+    "reason": "시행 단위 r = -1.000"
+   },
+   {
+    "code": "pelvis_angle_fm_y",
+    "source": "poi",
+    "name": "첫 움직임 때 골반(K-Vest) 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (y) at first move - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8993,
+    "mean_reliability": 0.9862,
+    "range_p1_p50_p99": [
+     -5.5209,
+     4.7515,
+     15.0237
+    ],
+    "sd": 4.219,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "pelvis_fm_y",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "pelvis_angle_fm_z",
+    "source": "poi",
+    "name": "첫 움직임 때 골반(K-Vest) 회전",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (z) at first move - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8737,
+    "mean_reliability": 0.9823,
+    "range_p1_p50_p99": [
+     -42.8867,
+     -21.1398,
+     0.3367
+    ],
+    "sd": 9.215,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "pelvis_fm_z",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "pelvis_angle_fp_x",
+    "source": "poi",
+    "name": "착지 때 골반(K-Vest) 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (x) at foot plant - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.903,
+    "mean_reliability": 0.9868,
+    "range_p1_p50_p99": [
+     -1.3875,
+     22.3518,
+     35.618
+    ],
+    "sd": 7.1822,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "pelvis_launchpos_x",
+    "reason": "시행 단위 r = -1.000"
+   },
+   {
+    "code": "pelvis_angle_fp_y",
+    "source": "poi",
+    "name": "착지 때 골반(K-Vest) 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (y) at foot plant - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8734,
+    "mean_reliability": 0.9822,
+    "range_p1_p50_p99": [
+     -5.7848,
+     5.1664,
+     15.0243
+    ],
+    "sd": 4.2739,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "pelvis_launchpos_y",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "pelvis_angle_fp_z",
+    "source": "poi",
+    "name": "착지 때 골반(K-Vest) 회전",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (z) at foot plant - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7634,
+    "mean_reliability": 0.9627,
+    "range_p1_p50_p99": [
+     -34.5977,
+     21.8416,
+     58.8957
+    ],
+    "sd": 17.5764,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "pelvis_launchpos_z",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "pelvis_angular_velocity_seq_max_x",
+    "source": "poi",
+    "name": "골반 회전 속도: 첫 움직임→임팩트 최대",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "maximum pelvis angular velocity between first move and contact (deg/sec)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8418,
+    "mean_reliability": 0.9771,
+    "range_p1_p50_p99": [
+     520.8205,
+     714.2352,
+     871.0715
+    ],
+    "sd": 74.9448,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "pelvis_angular_velocity_swing_max_x",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "torso_angle_fm_x",
+    "source": "poi",
+    "name": "첫 움직임 때 몸통(K-Vest) 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (x) at first move - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8997,
+    "mean_reliability": 0.9863,
+    "range_p1_p50_p99": [
+     14.3842,
+     27.846,
+     39.0272
+    ],
+    "sd": 5.7497,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "torso_fm_x",
+    "reason": "시행 단위 r = -1.000"
+   },
+   {
+    "code": "torso_angle_fm_y",
+    "source": "poi",
+    "name": "첫 움직임 때 몸통(K-Vest) 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (y) at first move - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9133,
+    "mean_reliability": 0.9883,
+    "range_p1_p50_p99": [
+     -23.3713,
+     -10.1951,
+     2.1655
+    ],
+    "sd": 5.3216,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "torso_fm_y",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "torso_angle_fm_z",
+    "source": "poi",
+    "name": "첫 움직임 때 몸통(K-Vest) 회전",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (z) at first move - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9005,
+    "mean_reliability": 0.9864,
+    "range_p1_p50_p99": [
+     -38.0765,
+     -22.4319,
+     -2.8303
+    ],
+    "sd": 7.8971,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "torso_fm_z",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "torso_angle_fp_x",
+    "source": "poi",
+    "name": "착지 때 몸통(K-Vest) 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (x) at foot plant - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8687,
+    "mean_reliability": 0.9815,
+    "range_p1_p50_p99": [
+     -0.393,
+     26.7968,
+     38.7789
+    ],
+    "sd": 7.7387,
+    "outliers_6mad": 3,
+    "status": "duplicate",
+    "duplicate_of": "torso_launchpos_x",
+    "reason": "시행 단위 r = -1.000"
+   },
+   {
+    "code": "torso_angle_fp_y",
+    "source": "poi",
+    "name": "착지 때 몸통(K-Vest) 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (y) at foot plant - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8006,
+    "mean_reliability": 0.9698,
+    "range_p1_p50_p99": [
+     -15.0662,
+     6.9552,
+     34.181
+    ],
+    "sd": 9.3911,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "torso_launchpos_y",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "torso_angle_fp_z",
+    "source": "poi",
+    "name": "착지 때 몸통(K-Vest) 회전",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (z) at foot plant - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7751,
+    "mean_reliability": 0.965,
+    "range_p1_p50_p99": [
+     -30.5284,
+     -1.1874,
+     49.5278
+    ],
+    "sd": 15.3908,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "torso_launchpos_z",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "torso_angular_velocity_maxhss_x",
+    "source": "poi",
+    "name": "몸통 회전 속도: 골반-어깨 분리 최대 순간",
+    "unit_raw": "deg/s",
+    "phase": "최대 분리",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angular velocity at maximum hip-shoulder separation (deg/sec)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7964,
+    "mean_reliability": 0.969,
+    "range_p1_p50_p99": [
+     317.7941,
+     565.0406,
+     792.9508
+    ],
+    "sd": 107.2819,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "pelvis_angular_velocity_maxhss_x",
+    "reason": "시행 단위 r = +0.991"
+   },
+   {
+    "code": "torso_angular_velocity_seq_max_x",
+    "source": "poi",
+    "name": "몸통 회전 속도: 첫 움직임→임팩트 최대",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "maximum torso angular velocity between first move and contact (deg/sec)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7594,
+    "mean_reliability": 0.9619,
+    "range_p1_p50_p99": [
+     720.1141,
+     920.2983,
+     1087.1927
+    ],
+    "sd": 80.0438,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "torso_angular_velocity_swing_max_x",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "upper_arm_speed_mag_max_x",
+    "source": "poi",
+    "name": "리드 팔 위팔 분절(추정) 각속도 크기: 첫 움직임→임팩트 최대",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "앞팔",
+    "evidence": "실측",
+    "definition": "maximum resultant upper arm speed between first move and contact (deg/sec)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.6957,
+    "mean_reliability": 0.9482,
+    "range_p1_p50_p99": [
+     913.7993,
+     1207.9437,
+     1513.9676
+    ],
+    "sd": 137.3252,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "upper_arm_speed_mag_swing_max_velo_x",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "upper_arm_speed_mag_seq_max_x",
+    "source": "poi",
+    "name": "리드 팔 위팔 분절(추정) 각속도 크기: 첫 움직임→임팩트 최대",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "앞팔",
+    "evidence": "실측",
+    "definition": "maximum resultant upper arm speed between first move and contact (deg/sec)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.6957,
+    "mean_reliability": 0.9482,
+    "range_p1_p50_p99": [
+     913.7993,
+     1207.9437,
+     1513.9676
+    ],
+    "sd": 137.3252,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "upper_arm_speed_mag_swing_max_velo_x",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "x_factor_fm_z",
+    "source": "poi",
+    "name": "첫 움직임 때 몸통-골반 분리(K-Vest) 회전",
+    "unit_raw": "deg",
+    "phase": "첫 움직임",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "x-factor angle (z) at first move (same as torso-pelvis angle) - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8685,
+    "mean_reliability": 0.9814,
+    "range_p1_p50_p99": [
+     -23.2804,
+     -5.2813,
+     8.0372
+    ],
+    "sd": 7.3036,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "torso_pelvis_fm_x",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "x_factor_fp_z",
+    "source": "poi",
+    "name": "착지 때 몸통-골반 분리(K-Vest) 회전",
+    "unit_raw": "deg",
+    "phase": "착지",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "x-factor angle (z) at foot plant (same as torso-pelvis angle) - using K-Vest conventions (deg)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8219,
+    "mean_reliability": 0.9736,
+    "range_p1_p50_p99": [
+     -34.8984,
+     -18.437,
+     2.0061
+    ],
+    "sd": 7.5308,
+    "outliers_6mad": 0,
+    "status": "duplicate",
+    "duplicate_of": "torso_pelvis_launchpos_x",
+    "reason": "시행 단위 r = +1.000"
+   },
+   {
+    "code": "bat_max_x",
+    "source": "poi",
+    "name": "배트 각속도 최대(좌우 판별용)",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "maximum bat angular velocity relative to the lab - used for tagging handedness (deg/sec)",
+    "status": "exclude",
+    "reason": "좌우 판별용 값(사전 설명)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.5425,
+    "mean_reliability": 0.9046,
+    "range_p1_p50_p99": [
+     504.7111,
+     609.5189,
+     691.6471
+    ],
+    "sd": 38.3532,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "bat_min_x",
+    "source": "poi",
+    "name": "배트 각속도 최소(좌우 판별용)",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "minimum bat angular velocity relative to the lab - used for tagging handedness (deg/sec)",
+    "status": "exclude",
+    "reason": "좌우 판별용 값(사전 설명)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9705,
+    "mean_reliability": 0.9962,
+    "range_p1_p50_p99": [
+     -71.067,
+     26.871,
+     82.5998
+    ],
+    "sd": 23.4929,
+    "outliers_6mad": 3
+   },
+   {
+    "code": "bat_path_swing",
+    "source": "derived",
+    "name": "배트 헤드 경로 길이(배트 가속→임팩트)",
+    "unit_raw": "fraction",
+    "unit": "fraction",
+    "phase": "스윙",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "같은 구간 sweet_spot 궤적 길이 / 키",
+    "status": "exclude",
+    "reason": "결과 인접(코칭 후보 아님): 배트 헤드 경로 / 배트 가속 시간 = 평균 배트 속도라 결과와 정의상 엮임",
+    "n": 641,
+    "missing_rate": 0.0532,
+    "icc": 0.713,
+    "mean_reliability": 0.9521,
+    "range_p1_p50_p99": [
+     0.8098,
+     1.0805,
+     1.3168
+    ],
+    "sd": 0.1139,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "bat_speed_mph_contact_x",
+    "source": "poi",
+    "name": "임팩트 배트 속도(마커)",
+    "unit_raw": "mph",
+    "phase": "임팩트",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "resultant bat speed at contact event (miles per hour)",
+    "status": "exclude",
+    "reason": "결과 변수(1차)",
+    "unit": "mph",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8299,
+    "mean_reliability": 0.975,
+    "range_p1_p50_p99": [
+     52.9919,
+     66.5624,
+     76.271
+    ],
+    "sd": 4.7888,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "bat_speed_mph_max_x",
+    "source": "poi",
+    "name": "최고 배트 속도",
+    "unit_raw": "mph",
+    "phase": "스윙",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "maximum resultant bat speed (miles per hour)",
+    "status": "exclude",
+    "reason": "결과 변수(배트 속도 다른 측정)",
+    "unit": "mph",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8549,
+    "mean_reliability": 0.9792,
+    "range_p1_p50_p99": [
+     54.0397,
+     67.4661,
+     76.8189
+    ],
+    "sd": 4.8584,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "bat_speed_xy_max_x",
+    "source": "poi",
+    "name": "배트 최고 각속도(xy)",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "maximum resultant angular velocity of the bat - just x and y components (deg/sec)",
+    "status": "exclude",
+    "reason": "결과 인접(코칭 후보 아님): 배트 회전 속도",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8534,
+    "mean_reliability": 0.979,
+    "range_p1_p50_p99": [
+     2100.5004,
+     2522.519,
+     2853.6912
+    ],
+    "sd": 161.9198,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "bat_torso_angle_ds_x",
+    "source": "poi",
+    "name": "다운스윙 시작 때 배트-몸통 각도 x",
+    "unit_raw": "deg",
+    "phase": "다운스윙 시작",
+    "body": "배트·몸통",
+    "evidence": "실측",
+    "definition": "x component of bat-torso angle at down swing event (convention not reported) (deg)",
+    "status": "exclude",
+    "reason": "축 정의 미기재(convention not reported), 좌우 부호 미보정(중앙값 우 -109 / 좌 +65)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9984,
+    "mean_reliability": 0.9998,
+    "range_p1_p50_p99": [
+     -142.6843,
+     -104.484,
+     100.1883
+    ],
+    "sd": 80.3364,
+    "outliers_6mad": 181
+   },
+   {
+    "code": "bat_torso_angle_ds_z",
+    "source": "poi",
+    "name": "다운스윙 시작 때 배트-몸통 각도 z",
+    "unit_raw": "deg",
+    "phase": "다운스윙 시작",
+    "body": "배트·몸통",
+    "evidence": "실측",
+    "definition": "z component of bat-torso angle at down swing event (convention not reported) (deg)",
+    "status": "exclude",
+    "reason": "축 정의 미기재(convention not reported), 좌우 부호 미보정(중앙값 우 +43 / 좌 -36)",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.5374,
+    "mean_reliability": 0.9028,
+    "range_p1_p50_p99": [
+     -159.1382,
+     29.4071,
+     222.8061
+    ],
+    "sd": 108.2173,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "blast_bat_speed_mph_x",
+    "source": "poi",
+    "name": "배트 속도(Blast 센서)",
+    "unit_raw": "mph",
+    "phase": "임팩트",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "bat speed at contact as measured by Blast Motion sensor (miles per hour)",
+    "status": "exclude",
+    "reason": "결과 변수(배트 속도 다른 측정)",
+    "unit": "mph",
+    "n": 647,
+    "missing_rate": 0.0443,
+    "icc": 0.7002,
+    "mean_reliability": 0.9492,
+    "range_p1_p50_p99": [
+     53.592,
+     68.2,
+     82.886
+    ],
+    "sd": 5.9611,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "exit_velo_mph_x",
+    "source": "poi",
+    "name": "타구 속도",
+    "unit_raw": "mph",
+    "phase": "임팩트",
+    "body": "공",
+    "evidence": "실측",
+    "definition": "exit velocity (miles per hour)",
+    "status": "exclude",
+    "reason": "결과 변수(D에서 기술만)",
+    "unit": "mph",
+    "n": 672,
+    "missing_rate": 0.0074,
+    "icc": 0.7155,
+    "mean_reliability": 0.9526,
+    "range_p1_p50_p99": [
+     64.255,
+     91.0,
+     103.929
+    ],
+    "sd": 7.5492,
+    "outliers_6mad": 1
+   },
+   {
+    "code": "hand_speed_blast_bat_mph_max_x",
+    "source": "poi",
+    "name": "최고 손 속도(Blast 방식)",
+    "unit_raw": "mph",
+    "phase": "스윙",
+    "body": "손",
+    "evidence": "실측",
+    "definition": "maximum hand speed in mph - calculated the same way as Blast’s hand speed (deg/sec)",
+    "status": "exclude",
+    "reason": "결과 인접(코칭 후보 아님): 손 속도(mph, 사전 표기 deg/s는 오기)",
+    "unit": "mph",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8585,
+    "mean_reliability": 0.9798,
+    "range_p1_p50_p99": [
+     17.3009,
+     21.5313,
+     25.4033
+    ],
+    "sd": 1.8097,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "hand_speed_mag_fm_x",
+    "source": "poi",
+    "name": "손 분절 각속도 크기: 첫 움직임 때",
+    "unit_raw": "deg/s",
+    "phase": "첫 움직임",
+    "body": "손",
+    "evidence": "실측",
+    "definition": "resultant hand speed at first move (deg/sec)",
+    "status": "exclude",
+    "reason": "첫 움직임 정의 문턱값(중앙값 103, 하위 1% 100 deg/s)이라 정보 없음",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.2361,
+    "mean_reliability": 0.712,
+    "range_p1_p50_p99": [
+     100.0818,
+     103.1919,
+     120.4701
+    ],
+    "sd": 4.8234,
+    "outliers_6mad": 7
+   },
+   {
+    "code": "hand_speed_mag_fp_x",
+    "source": "poi",
+    "name": "손 분절 각속도 크기: 착지 때",
+    "unit_raw": "deg/s",
+    "phase": "착지",
+    "body": "손",
+    "evidence": "실측",
+    "definition": "resultant hand speed at foot plant (deg/sec)",
+    "status": "exclude",
+    "reason": "불안정: 첫 움직임·착지 순간(또는 그때까지 최대) 각속도. 이벤트 시점 흔들림에 민감, 음수 값 포함",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.741,
+    "mean_reliability": 0.9581,
+    "range_p1_p50_p99": [
+     52.0471,
+     832.5549,
+     1814.2834
+    ],
+    "sd": 317.1866,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "hand_speed_mag_max_x",
+    "source": "poi",
+    "name": "손 분절 각속도 크기: 첫 움직임→임팩트 최대",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "손",
+    "evidence": "실측",
+    "definition": "maximum resultant hand speed between first move and contact (deg/sec)",
+    "status": "exclude",
+    "reason": "결과 인접(코칭 후보 아님): 손 분절 최고 각속도(배트를 쥔 분절)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8247,
+    "mean_reliability": 0.9741,
+    "range_p1_p50_p99": [
+     1370.2219,
+     1789.1785,
+     2539.0218
+    ],
+    "sd": 229.6026,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "hand_speed_mag_seq_max_x",
+    "source": "poi",
+    "name": "손 분절 각속도 크기: 첫 움직임→임팩트 최대",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "손",
+    "evidence": "실측",
+    "definition": "maximum resultant hand speed between first move and contact (deg/sec)",
+    "status": "exclude",
+    "reason": "결과 인접(코칭 후보 아님): 손 분절 최고 각속도(배트를 쥔 분절)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8247,
+    "mean_reliability": 0.9741,
+    "range_p1_p50_p99": [
+     1370.2219,
+     1789.1785,
+     2539.0218
+    ],
+    "sd": 229.6026,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "hand_speed_mag_stride_max_velo_x",
+    "source": "poi",
+    "name": "손 분절 각속도 크기: 스트라이드 구간 최대",
+    "unit_raw": "deg/s",
+    "phase": "스트라이드",
+    "body": "손",
+    "evidence": "실측",
+    "definition": "maximum resultant hand speed between load and foot plant (deg/sec)",
+    "status": "exclude",
+    "reason": "불안정: 첫 움직임·착지 순간(또는 그때까지 최대) 각속도. 이벤트 시점 흔들림에 민감, 음수 값 포함",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.6692,
+    "mean_reliability": 0.9418,
+    "range_p1_p50_p99": [
+     125.5553,
+     839.7792,
+     1854.8959
+    ],
+    "sd": 329.3527,
+    "outliers_6mad": 1
+   },
+   {
+    "code": "hand_speed_mag_swing_max_velo_x",
+    "source": "poi",
+    "name": "손 분절 각속도 크기: 스윙 구간 최대",
+    "unit_raw": "deg/s",
+    "phase": "스윙",
+    "body": "손",
+    "evidence": "실측",
+    "definition": "maximum resultant hand speed between load and contact (deg/sec)",
+    "status": "exclude",
+    "reason": "결과 인접(코칭 후보 아님): 손 분절 최고 각속도(배트를 쥔 분절)",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7703,
+    "mean_reliability": 0.9641,
+    "range_p1_p50_p99": [
+     1370.2219,
+     1790.4404,
+     2547.0793
+    ],
+    "sd": 236.8366,
+    "outliers_6mad": 1
+   },
+   {
+    "code": "pelvis_angle_hs_x",
+    "source": "poi",
+    "name": "뒤꿈치 닿을 때 골반(K-Vest) 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "뒤꿈치 닿음",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (x) at heel strike - using K-Vest conventions (deg)",
+    "status": "exclude",
+    "reason": "hs(뒤꿈치 닿음) 이벤트 정의 없음, 전체 신호에도 해당 이벤트 없음",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.944,
+    "mean_reliability": 0.9926,
+    "range_p1_p50_p99": [
+     5.6403,
+     21.9214,
+     36.0189
+    ],
+    "sd": 6.8763,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "pelvis_angle_hs_y",
+    "source": "poi",
+    "name": "뒤꿈치 닿을 때 골반(K-Vest) 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "뒤꿈치 닿음",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (y) at heel strike - using K-Vest conventions (deg)",
+    "status": "exclude",
+    "reason": "hs(뒤꿈치 닿음) 이벤트 정의 없음, 전체 신호에도 해당 이벤트 없음",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9158,
+    "mean_reliability": 0.9886,
+    "range_p1_p50_p99": [
+     -7.1403,
+     4.6659,
+     16.1619
+    ],
+    "sd": 4.4913,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "pelvis_angle_hs_z",
+    "source": "poi",
+    "name": "뒤꿈치 닿을 때 골반(K-Vest) 회전",
+    "unit_raw": "deg",
+    "phase": "뒤꿈치 닿음",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angle (z) at heel strike - using K-Vest conventions (deg)",
+    "status": "exclude",
+    "reason": "hs(뒤꿈치 닿음) 이벤트 정의 없음, 전체 신호에도 해당 이벤트 없음",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.903,
+    "mean_reliability": 0.9867,
+    "range_p1_p50_p99": [
+     -44.1369,
+     -24.7543,
+     -5.4382
+    ],
+    "sd": 8.2199,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "pelvis_angular_velocity_fm_x",
+    "source": "poi",
+    "name": "골반 회전 속도: 첫 움직임 때",
+    "unit_raw": "deg/s",
+    "phase": "첫 움직임",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angular velocity at first move (deg/sec)",
+    "status": "exclude",
+    "reason": "불안정: 첫 움직임·착지 순간(또는 그때까지 최대) 각속도. 이벤트 시점 흔들림에 민감, 음수 값 포함",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8021,
+    "mean_reliability": 0.9701,
+    "range_p1_p50_p99": [
+     -113.8679,
+     35.6356,
+     483.0632
+    ],
+    "sd": 137.4576,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "pelvis_angular_velocity_fp_x",
+    "source": "poi",
+    "name": "골반 회전 속도: 착지 때",
+    "unit_raw": "deg/s",
+    "phase": "착지",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "pelvis angular velocity at foot plant (deg/sec)",
+    "status": "exclude",
+    "reason": "불안정: 첫 움직임·착지 순간(또는 그때까지 최대) 각속도. 이벤트 시점 흔들림에 민감, 음수 값 포함",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.6701,
+    "mean_reliability": 0.942,
+    "range_p1_p50_p99": [
+     -27.2322,
+     592.2917,
+     776.3299
+    ],
+    "sd": 158.3104,
+    "outliers_6mad": 16
+   },
+   {
+    "code": "pelvis_angular_velocity_stride_max_x",
+    "source": "poi",
+    "name": "골반 회전 속도: 스트라이드 구간(로드→착지) 최대",
+    "unit_raw": "deg/s",
+    "phase": "스트라이드",
+    "body": "골반",
+    "evidence": "실측",
+    "definition": "maximum pelvis angular velocity between load and foot plant (deg/sec)",
+    "status": "exclude",
+    "reason": "불안정: 첫 움직임·착지 순간(또는 그때까지 최대) 각속도. 이벤트 시점 흔들림에 민감, 음수 값 포함",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.6713,
+    "mean_reliability": 0.9423,
+    "range_p1_p50_p99": [
+     -20.3267,
+     595.2996,
+     778.4584
+    ],
+    "sd": 155.4213,
+    "outliers_6mad": 26
+   },
+   {
+    "code": "session",
+    "source": "poi",
+    "name": "세션 ID",
+    "unit_raw": "",
+    "phase": "",
+    "body": "",
+    "evidence": "",
+    "definition": "unique session ID",
+    "status": "exclude",
+    "reason": "식별자"
+   },
+   {
+    "code": "session_swing",
+    "source": "poi",
+    "name": "시행 ID",
+    "unit_raw": "",
+    "phase": "",
+    "body": "",
+    "evidence": "",
+    "definition": "unique swing identifier",
+    "status": "exclude",
+    "reason": "식별자"
+   },
+   {
+    "code": "sweet_spot_velo_mph_contact_x",
+    "source": "poi",
+    "name": "임팩트 스윗스폿 속도 x(투수 쪽)",
+    "unit_raw": "mph",
+    "phase": "임팩트",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "x component (toward mound) of sweet spot velocity vector at contact (miles per hour)",
+    "status": "exclude",
+    "reason": "결과 변수 성분(배트 속도 분해)",
+    "unit": "mph",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7343,
+    "mean_reliability": 0.9567,
+    "range_p1_p50_p99": [
+     51.4532,
+     65.3274,
+     75.0184
+    ],
+    "sd": 4.9365,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "sweet_spot_velo_mph_contact_y",
+    "source": "poi",
+    "name": "임팩트 스윗스폿 속도 y(당기는 쪽)",
+    "unit_raw": "mph",
+    "phase": "임팩트",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "y component (toward pull-side) of sweet spot velocity vector at contact (miles per hour)",
+    "status": "exclude",
+    "reason": "결과 변수 성분(배트 속도 분해)",
+    "unit": "mph",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.4207,
+    "mean_reliability": 0.8532,
+    "range_p1_p50_p99": [
+     -21.9851,
+     -1.2264,
+     20.389
+    ],
+    "sd": 9.3595,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "sweet_spot_velo_mph_contact_z",
+    "source": "poi",
+    "name": "임팩트 스윗스폿 속도 z(위)",
+    "unit_raw": "mph",
+    "phase": "임팩트",
+    "body": "배트",
+    "evidence": "실측",
+    "definition": "z component (upward) of sweet spot velocity vector at contact (miles per hour)",
+    "status": "exclude",
+    "reason": "결과 변수 성분(배트 속도 분해)",
+    "unit": "mph",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.4656,
+    "mean_reliability": 0.8745,
+    "range_p1_p50_p99": [
+     -10.9087,
+     5.1275,
+     19.4014
+    ],
+    "sd": 6.6601,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "torso_angle_hs_x",
+    "source": "poi",
+    "name": "뒤꿈치 닿을 때 몸통(K-Vest) 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "뒤꿈치 닿음",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (x) at heel strike - using K-Vest conventions (deg)",
+    "status": "exclude",
+    "reason": "hs(뒤꿈치 닿음) 이벤트 정의 없음, 전체 신호에도 해당 이벤트 없음",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9509,
+    "mean_reliability": 0.9936,
+    "range_p1_p50_p99": [
+     13.7803,
+     27.3515,
+     39.5393
+    ],
+    "sd": 5.8681,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "torso_angle_hs_y",
+    "source": "poi",
+    "name": "뒤꿈치 닿을 때 몸통(K-Vest) 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "뒤꿈치 닿음",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (y) at heel strike - using K-Vest conventions (deg)",
+    "status": "exclude",
+    "reason": "hs(뒤꿈치 닿음) 이벤트 정의 없음, 전체 신호에도 해당 이벤트 없음",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9326,
+    "mean_reliability": 0.991,
+    "range_p1_p50_p99": [
+     -24.0343,
+     -10.9332,
+     -0.2423
+    ],
+    "sd": 5.2195,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "torso_angle_hs_z",
+    "source": "poi",
+    "name": "뒤꿈치 닿을 때 몸통(K-Vest) 회전",
+    "unit_raw": "deg",
+    "phase": "뒤꿈치 닿음",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angle (z) at heel strike - using K-Vest conventions (deg)",
+    "status": "exclude",
+    "reason": "hs(뒤꿈치 닿음) 이벤트 정의 없음, 전체 신호에도 해당 이벤트 없음",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9197,
+    "mean_reliability": 0.9892,
+    "range_p1_p50_p99": [
+     -40.6299,
+     -22.967,
+     -7.051
+    ],
+    "sd": 7.2047,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "torso_angular_velocity_fm_x",
+    "source": "poi",
+    "name": "몸통 회전 속도: 첫 움직임 때",
+    "unit_raw": "deg/s",
+    "phase": "첫 움직임",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angular velocity at first move (deg/sec)",
+    "status": "exclude",
+    "reason": "불안정: 첫 움직임·착지 순간(또는 그때까지 최대) 각속도. 이벤트 시점 흔들림에 민감, 음수 값 포함",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.702,
+    "mean_reliability": 0.9496,
+    "range_p1_p50_p99": [
+     -89.3147,
+     -10.4852,
+     230.3152
+    ],
+    "sd": 71.573,
+    "outliers_6mad": 4
+   },
+   {
+    "code": "torso_angular_velocity_fp_x",
+    "source": "poi",
+    "name": "몸통 회전 속도: 착지 때",
+    "unit_raw": "deg/s",
+    "phase": "착지",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "torso angular velocity at foot plant (deg/sec)",
+    "status": "exclude",
+    "reason": "불안정: 첫 움직임·착지 순간(또는 그때까지 최대) 각속도. 이벤트 시점 흔들림에 민감, 음수 값 포함",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.6948,
+    "mean_reliability": 0.9479,
+    "range_p1_p50_p99": [
+     -33.3442,
+     690.4859,
+     1007.3031
+    ],
+    "sd": 214.6683,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "torso_angular_velocity_stride_max_x",
+    "source": "poi",
+    "name": "몸통 회전 속도: 스트라이드 구간(로드→착지) 최대",
+    "unit_raw": "deg/s",
+    "phase": "스트라이드",
+    "body": "몸통",
+    "evidence": "실측",
+    "definition": "maximum torso angular velocity between the load and foot plant (deg/sec)",
+    "status": "exclude",
+    "reason": "불안정: 첫 움직임·착지 순간(또는 그때까지 최대) 각속도. 이벤트 시점 흔들림에 민감, 음수 값 포함",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.6968,
+    "mean_reliability": 0.9484,
+    "range_p1_p50_p99": [
+     -16.7613,
+     692.3083,
+     1007.3031
+    ],
+    "sd": 213.4534,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "upper_arm_speed_mag_fm_x",
+    "source": "poi",
+    "name": "리드 팔 위팔 분절(추정) 각속도 크기: 첫 움직임 때",
+    "unit_raw": "deg/s",
+    "phase": "첫 움직임",
+    "body": "앞팔",
+    "evidence": "실측",
+    "definition": "resultant upper arm speed at first move (deg/sec)",
+    "status": "exclude",
+    "reason": "불안정: 첫 움직임·착지 순간(또는 그때까지 최대) 각속도. 이벤트 시점 흔들림에 민감, 음수 값 포함",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.6643,
+    "mean_reliability": 0.9406,
+    "range_p1_p50_p99": [
+     18.1947,
+     79.9866,
+     205.7097
+    ],
+    "sd": 41.1624,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "upper_arm_speed_mag_fp_x",
+    "source": "poi",
+    "name": "리드 팔 위팔 분절(추정) 각속도 크기: 착지 때",
+    "unit_raw": "deg/s",
+    "phase": "착지",
+    "body": "앞팔",
+    "evidence": "실측",
+    "definition": "resultant upper arm speed at foot plant (deg/sec)",
+    "status": "exclude",
+    "reason": "불안정: 첫 움직임·착지 순간(또는 그때까지 최대) 각속도. 이벤트 시점 흔들림에 민감, 음수 값 포함",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7266,
+    "mean_reliability": 0.9551,
+    "range_p1_p50_p99": [
+     48.8573,
+     733.7555,
+     1208.8274
+    ],
+    "sd": 274.112,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "upper_arm_speed_mag_stride_max_velo_x",
+    "source": "poi",
+    "name": "리드 팔 위팔 분절(추정) 각속도 크기: 스트라이드 구간 최대",
+    "unit_raw": "deg/s",
+    "phase": "스트라이드",
+    "body": "앞팔",
+    "evidence": "실측",
+    "definition": "maximum resultant upper arm speed between the load and foot plant (deg/sec)",
+    "status": "exclude",
+    "reason": "불안정: 첫 움직임·착지 순간(또는 그때까지 최대) 각속도. 이벤트 시점 흔들림에 민감, 음수 값 포함",
+    "unit": "deg/s",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.7302,
+    "mean_reliability": 0.9559,
+    "range_p1_p50_p99": [
+     64.7977,
+     734.1558,
+     1212.8133
+    ],
+    "sd": 272.9877,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "x_factor_hs_x",
+    "source": "poi",
+    "name": "뒤꿈치 닿을 때 몸통-골반 분리(K-Vest) 앞뒤 기울기",
+    "unit_raw": "deg",
+    "phase": "뒤꿈치 닿음",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "x-factor angle (x) at heel strike (same as torso-pelvis angle) - using K-Vest conventions (deg)",
+    "status": "exclude",
+    "reason": "hs(뒤꿈치 닿음) 이벤트 정의 없음, 전체 신호에도 해당 이벤트 없음",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9336,
+    "mean_reliability": 0.9912,
+    "range_p1_p50_p99": [
+     -24.4392,
+     -3.9693,
+     7.1356
+    ],
+    "sd": 7.2411,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "x_factor_hs_y",
+    "source": "poi",
+    "name": "뒤꿈치 닿을 때 몸통-골반 분리(K-Vest) 옆 기울기",
+    "unit_raw": "deg",
+    "phase": "뒤꿈치 닿음",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "x-factor angle (y) at heel strike (same as torso-pelvis angle) - using K-Vest conventions (deg)",
+    "status": "exclude",
+    "reason": "hs(뒤꿈치 닿음) 이벤트 정의 없음, 전체 신호에도 해당 이벤트 없음",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.9209,
+    "mean_reliability": 0.9894,
+    "range_p1_p50_p99": [
+     -26.9759,
+     -14.7663,
+     -3.1532
+    ],
+    "sd": 5.496,
+    "outliers_6mad": 0
+   },
+   {
+    "code": "x_factor_hs_z",
+    "source": "poi",
+    "name": "뒤꿈치 닿을 때 몸통-골반 분리(K-Vest) 회전",
+    "unit_raw": "deg",
+    "phase": "뒤꿈치 닿음",
+    "body": "골반·몸통",
+    "evidence": "실측",
+    "definition": "x-factor angle (z) at heel strike (same as torso-pelvis angle) - using K-Vest conventions (deg)",
+    "status": "exclude",
+    "reason": "hs(뒤꿈치 닿음) 이벤트 정의 없음, 전체 신호에도 해당 이벤트 없음",
+    "unit": "deg",
+    "n": 677,
+    "missing_rate": 0.0,
+    "icc": 0.8672,
+    "mean_reliability": 0.9812,
+    "range_p1_p50_p99": [
+     -15.9115,
+     -3.4567,
+     8.5251
+    ],
+    "sd": 5.8149,
+    "outliers_6mad": 0
+   }
+  ]
+ }
+}

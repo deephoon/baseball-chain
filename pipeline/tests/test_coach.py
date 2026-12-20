@@ -1,0 +1,167 @@
+"""pipeline/coach 핵심 계산과 build.py 관절 열 추가를 합성 데이터로 검사."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "coach"))
+import build  # noqa: E402
+import catalog  # noqa: E402
+import common  # noqa: E402
+import curves  # noqa: E402
+import features  # noqa: E402
+from test_build import make_hitting  # noqa: E402
+
+RNG = np.random.default_rng(20261220)
+
+
+def write_joint_tables(raw: Path, nan_rows: slice | None = None) -> None:
+    """make_hitting과 같은 시각축의 관절 표. 값 = 열 순번 × 시각."""
+    lm = pd.read_csv(raw / "landmarks.csv")
+    for t, cols in build.JOINT_COLUMNS["hitting"].items():
+        d = pd.DataFrame({"session_swing": "1_1", "time": lm["time"]})
+        for i, c in enumerate(cols):
+            d[c] = (i + 1) * lm["time"]
+        if nan_rows is not None:
+            d.loc[d.index[nan_rows], cols[0]] = np.nan
+        d.to_csv(raw / f"{t}.csv", index=False)
+
+
+def read_trial(out: Path):
+    h = json.loads((out / "trials" / "swing-1_1.json").read_text())
+    a = np.fromfile(out / "trials" / "swing-1_1.bin", "<f4").reshape(h["frames"], len(h["columns"]))
+    return h, a
+
+
+def test_build_adds_joint_columns_without_changing_old_ones(tmp_path: Path) -> None:
+    raw, out0, out1 = tmp_path / "raw", tmp_path / "out0", tmp_path / "out1"
+    make_hitting(raw)
+    build.build("hitting", raw, out0, None)
+    write_joint_tables(raw)
+    build.build("hitting", raw, out1, None)
+    h0, a0 = read_trial(out0)
+    h1, a1 = read_trial(out1)
+    # 기존 열(새 묶음 밖)은 앞쪽 같은 순서, 같은 값. 관절 표가 없어도 타격은 배트 각도만 붙음
+    assert h0["column_groups"] == {"bat_angle": ["bat_vertical_angle", "bat_horizontal_angle"]}
+    n0 = len(h0["columns"]) - 2
+    assert h1["columns"][:n0] == h0["columns"][:n0]
+    assert np.array_equal(a1[:, :n0], a0[:, :n0], equal_nan=True)
+    added = build.JOINT_COLUMNS["hitting"]
+    assert h1["column_groups"]["joint_angle"] == added["joint_angles"]
+    assert h1["column_groups"]["joint_velo"] == added["joint_velos"]
+    assert h1["units"]["joint_angle"] == "deg" and h1["evidence"]["joint_velo"] == "measured"
+    assert h1["evidence"]["bat_angle"] == "computed"
+    assert set(h1["column_labels"]) == {c for v in h1["column_groups"].values() for c in v}
+    # 값: 열 순번 × 원본 시각(s). t_ms는 contact 기준이므로 원본 시각 = t_ms/1000 + 1.5
+    j = h1["columns"].index("torso_angle_z")
+    t_src = a1[:, 0] / 1000.0 + 1.5
+    assert np.allclose(a1[:, j], 2 * t_src, atol=1e-3)
+
+
+def test_build_status_ignores_joint_table_gaps(tmp_path: Path) -> None:
+    raw, out = tmp_path / "raw", tmp_path / "out"
+    make_hitting(raw)
+    write_joint_tables(raw, nan_rows=slice(500, 520))
+    build.build("hitting", raw, out, None)
+    assert pd.read_csv(out / "trials.csv").loc[0, "quality_status"] == "ok"
+
+
+def test_bat_angles_geometry() -> None:
+    # 헤드가 손보다 투수 쪽·당기는 쪽으로 각 0.6 m, 30° 아래 → 수직 -30°, 수평 +45°. 좌타는 y 거울 반전으로 -45°
+    dz = -0.6 * np.tan(np.radians(30))
+    g = pd.DataFrame({"blast_hand_x": [0.0], "blast_hand_y": [0.0], "blast_hand_z": [1.0],
+                      "sweet_spot_x": [0.6], "sweet_spot_y": [0.6], "sweet_spot_z": [1.0 + dz * np.sqrt(2)]})
+    r = build.bat_angles(g, "R")
+    assert abs(r["bat_vertical_angle"][0] + 30) < 1e-6
+    assert abs(r["bat_horizontal_angle"][0] - 45) < 1e-6
+    assert abs(build.bat_angles(g, "L")["bat_horizontal_angle"][0] + 45) < 1e-6
+
+
+def test_icc1_extremes() -> None:
+    g = np.repeat(np.arange(30), 5)
+    athlete = np.repeat(RNG.normal(0, 10, 30), 5)
+    assert common.icc1(athlete + RNG.normal(0, 0.1, len(g)), g) > 0.99
+    assert abs(common.icc1(RNG.normal(0, 1, len(g)), g)) < 0.15
+    # 시행 1개뿐인 선수와 결측은 빼고 계산
+    x = athlete + RNG.normal(0, 0.1, len(g))
+    x[:3] = np.nan
+    assert common.icc1(np.append(x, 99.0), np.append(g, 999)) > 0.99
+
+
+def test_valid_events_rules() -> None:
+    hit = pd.DataFrame({"fp_10_time": [1.0, 1.0, 1.0], "fp_100_time": [1.2, 1.5, np.nan], "contact_time": [1.35, 1.4, 1.5]})
+    assert common.valid_events(hit, "hitting").tolist() == [True, False, False]
+    pit = pd.DataFrame({"pkh_time": [0.5, 0.5], "fp_10_time": [1.2, 1.5], "fp_100_time": [1.21, 1.51],
+                        "MER_time": [1.33, 1.4], "BR_time": [1.36, 1.43], "MIR_time": [1.4, 1.5]})
+    assert common.valid_events(pit, "pitching").tolist() == [True, False]
+
+
+def test_force_features_impulses(tmp_path: Path) -> None:
+    # 투구 오른손: 원본 앞발 x는 실험실과 부호 반대(build.force_signs) → 원본 +0.5 BW가 제동 0.5 BW
+    bw = 900.0
+    t = np.arange(0, 2.0, 1 / 1080.0)
+    fc, end, pkh = 1.2, 1.3, 0.7
+    on = (t >= fc) & (t <= end)
+    fp = pd.DataFrame({"session_pitch": "1_1", "time": t,
+                       "rear_force_x": np.where((t >= pkh) & (t <= fc), 0.3 * bw, 0.0), "rear_force_y": 0.0, "rear_force_z": bw,
+                       "lead_force_x": np.where(on, 0.5 * bw, 0.0), "lead_force_y": 0.0,
+                       "lead_force_z": np.where(on, 2.0 * bw, 0.0)})
+    tmp_path.mkdir(exist_ok=True)
+    fp.to_csv(tmp_path / "force_plate.csv", index=False)
+    meta = pd.DataFrame({"side": ["R"], "bw_n": [bw], "height_m": [1.85]}, index=pd.Index(["1_1"], name="session_pitch"))
+    ev = pd.DataFrame({"pkh_time": [pkh], "fp_10_time": [fc], "BR_time": [end]}, index=meta.index)
+    f = features.force_features("pitching", tmp_path, meta, ev).loc["1_1"]
+    assert abs(f["lead_brake_impulse"] - 0.05) < 2e-3
+    assert abs(f["lead_vert_impulse"] - 0.2) < 4e-3
+    assert abs(f["lead_vert_peak"] - 2.0) < 1e-9
+    assert abs(f["rear_prop_impulse"] - 0.15) < 2e-3
+
+
+def test_energy_sequence_order(tmp_path: Path) -> None:
+    t = np.arange(0, 1.6, 1 / 360.0)
+    bump = lambda c: np.exp(-((t - c) ** 2) / 1e-4) * 1000
+    br = 1.4
+    d = pd.DataFrame({"session_pitch": "1_1", "time": t, "pelvis_leadhip_seg_pwr": bump(br - 0.15),
+                      "pelvis_rearhip_seg_pwr": 0.0, "thorax_prox_seg_pwr": bump(br - 0.075),
+                      "upper_arm_prox_seg_pwr": bump(br - 0.05), "forearm_prox_seg_pwr": bump(br - 0.04)})
+    d.to_csv(tmp_path / "energy_flow.csv", index=False)
+    ev = pd.DataFrame({"pkh_time": [0.6], "BR_time": [br]}, index=pd.Index(["1_1"], name="session_pitch"))
+    f = features.energy_sequence(tmp_path, ev).loc["1_1"]
+    assert abs(f["ef_gap_pelvis_trunk"] - 75) < 3
+    assert f["ef_in_order"] == 1.0
+    d["forearm_prox_seg_pwr"] = bump(br - 0.06)
+    d.to_csv(tmp_path / "energy_flow.csv", index=False)
+    assert features.energy_sequence(tmp_path, ev).loc["1_1", "ef_in_order"] == 0.0
+
+
+def test_resample_phases_and_no_extrapolation() -> None:
+    t = np.linspace(0.0, 2.0, 721)
+    out = curves.resample(t, t.copy(), [(0.0, 1.0), (1.0, 2.0)])
+    assert out.shape == (2 * curves.N_POINTS,)
+    assert np.allclose(out[:101], np.linspace(0, 1, 101)) and np.allclose(out[101:], np.linspace(1, 2, 101))
+    assert np.isnan(curves.resample(t, t.copy(), [(-0.1, 1.0)])).all()
+    y = t.copy()
+    y[100:400] = np.nan
+    assert np.isnan(curves.resample(t, y, [(0.0, 1.0)])).all()
+
+
+def test_catalog_helpers() -> None:
+    name, unit, phase, body, _ = catalog.hitting_spec("torso_pelvis_launchpos_x", "torso-pelvis angle (z) at foot plant (deg)")
+    assert "회전" in name and phase == "착지" and unit == "deg"
+    st = {c: {"icc": 0.9, "missing_rate": 0.0} for c in ("pelvis_angle_fm_x", "pelvis_fm_x", "a_seq_max_x", "a_swing_max_x")}
+    assert catalog.prefer("pelvis_angle_fm_x", "pelvis_fm_x", st) == "pelvis_fm_x"
+    assert catalog.prefer("a_seq_max_x", "a_swing_max_x", st) == "a_swing_max_x"
+    # 완전 연결: 0-1-2는 서로 모두 0.8, 3은 2와만 0.8 → 3은 따로
+    R = np.eye(4)
+    for i, j in [(0, 1), (0, 2), (1, 2), (2, 3)]:
+        R[i, j] = R[j, i] = 0.8
+    groups = sorted(sorted(g) for g in catalog.complete_linkage(R, 0.7))
+    assert groups == [[0, 1, 2], [3]]
+    meta = pd.DataFrame({"bw_n": [1000.0], "mass_kg": [100.0], "height_m": [2.0]}, index=["a"])
+    v, u = catalog.normalize(pd.Series([500.0], index=["a"]), "N·m", meta)
+    assert u == "N·m/(BW·H)" and v.iloc[0] == 0.25
