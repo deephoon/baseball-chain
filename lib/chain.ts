@@ -477,14 +477,19 @@ export type ChainRef = {
   swing: RefRow[];
 };
 
-// 기준표 1회 로드 (기록 화면·영상 진단 공용)
+// 기준표 1회 로드 (기록 화면·영상 진단 공용). 성공한 Promise만 캐시, 실패하면 비워 다시 시도 가능
 let refPromise: Promise<ChainRef> | null = null;
 export function loadChainRef(): Promise<ChainRef> {
-  refPromise ??= fetch("/data/chain-ref.json").then((r) => {
-    if (!r.ok) throw new Error("선수 기준표를 불러오지 못했습니다.");
+  if (refPromise) return refPromise;
+  const p = fetch("/data/chain-ref.json").then((r) => {
+    if (!r.ok) throw new Error("측정 선수 기준표를 불러오지 못했어요.");
     return r.json() as Promise<ChainRef>;
   });
-  return refPromise;
+  refPromise = p;
+  p.catch(() => {
+    if (refPromise === p) refPromise = null;
+  });
+  return p;
 }
 
 export function percentileOf(values: number[], v: number): number {

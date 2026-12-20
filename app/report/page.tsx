@@ -1,28 +1,36 @@
 import type { Metadata } from "next";
+import FieldHeader from "@/components/FieldHeader";
 import QuickLog from "@/components/QuickLog";
 import ZoneReport from "@/components/ZoneReport";
-import { ButtonLink, Container, Eyebrow } from "@/components/ui";
+import { Badge, ButtonLink, Container } from "@/components/ui";
 
-export const metadata: Metadata = { title: "내 리포트 · Baseball Chain" };
+export const metadata: Metadata = { title: "빠른 기록 · 약점 지도 · Baseball Chain" };
 
+// 현장 화면 2: 9분할 존 빠른 기록(왼쪽) · 내 약점 · 강점 지도 또는 제구 지도(오른쪽). 1120px 이하 위아래
 export default function ReportPage() {
   return (
     <main>
-      <Container className="flex flex-col gap-8 py-10 md:py-14">
-        <div className="max-w-3xl">
-          <Eyebrow>내 리포트</Eyebrow>
-          <h1 className="mt-3 text-title font-semibold text-ink md:text-[2.25rem]">내 기록으로 찾는 약점과 강점</h1>
-          <p className="mt-2.5 text-[15px] leading-relaxed text-ink-2">
-            연습이나 경기에서 공 하나마다 칸과 결과를 누르면, 기록이 쌓일수록 내가 헛스윙을 많이 하는 칸과 잘 맞히는 칸이 드러납니다. 투수는 노린 칸과 들어간 칸으로 제구를 봅니다. 기록은 이 기기에 먼저 저장됩니다.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <ButtonLink href="/analyze" size="sm">영상으로 동작 진단하기</ButtonLink>
-            <ButtonLink href="/analyze#records" size="sm" variant="ghost">지난 기록 보기·지우기</ButtonLink>
+      <Container className="flex flex-col gap-5 pb-20 pt-7">
+        <FieldHeader
+          current="report"
+          title="빠른 기록 · 약점 지도"
+          lead="경기나 연습 중 공 하나마다 9분할 존 칸과 결과를 눌러 남겨요. 기록이 쌓일수록 내 기록에서 헛스윙이 많은 칸과 적은 칸이 드러나고, 투수는 노린 칸과 들어간 칸으로 제구를 봐요."
+          aside={
+            <>
+              <Badge>기록은 이 기기에 먼저 저장</Badge>
+              <ButtonLink href="/analyze#records" size="sm" variant="ghost">
+                지난 기록 보기 · 지우기 →
+              </ButtonLink>
+            </>
+          }
+        />
+        <div className="grid items-start gap-4 desktop:grid-cols-2">
+          {/* 투수 제구 지도가 비었을 때 "빠른 기록으로 가기" 링크 도착점 */}
+          <div id="quicklog" className="scroll-mt-28">
+            <QuickLog />
           </div>
-          <p className="mt-2 text-xs text-ink-3">남긴 손 기록은 영상 진단 화면 아래 &lsquo;내 기록&rsquo;에서 보고 지울 수 있습니다.</p>
+          <ZoneReport />
         </div>
-        <QuickLog />
-        <ZoneReport />
       </Container>
     </main>
   );

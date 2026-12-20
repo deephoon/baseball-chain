@@ -1,0 +1,175 @@
+// lib/field.ts 시험. 현장 화면 표시용 순수 함수: 타이밍 판정 분기 · 금지어, 패드 칸 수, 제구 요약, 사유 말투
+// 실행: pnpm test:web
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { assertNoBannedWords } from "../lib/coach.ts";
+import { COACH_COPY, COMMAND_MIN, cloudLines, commandSummary, nextCloudNote, noCueDetail, padCounts, politeReason, tempoVerdict, type TempoInput } from "../lib/field.ts";
+import type { Stats } from "../lib/obp.ts";
+import type { SessionRecord } from "../lib/session.ts";
+import type { CommandCell } from "../lib/weakness.ts";
+
+// 10~90% = 100~200, 25~75% = 125~175
+const ST: Stats = { n: 100, min: 50, p10: 100, p25: 125, med: 150, p75: 175, p90: 200, max: 260 };
+const base = (p: Partial<TempoInput>): TempoInput => ({ motion: "swing", footToHand: 150, footToPelvis: 150, hand: ST, pelvis: ST, ...p });
+
+// 모든 분기의 문구. 인과 · 처방 낱말(동작 지표 전용 "약점" 포함) 없음
+const CASES: [string, TempoInput][] = [
+  ["착지 없음", base({ footToHand: null })],
+  ["타격 골반 없음", base({ footToPelvis: null })],
+  ["골반 착지 전", base({ footToPelvis: -30 })],
+  ["골반 이름", base({ footToPelvis: 60 })],
+  ["골반 늦음", base({ footToPelvis: 240 })],
+  ["손 김", base({ footToHand: 260 })],
+  ["손 짧음", base({ footToHand: 60 })],
+  ["범위 안", base({})],
+  ["경계", base({ footToHand: 110 })],
+  ["투구 범위 안", base({ motion: "pitch", footToPelvis: null })],
+  ["투구 이탈", base({ motion: "pitch", footToHand: 300, footToPelvis: -500 })],
+  ["투구 경계", base({ motion: "pitch", footToHand: 190 })],
+  ["분포 없음", base({ hand: null, pelvis: null })],
+];
+
+test("tempoVerdict: 모든 분기 문구가 금지어 검사 통과, 제목에 마침표 없음", () => {
+  for (const [name, input] of CASES) {
+    const v = tempoVerdict(input);
+    for (const s of [v.title, v.detail, v.guide ?? ""]) assertNoBannedWords(s);
+    assert.ok(!v.title.endsWith("."), name);
+    assert.ok(!/습니다|합니다/.test(v.title + v.detail + (v.guide ?? "")), `${name}: 해요체`);
+  }
+  for (const s of Object.values(COACH_COPY)) assertNoBannedWords(s);
+});
+
+test("tempoVerdict: 판정은 10~90% 밖 이탈, 25~75% 밖 경계(경계값은 안쪽)", () => {
+  assert.equal(tempoVerdict(base({ footToHand: null })).status, "missing");
+  // 투구는 골반 없어도 계산
+  assert.notEqual(tempoVerdict(base({ motion: "pitch", footToPelvis: null })).status, "missing");
+  assert.equal(tempoVerdict(base({})).status, "in");
+  assert.equal(tempoVerdict(base({ footToHand: 100 })).status, "edge");
+  assert.equal(tempoVerdict(base({ footToHand: 99 })).status, "out");
+  assert.equal(tempoVerdict(base({ footToHand: 125 })).status, "in");
+  // 둘 중 나쁜 쪽
+  assert.equal(tempoVerdict(base({ footToHand: 110, footToPelvis: 300 })).status, "out");
+  // 투구는 골반 값이 범위 밖이어도 판정에 안 씀
+  assert.equal(tempoVerdict(base({ motion: "pitch", footToPelvis: -500 })).status, "in");
+});
+
+test("tempoVerdict: 골반 판정이 손보다 먼저, 방향 문구", () => {
+  const early = tempoVerdict(base({ footToPelvis: -30, footToHand: 300 }));
+  assert.match(early.title, /골반이 앞발 착지 30 ms 전에/);
+  assert.match(early.detail, /100~200 ms/);
+  assert.match(early.detail, /일러요/);
+  assert.match(tempoVerdict(base({ footToPelvis: 240 })).detail, /늦어요/);
+  assert.match(tempoVerdict(base({ footToHand: 260 })).detail, /길어요/);
+  assert.match(tempoVerdict(base({ footToHand: 60 })).detail, /짧아요/);
+  assert.match(tempoVerdict(base({ motion: "pitch", footToHand: 300 })).title, /릴리스\(추정\)까지 300 ms/);
+});
+
+test("noCueDetail: 받침에 맞는 조사, 금지어 없음", () => {
+  const a = noCueDetail("배트 속도", ["앞발 착지 → 손 최고 속도 시간", "앞발 착지 → 골반 45° 회전 시간"], 102);
+  assert.match(a, /배트 속도와 함께/);
+  assert.match(a, /지표 2개/);
+  assert.match(noCueDetail("구속", ["x"], 1), /구속과 함께/);
+  assertNoBannedWords(a);
+});
+
+function rec(motion: "swing" | "pitch", zone: string | null, intended: string | null = null): SessionRecord {
+  return {
+    id: Math.random().toString(36),
+    createdAt: "2026-01-01T00:00:00Z",
+    recordedOn: "2026-01-01",
+    label: null,
+    source: "manual",
+    captureId: null,
+    repIndex: null,
+    motion,
+    side: "R",
+    swingKind: null,
+    realHz: null,
+    fileFps: null,
+    frameCount: null,
+    detectRate: null,
+    poseModel: null,
+    algoVersion: null,
+    metrics: null,
+    pitchSpeedKmh: null,
+    exitVeloKmh: null,
+    batSpeedKmh: null,
+    outcomeSource: null,
+    context: { setting: null, zone: zone as never, pitchType: null, swingResult: null, contactQuality: null, intendedZone: intended as never },
+    note: null,
+    cloud: "local",
+  };
+}
+
+test("padCounts: 타자는 타격 기록의 들어온 칸, 투수는 투구 기록의 노린 칸", () => {
+  const list = [rec("swing", "in-1"), rec("swing", "in-1"), rec("swing", "out"), rec("pitch", "in-2", "in-5"), rec("pitch", "out", "in-5"), rec("pitch", "in-3")];
+  assert.deepEqual(padCounts(list, "batter"), { "in-1": 2, out: 1 });
+  assert.deepEqual(padCounts(list, "pitcher"), { "in-5": 2 });
+  assert.deepEqual(padCounts([], "batter"), {});
+});
+
+const cell = (key: string, pitches: number, hits: number, outs = 0): CommandCell => ({ key, pitches, hits, outs, meanMiss: null });
+
+test("commandSummary: 합계 · 적중률, 표본 COMMAND_MIN 이상 칸만 범위 · 가장 낮은 칸", () => {
+  assert.equal(COMMAND_MIN, 10);
+  const s = commandSummary([cell("in-1", 12, 6, 2), cell("in-2", 10, 3), cell("in-3", 9, 0, 5), cell("in-4", 20, 6)]);
+  assert.deepEqual([s.total, s.hits, s.outs], [51, 15, 7]);
+  assert.equal(s.hitRate, 15 / 51);
+  // in-3(9구)는 빠짐. in-2와 in-4는 같은 30% → 투구가 많은 in-4
+  assert.deepEqual(s.range, { min: 0.3, max: 0.5 });
+  assert.equal(s.lowest?.key, "in-4");
+  const empty = commandSummary([cell("in-1", 0, 0)]);
+  assert.deepEqual([empty.hitRate, empty.range, empty.lowest], [null, null, null]);
+});
+
+test("politeReason: lib/session.ts 사유 문구를 모두 해요체로", () => {
+  const src = readFileSync(new URL("../lib/session.ts", import.meta.url), "utf8");
+  const reasons = [...src.matchAll(/"([^"\n]*니다[^"\n]*)"/g)].map((m) => m[1]);
+  assert.ok(reasons.length >= 10);
+  for (const r of reasons) assert.ok(!/니다/.test(politeReason(r)), r);
+  assert.equal(politeReason("클라우드 설정이 없습니다."), "클라우드 설정이 없어요.");
+  assert.equal(politeReason("클라우드 저장이 아직 켜지지 않았습니다(익명 로그인 꺼짐)."), "클라우드 저장이 아직 켜지지 않았어요(익명 로그인 꺼짐).");
+  assert.equal(politeReason("클라우드 표가 최신이 아닙니다(0003 마이그레이션 필요)."), "클라우드 표가 최신이 아니에요(0003 마이그레이션 필요).");
+});
+
+test("nextCloudNote: 건너뜀은 앞 안내 유지, 업로드 성공만 지움, 실패는 사유로 바꿈", () => {
+  const fail = "클라우드 표가 최신이 아닙니다(0003 마이그레이션 필요).";
+  // 앞 기록 실패 → 뒤 기록을 저장 중 되돌려 건너뜀: 앞 실패 안내 그대로
+  assert.equal(nextCloudNote(fail, { ok: true, skipped: "deleted" }), fail);
+  assert.equal(nextCloudNote(null, { ok: true, skipped: "deleted" }), null);
+  assert.equal(nextCloudNote(fail, { ok: true }), null);
+  assert.equal(nextCloudNote(null, { ok: false, reason: "네트워크" }), "네트워크");
+  assert.equal(nextCloudNote("이전", { ok: false, reason: "새 사유" }), "새 사유");
+});
+
+test("cloudLines: 설정 없음은 한 줄, 그 밖은 동기화 · 저장 사유를 해요체로", () => {
+  assert.deepEqual(cloudLines(null, null), []);
+  assert.deepEqual(cloudLines("클라우드 설정이 없습니다.", "클라우드 설정이 없습니다."), ["클라우드 설정이 없어 이 기기에만 저장해요."]);
+  const [a, b] = cloudLines("네트워크 문제로 클라우드와 맞추지 못했습니다.", "클라우드 저장에 실패했습니다.");
+  assert.match(a, /^클라우드와 맞추지 못했어요 · 네트워크 문제로 클라우드와 맞추지 못했어요\. 기기 기록은 그대로 있어요\.$/);
+  assert.match(b, /다음 동기화 때 다시 올려요\.$/);
+  for (const s of [a, b]) assert.ok(!/니다/.test(s));
+});
+
+test("현장 화면 소스: 인과 · 처방 낱말과 합니다체 화면 문구 없음", () => {
+  const files = [
+    "components/VideoDiagnosis.tsx",
+    "components/VideoCoach.tsx",
+    "components/QuickLog.tsx",
+    "components/ZoneReport.tsx",
+    "components/SessionRecord.tsx",
+    "components/SessionHistory.tsx",
+    "components/Lift3D.tsx",
+    "components/CaptureGuide.tsx",
+    "components/ZonePad.tsx",
+    "components/FieldHeader.tsx",
+  ];
+  for (const f of files) {
+    const src = readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+    // "약점"은 약점 지도 화면 이름이라 허용(lib/coach.ts METRIC_ONLY_BANNED는 동작 지표 문구에만 적용)
+    for (const w of ["원인", "때문", "오릅니다", "오를", "개선", "새어", "향상", "효과"]) assert.ok(!src.includes(w), `${f}: ${w}`);
+    assert.ok(!/습니다|합니다|입니다/.test(src), `${f}: 합니다체`);
+  }
+});
