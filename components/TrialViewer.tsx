@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { BodyModel, CameraView, ColorMode } from "./TrialScene";
+import { syncEvents, type Candidate, type PoseReference } from "@/lib/poseComparison";
 import { THERMAL_CSS } from "@/lib/flow";
 import { LEVEL_LABELS, type TrialRow } from "@/lib/levels";
 import {
@@ -10,6 +11,7 @@ import {
   EVENT_LABELS,
   chainPeaks,
   frameAtTime,
+  jointAt,
   kmh,
   loadTrial,
   relTime,
@@ -50,7 +52,7 @@ export type TrialMeta = Pick<TrialRow, "mph" | "level"> | null;
 
 type State = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; trial: Trial };
 
-export default function TrialViewer({ id, meta }: { id: string; meta: TrialMeta }) {
+export default function TrialViewer({ id, meta, options = [] }: { id: string; meta: TrialMeta; options?: Candidate[] }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -91,10 +93,10 @@ export default function TrialViewer({ id, meta }: { id: string; meta: TrialMeta 
       </Card>
     );
   }
-  return <Player trial={state.trial} meta={meta} />;
+  return <Player trial={state.trial} meta={meta} options={options} />;
 }
 
-function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
+function Player({ trial, meta, options }: { trial: Trial; meta: TrialMeta; options: Candidate[] }) {
   const t = useMemo(() => series(trial, "t_ms") ?? new Float32Array([0]), [trial]);
   const last = trial.header.frames - 1;
   const zeroFrame = useMemo(() => frameAtTime(trial, 0), [trial]);
@@ -111,6 +113,60 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
   const [viewNonce, setViewNonce] = useState(0);
   const [follow, setFollow] = useState(false);
   const [tab, setTab] = useState<"flow" | "evidence" | "info">("flow");
+
+  const [part, setPart] = useState("");
+  const energy = useMemo(() => {
+    const values = part ? series(trial,"ke_"+part) : null;
+    if (!values) return null;
+    let peak = -1;
+    values.forEach((v,i) => {
+      if (Number.isFinite(v) && (peak < 0 || v > values[peak])) peak = i;
+    });
+    return peak < 0 ? null : {values,peak};
+  },[part,trial]);
+  const [reference, setReference] = useState<PoseReference | null>(null);
+  const [pending, setPending] = useState("");
+  const [compareError, setCompareError] = useState("");
+  const request = useRef(0);
+
+  const anchors = useCallback((other: Trial) => syncEvents(trial.motionType).filter(event =>
+    [trial,other].every(t => {
+      const ms = t.header.events_ms[event];
+      return Number.isFinite(ms) && jointAt(t,frameAtTime(t,ms),"rear_ankle");
+    }),
+  ), [trial]);
+  const anchorOptions = useMemo(() => reference && reference.fixed === undefined ? anchors(reference.trial) : [], [anchors,reference]);
+
+  const clearComparison = () => {
+    request.current++;
+    setPending("");
+    setCompareError("");
+    setReference(null);
+  };
+
+  const compare = async (id: string) => {
+    clearComparison();
+    if (!id) return;
+    const seq = request.current;
+    setPending(id);
+    try {
+      const other = await loadTrial(id);
+      if (seq !== request.current) return;
+      const event = anchors(other)[0];
+      if (!event || other.motionType !== trial.motionType || other.header.handedness !== h.handedness ||
+          !series(other,"t_ms") || other.header.id !== id) {
+        setCompareError("같은 방향과 시점으로 맞출 수 없는 기록입니다. 다른 기록을 선택하세요.");
+        return;
+      }
+      setReference({ trial: other, event });
+      setPlaying(false);
+      seekMs(h.events_ms[event]);
+    } catch {
+      if (seq === request.current) setCompareError("비교 기록을 불러오지 못했습니다. 다시 선택하세요.");
+    } finally {
+      if (seq === request.current) setPending("");
+    }
+  };
 
   // 실제 경과 시간 × 배속만큼 프레임 진행, UI 표시는 30 Hz로 갱신함
   useEffect(() => {
@@ -143,6 +199,12 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
     [last],
   );
   const seekMs = useCallback((ms: number) => seekFrame(frameAtTime(trial, ms)), [seekFrame, trial]);
+  const pickPart = useCallback((segment: string) => {
+    setPlaying(false);
+    seekFrame(frameRef.current);
+    setPart(segment);
+  },[seekFrame]);
+
   const step = useCallback(
     (d: number) => {
       setPlaying(false);
@@ -155,7 +217,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (el instanceof HTMLInputElement && el.type !== "range") return;
-      if (el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) return;
+      if (el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement || (el.closest("button") && e.code === "Space")) return;
       if (e.code === "Space") {
         e.preventDefault();
         setPlaying((p) => !p);
@@ -182,6 +244,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
   const hasEnergyFlow = useMemo(() => h.columns.some((c) => c.includes("_energy_")), [h.columns]);
 
   const chooseView = (v: CameraView) => {
+    if (v === "upper") setFollow(true);
     setView(v);
     setViewNonce((n) => n + 1);
   };
@@ -244,7 +307,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
         <div className="flex flex-col gap-6 lg:col-span-8">
           <Card className="overflow-hidden">
             <div className="relative h-[64vh] min-h-[420px] bg-[#0b0b0f] md:h-auto md:aspect-[16/10] md:min-h-0">
-              <TrialScene trial={trial} frameRef={frameRef} mode={mode} model={model} view={view} viewNonce={viewNonce} follow={follow} />
+              <TrialScene onPick={pickPart} reference={reference} trial={trial} frameRef={frameRef} mode={mode} model={model} view={view} viewNonce={viewNonce} follow={follow} />
 
               {/* 위 왼쪽: 보기 방식 */}
               <div className="absolute left-3 top-3 flex flex-col items-start gap-2">
@@ -284,6 +347,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                     { value: "front", label: "앞" },
                     { value: "back", label: "뒤" },
                     { value: "top", label: "위" },
+                    { value: "upper", label: "상체", title: "양 어깨 중심을 따라 확대" },
                   ]}
                   className="bg-canvas/80 backdrop-blur"
                 />
@@ -388,6 +452,70 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                 })}
               </div>
 
+              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
+                <select aria-label="운동에너지를 확인할 부위" className="h-9 rounded-lg border border-line bg-canvas px-2"
+                  value={part} onChange={e => pickPart(e.target.value)}>
+                  <option value="">부위별 운동에너지</option>
+                  {h.columns.filter(c => c.startsWith("ke_")).map(c =>
+                    <option key={c} value={c.slice(3)}>{label(c.slice(3))}</option>)}
+                </select>
+                {energy ? (
+                  <>
+                    <EvidenceBadge kind="추정" />
+                    <span className="font-mono tabular-nums">
+                      {Number.isFinite(energy.values[frame]) ? energy.values[frame].toFixed(1)+" J" : "측정값 없음"}
+                    </span>
+                    <Button variant="secondary" size="sm" onClick={() => { setPlaying(false); seekFrame(energy.peak); }}>
+                      최고점 {energy.values[energy.peak].toFixed(1)} J · {relTime(t[energy.peak],trial.motionType)}로 이동
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => setPart("")}>닫기</Button>
+                  </>
+                ) : part ? <span>이 부위의 유효한 값이 없습니다.</span> : model === "human" && (
+                  <span>선수의 팔·몸통·다리를 눌러 확인하세요.</span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs text-ink-2">
+                <Button variant="secondary" size="sm" onClick={() => {
+                  clearComparison();
+                  setPlaying(false);
+                  const fixed = Math.min(last,Math.round(frameRef.current));
+                  seekFrame(fixed);
+                  setReference({trial, fixed, event:""});
+                }}>{reference?.fixed !== undefined ? "기준 자세 바꾸기" : "현재 자세 고정"}</Button>
+                {options.length > 0 && (
+                  <select aria-label="같은 방향의 다른 선수와 비교" className="h-9 max-w-full rounded-lg border border-line bg-canvas px-2"
+                    value={pending || (reference && reference.fixed === undefined ? reference.trial.header.id : "")}
+                    onChange={e => void compare(e.target.value)}>
+                    <option value="">다른 선수와 비교</option>
+                    {options.map(o => <option key={o.id} value={o.id}>
+                      {o.id} · {LEVEL_LABELS[o.level ?? ""] ?? "수준 미상"}
+                    </option>)}
+                  </select>
+                )}
+                {pending && <span role="status">비교 기록을 읽는 중…</span>}
+                {compareError && <span role="alert">{compareError}</span>}
+                {reference && reference.fixed === undefined && (
+                  <select aria-label="동작 동기화 기준" value={reference.event} className="h-9 rounded-lg border border-line bg-canvas px-2"
+                    onChange={e => {
+                      setPlaying(false);
+                      setReference({...reference,event:e.target.value});
+                      seekMs(h.events_ms[e.target.value]);
+                    }}>
+                    {anchorOptions.map(k => <option key={k} value={k}>{EVENT_LABELS[k]} 기준</option>)}
+                  </select>
+                )}
+                {(reference || pending) && <Button variant="ghost" size="sm" onClick={clearComparison}>비교 해제</Button>}
+                {reference && <p className="w-full leading-relaxed" role="status">
+                  <span className="mr-2 inline-block size-2 rounded-full bg-cyan-300" />
+                  {reference.fixed !== undefined ? (
+                    <>고정한 시점 · {relTime(t[reference.fixed],trial.motionType)} <EvidenceBadge kind="계산" /> · 재생하거나 시점을 이동해 비교하세요.</>
+                  ) : (
+                    <>비교 선수의 뼈대 · 기준 시점의 뒷발 위치를 맞췄습니다. 두 기록이 겹치는 구간만 표시합니다.</>
+                  )}
+                </p>}
+              </div>
+
               {/* 작은 화면: 카메라 및 재생 속도 */}
               <div className="flex flex-wrap items-center gap-2 sm:hidden">
                 <Segmented
@@ -400,6 +528,7 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
                     { value: "front", label: "앞" },
                     { value: "back", label: "뒤" },
                     { value: "top", label: "위" },
+                    { value: "upper", label: "상체", title: "양 어깨 중심을 따라 확대" },
                   ]}
                 />
                 <button
@@ -479,12 +608,13 @@ function Player({ trial, meta }: { trial: Trial; meta: TrialMeta }) {
               <EvidenceRow kind="실측">관절 위치{hasForce ? ", 지면 반력" : ""} · 360 Hz 측정</EvidenceRow>
               {(h.markers?.length ?? 0) > 0 ? (
                 <>
-                  <EvidenceRow kind="실측">머리·가슴·골반·손·발 위치와 방향 · 마커 {h.markers!.length}개</EvidenceRow>
-                  <EvidenceRow kind="추정">몸 표면 모양, 손가락·발가락 끝 · 표준 신체 비율</EvidenceRow>
+                  <EvidenceRow kind="실측">머리·가슴·골반·손·발의 마커 위치 · 총 {h.markers!.length}개</EvidenceRow>
+                  <EvidenceRow kind="추정">체형·고개·손가락·신발 자세는 관절과 마커로 추정합니다. 주름과 근육 윤곽은 동작을 보여 주기 위한 표현입니다.</EvidenceRow>
                 </>
               ) : (
                 <EvidenceRow kind="추정">척추·쇄골·목·머리·발 위치 · 표준 신체 비율</EvidenceRow>
               )}
+              <EvidenceRow kind="추정">장비와 등번호는 시각화용이며 실제 선수를 식별하지 않습니다.</EvidenceRow>
               <EvidenceRow kind="계산">힘 전달 순서 · 골반선·어깨선 회전 속도, 팔 각속도, 손 속도 · 측정 선수 1,088명 분포 비교</EvidenceRow>
               <EvidenceRow kind="추정">부위별 운동 에너지(J) · 부위 무게중심 속도 기준, 회전 제외 · 표준 질량 비율</EvidenceRow>
               <EvidenceRow kind="추정">힘 전달 열지도 · 운동 에너지 증가 속도 기준</EvidenceRow>

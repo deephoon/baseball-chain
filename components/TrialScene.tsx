@@ -12,9 +12,10 @@ import FlowPath from "./FlowPath";
 import SwingPath from "./SwingPath";
 import { flowField, thermal, type FlowField } from "@/lib/flow";
 import * as THREE from "three";
-import { jointAt, markerAt, series, value, type Trial } from "@/lib/trial";
+import { matchFrames, type PoseReference } from "@/lib/poseComparison";
+import { frameAtTime, jointAt, markerAt, series, value, type Trial } from "@/lib/trial";
 import { COP_ALONG, footPrefix, forceSigns, SOLE_BELOW_MARKER } from "@/lib/grf";
-import { buildRig, type Pose, type Shape, type V3 } from "@/lib/rig";
+import { buildRig, mid, sides, type Pose, type Shape, type V3 } from "@/lib/rig";
 
 const COLD = new THREE.Color("#3b82f6");
 const WARM = new THREE.Color("#facc15");
@@ -74,7 +75,7 @@ function apply(obj: THREE.Object3D, p: Pose) {
 
 export type ColorMode = "energy" | "flow" | "plain";
 export type BodyModel = "human" | "mannequin";
-export type CameraView = "side" | "front" | "back" | "top";
+export type CameraView = "side" | "front" | "back" | "top" | "upper";
 
 // 카메라 위치(중심 기준). 선수는 +x 방향(포수 → 투수 또는 투수 쪽)으로 움직입니다.
 const VIEW_OFFSET: Record<CameraView, V3> = {
@@ -82,6 +83,7 @@ const VIEW_OFFSET: Record<CameraView, V3> = {
   front: [4.6, 0.45, 0.35],
   back: [-4.6, 0.6, 0.35],
   top: [0.0, 5.6, 0.7],
+  upper: [1.45, 0.18, 1.85],
 };
 
 type Controls = { target: THREE.Vector3; update: () => void };
@@ -98,29 +100,58 @@ function CameraRig({ trial, frameRef, view, nonce, follow, center }: {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as unknown as Controls | null;
   const anim = useRef<{ from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null>(null);
-  const lastCom = useRef<THREE.Vector3 | null>(null);
-  const com = useMemo(() => comSeries(trial), [trial]);
+  const lastTarget = useRef<THREE.Vector3 | null>(null);
+  const targets = useMemo(() => cameraTargets(trial, view, center[1]), [trial, view, center]);
 
   useEffect(() => {
     if (!controls) return;
     const f = Math.round(frameRef.current ?? 0);
-    const base = follow && com[f] ? new THREE.Vector3(com[f]![0], center[1], com[f]![2]) : new THREE.Vector3(...center);
+    const point = follow || view === "upper" ? targets[f] : null;
+    const base = new THREE.Vector3(...(point ?? center));
     const o = VIEW_OFFSET[view];
     startAnim(anim, camera.position, controls.target, base, o);
-    lastCom.current = follow && com[f] ? base.clone() : null;
-  }, [view, nonce, follow, controls, camera, center, com, frameRef]);
+    lastTarget.current = follow && point ? base.clone() : null;
+  }, [view, nonce, follow, controls, camera, center, targets, frameRef]);
 
   useFrame((_, dt) => {
     if (!controls) return;
+    if (follow) {
+      const point = targets[Math.round(frameRef.current ?? 0)];
+      if (point) {
+        const now = new THREE.Vector3(...point);
+        if (lastTarget.current) {
+          const delta = now.clone().sub(lastTarget.current);
+          if (anim.current) {
+            // 프리셋으로 이동하는 동안에도 재생 중인 선수의 위치를 반영한다.
+            anim.current.to.add(delta);
+            anim.current.tTo.add(delta);
+          } else {
+            camera.position.add(delta);
+            controls.target.add(delta);
+            controls.update();
+          }
+        }
+        lastTarget.current = now;
+      }
+    }
     stepCamera(anim, camera, controls, dt);
-    if (follow) followCom(lastCom, com, Math.round(frameRef.current ?? 0), center[1], camera, controls);
   });
   return null;
 }
 
-function comSeries(trial: Trial): (V3 | null)[] {
+function cameraTargets(trial: Trial, view: CameraView, height: number): (V3 | null)[] {
   const out: (V3 | null)[] = [];
-  for (let f = 0; f < trial.header.frames; f++) out.push(jointAt(trial, f, "com") ?? jointAt(trial, f, "lead_hip"));
+  const { armL, armR } = sides(trial);
+  for (let f = 0; f < trial.header.frames; f++) {
+    if (view === "upper") {
+      const left = jointAt(trial, f, `${armL}_shoulder`);
+      const right = jointAt(trial, f, `${armR}_shoulder`);
+      out.push(left && right ? mid(left, right) : jointAt(trial, f, "thorax_prox"));
+    } else {
+      const c = jointAt(trial, f, "com") ?? jointAt(trial, f, "lead_hip");
+      out.push(c && [c[0], height, c[2]]);
+    }
+  }
   return out;
 }
 
@@ -144,25 +175,7 @@ function stepCamera(anim: RefObject<Anim | null>, camera: THREE.Camera, controls
   controls.update();
   if (a.t >= 1) anim.current = null;
 }
-function followCom(
-  last: RefObject<THREE.Vector3 | null>,
-  com: (V3 | null)[],
-  f: number,
-  y: number,
-  camera: THREE.Camera,
-  controls: Controls,
-) {
-  const c = com[f];
-  if (!c) return;
-  const now = new THREE.Vector3(c[0], y, c[2]);
-  if (last.current) {
-    const d = now.clone().sub(last.current);
-    camera.position.add(d);
-    controls.target.add(d);
-    controls.update();
-  }
-  last.current = now;
-}
+
 
 type Props = {
   trial: Trial;
@@ -381,6 +394,54 @@ function StudioLights({ center }: { center: V3 }) {
   );
 }
 
+// 비교용 반투명 모델은 별도 뼈대만 사용한다. 실측 좌표와 주 모델의 색상은 변경하지 않는다.
+function ReferencePose({ trial, frameRef, reference }: Pick<Props, "trial" | "frameRef"> & { reference: PoseReference }) {
+  const { trial: other, event, fixed } = reference;
+  const rig = useMemo(() => buildRig(other), [other]);
+  const meshes = useRef<(THREE.Mesh | null)[]>([]);
+  const last = useRef(-2);
+  const poses = useMemo<Pose[]>(() => [], []);
+  const geometry = useMemo(() => {
+    const geos = new Map<Shape, THREE.BufferGeometry>();
+    for (const p of rig.parts) if (!geos.has(p.shape)) geos.set(p.shape, makeGeometry(p.shape));
+    return geos;
+  }, [rig]);
+  const alignment = useMemo(() => {
+    if (fixed !== undefined) return { frames: null, offset: [0,0,0] as V3 };
+    const a = trial.header.events_ms[event], b = other.header.events_ms[event];
+    const ta = series(trial,"t_ms"), tb = series(other,"t_ms");
+    if (!ta || !tb || !Number.isFinite(a) || !Number.isFinite(b)) return null;
+    const ankleA = jointAt(trial,frameAtTime(trial,a),"rear_ankle");
+    const ankleB = jointAt(other,frameAtTime(other,b),"rear_ankle");
+    if (!ankleA || !ankleB) return null;
+    const offset: V3 = [ankleA[0]-ankleB[0],0,ankleA[2]-ankleB[2]];
+    return { frames: matchFrames(ta,tb,b-a), offset };
+  }, [trial,other,event,fixed]);
+
+  useFrame(() => {
+    const f = fixed ?? alignment?.frames?.[Math.round(frameRef.current)] ?? -1;
+    if (last.current === f) return;
+    last.current = f;
+    if (f >= 0) rig.pose(f,poses);
+    meshes.current.forEach((mesh,i) => {
+      if (!mesh) return;
+      if (f < 0) mesh.visible = false;
+      else apply(mesh,poses[i]);
+    });
+  });
+  if (!alignment) return null;
+  return (
+    <group position={alignment.offset}>
+      {rig.parts.map((part,i) => (
+        <mesh key={part.key} ref={el => { meshes.current[i] = el; }} geometry={geometry.get(part.shape)} renderOrder={2}>
+          <meshBasicMaterial color={part.shape === "joint" ? "#e4fbff" : "#58dbea"}
+            transparent opacity={part.shape === "joint" ? 0.65 : 0.23} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export default function TrialScene({
   trial,
   frameRef,
@@ -389,7 +450,9 @@ export default function TrialScene({
   view = "side",
   viewNonce = 0,
   follow = false,
-}: Props & { model: BodyModel; view?: CameraView; viewNonce?: number; follow?: boolean }) {
+  reference,
+  onPick,
+}: Props & { onPick: (segment: string) => void; reference?: PoseReference | null; model: BodyModel; view?: CameraView; viewNonce?: number; follow?: boolean }) {
   const center = useCenter(trial);
   const flow = useMemo(() => flowField(trial), [trial]);
   return (
@@ -405,9 +468,11 @@ export default function TrialScene({
       {model === "human" && (
         // 사람 모델(GLB) 로딩 중에는 뼈대 모델을 대신 표시함 (빈 화면 방지)
         <Suspense fallback={<Body trial={trial} frameRef={frameRef} mode={mode} showParts flow={flow} />}>
-          <HumanBody trial={trial} frameRef={frameRef} mode={mode} flow={flow} />
+          <HumanBody onPick={onPick} trial={trial} frameRef={frameRef} mode={mode} flow={flow} />
         </Suspense>
       )}
+      {reference && <ReferencePose key={`${reference.trial.header.id}-${reference.event}-${reference.fixed}`}
+        trial={trial} frameRef={frameRef} reference={reference} />}
       {mode === "flow" && <FlowPath trial={trial} frameRef={frameRef} flow={flow} />}
       {trial.motionType === "swing" && <SwingPath trial={trial} />}
       {/* 바닥 그림자 수신 평면 + 접지 부드러운 그림자 */}

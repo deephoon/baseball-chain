@@ -3,8 +3,11 @@
 // 절차적 유니폼·장비·비틀림 보조 뼈가 포함된 사람 모델(public/models/player.glb)을 실측 관절로 구동함
 // 뼈 위치는 실측 관절에 고정하고, 비틀림 보조 뼈·손가락 굽힘·야구공/글러브 위치는 추정치로 보완함
 
+import { surfaceFinish } from "@/lib/playerFinish";
+import { fitRatio, poseSurface, prepareSurface, type BodyFit, type PoseWeights, type Surface } from "@/lib/playerShape";
+import { cleatLaces, fieldGlove, headwear } from "@/lib/playerGear";
 import { useGLTF } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { frameAtTime, jointAt, markerAt, series, value, type Trial } from "@/lib/trial";
@@ -13,9 +16,8 @@ import { heatColor, type ColorMode } from "./TrialScene";
 import { thermal, type FlowField } from "@/lib/flow";
 
 const URL = "/models/player.glb";
-const CURL_SIGN = -1;
 
-type Spec = { dir: V3; ref: V3 } | null;
+type Spec = { dir: V3; ref: V3; restBasis?: THREE.Quaternion } | null;
 
 type HeatMeshEntry = {
   mesh: THREE.SkinnedMesh;
@@ -44,8 +46,12 @@ type Rest = {
   heatMeshes: HeatMeshEntry[];
   heatMats: HeatMatEntry[];
   allMeshes: THREE.Object3D[];
-  gloveL: THREE.Object3D | null;
-  gloveR: THREE.Object3D | null;
+  glove: THREE.Mesh;
+  cap: THREE.Mesh;
+  crown: THREE.MeshStandardMaterial;
+  surfaces: Surface[];
+  helmet: THREE.Mesh;
+  laces: THREE.Mesh[];
   ball: THREE.Object3D | null;
   bat: THREE.Object3D | null;
   curlAxis: Map<string, THREE.Vector3>;
@@ -103,19 +109,25 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
   scene.updateMatrixWorld(true);
   const skinnedMeshes: THREE.SkinnedMesh[] = [];
   const allMeshes: THREE.Object3D[] = [];
-  let gloveL: THREE.Object3D | null = null;
-  let gloveR: THREE.Object3D | null = null;
+
   let ball: THREE.Object3D | null = null;
   let bat: THREE.Object3D | null = null;
 
   scene.traverse((o) => {
-    if (o.name === "prop_glove_l") gloveL = o;
-    if (o.name === "prop_glove_r") gloveR = o;
+    // GLB의 구형 글러브는 숨기고 손 좌표계에 새 글러브를 장착한다.
+    if (o.name.startsWith("prop_glove_")) {
+      o.visible = false;
+      return;
+    }
     if (o.name === "prop_baseball") ball = o;
     if (o.name === "prop_bat") bat = o;
     if ((o as THREE.Mesh).isMesh) {
       const m = o as THREE.Mesh;
       m.frustumCulled = false;
+      // 클릭 판정에 첫 자세에서만 계산된 경계 구가 남지 않도록 전체 동작 범위를 포함한다.
+      if ((m as THREE.SkinnedMesh).isSkinnedMesh) {
+        (m as THREE.SkinnedMesh).boundingSphere = new THREE.Sphere(new THREE.Vector3(), 12);
+      }
       m.castShadow = true;
       m.receiveShadow = true;
       allMeshes.push(m);
@@ -158,10 +170,13 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
       if (m) dir = arr(m.clone().sub(head.get(b.name)!));
     }
     if (b.name === "spine_03") dir = arr(head.get("neck_01")!.clone().sub(head.get("spine_03")!));
-    if (b.name === "neck_01" || b.name === "head") {
+    if (b.name === "neck_01") {
       const hc = head.get("head")!.clone().add(tail.get("head")!).multiplyScalar(0.5);
       dir = arr(hc.sub(head.get("neck_01")!));
     }
+    // 머리는 목의 기울기 대신 모델의 수직 축을 기준으로 삼는다.
+    if (b.name === "head") dir = [0, 1, 0];
+
     const ref = restRef(b.name, head, dir);
     if (ref && len(dir) > 1e-6) basisInv.set(b.name, basisQuat(dir, ref).invert());
   }
@@ -174,10 +189,33 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
   const seenMats = new Set<THREE.Material>();
   const heatMats: HeatMatEntry[] = [];
 
+  // 작은 의복 디테일은 열지도에서도 경계가 보이도록 원래 재질을 유지한다.
+  const surfaces: Surface[] = [];
+  const details = new Set([
+    "mat_belt", "mat_buckle", "mat_button", "mat_jersey_trim", "mat_pants_stripe",
+    "mat_sock_stripe", "mat_cleat_sole", "mat_cleat_accent",
+  ]);
   for (const sm of skinnedMeshes) {
     const gname = groupNameOf(sm);
-    if (gname.startsWith("prop_") || gname === "eyes") continue;
+    const mat = sm.material as THREE.MeshStandardMaterial;
+    const surface = prepareSurface(sm, gname);
+    if (surface) surfaces.push(surface);
+    if (["mat_cap", "mat_cleat_upper", "mat_jersey_trim", "mat_sock", "mat_pants_stripe"].includes(mat.name)) {
+      mat.color.setHex(0x162945);
+    }
+    if (mat.name === "mat_sock_stripe") mat.color.setHex(0xc7493a);
+    if (gname.startsWith("prop_") || ["eyes", "hair", "cap"].includes(gname) || details.has(mat.name)) continue;
     const posAttr = sm.geometry.getAttribute("position");
+    // 얼굴은 몸통 열을 상속하지 않는다. 목 경계에서는 스키닝 가중치로 전환한다.
+    const mask = new Float32Array(posAttr.count).fill(1);
+    const headIndex = sm.skeleton.bones.findIndex((b) => b.name === "head");
+    const { skinIndex, skinWeight } = sm.geometry.attributes;
+    for (let i = 0; i < mask.length; i++) {
+      for (let k = 0; k < 4; k++) {
+        if (skinIndex.getComponent(i, k) === headIndex) mask[i] -= skinWeight.getComponent(i, k);
+      }
+    }
+    sm.geometry.setAttribute("heatMask", new THREE.BufferAttribute(mask, 1));
     const colArr = new Float32Array(posAttr.count * 3);
     colArr.fill(1);
     const colAttr = new THREE.BufferAttribute(colArr, 3);
@@ -188,8 +226,8 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
       skinBoneNames: sm.skeleton.bones.map((b) => b.name),
     });
 
-    const mat = sm.material as THREE.MeshStandardMaterial;
     if (!seenMats.has(mat)) {
+      const finish = surfaceFinish(mat.name);
       seenMats.add(mat);
       const phys = mat as THREE.MeshPhysicalMaterial;
       const origSheen = typeof phys.sheen === "number" ? phys.sheen : 0;
@@ -199,26 +237,31 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
         sh.uniforms.uHeatMix = uHeatMix;
         sh.uniforms.uGlow = uGlow;
         sh.uniforms.uBaseKeep = uBaseKeep;
+        sh.vertexShader = sh.vertexShader.replace(
+          "void main() {",
+          "attribute float heatMask;\nvarying vec3 vRest;\nvarying float vHeatMask;\nvoid main() {\n vRest = position; vHeatMask = heatMask;",
+        );
         sh.fragmentShader = sh.fragmentShader
-          .replace("void main() {", "uniform float uHeatMix;\nuniform float uGlow;\nuniform float uBaseKeep;\nvoid main() {")
+          .replace("void main() {", "varying vec3 vRest;\nvarying float vHeatMask;\nuniform float uHeatMix;\nuniform float uGlow;\nuniform float uBaseKeep;\nvoid main() {")
           .replace(
             "#include <color_fragment>",
             `#ifdef USE_COLOR
               vec3 bcOrig = diffuseColor.rgb;
+              ${finish}
               float bcPeak = max(vColor.r, max(vColor.g, vColor.b));
               vec3 bcHeat = vColor.rgb + bcOrig * uBaseKeep * (1.0 - bcPeak);
-              diffuseColor.rgb = mix(bcOrig, bcHeat, uHeatMix);
+              diffuseColor.rgb = mix(bcOrig, bcHeat, uHeatMix * vHeatMask);
             #endif`,
           )
           .replace(
             "#include <emissivemap_fragment>",
             `#include <emissivemap_fragment>
             #ifdef USE_COLOR
-              totalEmissiveRadiance += vColor.rgb * uGlow;
+              totalEmissiveRadiance += vColor.rgb * uGlow * vHeatMask;
             #endif`,
           );
       };
-      mat.customProgramCacheKey = () => "bc-player-heat";
+      mat.customProgramCacheKey = () => `bc-player-heat-${finish ? mat.name : "base"}`;
       mat.needsUpdate = true;
       heatMats.push({ mat, origSheen, origMetalness });
     }
@@ -242,7 +285,8 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
     if (s === "r") palmN.negate();
     handFrame[s] = { fwd, rad, palmN };
 
-    const axis = t1.clone().sub(p1).normalize().multiplyScalar(s === "l" ? CURL_SIGN : -CURL_SIGN);
+    // 엄지와 새끼손가락을 잇는 대각선 대신 손바닥에 직교하는 굽힘 평면을 사용한다.
+    const axis = fwd.clone().cross(palmN).normalize();
     for (const b of bones) {
       if (/^(index|middle|ring|pinky)_0[123]_/.test(b.name) && b.name.endsWith(s)) {
         curlAxis.set(b.name, axis);
@@ -260,6 +304,14 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
     thumbAxis.set(`thumb_03_${s}`, flexTip.lengthSq() > 1e-6 ? flexTip : flexAxis);
   }
 
+  const crown = skinnedMeshes.map(m => m.material as THREE.MeshStandardMaterial).find(m => m.name === "mat_cap")!;
+  const cap = headwear(false), helmet = headwear(true), glove = fieldGlove();
+  bones[boneIndex.get("head")!].add(cap, helmet);
+  const lace = cleatLaces();
+  const laces = [lace, lace.clone()];
+  bones[boneIndex.get("foot_l")!].add(laces[0]);
+  bones[boneIndex.get("foot_r")!].add(laces[1]);
+  laces[1].scale.x = -1;
   const rest: Rest = {
     bones,
     boneIndex,
@@ -270,8 +322,7 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
     heatMeshes,
     heatMats,
     allMeshes,
-    gloveL,
-    gloveR,
+    glove, cap, helmet, laces, crown, surfaces,
     ball,
     bat,
     curlAxis,
@@ -352,7 +403,7 @@ function fingerCurlAmount(
 }
 
 // 한 프레임의 뼈 월드 회전(outQ)과 월드 위치(outP) 계산함
-function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32Array): boolean {
+function solve(ctx: Ctx, f: number, S: number, fit: BodyFit, outQ: Float32Array, outP: Float32Array): boolean {
   const { trial, sd, rest, tmp, tMs, releaseMs } = ctx;
   const J = (n: string) => jointAt(trial, f, n);
   const M = (n: string) => markerAt(trial, f, n);
@@ -393,7 +444,6 @@ function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32
 
   target.pelvis = { dir: pUp, ref: mul(pRight, -1) };
   const neckBase = top ?? tp;
-  pos.__neckBase = neckBase;
   // spine_01/02 보간에 실제 가슴 축(cUp) 사용함 (기존 NaN 폴백 버그 수정)
   const chestTarget: Spec = { dir: cUp, ref: mul(cRight, -1) };
   target.spine_03 = chestTarget;
@@ -406,7 +456,11 @@ function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32
     // 목 회전은 몸통과 머리 중간 방향으로 배분해 목 비틀림 완화함
     const neckRef = norm(add(mul(cRight, -1), mul(hr, -1)));
     target.neck_01 = { dir: nh, ref: neckRef };
-    target.head = { dir: nh, ref: mul(hr, -1) };
+    // 고개 숙임은 목의 기울기와 분리해 앞·뒤 마커가 만드는 평면에서 구한다.
+    const up = cross(hr, sub(mid(lf, rf), mid(lb, rb)));
+    // 마커 부착 각도가 선수마다 달라 목→머리 중심 축과 절반씩 섞어 추정한다.
+    const headUp = len(up) > 1e-5 ? add(norm(up), norm(nh)) : nh;
+    target.head = { dir: headUp, ref: mul(hr, -1) };
   }
 
   const bh = trial.motionType === "swing" ? J("bat_handle") : null;
@@ -425,7 +479,6 @@ function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32
     pos[`lowerarm_${s}`] = el;
     pos[`hand_${s}`] = wc;
     if (el && wc) pos[`lowerarm_twist_01_${s}`] = mid(el, wc);
-    target[`clavicle_${s}`] = sh ? { dir: [NaN, 0, 0], ref: cUp } : null;
     if (sh && el && wr) {
       const up = norm(sub(el, sh));
       const fo = norm(sub(wr, el));
@@ -447,9 +500,12 @@ function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32
         const toAxis = sub(add(batAxis.h, mul(batAxis.d, dot(sub(wc, batAxis.h), batAxis.d))), wc);
         const dist = len(toAxis);
         if (dist > 0.01 && dist < 0.25) {
-          const meas = tip ? ortho(sub(tip, wc), batAxis.d) : null;
-          const aim = meas && dot(meas, toAxis) > 0 ? norm(add(mul(norm(toAxis), 0.75), mul(norm(meas), 0.25))) : norm(toAxis);
-          target[`hand_${s}`] = { dir: aim, ref: batAxis.d };
+          // 손잡이 반지름과 손바닥 두께만큼 중심축에서 물러나 손등 관통을 줄인다.
+          const aim = norm(toAxis);
+          const palm = mul(cross(aim, batAxis.d), s === "l" ? 1 : -1);
+          const angle = Math.asin(Math.min(0.5, (0.032 * S) / dist));
+          const grip = sub(mul(aim, Math.cos(angle)), mul(palm, Math.sin(angle)));
+          target[`hand_${s}`] = { dir: grip, ref: batAxis.d };
         }
       }
     }
@@ -467,11 +523,21 @@ function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32
       const w = Math.min(1, len(bend) / 0.2);
       const ref = norm(add(mul(norm(bend), w), mul(pFwd, -(1 - w))));
       target[`thigh_${s}`] = { dir: th, ref };
-      target[`calf_${s}`] = { dir: sk, ref };
+      // 허벅지 축에서 정강이 축으로 기준 방향도 함께 회전시켜 90° 굴곡에서 반전을 막는다.
+      const kneeRotation = new THREE.Quaternion().setFromUnitVectors(v3(th), v3(sk));
+      const calfRef = v3(ortho(ref, th)).applyQuaternion(kneeRotation);
+      target[`calf_${s}`] = { dir: sk, ref: arr(calfRef) };
       const toe = M(`${P}TOE`), lat = M(`${P}ANK`), med = M(`${P}MANK`);
       if (toe) {
         const side = lat && med ? sub(lat, med) : mul(pRight, s === "r" ? 1 : -1);
-        target[`foot_${s}`] = { dir: sub(toe, an), ref: side };
+        const heel = M(`${P}HEE`);
+        if (heel && len(sub(toe, heel)) > 0.05) {
+          // 뒤꿈치→발끝은 발등 뼈와 달리 신발의 전방 축에 대응한다.
+          const restBasis = basisQuat([0, 0, 1], [s === "l" ? 1 : -1, 0, 0]).invert();
+          target[`foot_${s}`] = { dir: sub(toe, heel), ref: side, restBasis };
+        } else {
+          target[`foot_${s}`] = { dir: sub(toe, an), ref: side };
+        }
       }
     }
   }
@@ -491,7 +557,10 @@ function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32
     const n = b.name;
 
     // 위치 계산 (실측 관절은 그대로 배치함)
-    let P = pp.clone().add(rest.localT.get(n)!.clone().multiplyScalar(S).applyQuaternion(pq));
+    const offset = rest.localT.get(n)!.clone().multiplyScalar(S);
+    // 척추를 따라 추정하는 길이만 보정하고 실측 관절은 그대로 둔다.
+    if (n.startsWith("spine_") || n.startsWith("clavicle_") || n === "neck_01") offset.y *= 1 + fit.trunk;
+    let P = pp.clone().add(offset.applyQuaternion(pq));
     if (n === "pelvis") {
       const restHipMid = rest.head.get("thigh_l")!.clone().add(rest.head.get("thigh_r")!).multiplyScalar(0.5);
       const off = rest.head.get("pelvis")!.clone().sub(restHipMid).multiplyScalar(S);
@@ -503,8 +572,11 @@ function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32
 
     // 회전 계산
     let Q = pq.clone();
-    const spec = target[n];
-    const inv = rest.basisInv.get(n);
+    // 쇄골 시작점은 흉곽 회전이 적용된 뒤에만 알 수 있다.
+    const spec = n.startsWith("clavicle_")
+      ? { dir: sub(n.endsWith("_r") ? shR : shL, arr(P)), ref: cUp }
+      : target[n];
+    const inv = spec?.restBasis ?? rest.basisInv.get(n);
 
     if (n.startsWith("upperarm_twist_01_")) {
       // 어깨 비틀림 분산(추정): 쇄골 기준 스윙에 상완 축 비틀림 35%만 적용해 캔디래퍼 방지함
@@ -544,11 +616,8 @@ function solve(ctx: Ctx, f: number, S: number, outQ: Float32Array, outP: Float32
       } else {
         Q = thighQ.clone();
       }
-    } else if (n.startsWith("clavicle_") && spec) {
-      const sh = pos[`upperarm_${n.slice(-1)}`]!;
-      Q = basisQuat(sub(sh, arr(P)), spec.ref).multiply(inv!);
-    } else if (n === "spine_03" && spec && pos.__neckBase) {
-      Q = basisQuat(sub(pos.__neckBase, arr(P)), spec.ref).multiply(inv!);
+    } else if (n === "spine_03" && spec) {
+      Q = basisQuat(sub(neckBase, arr(P)), spec.ref).multiply(inv!);
     } else if (spec && inv && spec.dir.every(Number.isFinite) && len(spec.dir) > 1e-6) {
       Q = basisQuat(spec.dir, spec.ref).multiply(inv);
       if (n.startsWith("lowerarm_")) {
@@ -681,7 +750,7 @@ function paint(ctx: Ctx, f: number) {
 // 색 모드 전환 시 셰이더 유니폼 및 원단 sheen·금속성 토글함
 function setLook(rest: Rest, mode: ColorMode) {
   rest.uHeatMix.value = mode === "plain" ? 0 : 1;
-  rest.uGlow.value = mode === "flow" ? 0.55 : 0;
+  rest.uGlow.value = mode === "flow" ? 0.32 : 0;
   rest.uBaseKeep.value = mode === "flow" ? 0.14 : 0;
   for (const hm of rest.heatMats) {
     const phys = hm.mat as THREE.MeshPhysicalMaterial;
@@ -751,7 +820,7 @@ function segmentOfBone(name: string, sd: ReturnType<typeof sides>): string {
   return `hand_${arm(s)}`;
 }
 
-type Motion = { S: number; Q: Float32Array; P: Float32Array; ok: Uint8Array; nb: number };
+type Motion = { fit: BodyFit; S: number; Q: Float32Array; P: Float32Array; ok: Uint8Array; nb: number };
 
 // 전체 프레임 자세를 사전 계산하고 가우시안 시간 평활화 적용함
 function precompute(ctx: Ctx): Motion {
@@ -762,8 +831,16 @@ function precompute(ctx: Ctx): Motion {
   const model =
     rest.head.get("thigh_l")!.distanceTo(rest.head.get("calf_l")!) +
     rest.head.get("calf_l")!.distanceTo(rest.head.get("foot_l")!);
-  const samples: number[] = [];
+  const samples: number[] = [], chest: number[] = [], hips: number[] = [], trunk: number[] = [];
   for (let f = 0; f < n; f += 10) {
+    const hl = jointAt(trial, f, "lead_hip"), hr = jointAt(trial, f, "rear_hip");
+    const sl = jointAt(trial, f, `${sd.armL}_shoulder`), sr = jointAt(trial, f, `${sd.armR}_shoulder`);
+    const neck = jointAt(trial, f, "thorax_prox");
+    if (hl && hr) {
+      hips.push(len(sub(hl,hr)));
+      if (neck) trunk.push(len(sub(neck,mid(hl,hr))));
+    }
+    if (sl && sr) chest.push(len(sub(sl,sr)));
     for (const side of [sd.legL, sd.legR]) {
       const L = legLen(jointAt(trial, f, `${side}_hip`), jointAt(trial, f, `${side}_knee`), jointAt(trial, f, `${side}_ankle`));
       if (Number.isFinite(L)) samples.push(L);
@@ -772,11 +849,18 @@ function precompute(ctx: Ctx): Motion {
   samples.sort((a, b) => a - b);
   const S = samples.length ? Math.min(1.3, Math.max(0.85, samples[samples.length >> 1] / model)) : 1;
 
+  const width = (bone: string) => rest.head.get(bone+"_l")!.distanceTo(rest.head.get(bone+"_r")!) * S;
+  const hipCenter = rest.head.get("thigh_l")!.clone().lerp(rest.head.get("thigh_r")!, 0.5);
+  const fit: BodyFit = {
+    chest: fitRatio(chest, width("upperarm"), 0.4, 0.09),
+    hips: fitRatio(hips, width("thigh"), 0.24, 0.07),
+    trunk: fitRatio(trunk, hipCenter.distanceTo(rest.head.get("neck_01")!) * S, 0.7, 0.08),
+  };
   const rawQ = new Float32Array(n * nb * 4);
   const rawP = new Float32Array(n * nb * 3);
   const ok = new Uint8Array(n);
   for (let f = 0; f < n; f++) {
-    ok[f] = solve(ctx, f, S, rawQ.subarray(f * nb * 4, (f + 1) * nb * 4), rawP.subarray(f * nb * 3, (f + 1) * nb * 3)) ? 1 : 0;
+    ok[f] = solve(ctx, f, S, fit, rawQ.subarray(f * nb * 4, (f + 1) * nb * 4), rawP.subarray(f * nb * 3, (f + 1) * nb * 3)) ? 1 : 0;
   }
   const sigma = 2;
   const R = 5;
@@ -810,7 +894,7 @@ function precompute(ctx: Ctx): Motion {
       P.set([px / ws, py / ws, pz / ws], (f * nb + b) * 3);
     }
   }
-  return { S, Q, P, ok, nb };
+  return { fit, S, Q, P, ok, nb };
 }
 
 const _q = new THREE.Quaternion();
@@ -823,6 +907,26 @@ const _vz = new THREE.Vector3();
 const _m4 = new THREE.Matrix4();
 const _ballOff = new THREE.Vector3();
 
+// 평활화된 관절 위치로부터 팔·무릎 굽힘과 팔 들림 정도를 구한다. 근활성도와 무관한 시각 보정이다.
+function deform(rest: Rest, motion: Motion, f: number) {
+  const flex: PoseWeights = { arm: {l:0,r:0}, leg: {l:0,r:0}, reach: {l:0,r:0} };
+  const point = (name: string, out: THREE.Vector3) =>
+    out.fromArray(motion.P, (f*motion.nb + rest.boneIndex.get(name)!)*3);
+  const bend = (a: string, b: string, c: string) => {
+    point(b, _vy);
+    const cos = point(a, _vx).sub(_vy).normalize().dot(point(c, _vz).sub(_vy).normalize());
+    return THREE.MathUtils.smoothstep(cos, -0.96, 0.5);
+  };
+  for (const side of ["l", "r"] as const) {
+    flex.arm[side] = bend("upperarm_"+side, "lowerarm_"+side, "hand_"+side);
+    flex.leg[side] = bend("thigh_"+side, "calf_"+side, "foot_"+side);
+    const up = point("neck_01", _vx).sub(point("pelvis", _vy)).normalize();
+    const arm = point("lowerarm_"+side, _vz).sub(point("upperarm_"+side, _vy)).normalize();
+    flex.reach[side] = THREE.MathUtils.smoothstep(up.dot(arm), -0.8, 0.35);
+  }
+  for (const surface of rest.surfaces) poseSurface(surface, motion.fit, flex);
+}
+
 // 사전 계산된 월드 자세를 뼈와 소품(글러브·야구공·배트)에 적용함
 function apply(ctx: Ctx, motion: Motion, f: number) {
   const { rest, trial, sd, releaseFrame, tMs, releaseMs } = ctx;
@@ -832,20 +936,32 @@ function apply(ctx: Ctx, motion: Motion, f: number) {
   const throwSide = sd.armR === "throw" ? "r" : "l";
 
   for (const m of rest.allMeshes) m.visible = visible;
-  if (rest.gloveL) rest.gloveL.visible = visible && isPitch && gloveSide === "l";
-  if (rest.gloveR) rest.gloveR.visible = visible && isPitch && gloveSide === "r";
+  rest.cap.visible = visible && isPitch;
+  rest.helmet.visible = visible && !isPitch;
+  for (const lace of rest.laces) lace.visible = visible;
+  rest.glove.visible = visible && isPitch;
+  const hand = rest.bones[rest.boneIndex.get(`hand_${gloveSide}`)!];
+  if (isPitch && rest.glove.parent !== hand) {
+    const { rad, fwd, palmN } = rest.handFrame[gloveSide];
+    hand.add(rest.glove);
+    rest.glove.matrixAutoUpdate = false;
+    rest.glove.matrix.makeBasis(rad, fwd, palmN);
+    rest.glove.matrixWorldNeedsUpdate = true;
+  }
   if (rest.ball) rest.ball.visible = false;
   if (rest.bat) rest.bat.visible = false;
   if (!visible) return;
 
+  rest.crown.roughness = isPitch ? 0.8 : 0.29;
+  deform(rest, motion, f);
   const { Q, P, nb, S } = motion;
-  const index = new Map(rest.bones.map((b, i) => [b, i]));
+
   for (let bi = 0; bi < nb; bi++) {
     const b = rest.bones[bi];
     const o = f * nb + bi;
     _q.fromArray(Q, o * 4);
     _p.fromArray(P, o * 3);
-    const pi = index.get(b.parent as THREE.Bone);
+    const pi = b.parent?.isObject3D ? rest.boneIndex.get(b.parent.name) : undefined;
     if (pi === undefined) {
       b.quaternion.copy(_q);
       b.position.copy(_p);
@@ -898,9 +1014,9 @@ function apply(ctx: Ctx, motion: Motion, f: number) {
   }
 }
 
-type Props = { trial: Trial; frameRef: RefObject<number>; mode: ColorMode; flow: FlowField };
+type Props = { trial: Trial; frameRef: RefObject<number>; mode: ColorMode; flow: FlowField; onPick: (segment: string) => void };
 
-export default function HumanBody({ trial, frameRef, mode, flow }: Props) {
+export default function HumanBody({ trial, frameRef, mode, flow, onPick }: Props) {
   const gltf = useGLTF(URL);
   const rest = useMemo(
     () => getRest(gltf.scene, (gltf.parser.json.extras?.bone_tails ?? {}) as Record<string, number[]>),
@@ -973,7 +1089,29 @@ export default function HumanBody({ trial, frameRef, mode, flow }: Props) {
     paint(ctx, f);
   });
 
-  return <primitive object={gltf.scene} />;
+  // 화면상의 좌표가 아닌 클릭한 삼각형의 스키닝 가중치로 부위를 결정한다.
+  function pick(e: ThreeEvent<MouseEvent>) {
+    if (e.delta > 4 || !e.face) return;
+    const mesh = e.object as THREE.SkinnedMesh;
+    if (!mesh.isSkinnedMesh || !mesh.visible || !mesh.parent?.visible) return;
+    const {skinWeight, skinIndex} = mesh.geometry.attributes;
+    const weights = new Map<string, number>();
+    for (const i of [e.face.a,e.face.b,e.face.c]) {
+      for (let j = 0; j < 4; j++) {
+        const w = skinWeight.getComponent(i,j);
+        if (!w) continue;
+        const name = mesh.skeleton.bones[skinIndex.getComponent(i,j)].name;
+        if (name === "head" || name.startsWith("neck") || name.startsWith("foot_") || name.startsWith("ball_")) continue;
+        const key = segmentOfBone(name,sd);
+        weights.set(key,(weights.get(key) ?? 0) + w);
+      }
+    }
+    const best = [...weights].sort((a,b) => b[1]-a[1])[0];
+    e.stopPropagation();
+    if (best && best[1] > 1 && trial.col("ke_"+best[0]) >= 0) onPick(best[0]);
+  }
+
+  return <primitive object={gltf.scene} onClick={pick} />;
 }
 
 useGLTF.preload(URL);

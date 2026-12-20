@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import TrialViewer, { ViewerSkeleton, type TrialMeta } from "@/components/TrialViewer";
 import { Container } from "@/components/ui";
+import { comparisonOptions } from "@/lib/poseComparison";
 import { getCatalog } from "@/lib/catalog";
 import { SAMPLE_TRIALS, motionOf } from "@/lib/trial";
 
@@ -11,7 +12,8 @@ async function Viewer({ params }: { params: Promise<{ id: string }> }) {
   const row = c.ok ? c.rows.find((r) => r.id === id) : undefined;
   const sample = SAMPLE_TRIALS.find((s) => s.id === id);
   const meta: TrialMeta = row ? { mph: row.mph, level: row.level } : sample ? { mph: sample.mph, level: sample.level } : null;
-  return <TrialViewer key={id} id={id} meta={meta} />;
+  const options = c.ok && row ? comparisonOptions(c.rows, row) : [];
+  return <TrialViewer key={id} id={id} meta={meta} options={options} />;
 }
 
 async function Crumb({ params }: { params: Promise<{ id: string }> }) {
