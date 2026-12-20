@@ -92,7 +92,7 @@ data/                  원본·중간 데이터 (git 제외)
 OBP 투구 411개 · 타격 677개의 모든 POI 지표, 관절 각도 · 각속도 시계열, 힘판, 에너지 흐름, HitTrax를 써서 "어디를 점검해 볼지"를 보여 줍니다.
 
 - 분석: `pipeline/coach/`. 결과를 보기 전에 방법과 통과 기준을 `PREREG.md`에 고정했고, 결과와 한계는 `REPORT.md`에 있습니다. 연관 선별은 선수 평균 · 선수 순열 p · 선수 단위 부트스트랩 · BH-FDR(q = 0.10)이며, 통과한 지표만 점검 대상으로 씁니다.
-- 다시 만들기: `REPORT.md` 「다시 돌리기」의 순서(features → catalog → curves → analyze)를 돌린 뒤 `python -I pipeline/coach/export.py`. 결과 `public/data/coach/*.json`은 gitignore 대상이라 `git add -f`로 올립니다.
+- 다시 만들기: `REPORT.md` 「재현」의 순서(features → catalog → curves → analyze)를 돌린 뒤 `python -I pipeline/coach/export.py`. 결과는 `public/data/coach/*.json`입니다.
 - 패널: 한 줄 요약, 결과가 만들어지는 과정(투수는 다리 → 골반 → 몸통 → 어깨 → 팔꿈치 에너지 흐름, 타자는 배트 속도 → 발사각), 점검해 볼 부분(누르면 3D가 그 장면 · 시점으로 이동), 구간 곡선, 비슷한 체격 · 동작에서 선수 평균이 더 빠른 선수, 재현성(SEM · MDC95), 전체 성적표, 근거와 한계.
 - 문구 규칙(`REVIEW.md` R-10 · R-11): 선수 사이 연관만 말하고 인과 · 처방 낱말을 쓰지 않습니다. "약점"은 코스 기록에만 씁니다. 백분위 · 비슷한 선수 · 점검 순위는 그 선수의 시행을 모두 뺀 분포로 계산합니다. 금지어는 `pnpm test:web`이 화면 소스 전체를 검사합니다.
 - 한계: 선수 사이 연관은 한 선수 안의 효과가 아닙니다. 구간 곡선의 "빠른 집단" 띠와 에너지 중앙값은 집단 전체 값이라 본인 기록도 들어 있습니다.
