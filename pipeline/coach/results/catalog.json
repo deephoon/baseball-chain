@@ -658,7 +658,7 @@
    {
     "code": "max_rotation_hip_shoulder_separation",
     "source": "poi",
-    "name": "최대 골반-어깨 분리",
+    "name": "최대 골반-어깨 분리(POI)",
     "unit_raw": "deg",
     "phase": "착지 전후",
     "body": "골반·몸통",
@@ -683,7 +683,7 @@
    {
     "code": "rotation_hip_shoulder_separation_fp",
     "source": "poi",
-    "name": "착지 때 골반-어깨 분리",
+    "name": "착지 때 골반-어깨 분리(POI)",
     "unit_raw": "deg",
     "phase": "착지",
     "body": "골반·몸통",

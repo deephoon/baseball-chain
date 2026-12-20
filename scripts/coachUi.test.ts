@@ -585,3 +585,20 @@ test("Q4 energyTag: 점검 대상이라도 빠른 쪽 중앙값 아래일 때만
   assert.match(flow, /energyTag\(/);
   assert.equal(COPY.scoreFail, "연관 선별 미통과");
 });
+
+// ---------- Q5: 정의가 다른 두 분리각 이름 구분 ----------
+
+test("Q5 분리각 이름: 핵심 지표 표(체인 계산)와 코칭(POI)이 다른 정의임을 이름 · 근거 · 툴팁으로 구분", async () => {
+  const { METRICS } = await import("../lib/compare.ts");
+  const { TERMS } = await import("../lib/glossary.ts");
+  for (const mode of ["pitch", "swing"] as const) {
+    const sep = METRICS[mode].find((m) => m.key === "sepMax")!;
+    assert.match(sep.label, /체인 계산/);
+    assert.equal(sep.evidence, "계산");
+  }
+  const poi = DATA.pitch.metrics.find((m) => m.code === "max_rotation_hip_shoulder_separation")!;
+  assert.match(poi.name, /\(POI\)$/);
+  assert.equal(poi.evidence, "계산");
+  assert.match(TERMS.sep.body, /체인 계산/);
+  assert.match(TERMS.sep.body, /POI/);
+});
