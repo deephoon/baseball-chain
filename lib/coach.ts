@@ -1,0 +1,576 @@
+// 코칭 엔진 (화면 무관 순수 계산). 자료: public/data/coach/{pitch,swing}.json, 근거: pipeline/coach/REPORT.md
+// 모든 비교는 선수 사이 연관. 인과 · 개인 효과 문구 금지(REPORT 「한계」)
+
+import type { MotionType } from "./trial";
+import type { RefRow } from "./chain";
+import type { SessionMetrics } from "./session";
+import { percentileOf, quantile } from "./chain";
+
+export { trialCurve, curveIndexToMs, curveMsToIndex, curveSpans, CURVE_POINTS } from "./coachCurve";
+
+// ---------- 자료 형식 (JSON 구조 그대로) ----------
+
+export type Tier = "약" | "중" | "강";
+
+export type Assoc = {
+  r: number;
+  ci: [number, number];
+  p: number;
+  q: number;
+  pass: boolean;
+  tier: Tier;
+  dir: 1 | -1;
+  within: { same_sign: boolean; ci: [number, number] };
+  college_same_sign: boolean;
+};
+
+export type MetricDef = {
+  code: string;
+  name: string;
+  unit: string;
+  phase: string;
+  // lib/trial.ts EVENT_LABELS 키. 앱 이벤트가 없는 국면은 null
+  event: string | null;
+  part: string;
+  evidence: "실측" | "계산" | "추정";
+  icc: number | null;
+  candidate: boolean;
+  cluster?: string;
+  // 후보가 아닌 지표는 없음
+  assoc?: Assoc;
+};
+
+export type TrialEntry = {
+  athlete: string;
+  outcome: number;
+  level: string;
+  // 결측 지표는 키 없음
+  v: Record<string, number>;
+};
+
+export type Band = { mean: (number | null)[]; sd: (number | null)[] };
+
+export type CurveChannel = {
+  code: string;
+  name: string;
+  unit: string;
+  fast: Band;
+  all: Band;
+  // C 통과 구간 [시작 점, 끝 점]
+  windows: [number, number][];
+};
+
+export type Curves = {
+  phase_marks: number[];
+  phases: string[];
+  n_points_per_phase: number;
+  fast_rule: string;
+  channels: CurveChannel[];
+};
+
+export type Peer = { trial: string; athlete: string; outcome: number; dist: number };
+
+export type VideoMetric = { code: string; name: string; unit: string; assoc: Assoc };
+export type Video = { metrics: VideoMetric[] };
+
+export type Meta = {
+  n_athletes: number;
+  spearman: Record<string, { rho: number; ci: [number, number]; sd: number }>;
+  levels: Record<string, { n: number; outcome_median: number }>;
+  note: string;
+};
+
+export type EnergyJoint = {
+  code: string;
+  name: string;
+  kind: "transfer" | "generation" | "absorption";
+  cue: boolean;
+};
+
+export type Energy = {
+  joints: EnergyJoint[];
+  fast_median: Record<string, number>;
+  unit: string;
+  fast_rule: string;
+};
+
+export type Batted = {
+  ev_slope: { slope: number; ci: [number, number] };
+  // 발사각 ~ 어택 앵글(attack_angle_contact_x, deg) + 접촉 깊이(HitTrax poi_z, 인치)
+  la_model: {
+    pass: boolean;
+    cv_r2: number;
+    ci: [number, number];
+    coef: { intercept: number; attack_angle: number; contact_depth: number };
+  };
+  distance: {
+    coef: { intercept: number; exit_velo: number; la: number; la2: number };
+    r2: number;
+    n: number;
+    note: string;
+  };
+  by_zone: { zone: number; n: number; ev_median: number; la_median: number; attack_median: number }[];
+  note: string;
+};
+
+export type CoachData = {
+  version: 1;
+  built: string;
+  license: string;
+  outcome: { code: string; name: string; unit: string };
+  n_athletes: number;
+  n_trials: number;
+  metrics: MetricDef[];
+  trials: Record<string, TrialEntry>;
+  curves: Curves;
+  consistency: Record<string, { icc: number | null; within_cv: number | null }>;
+  fast_vs_slow: Record<string, { diff: number; ci: [number, number] }>;
+  peers: Record<string, Peer[]>;
+  video: Video;
+  meta: Meta;
+  // 투구만
+  energy?: Energy;
+  // 타격만
+  batted?: Batted;
+};
+
+// ---------- 읽기 ----------
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+
+// 최소 구조 검사. 형식이 다르면 화면에서 엉뚱한 값 대신 오류를 내기 위함
+export function parseCoach(json: unknown): CoachData {
+  if (!isObj(json) || json.version !== 1) throw new Error("코칭 자료 형식이 달라요.");
+  const need = ["outcome", "metrics", "trials", "curves", "consistency", "fast_vs_slow", "peers", "video", "meta"];
+  for (const k of need) if (!(k in json)) throw new Error(`코칭 자료에 ${k} 칸이 없어요.`);
+  if (!Array.isArray(json.metrics) || !isObj(json.trials) || !isObj(json.peers) || !isObj(json.curves)) {
+    throw new Error("코칭 자료 형식이 달라요.");
+  }
+  for (const m of json.metrics) {
+    if (!isObj(m) || typeof m.code !== "string" || typeof m.name !== "string" || typeof m.candidate !== "boolean") {
+      throw new Error("코칭 자료의 지표 정의 형식이 달라요.");
+    }
+  }
+  return json as unknown as CoachData;
+}
+
+// 성공한 Promise만 캐시. 실패하면 캐시를 비워 다음 호출에서 다시 받기(loadChainRef의 실패 고착 반복 방지)
+const coachCache = new Map<MotionType, Promise<CoachData>>();
+export function loadCoach(motion: MotionType): Promise<CoachData> {
+  const hit = coachCache.get(motion);
+  if (hit) return hit;
+  const p = fetch(`/data/coach/${motion}.json`)
+    .then((r) => {
+      if (!r.ok) throw new Error("코칭 자료를 불러오지 못했어요.");
+      return r.json();
+    })
+    .then(parseCoach);
+  coachCache.set(motion, p);
+  p.catch(() => {
+    if (coachCache.get(motion) === p) coachCache.delete(motion);
+  });
+  return p;
+}
+
+// ---------- 분포 ----------
+
+// 시행 단위 값 목록. excludeAthlete 선수의 시행은 모두 뺌
+function trialValues(data: CoachData, code: string, excludeAthlete?: string | null): number[] {
+  const out: number[] = [];
+  for (const t of Object.values(data.trials)) {
+    if (excludeAthlete != null && t.athlete === excludeAthlete) continue;
+    const v = t.v[code];
+    if (Number.isFinite(v)) out.push(v);
+  }
+  return out;
+}
+
+// 표본 SD (n − 1)
+function sampleSd(xs: number[]): number {
+  if (xs.length < 2) return NaN;
+  const m = xs.reduce((a, b) => a + b, 0) / xs.length;
+  return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / (xs.length - 1));
+}
+
+// 시행 단위 백분위(0~100). 그 선수의 시행은 분포에서 모두 뺌. 값 · 분포가 없으면 null
+export function percentileFor(
+  data: CoachData,
+  code: string,
+  value: number | null | undefined,
+  opts: { excludeAthlete?: string | null } = {},
+): number | null {
+  if (value == null || !Number.isFinite(value)) return null;
+  const p = percentileOf(trialValues(data, code, opts.excludeAthlete), value);
+  return Number.isFinite(p) ? p : null;
+}
+
+// 빠른 쪽 방향 기준 백분위. dir −1 지표는 작을수록 높은 백분위
+const dirPercentile = (p: number, dir: 1 | -1) => (dir > 0 ? p : 100 - p);
+
+// ---------- 한국어 조사 (components/TrialViewer.tsx subjectParticle · hasBatchim 이전) ----------
+
+// 숫자 · 영문 끝 글자의 받침 여부 (읽는 소리 기준: 일 · 삼 · 육 · 칠 · 팔 · 공, 엘 · 엠 · 엔 · 알)
+const DIGIT_BATCHIM = new Set(["0", "1", "3", "6", "7", "8"]);
+const LATIN_BATCHIM = new Set(["l", "m", "n", "r"]);
+
+// 조사를 붙일 끝 글자. 괄호 · 공백 · 기호는 건너뜀 ("외회전(레이백)" → "백")
+function lastSounding(word: string): string {
+  for (let i = word.length - 1; i >= 0; i--) {
+    const ch = word[i];
+    if (/[가-힣0-9A-Za-z]/.test(ch)) return ch;
+  }
+  return "";
+}
+
+// 받침 유무
+export function hasBatchim(word: string): boolean {
+  const ch = lastSounding(word);
+  if (!ch) return false;
+  const code = ch.charCodeAt(0);
+  if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 !== 0;
+  if (/[0-9]/.test(ch)) return DIGIT_BATCHIM.has(ch);
+  return LATIN_BATCHIM.has(ch.toLowerCase());
+}
+
+// 이/가
+export function subjectParticle(word: string): string {
+  return hasBatchim(word) ? "이" : "가";
+}
+
+// 은/는
+export function topicParticle(word: string): string {
+  return hasBatchim(word) ? "은" : "는";
+}
+
+// ---------- 금지어 ----------
+
+// 인과 · 처방 · 평가로 읽히는 낱말. 선수 사이 연관만 말하기 위함(REPORT 「한계」)
+export const BANNED_WORDS = ["원인", "때문", "오릅니다", "오를", "개선", "새어 나갑니다", "새어", "향상", "효과"];
+// 동작 지표 문구에서만 금지. 약점 지도(lib/weakness.ts)의 "약점"과 구분
+export const METRIC_ONLY_BANNED = ["약점"];
+
+export function findBannedWords(text: string, opts: { metric?: boolean } = {}): string[] {
+  const words = opts.metric === false ? BANNED_WORDS : [...BANNED_WORDS, ...METRIC_ONLY_BANNED];
+  return words.filter((w) => text.includes(w));
+}
+
+export function assertNoBannedWords(text: string, opts: { metric?: boolean } = {}): void {
+  const hit = findBannedWords(text, opts);
+  if (hit.length) throw new Error(`금지어 ${hit.join(", ")}: ${text}`);
+}
+
+// ---------- 숫자 표시 ----------
+
+const UNIT_SUFFIX: Record<string, string> = {
+  deg: "°",
+  "deg/s": "°/s",
+  fraction: "",
+};
+
+// 값 + 단위 표시. 크기에 따라 소수 자리 조정
+export function formatValue(v: number, unit: string): string {
+  const a = Math.abs(v);
+  const digits = a >= 100 ? 0 : a >= 10 ? 1 : 2;
+  const suffix = unit in UNIT_SUFFIX ? UNIT_SUFFIX[unit] : ` ${unit}`;
+  return `${v.toFixed(digits)}${suffix}`;
+}
+
+// ---------- 점검 순위 ----------
+
+// 설명용으로만 쓰고 순위에서 뺄 지표. 결과 바로 앞 단계라 연관이 크게 나오는 것(REPORT B 참고 · 「한계」, 조율자 결정)
+// - thorax_distal_transfer_fp_br: 몸통 → 던지는 어깨 에너지 = 팔로 들어가는 에너지
+// - upper_arm_speed_mag_swing_max_velo_x: 리드 팔 위팔 각속도 = 배트 속도 직전 단계
+// energy.joints에서 cue:false인 것도 같은 이유로 뺌(REPORT E 「코칭 문구」 불가)
+export const EXPLAIN_ONLY = ["thorax_distal_transfer_fp_br", "upper_arm_speed_mag_swing_max_velo_x"];
+
+function explainOnly(data: CoachData, code: string): boolean {
+  return EXPLAIN_ONLY.includes(code) || !!data.energy?.joints.some((j) => j.code === code && !j.cue);
+}
+
+// 점검 대상 지표: B 통과 · 후보 · 설명용 아님
+export function cueMetrics(data: CoachData): MetricDef[] {
+  return data.metrics.filter((m) => m.candidate && m.assoc?.pass === true && !explainOnly(data, m.code));
+}
+
+export type CueCopy = {
+  title: string;
+  trend: string;
+  current: string;
+  reference: string;
+  within: string | null;
+  tail: string;
+};
+
+export type CueItem = {
+  code: string;
+  name: string;
+  unit: string;
+  value: number;
+  // 빠른 쪽 방향 기준 백분위(0~100). 낮을수록 빠른 선수 경향과 멂
+  percentile: number;
+  // (값 − 중앙값) / SD × dir. 음수 = 빠른 선수 경향보다 낮음
+  score: number;
+  median: number;
+  // 빠른 쪽 방향 상위 25% 경계(dir +1이면 75번째, −1이면 25번째 백분위 값). 평가 대신 보여 줄 기준
+  target: number;
+  tier: Tier;
+  dir: 1 | -1;
+  withinSame: boolean | null;
+  event: string | null;
+  part: string;
+  evidence: MetricDef["evidence"];
+  copy: CueCopy;
+};
+
+type CueBase = Omit<CueItem, "copy">;
+
+const TAIL = "선수 사이 비교예요. 바꾸면 얼마나 달라지는지는 알 수 없어요.";
+
+// 점검 문구. 해요체, 인과 표현 없음. 모든 문장은 금지어 검사 통과해야 함
+export function cueCopy(item: CueBase, outcome: { name: string }, n: number): CueCopy {
+  const size = item.dir > 0 ? "큰" : "작은";
+  const p = Math.round(item.percentile);
+  const rank = p < 50 ? `하위 ${Math.max(p, 1)}%` : `상위 ${Math.max(100 - p, 1)}%`;
+  const copy: CueCopy = {
+    title: item.name,
+    trend:
+      `${outcome.name}${subjectParticle(outcome.name)} 빠른 선수일수록 ${item.name}${subjectParticle(item.name)} ${size} 경향이 있었어요 ` +
+      `(측정 선수 ${n}명, 연관 ${item.tier})`,
+    current: `지금 ${formatValue(item.value, item.unit)} · 측정 선수 중 빠른 쪽 방향 기준 ${rank}예요`,
+    reference: `참고 기준은 측정 선수 중 빠른 쪽 상위 25% 선이에요 (${formatValue(item.target, item.unit)})`,
+    within: item.withinSame ? "같은 선수 안에서도 같은 방향이었어요" : null,
+    tail: TAIL,
+  };
+  for (const s of Object.values(copy)) if (s) assertNoBannedWords(s);
+  return copy;
+}
+
+// 지표 한 개의 점검 항목. 값 · 분포가 없으면 null
+function cueBase(data: CoachData, m: MetricDef, value: number | undefined, excludeAthlete: string | null): CueBase | null {
+  const a = m.assoc;
+  if (!a || value == null || !Number.isFinite(value)) return null;
+  const xs = trialValues(data, m.code, excludeAthlete);
+  const med = quantile(xs, 0.5);
+  const sd = sampleSd(xs);
+  if (!Number.isFinite(med) || !(sd > 0)) return null;
+  return {
+    code: m.code,
+    name: m.name,
+    unit: m.unit,
+    value,
+    percentile: dirPercentile(percentileOf(xs, value), a.dir),
+    score: ((value - med) / sd) * a.dir,
+    median: med,
+    target: quantile(xs, a.dir > 0 ? 0.75 : 0.25),
+    tier: a.tier,
+    dir: a.dir,
+    withinSame: a.within ? a.within.same_sign : null,
+    event: m.event,
+    part: m.part,
+    evidence: m.evidence,
+  };
+}
+
+// 점검해 볼 부분 순위. 빠른 선수 경향보다 낮은(점수 음수) 지표만, 낮은 순
+// trialIdOrValues가 시행 ID면 그 선수 시행을 분포에서 뺌(excludeAthlete로 덮어쓰기 가능)
+export function rankCues(
+  data: CoachData,
+  trialIdOrValues: string | Record<string, number>,
+  opts: { excludeAthlete?: string | null; limit?: number } = {},
+): CueItem[] {
+  let values: Record<string, number>;
+  let exclude = opts.excludeAthlete ?? null;
+  if (typeof trialIdOrValues === "string") {
+    const t = data.trials[trialIdOrValues];
+    if (!t) return [];
+    values = t.v;
+    if (opts.excludeAthlete === undefined) exclude = t.athlete;
+  } else {
+    values = trialIdOrValues;
+  }
+  const limit = opts.limit ?? 3;
+  return cueMetrics(data)
+    .map((m) => cueBase(data, m, values[m.code], exclude))
+    .filter((c): c is CueBase => c !== null && c.score < 0)
+    .sort((a, b) => a.score - b.score)
+    .slice(0, limit)
+    .map((c) => ({ ...c, copy: cueCopy(c, data.outcome, data.n_athletes) }));
+}
+
+// ---------- 타구 (타격) ----------
+
+export type BattedResult = {
+  // 타구 속도 ~ 배트 속도 기울기(mph/mph). 설명용
+  evSlope: { slope: number; ci: [number, number] };
+  // 추정 발사각(°). 모델 미통과 · 입력 없음이면 null
+  launchAngle: number | null;
+};
+
+// 타구 설명. 발사각 = 절편 + 어택 앵글 계수 × attack_angle_contact_x(deg) + 깊이 계수 × poi_z_in(HitTrax 인치)
+// 시행 v의 contact_depth는 키 대비 비율(fraction)이라 단위가 달라 쓰지 않음
+export function battedBall(
+  data: CoachData,
+  values: { attack_angle_contact_x?: number | null; poi_z_in?: number | null },
+): BattedResult | null {
+  const b = data.batted;
+  if (!b) return null;
+  const aa = values.attack_angle_contact_x;
+  const depth = values.poi_z_in;
+  const ok = b.la_model.pass && aa != null && Number.isFinite(aa) && depth != null && Number.isFinite(depth);
+  const c = b.la_model.coef;
+  return {
+    evSlope: { slope: b.ev_slope.slope, ci: b.ev_slope.ci },
+    launchAngle: ok ? c.intercept + c.attack_angle * (aa as number) + c.contact_depth * (depth as number) : null,
+  };
+}
+
+// ---------- 에너지 경로 (투구) ----------
+
+export type EnergyItem = EnergyJoint & {
+  value: number | null;
+  fastMedian: number | null;
+  percentile: number | null;
+};
+
+// 관절별 에너지(J/kg)와 빠른 쪽 중앙값 · 백분위. 타격 · 없는 시행이면 null
+export function energyPath(
+  data: CoachData,
+  trialId: string,
+  opts: { excludeAthlete?: string | null } = {},
+): EnergyItem[] | null {
+  const t = data.trials[trialId];
+  if (!data.energy || !t) return null;
+  const exclude = opts.excludeAthlete === undefined ? t.athlete : opts.excludeAthlete;
+  return data.energy.joints.map((j) => {
+    const v = t.v[j.code];
+    const value = Number.isFinite(v) ? v : null;
+    const fm = data.energy!.fast_median[j.code];
+    return {
+      ...j,
+      value,
+      fastMedian: Number.isFinite(fm) ? fm : null,
+      percentile: percentileFor(data, j.code, value, { excludeAthlete: exclude }),
+    };
+  });
+}
+
+// ---------- 비슷한 더 좋은 선수 ----------
+
+export type PeerDiff = {
+  code: string;
+  name: string;
+  unit: string;
+  mine: number;
+  theirs: number;
+  diff: number;
+  // 차이 / 시행 분포 SD. 크기 비교용
+  z: number;
+  text: string;
+};
+
+export type PeerItem = Peer & { diffs: PeerDiff[] };
+
+// 비슷한 체격 · 동작이면서 결과가 더 좋은 선수(최대 3명)와 B 통과 지표 차이 상위 3개
+export function peersFor(data: CoachData, trialId: string): PeerItem[] {
+  const me = data.trials[trialId];
+  if (!me) return [];
+  const pass = data.metrics.filter((m) => m.assoc?.pass);
+  const sd = new Map(pass.map((m) => [m.code, sampleSd(trialValues(data, m.code))]));
+  const o = data.outcome;
+  return (data.peers[trialId] ?? [])
+    .filter((p) => p.athlete !== me.athlete)
+    .slice(0, 3)
+    .map((p) => {
+      const them = data.trials[p.trial];
+      const diffs: PeerDiff[] = [];
+      for (const m of pass) {
+        const a = me.v[m.code], b = them?.v[m.code];
+        const s = sd.get(m.code)!;
+        if (!Number.isFinite(a) || b === undefined || !Number.isFinite(b) || !(s > 0) || a === b) continue;
+        const d = b - a;
+        const who = `${o.name} ${formatValue(p.outcome, o.unit)} 선수`;
+        const text =
+          `${who}${topicParticle(who)} ${m.name}${subjectParticle(m.name)} 지금보다 ` +
+          `${formatValue(Math.abs(d), m.unit)} ${d > 0 ? "컸어요" : "작았어요"}`;
+        assertNoBannedWords(text);
+        diffs.push({ code: m.code, name: m.name, unit: m.unit, mine: a, theirs: b, diff: d, z: d / s, text });
+      }
+      diffs.sort((x, y) => Math.abs(y.z) - Math.abs(x.z));
+      return { ...p, diffs: diffs.slice(0, 3) };
+    });
+}
+
+// ---------- 영상 지표 ----------
+
+// 영상 지표 값. pipeline/coach/analyze.py video()와 같은 정의(chain-ref 이벤트 기준 시각 ms)
+// foot_to_hand_ms = −footMs, foot_to_pelvis45_ms = pelvisTurn − footMs
+type Timing = { footMs: number | null; pelvisTurn: number | null };
+const VIDEO_VALUE: Record<string, (t: Timing) => number | null> = {
+  foot_to_hand_ms: (t) => (t.footMs === null ? null : -t.footMs),
+  foot_to_pelvis45_ms: (t) => (t.footMs === null || t.pelvisTurn === null ? null : t.pelvisTurn - t.footMs),
+};
+
+const finiteOrNull = (v: number | null | undefined) => (v != null && Number.isFinite(v) ? v : null);
+
+export type VideoCue = {
+  code: string;
+  name: string;
+  unit: string;
+  value: number;
+  percentile: number;
+  median: number;
+  tier: Tier;
+  dir: 1 | -1;
+  withinSame: boolean | null;
+  n: number;
+  copy: { title: string; trend: string; current: string; tail: string };
+};
+
+// 영상 지표 문구. H 통과 지표만. 분포는 chain-ref 행 중 코칭 자료 시행(이벤트 검사 통과)만
+// data는 통과 여부(video.metrics[].assoc) 확인용
+export function videoCues(metrics: SessionMetrics, motion: MotionType, rows: RefRow[], data: CoachData): VideoCue[] {
+  const mine: Timing = { footMs: finiteOrNull(metrics.footMs), pelvisTurn: finiteOrNull(metrics.turnMs?.pelvis) };
+  const pre = `${motion}-`;
+  const pool = rows.filter((r) => r.id.startsWith(pre) && data.trials[r.id]);
+  const out: VideoCue[] = [];
+  for (const vm of data.video.metrics) {
+    const f = VIDEO_VALUE[vm.code];
+    if (!vm.assoc.pass || !f) continue;
+    const value = f(mine);
+    if (value === null) continue;
+    const ref = pool.flatMap((r) => {
+      const x = f({ footMs: finiteOrNull(r.footMs), pelvisTurn: finiteOrNull(r.pelvisTurn) });
+      return x === null ? [] : [{ x, athlete: data.trials[r.id].athlete }];
+    });
+    if (!ref.length) continue;
+    const xs = ref.map((r) => r.x);
+    const n = new Set(ref.map((r) => r.athlete)).size;
+    const percentile = dirPercentile(percentileOf(xs, value), vm.assoc.dir);
+    const p = Math.round(percentile);
+    const rank = p < 50 ? `하위 ${Math.max(p, 1)}%` : `상위 ${Math.max(100 - p, 1)}%`;
+    const o = data.outcome.name;
+    const copy = {
+      title: vm.name,
+      trend:
+        `${o}${subjectParticle(o)} 빠른 선수일수록 이 시간이 ${vm.assoc.dir > 0 ? "긴" : "짧은"} 경향이 있었어요 ` +
+        `(측정 선수 ${n}명, 연관 ${vm.assoc.tier})`,
+      current: `지금 ${formatValue(value, vm.unit)} · 측정 선수 중 빠른 쪽 방향 기준 ${rank}예요`,
+      tail: TAIL,
+    };
+    for (const s of Object.values(copy)) assertNoBannedWords(s);
+    out.push({
+      code: vm.code,
+      name: vm.name,
+      unit: vm.unit,
+      value,
+      percentile,
+      median: quantile(xs, 0.5),
+      tier: vm.assoc.tier,
+      dir: vm.assoc.dir,
+      withinSame: vm.assoc.within ? vm.assoc.within.same_sign : null,
+      n,
+      copy,
+    });
+  }
+  return out;
+}
