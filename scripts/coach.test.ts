@@ -417,13 +417,12 @@ test("trialCurve: 국면 경계 · 보간 · 부호 · kg 나눔 (합성 시행)
   assert.equal(trialCurve(left, "pelvis_angle_z", "pitch", d)![0], -700);
 });
 
-test("trialCurve: 이벤트 없음 · 창 밖 · 채널 없음이면 null, 결측 많은 국면은 NaN", () => {
+test("trialCurve: 이벤트 없음 · 채널 없음이면 null, 결측 많은 국면은 NaN", () => {
   const d = DATA.pitch;
   const { peak_knee_height: _pkh, ...noPkh } = PITCH_EV;
   void _pkh;
   assert.equal(trialCurve(linearTrial("R", noPkh), "elbow_angle_x", "pitch", d), null);
-  assert.equal(trialCurve(linearTrial("R", { ...PITCH_EV, peak_knee_height: -1500 }), "elbow_angle_x", "pitch", d), null);
-  assert.equal(trialCurve(linearTrial("R", { ...PITCH_EV, ball_release: 500 }), "elbow_angle_x", "pitch", d), null);
+  // 창 밖 국면은 곡선 전체를 버리지 않고 그 국면만 NaN(F7, 아래 시험)
   assert.equal(trialCurve(linearTrial("R", PITCH_EV), "no_such", "pitch", d), null);
   // 데이터에 띠가 없는 열은 null
   assert.equal(trialCurve(linearTrial("R", PITCH_EV), "t_ms", "pitch", d), null);
@@ -439,6 +438,25 @@ test("trialCurve: 이벤트 없음 · 창 밖 · 채널 없음이면 null, 결�
   }
   const c = trialCurve(tr, "elbow_angle_x", "pitch", d)!;
   assert.ok(Number.isFinite(c[50]) && Number.isNaN(c[150]) && Number.isFinite(c[250]));
+});
+
+// F7: 기록 밖 국면만 NaN(pipeline/coach/curves.py resample: a < t[0] 또는 b > t[-1]인 국면만 건너뜀)
+test("F7 trialCurve: 첫 · 끝 국면이 기록 밖이면 그 국면만 NaN, 나머지 국면 값은 그대로", () => {
+  const d = DATA.pitch;
+  const full = trialCurve(linearTrial("R", PITCH_EV), "elbow_angle_x", "pitch", d)!;
+  const seg = (c: Float64Array, p: number) => Array.from(c.subarray(p * CURVE_POINTS, (p + 1) * CURVE_POINTS));
+  // 첫 국면 시작(다리 최고점)이 기록 시작보다 앞: 0번 국면만 NaN
+  const early = trialCurve(linearTrial("R", { ...PITCH_EV, peak_knee_height: -1500 }), "elbow_angle_x", "pitch", d);
+  assert.ok(early, "첫 국면만 창 밖이면 곡선 유지");
+  assert.equal(early.length, 3 * CURVE_POINTS);
+  assert.ok(seg(early, 0).every(Number.isNaN));
+  assert.deepEqual(seg(early, 1), seg(full, 1));
+  assert.deepEqual(seg(early, 2), seg(full, 2));
+  // 끝 국면 끝(릴리스)이 기록 끝보다 뒤: 2번 국면만 NaN
+  const late = trialCurve(linearTrial("R", { ...PITCH_EV, ball_release: 500 }), "elbow_angle_x", "pitch", d);
+  assert.ok(late, "끝 국면만 창 밖이면 곡선 유지");
+  assert.ok(seg(late, 2).every(Number.isNaN));
+  assert.ok(seg(late, 0).every(Number.isFinite) && seg(late, 1).every(Number.isFinite));
 });
 
 test("trialCurve: 타격은 앞발 고정 − 400 ms → 앞발 고정 → 임팩트 (202점)", () => {
