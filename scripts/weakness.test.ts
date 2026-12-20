@@ -76,6 +76,15 @@ test("문턱 전에는 표시 없음: 코스 50, 구종 100", () => {
   assert.equal(p.ready, false);
 });
 
+test("구종 문턱 경계: 정확히 100스윙(헛스윙 · 맞힌 스윙 각 5개 이상)이면 열림, 99면 닫힘", () => {
+  const p100 = estimateCells(PITCH_KEYS, [50, 30, 20], [2, 20, 3], "pitch");
+  assert.deepEqual([p100.swings, p100.whiffs, p100.swings - p100.whiffs], [100, 25, 75]);
+  assert.equal(p100.ready, true);
+  const p99 = estimateCells(PITCH_KEYS, [50, 30, 19], [2, 20, 3], "pitch");
+  assert.deepEqual([p99.swings, p99.whiffs, p99.swings - p99.whiffs], [99, 25, 74]);
+  assert.equal(p99.ready, false);
+});
+
 test("헛스윙이 0개면 칸 차이를 말하지 않음", () => {
   const z = estimateCells(ZONE_KEYS, [8, 7, 6, 7, 8, 6, 6, 6, 6], [0, 0, 0, 0, 0, 0, 0, 0, 0], "zone");
   assert.equal(z.ready, false);

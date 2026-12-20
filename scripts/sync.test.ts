@@ -114,6 +114,26 @@ test("D2b 묶음 업로드: 뒤 묶음이 실패해도 앞 묶음은 saved 표�
   assert.deepEqual(saved, [0, 1]);
 });
 
+test("A2 묶음 업로드: 행 거부로 실패한 묶음만 한 행씩 다시 올리고 다음 묶음 계속, 사유는 첫 거부. 거부 아닌 실패는 멈춤", async () => {
+  const items = Array.from({ length: 6 }, (_, i) => i);
+  const saved: number[] = [];
+  const calls: number[][] = [];
+  // 1 · 4는 DB가 거부하는 행. 5가 혼자 올라가면 네트워크 실패(거부 아님)
+  const push = async (part: number[]) => {
+    calls.push(part);
+    const bad = part.find((x) => x === 1 || x === 4);
+    if (bad !== undefined) return { error: `bad-${bad}`, sent: 0, rejected: true };
+    return { error: null, sent: part.length };
+  };
+  const res = await pushInBatches(items, 3, push, async (part) => void saved.push(...part));
+  assert.deepEqual(res, { pushed: 4, error: null, rejected: "bad-1" });
+  assert.deepEqual(saved, [0, 2, 3, 5]);
+  assert.deepEqual(calls, [[0, 1, 2], [0], [1], [2], [3, 4, 5], [3], [4], [5]]);
+
+  const stop = await pushInBatches(items, 3, async (part) => (part.includes(1) ? { error: "net", sent: 0 } : { error: null, sent: part.length }), async () => {});
+  assert.deepEqual(stop, { pushed: 0, error: "net" });
+});
+
 test("G4 묶음 업로드: pushed는 실제로 올린 개수(업로드 직전 지워 건너뛴 기록 제외)", async () => {
   const items = Array.from({ length: 5 }, (_, i) => i);
   // 묶음마다 1개씩 지워져 건너뜀(마지막 묶음 1개는 통째로 건너뜀)

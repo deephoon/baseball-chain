@@ -36,21 +36,43 @@ export function mergePulled(current: Map<string, SessionRecord>, pulled: Session
   return pulled.filter((r) => !tombs.has(r.id) && current.get(r.id)?.cloud !== "local");
 }
 
-// size개씩 올림. 성공한 묶음마다 onSaved. 실패하면 멈추고 이유 반환(앞 묶음 표시는 남음)
+// size개씩 올림. 성공한 묶음마다 onSaved
+// 행 거부(push가 rejected: true로 알림 = 값 · 권한 문제로 DB가 받지 않은 행)로 묶음이 실패하면 그 묶음만 한 행씩 다시 올림
+// → 정상 행은 저장, 거부 행은 건너뛰고 다음 묶음 계속. rejected = 첫 거부 사유(거부가 없으면 칸 없음)
+// 행 거부가 아닌 실패(네트워크 · 서버)는 거기서 멈추고 error 반환(앞 묶음 표시는 남음)
 // pushed는 push가 알린 실제로 보낸 개수의 합(올리기 직전 지워 건너뛴 항목 제외)
 export async function pushInBatches<R>(
   items: R[],
   size: number,
-  push: (part: R[]) => Promise<{ error: string | null; sent: number }>,
+  push: (part: R[]) => Promise<{ error: string | null; sent: number; rejected?: boolean }>,
   onSaved: (part: R[]) => Promise<void>,
-): Promise<{ pushed: number; error: string | null }> {
+): Promise<{ pushed: number; error: string | null; rejected?: string }> {
   let pushed = 0;
+  let rejected: string | undefined;
+  const done = (error: string | null) => (rejected === undefined ? { pushed, error } : { pushed, error, rejected });
   for (let i = 0; i < items.length; i += size) {
     const part = items.slice(i, i + size);
-    const { error, sent } = await push(part);
-    if (error) return { pushed, error };
-    await onSaved(part);
-    pushed += sent;
+    const r = await push(part);
+    if (!r.error) {
+      await onSaved(part);
+      pushed += r.sent;
+      continue;
+    }
+    if (!r.rejected) return done(r.error);
+    // 한 행만 든 묶음은 다시 보내도 같은 결과
+    const singles = part.length > 1 ? part : [];
+    if (!singles.length) rejected ??= r.error;
+    for (const item of singles) {
+      const one = await push([item]);
+      if (!one.error) {
+        await onSaved([item]);
+        pushed += one.sent;
+      } else if (one.rejected) {
+        rejected ??= one.error;
+      } else {
+        return done(one.error);
+      }
+    }
   }
-  return { pushed, error: null };
+  return done(null);
 }

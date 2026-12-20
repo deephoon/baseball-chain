@@ -5,10 +5,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assertNoBannedWords } from "../lib/coach.ts";
-import { COACH_COPY, COMMAND_MIN, cloudLines, commandSummary, nextCloudNote, noCueDetail, padCounts, politeReason, tempoVerdict, type TempoInput } from "../lib/field.ts";
+import { COACH_COPY, COMMAND_MIN, cloudLines, commandSummary, nextCloudNote, noCueDetail, padCounts, politeReason, tempoVerdict, whiffCellView, type TempoInput } from "../lib/field.ts";
 import type { Stats } from "../lib/obp.ts";
 import type { SessionRecord } from "../lib/session.ts";
-import type { CommandCell } from "../lib/weakness.ts";
+import { ZONE_KEYS, estimateCells, type CommandCell } from "../lib/weakness.ts";
 
 // 10~90% = 100~200, 25~75% = 125~175
 const ST: Stats = { n: 100, min: 50, p10: 100, p25: 125, med: 150, p75: 175, p90: 200, max: 260 };
@@ -172,4 +172,20 @@ test("현장 화면 소스: 인과 · 처방 낱말과 합니다체 화면 문�
     for (const w of ["원인", "때문", "오릅니다", "오를", "개선", "새어", "향상", "효과"]) assert.ok(!src.includes(w), `${f}: ${w}`);
     assert.ok(!/습니다|합니다|입니다/.test(src), `${f}: 합니다체`);
   }
+});
+
+test("A5 whiffCellView: 지도가 열려도 스윙 0칸은 비율 없음(—) · 많음/적음 표시 없음, 열리기 전에는 모든 칸 비율 없음", () => {
+  const n = [0, 7, 6, 7, 8, 6, 6, 6, 6];
+  const w = [0, 6, 0, 1, 1, 0, 1, 1, 1];
+  const map = estimateCells(ZONE_KEYS, n, w, "zone");
+  assert.equal(map.ready, true);
+  const empty = map.cells[0];
+  assert.ok(empty.shrunk > 0, "당긴 값은 0칸에도 있음");
+  assert.deepEqual(whiffCellView(empty, true), { rate: null, flag: null });
+  // 판정 식이 0칸에 표시를 붙이더라도 화면에는 없음
+  assert.deepEqual(whiffCellView({ ...empty, flag: "weak" }, true), { rate: null, flag: null });
+  const hot = map.cells[1];
+  assert.equal(hot.flag, "weak");
+  assert.deepEqual(whiffCellView(hot, true), { rate: hot.shrunk, flag: "weak" });
+  assert.deepEqual(whiffCellView(hot, false), { rate: null, flag: null });
 });

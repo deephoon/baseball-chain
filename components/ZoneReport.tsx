@@ -3,10 +3,11 @@
 // 존 리포트: 타자는 칸 · 구종별 헛스윙 약점 · 강점 지도, 투수는 노린 칸별 제구 지도
 // 약점 · 강점 규칙과 문턱은 lib/weakness.ts(검증: pipeline/statcast/REPORT.md). 남과 비교하지 않음
 // 표시 규칙(R-05): 지도가 열리기 전(스윙 수 미달 · 헛스윙이나 맞힌 스윙 MIN_EACH개 미만)에는 칸 비율 · 색 · 배지 없이 스윙 수만
+// 열린 뒤: 지도 머리에 근거 라벨(계산) 하나(R-01). 스윙 0칸은 비율 대신 "—" · 표시 없음(lib/field.ts whiffCellView)
 // 화면 구성(시안 9분할 존 요약 패널): 지도 | 누적 기록 · 판정 표본 진행 · 헛스윙이 많은/적은 칸
 
 import { Fragment, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { COMMAND_MIN, commandSummary, politeReason } from "@/lib/field";
+import { COMMAND_MIN, commandSummary, politeReason, whiffCellView } from "@/lib/field";
 import { prefsServerSnapshot, prefsSnapshot, subscribePrefs } from "@/lib/prefs";
 import { recordsError, recordsServerSnapshot, recordsSnapshot, subscribeRecords } from "@/lib/session";
 import { HM_RAMP, heatRampIndex } from "@/lib/viz";
@@ -83,14 +84,19 @@ export default function ZoneReport() {
 // ---------- 타자: 헛스윙 지도 ----------
 
 function WhiffView({ map }: { map: WhiffMap }) {
-  const weak = map.cells.filter((c) => c.flag === "weak");
-  const strong = map.cells.filter((c) => c.flag === "strong");
+  const weak = map.cells.filter((c) => whiffCellView(c, map.ready).flag === "weak");
+  const strong = map.cells.filter((c) => whiffCellView(c, map.ready).flag === "strong");
   const zone = map.dim === "zone";
   const name = (c: MapCell) => (zone ? zoneName(c.key as (typeof ZONE_GRID)[number]) : PITCH_LABEL[c.key]);
   const contacts = map.swings - map.whiffs;
   return (
     <div className="grid gap-5 tablet:grid-cols-2 tablet:items-start">
       <div className="flex flex-col gap-2">
+        {map.ready && (
+          <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3">
+            <EvidenceBadge kind="계산" /> 칸 숫자는 모두 내 평균 쪽으로 당겨 계산한 헛스윙률이에요.
+          </p>
+        )}
         {zone ? (
           <Axes label="코스별 헛스윙 지도">
             {map.cells.map((c) => (
@@ -112,7 +118,7 @@ function WhiffView({ map }: { map: WhiffMap }) {
             <span className="inline-flex items-center gap-1.5">
               <Swatch style={FLAG_STYLE.strong} /> 헛스윙이 적은 칸
             </span>
-            <span>숫자 = 내 평균 쪽으로 당긴 헛스윙률</span>
+            {map.cells.some((c) => c.swings === 0) && <span>— = 스윙 기록 없음</span>}
           </p>
         ) : (
           <p className="text-[11px] text-ink-3">지도가 열리기 전에는 칸마다 스윙 수만 보여 줘요.</p>
@@ -162,14 +168,14 @@ function WhiffView({ map }: { map: WhiffMap }) {
 }
 
 function WhiffCell({ c, ready, name, showName = false }: { c: MapCell; ready: boolean; name: string; showName?: boolean }) {
-  const flag = ready ? c.flag : null;
-  const label = `${name}: 스윙 ${c.swings}개${ready ? `, 헛스윙률 ${pct(c.shrunk)}` : ""}${flag === "weak" ? ", 헛스윙이 많은 칸" : flag === "strong" ? ", 헛스윙이 적은 칸" : ""}`;
+  const { rate, flag } = whiffCellView(c, ready);
+  const label = `${name}: 스윙 ${c.swings}개${rate !== null ? `, 헛스윙률 ${pct(rate)}` : ready ? ", 스윙 기록 없음" : ""}${flag === "weak" ? ", 헛스윙이 많은 칸" : flag === "strong" ? ", 헛스윙이 적은 칸" : ""}`;
   return (
     <div role="img" aria-label={label} className={cx(CELL, "min-h-[64px] py-2", !flag && "bg-card")} style={flag ? FLAG_STYLE[flag] : undefined}>
       {showName && <span className="text-[11px] text-ink-2">{name}</span>}
       {ready ? (
         <>
-          <span className="font-mono text-[16px] font-bold tabular-nums leading-tight text-ink">{pct(c.shrunk)}</span>
+          <span className={cx("font-mono text-[16px] font-bold tabular-nums leading-tight", rate === null ? "text-ink-3" : "text-ink")}>{rate === null ? "—" : pct(rate)}</span>
           <span className="text-[11px] text-ink-3">
             <span className="font-mono tabular-nums">{c.swings}</span>스윙
           </span>

@@ -21,6 +21,11 @@
 // 5. 공개 클라우드 함수(saveCloud, syncCloud, removeRecord의 클라우드 단계)는 reject하지 않음.
 //    잠금 거부 · 인증 · 네트워크 실패 모두 { ok: false, reason }으로 끝남(화면이 "저장 중"에 멈추지 않게)
 //    removeRecord의 reject는 기기 지우기 실패 때뿐
+//    잠금 안 Supabase 요청은 하나마다 시간 제한(CLOUD_TIMEOUT_MS). 응답이 없어도 잠금이 풀리고 시간 초과 사유로 끝남
+// 결정 · 한계
+// - 0003_reps.sql의 plate_x · plate_z · launch_angle_deg는 장비 CSV 가져오기 단계용. 지금은 toRow · CSV에 넣지 않음
+// - 잠금 요청이 거부되는 환경(탭 안 큐로 대체)의 탭 사이 순서 미보장은 받아들인 한계(HTTPS · localhost 전제)
+// - 시간 초과로 끊은 요청이 이미 서버에 닿았으면 서버에서는 늦게 처리될 수 있음(잠금 밖 순서는 보장 못 함)
 
 import type { ChainKey, ChainResult } from "./chain";
 import type { MotionKind, Side } from "./pose";
@@ -141,12 +146,12 @@ const STORE = "reps";
 // 지운 기록 표시(키 = id, at = 지운 때 stamp). 클라우드에서도 지워질 때까지 남김
 const TOMBS = "tombstones";
 type Tomb = { id: string; at?: string };
-// 기기 전용 표시(키 = 이름). 예전 기록 이전 완료 여부
+// 기기 전용 표시(키 = 이름). 예전 기록 이전에서 본 id 목록(예전 판은 완료 여부 true)
 const META = "meta";
 const LEGACY_DONE = "legacyMigrated";
 // 1 → 2: tombstones 추가. 2 → 3: meta 추가. 기존 데이터는 그대로 둠
 const DB_VERSION = 3;
-// 예전 localStorage 기록(500개 상한). 한 번만 옮기고(완료 표시는 meta) localStorage는 지우기 시도
+// 예전 localStorage 기록(500개 상한). 키가 있을 때마다 새 id만 옮기고(본 id는 meta) localStorage는 지우기 시도
 const LEGACY_KEY = "bc.videoSessions.v1";
 
 // rev · tombstone 표시값. 시각(ISO) + 임의 꼬리라서 같은 밀리초에 두 번 써도 서로 다름(같음 비교로 판단)
@@ -244,8 +249,13 @@ function isLegacyRecord(v: unknown): v is SessionRecord {
   return typeof r === "object" && r !== null && typeof r.id === "string" && r.id !== "" && typeof r.createdAt === "string";
 }
 
-// 예전 기록 이전. 완료 표시 확인 · 옮기기 · 완료 표시를 한 트랜잭션에서 처리 → 한 번만 실행
-// 이미 있는 id는 덮지 않음(그 뒤 고친 기록 보존). localStorage 지우기 실패는 무시(완료 표시가 재실행 막음)
+// 예전 기록 이전. 키가 남아 있으면 완료 표시와 관계없이 다시 확인
+// (업데이트 전 탭이 이전 뒤 같은 키에 새 기록을 쓸 수 있음)
+// 옮기는 것: 기기에 없고 tombstone도 없고 앞선 이전에서 본 적 없는 id. 이미 있는 id는 덮지 않음(기기 쪽 유지)
+// 본 id는 meta(LEGACY_DONE)에 목록으로 남김 → 지운 뒤 tombstone이 사라져도 예전 키의 사본으로 되살리지 않음
+// 예전 완료 표시(true, 목록 없음)는 기기 · tombstone 기준만 적용
+// 확인 · 옮기기 · 본 id 기록을 한 트랜잭션에서 처리. 실패하면 키를 지우지 않음(다음 로드에서 다시 시도)
+// localStorage 지우기 실패는 무시(본 id 목록이 같은 기록 재이전 막음)
 async function migrateLegacy(): Promise<void> {
   let raw: string | null = null;
   try {
@@ -261,22 +271,23 @@ async function migrateLegacy(): Promise<void> {
     parsed = null;
   }
   const list = (Array.isArray(parsed) ? parsed : []).filter(isLegacyRecord);
-  await write([STORE, META], (t) => {
+  await write([STORE, TOMBS, META], (t) => {
     const meta = t.objectStore(META);
-    const done = meta.get(LEGACY_DONE);
-    done.onsuccess = () => {
-      if (done.result) return;
-      const s = t.objectStore(STORE);
-      const keys = s.getAllKeys();
-      keys.onsuccess = () => {
-        const have = new Set(keys.result as string[]);
-        for (const r of list) {
-          if (have.has(r.id)) continue;
-          have.add(r.id);
-          s.put(normalize(r));
-        }
-        meta.put(true, LEGACY_DONE);
-      };
+    const s = t.objectStore(STORE);
+    const prev = meta.get(LEGACY_DONE);
+    const keys = s.getAllKeys();
+    const tombs = t.objectStore(TOMBS).getAllKeys();
+    // 같은 트랜잭션 요청은 낸 순서대로 끝남. 마지막이 끝나면 셋 다 준비됨
+    tombs.onsuccess = () => {
+      const seen = new Set(Array.isArray(prev.result) ? (prev.result as string[]) : []);
+      const skip = new Set([...(keys.result as string[]), ...(tombs.result as string[]), ...seen]);
+      for (const r of list) {
+        seen.add(r.id);
+        if (skip.has(r.id)) continue;
+        skip.add(r.id);
+        s.put(normalize(r));
+      }
+      meta.put([...seen], LEGACY_DONE);
     };
   });
   try {
@@ -514,9 +525,9 @@ async function client(): Promise<Cloud | null> {
 async function ensureUser(): Promise<{ sb: Cloud | null; error: string | null }> {
   const sb = await client();
   if (!sb) return { sb: null, error: "클라우드 설정이 없습니다." };
-  const { data } = await sb.auth.getSession();
+  const { data } = await timed(() => sb.auth.getSession());
   if (data.session) return { sb, error: null };
-  const { error } = await sb.auth.signInAnonymously();
+  const { error } = await timed(() => sb.auth.signInAnonymously());
   if (error) return { sb: null, error: "클라우드 저장이 아직 켜지지 않았습니다(익명 로그인 꺼짐)." };
   return { sb, error: null };
 }
@@ -547,24 +558,65 @@ async function cloudQueue<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-// 표가 없거나(0002 미실행) 새 칸이 없으면(0003 미실행) 준비 안 됨으로 안내
+// 클라우드 요청 하나의 시간 제한. 잠금 안 요청이 응답하지 않아도 잠금이 풀리게 함(다른 탭 · 화면이 "저장 중"에 멈추지 않게)
+const CLOUD_TIMEOUT_MS = 15_000;
+let cloudTimeoutMs = CLOUD_TIMEOUT_MS;
+// 시험 전용 시간 제한(ms). 없으면 기본값
+export function setCloudTimeoutForTest(ms?: number): void {
+  cloudTimeoutMs = ms ?? CLOUD_TIMEOUT_MS;
+}
+class CloudTimeout extends Error {}
+const TIMEOUT_REASON = "클라우드 응답이 없어 작업을 중단했습니다(다음에 다시 시도).";
+
+// run에 취소 신호를 넘겨 실행. 시간 초과면 CloudTimeout으로 끝내고 신호를 끊음
+// PostgREST 요청은 abortSignal로 실제 요청도 끊김. 인증 호출(getSession · signInAnonymously)은 취소 API가 없어 기다리기만 멈춤
+async function timed<T>(run: (signal: AbortSignal) => PromiseLike<T>): Promise<T> {
+  const ac = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      // 거부를 먼저 정해 취소 응답(AbortError)보다 앞서게 함
+      reject(new CloudTimeout());
+      ac.abort();
+    }, cloudTimeoutMs);
+  });
+  try {
+    return await Promise.race([run(ac.signal), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// 오류 code로 사유 판단. message 글자는 보지 않음(check · RLS 메시지에도 표 이름이 들어감)
+// 42P01 · PGRST205 = 표 없음(0002 미실행), PGRST204 = 칸 없음(0003 미실행)
+// 22xxx 값 형식 · 23xxx 제약(23514 check 등) = 그 행 값 문제, 42501 = 권한(RLS), PGRST3xx = 로그인 토큰 문제
 function cloudReason(e: { code?: string; message: string }, fallback: string): string {
-  if (e.code === "PGRST204") return "클라우드 표가 최신이 아닙니다(0003 마이그레이션 필요).";
-  const missing = e.code === "42P01" || e.code === "PGRST205" || /video_sessions/.test(e.message);
-  return missing ? "클라우드 저장소가 아직 준비되지 않았습니다." : fallback;
+  const code = e.code ?? "";
+  if (code === "PGRST204") return "클라우드 표가 최신이 아닙니다(0003 마이그레이션 필요).";
+  if (code === "42P01" || code === "PGRST205") return "클라우드 저장소가 아직 준비되지 않았습니다.";
+  if (code.startsWith("22") || code.startsWith("23")) return "클라우드가 받지 않는 값이 있어 그 기록은 올리지 못했습니다(값 확인 필요).";
+  if (code === "42501" || code.startsWith("PGRST3")) return "클라우드 권한이 없어 올리지 못했습니다(로그인 상태 확인).";
+  return fallback;
+}
+
+// DB가 그 행만 거부한 오류(값 · 권한). 같은 묶음의 다른 행은 올라갈 수 있음
+function rowRejected(e: { code?: string }): boolean {
+  const code = e.code ?? "";
+  return code.startsWith("22") || code.startsWith("23") || code === "42501";
 }
 
 // 업로드(클라우드 행을 만드는 유일한 경로, 불변 조건 1). cloudQueue 안에서만 부름
 // ids 기록을 네트워크 호출 직전에 기기에서 다시 읽어 올림. 지웠거나 tombstone이 있는 id는 건너뜀
 // 성공하면 보낸 rev 기준 saved 표시(표시 실패는 무시: local로 남아 다음 동기화가 다시 올림)
-// 반환: 실패 이유(error), 실제로 보낸 개수(sent, 건너뛴 id 제외), 응답 대기 중 기기에서 지워진 개수(gone)
-async function upload(sb: Cloud, ids: string[], fallback: string): Promise<{ error: string | null; sent: number; gone: number }> {
+// 반환: 실패 이유(error), 행 거부 여부(rejected), 실제로 보낸 개수(sent, 건너뛴 id 제외), 응답 대기 중 기기에서 지워진 개수(gone)
+// 시간 초과는 CloudTimeout throw
+async function upload(sb: Cloud, ids: string[], fallback: string): Promise<{ error: string | null; rejected: boolean; sent: number; gone: number }> {
   const recs = await readUploadable(ids);
-  if (!recs.length) return { error: null, sent: 0, gone: 0 };
-  const { error } = await sb.from("video_sessions").upsert(recs.map(toRow));
-  if (error) return { error: cloudReason(error, fallback), sent: 0, gone: 0 };
+  if (!recs.length) return { error: null, rejected: false, sent: 0, gone: 0 };
+  const { error } = await timed((signal) => sb.from("video_sessions").upsert(recs.map(toRow)).abortSignal(signal));
+  if (error) return { error: cloudReason(error, fallback), rejected: rowRejected(error), sent: 0, gone: 0 };
   const gone = await markSaved(recs).catch(() => 0);
-  return { error: null, sent: recs.length, gone };
+  return { error: null, rejected: false, sent: recs.length, gone };
 }
 
 // 클라우드에 올림(앞선 클라우드 작업 뒤 차례로). target은 id만 씀: 올리는 값은 차례가 왔을 때의 기기 기록
@@ -580,8 +632,8 @@ export function saveCloud(target: { id: string }): Promise<CloudResult> {
       const { error: e, sent, gone } = await upload(sb, [target.id], "클라우드 저장에 실패했습니다.");
       if (e) return { ok: false, reason: e };
       return sent && !gone ? { ok: true } : { ok: true, skipped: "deleted" };
-    } catch {
-      return { ok: false, reason: fail };
+    } catch (e) {
+      return { ok: false, reason: e instanceof CloudTimeout ? TIMEOUT_REASON : fail };
     }
   }).catch((): CloudResult => ({ ok: false, reason: fail }));
 }
@@ -599,12 +651,13 @@ async function deleteCloud(ids?: string[]): Promise<boolean> {
   try {
     const sb = await client();
     if (!sb) return false;
-    const { data } = await sb.auth.getSession();
+    const { data } = await timed(() => sb.auth.getSession());
     if (!data.session) return false;
     const tombs = await readTombs(ids);
     for (let i = 0; i < tombs.length; i += PUSH_BATCH) {
       const part = tombs.slice(i, i + PUSH_BATCH);
-      const { error } = await sb.from("video_sessions").delete().in("id", part.map((t) => t.id));
+      const ids = part.map((t) => t.id);
+      const { error } = await timed((signal) => sb.from("video_sessions").delete().in("id", ids).abortSignal(signal));
       if (error) return false;
       await write([TOMBS], (t) => {
         const s = t.objectStore(TOMBS);
@@ -641,7 +694,7 @@ async function syncOnce(): Promise<SyncResult> {
     // 탭 메모리 사본(cache)이 아니라 IndexedDB에서 읽음(다른 탭이 방금 저장한 기록 포함)
     await ensureLoaded();
     const hasPending = (await readUploadable()).length > 0;
-    const { data } = await sb.auth.getSession();
+    const { data } = await timed(() => sb.auth.getSession());
     if (!data.session && !hasPending) return { ok: true, pushed: 0, pulled: 0 };
     const { sb: user, error } = await ensureUser();
     if (!user) return { ok: false, reason: error ?? "클라우드에 연결하지 못했습니다." };
@@ -650,7 +703,7 @@ async function syncOnce(): Promise<SyncResult> {
 
     // 올릴 대상은 삭제 처리 뒤 기기에서 다시 계산. 묶음마다 upload가 호출 직전에 한 번 더 읽음
     const pending = (await readUploadable()).map((r) => r.id);
-    const { pushed, error: pushError } = await pushInBatches(
+    const { pushed, error: pushError, rejected } = await pushInBatches(
       pending,
       PUSH_BATCH,
       (part) => upload(user, part, "기기 기록을 클라우드에 올리지 못했습니다."),
@@ -660,20 +713,25 @@ async function syncOnce(): Promise<SyncResult> {
 
     const rows: Row[] = [];
     for (let from = 0; ; from += PAGE) {
-      const { data: page, error: e } = await user
-        .from("video_sessions")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .order("id")
-        .range(from, from + PAGE - 1);
+      const { data: page, error: e } = await timed((signal) =>
+        user
+          .from("video_sessions")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, from + PAGE - 1)
+          .abortSignal(signal),
+      );
       if (e) return { ok: false, reason: cloudReason(e, "클라우드 기록을 읽지 못했습니다.") };
       rows.push(...((page ?? []) as Row[]));
       if (!page || page.length < PAGE) break;
     }
     await mergeRemote(rows.map(fromRow));
+    // 거부된 행은 기기에 local로 남음. 받아 오기까지 마친 뒤 첫 거부 사유로 알림
+    if (rejected) return { ok: false, reason: rejected };
     return { ok: true, pushed, pulled: rows.length };
-  } catch {
-    return { ok: false, reason: "네트워크 문제로 클라우드와 맞추지 못했습니다." };
+  } catch (e) {
+    return { ok: false, reason: e instanceof CloudTimeout ? TIMEOUT_REASON : "네트워크 문제로 클라우드와 맞추지 못했습니다." };
   }
 }
 

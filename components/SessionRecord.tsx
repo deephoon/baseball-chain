@@ -4,7 +4,7 @@
 // 나중에 "동작 지표 ↔ 결과"를 개인 단위로 나란히 볼 수 있음
 // 영상은 저장하지 않음. 추정 지표와 입력값만 저장(R-02)
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ChainResult } from "@/lib/chain";
 import { politeReason } from "@/lib/field";
 import type { MotionKind, Side } from "@/lib/pose";
@@ -39,8 +39,9 @@ const OUTCOME_OPTS: { value: SwingOutcome; label: string }[] = [
 ];
 
 type Unit = "kmh" | "mph";
-// saved.deleted = 저장 대기 중 '내 기록'에서 지워 클라우드 업로드를 건너뜀(다시 누르면 같은 id로 다시 만듦)
-type Status = { kind: "idle" } | { kind: "saving" } | { kind: "saved"; cloud: boolean; reason?: string; deleted?: boolean } | { kind: "failed" };
+// saving = 기기 저장 중(버튼 잠금은 이때만). saved = 기기 저장 끝, cloud는 클라우드 단계
+// cloud: pending 올리는 중 · done 완료 · failed 실패(reason) · deleted 저장 대기 중 '내 기록'에서 지워 업로드 건너뜀(다시 누르면 같은 id로 다시 만듦)
+type Status = { kind: "idle" } | { kind: "saving" } | { kind: "saved"; cloud: "pending" | "done" | "failed" | "deleted"; reason?: string } | { kind: "failed" };
 
 const SOURCE_LABEL: Record<OutcomeSource, string> = {
   radar: "스피드건",
@@ -52,7 +53,7 @@ const SOURCE_LABEL: Record<OutcomeSource, string> = {
 // 저장 버튼 문구: 처음 · 저장 중 · 지운 뒤(다시 저장) · 저장 뒤(고친 내용 저장)
 function saveLabel(s: Status): string {
   if (s.kind === "saving") return "저장 중…";
-  if (s.kind === "saved") return s.deleted ? "다시 저장" : "고친 내용 저장";
+  if (s.kind === "saved") return s.cloud === "deleted" ? "다시 저장" : "고친 내용 저장";
   return "기록 저장";
 }
 
@@ -95,6 +96,8 @@ export default function SessionRecord({
   const [zone, setZone] = useState<Zone | null>(null);
   const [outcome, setOutcome] = useState<SwingOutcome>("none");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  // 마지막 저장 번호. 앞 저장의 클라우드 결과가 늦게 와도 뒤 저장 상태를 덮지 않게 함
+  const saveSeq = useRef(0);
 
   const parse = (s: string, key: keyof typeof OUTCOME_RANGE): { v: number | null; bad: boolean } => {
     if (!s.trim()) return { v: null, bad: false };
@@ -119,6 +122,7 @@ export default function SessionRecord({
     showContext && zone ? { setting: null, zone, pitchType: null, swingResult: outcome === "none" ? null : outcome, contactQuality: null, intendedZone: null } : undefined;
 
   const save = async () => {
+    const seq = ++saveSeq.current;
     setStatus({ kind: "saving" });
     const rec: Rec = {
       id,
@@ -154,14 +158,18 @@ export default function SessionRecord({
       setStatus({ kind: "failed" });
       return;
     }
+    // 기기 저장이 끝나면 바로 알리고 버튼을 풂. 클라우드 결과는 뒤에 덧붙임(앞선 클라우드 작업 대기 · 시간 제한까지 걸릴 수 있음)
+    if (seq === saveSeq.current) setStatus({ kind: "saved", cloud: "pending" });
     // 완료 표시(saved)는 saveCloud가 기기 기록이 그대로일 때만 함. 저장 중 '내 기록'에서 지우면 되살리지 않고 건너뜀(skipped)
     // 클라우드 호출이 예외로 끝나도 기기 기록은 저장됨 → 기기에만 저장으로 안내
+    let next: Status;
     try {
       const c = await saveCloud(stored);
-      setStatus(!c.ok ? { kind: "saved", cloud: false, reason: c.reason } : c.skipped ? { kind: "saved", cloud: false, deleted: true } : { kind: "saved", cloud: true });
+      next = !c.ok ? { kind: "saved", cloud: "failed", reason: c.reason } : c.skipped ? { kind: "saved", cloud: "deleted" } : { kind: "saved", cloud: "done" };
     } catch {
-      setStatus({ kind: "saved", cloud: false, reason: "클라우드 작업 중 오류가 생겼어요." });
+      next = { kind: "saved", cloud: "failed", reason: "클라우드 작업 중 오류가 생겼어요." };
     }
+    if (seq === saveSeq.current) setStatus(next);
   };
 
   const unitLabel = unit === "kmh" ? "km/h" : "mph";
@@ -266,9 +274,13 @@ export default function SessionRecord({
         </Button>
         <span role="status" aria-live="polite" className="text-sup text-ink-3">
           {status.kind === "saved" &&
-            (status.cloud ? (
+            (status.cloud === "pending" ? (
+              <span>
+                <span className="font-semibold text-ink">이 기기에 저장했어요</span> · 클라우드에 올리는 중…
+              </span>
+            ) : status.cloud === "done" ? (
               <span className="text-ink">저장했어요 · 이 기기와 클라우드</span>
-            ) : status.deleted ? (
+            ) : status.cloud === "deleted" ? (
               <span>저장하는 동안 지운 기록이라 클라우드에 올리지 않았어요.</span>
             ) : (
               <span>

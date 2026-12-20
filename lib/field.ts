@@ -6,7 +6,7 @@
 import { hasBatchim } from "./coach";
 import { judgeRange, type RangeStatus, type Stats } from "./obp";
 import type { SessionRecord } from "./session";
-import type { CommandCell } from "./weakness";
+import type { CommandCell, MapCell } from "./weakness";
 
 export type FieldMotion = "pitch" | "swing";
 
@@ -136,6 +136,15 @@ export function padCounts(records: readonly SessionRecord[], role: "batter" | "p
     if (key) out[key] = (out[key] ?? 0) + 1;
   }
   return out;
+}
+
+// ---------- 타자 헛스윙 지도 ----------
+
+// 칸 표시값. 지도가 열렸고 스윙이 있는 칸만 당긴 헛스윙률(rate) · 많음/적음 표시(flag)
+// 스윙 0칸은 내 평균 쪽으로 당긴 값만 남아 기록처럼 보이므로 rate null(화면 "—"), 표시 없음
+export function whiffCellView(c: MapCell, ready: boolean): { rate: number | null; flag: MapCell["flag"] } {
+  if (!ready || c.swings === 0) return { rate: null, flag: null };
+  return { rate: c.shrunk, flag: c.flag };
 }
 
 // ---------- 투수 제구 지도 ----------

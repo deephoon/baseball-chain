@@ -4,7 +4,7 @@
 
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
-import { IDBFactory } from "fake-indexeddb";
+import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
 import type { SessionRecord } from "../lib/session.ts";
 
 type Session = typeof import("../lib/session.ts");
@@ -60,7 +60,16 @@ function device(opts: { legacy?: unknown; removeThrows?: boolean; denyLocks?: bo
 function fakeCloud() {
   const rows = new Map<string, Row>();
   let session: object | null = { user: { id: "u1" } };
-  const calls = { upsert: 0, del: 0, select: 0, getSession: 0, signIn: 0 };
+  // aborted = 요청 취소 신호(abortSignal)가 끊긴 횟수
+  const calls = { upsert: 0, del: 0, select: 0, getSession: 0, signIn: 0, aborted: 0 };
+  // PostgREST 요청 흉내. abortSignal(신호)을 붙일 수 있고, 신호가 끊기면 aborted를 셈. 응답은 hooks가 정함
+  const req = <T,>(p: Promise<T>) =>
+    Object.assign(p, {
+      abortSignal(s: AbortSignal) {
+        s.addEventListener("abort", () => calls.aborted++, { once: true });
+        return p;
+      },
+    });
   // n = 그 요청이 몇 번째인지(1부터). getSession · signIn은 인증 지연 · 실패 주입용
   const hooks: {
     upsert: (rows: Row[], n: number) => Promise<Err>;
@@ -83,28 +92,37 @@ function fakeCloud() {
       },
     },
     from: () => ({
-      upsert: async (r: Row | Row[]) => {
-        const list = (Array.isArray(r) ? r : [r]).map((x) => structuredClone(x));
-        const e = await hooks.upsert(list, ++calls.upsert);
-        if (!e) for (const x of list) rows.set(x.id, x);
-        return { error: e };
-      },
+      upsert: (r: Row | Row[]) =>
+        req(
+          (async () => {
+            const list = (Array.isArray(r) ? r : [r]).map((x) => structuredClone(x));
+            const e = await hooks.upsert(list, ++calls.upsert);
+            if (!e) for (const x of list) rows.set(x.id, x);
+            return { error: e };
+          })(),
+        ),
       delete: () => ({
-        in: async (_col: string, ids: string[]) => {
-          const e = await hooks.del(ids, ++calls.del);
-          if (!e) for (const id of ids) rows.delete(id);
-          return { error: e };
-        },
+        in: (_col: string, ids: string[]) =>
+          req(
+            (async () => {
+              const e = await hooks.del(ids, ++calls.del);
+              if (!e) for (const id of ids) rows.delete(id);
+              return { error: e };
+            })(),
+          ),
       }),
       select: () => {
         const q = {
           order: () => q,
-          range: async (a: number, b: number) => {
-            // 서버가 읽은 시점의 행. 응답은 hooks.select가 끝난 뒤 도착
-            const snap = [...rows.values()].sort((x, y) => (x.created_at < y.created_at ? 1 : -1)).slice(a, b + 1);
-            const e = await hooks.select(++calls.select);
-            return e ? { data: null, error: e } : { data: snap.map((x) => structuredClone(x)), error: null };
-          },
+          range: (a: number, b: number) =>
+            req(
+              (async () => {
+                // 서버가 읽은 시점의 행. 응답은 hooks.select가 끝난 뒤 도착
+                const snap = [...rows.values()].sort((x, y) => (x.created_at < y.created_at ? 1 : -1)).slice(a, b + 1);
+                const e = await hooks.select(++calls.select);
+                return e ? { data: null, error: e } : { data: snap.map((x) => structuredClone(x)), error: null };
+              })(),
+            ),
         };
         return q;
       },
@@ -722,10 +740,17 @@ test("G6 받아 오기 페이지 나누기: 클라우드가 한 번에 1000건�
     t.select = () => {
       const q = select();
       const range = q.range;
-      q.range = async (a: number, b: number) => {
+      // 취소 신호(abortSignal)는 원래 요청에 그대로 넘김
+      q.range = (a: number, b: number) => {
         ranges.push([a, b]);
-        const res = await range(a, b);
-        return res.data ? { ...res, data: res.data.slice(0, 1000) } : res;
+        const inner = range(a, b);
+        const cut = inner.then((res) => (res.data ? { ...res, data: res.data.slice(0, 1000) } : res));
+        return Object.assign(cut, {
+          abortSignal(s: AbortSignal) {
+            inner.abortSignal(s);
+            return cut;
+          },
+        }) as typeof inner;
       };
       return q;
     };
@@ -801,6 +826,172 @@ test("H1 가드: 잠금 거부 뒤 클라우드 작업은 탭 안 큐로 차례 
   assert.equal(syncResult.ok, true);
   assert.equal(lockRequests.count, requestsAfterFirst, "거부된 잠금을 다시 요청함");
   assert.deepEqual([after.local, after.cloud, after.tombs], [[], [], []]);
+});
+
+// ---------- 6차수 A1: 이전 완료 뒤 예전 키에 새로 쓴 기록 ----------
+
+const LEGACY = "bc.videoSessions.v1";
+const notes = (list: SessionRecord[]) => list.map((r) => [r.id, r.note]).sort();
+
+// tombstone이 모두 사라질 때까지 대기(클라우드 삭제 완료 확인용)
+async function untilNoTombs() {
+  for (let i = 0; i < 3000; i++) {
+    if ((await raw("tombstones")).length === 0) return;
+    await new Promise((r) => setTimeout(r, 1));
+  }
+  throw new Error("기다리다 시간 초과: tombstone 비우기");
+}
+
+test("A1 재현: 이전 완료 뒤 업데이트 전 탭이 예전 키에 쓴 새 기록을 다음 로드에서 옮기고 키를 지움(이미 있는 id는 기기 쪽 유지)", async () => {
+  const ls = device({ legacy: [legacy("old-1", "v1")] });
+  await open(null);
+  ls.set(LEGACY, JSON.stringify([legacy("stale-B", "새 기록"), legacy("old-1", "예전 값")]));
+  const again = await open(null);
+  console.log("A1 ids", notes(again.recordsSnapshot()), "legacy key", ls.get(LEGACY) ?? "(removed)");
+  assert.deepEqual(notes(again.recordsSnapshot()), [["old-1", "v1"], ["stale-B", "새 기록"]]);
+  assert.equal(ls.has(LEGACY), false);
+});
+
+test("A1 가드: 이전한 뒤 지운 기록은 tombstone이 클라우드 삭제로 사라진 뒤 예전 키에 다시 써도 되살아나지 않음", async () => {
+  const ls = device({ legacy: [legacy("old-1", "v1")] });
+  const c = fakeCloud();
+  const m = await open(c);
+  await m.removeRecord("old-1");
+  await untilNoTombs();
+  // 업데이트 전 탭이 메모리에 남은 예전 목록 + 새 기록을 다시 씀
+  ls.set(LEGACY, JSON.stringify([legacy("stale-B", "새 기록"), legacy("old-1", "예전 값")]));
+  const again = await open(c);
+  console.log("A1 guard ids", notes(again.recordsSnapshot()));
+  assert.deepEqual(notes(again.recordsSnapshot()), [["stale-B", "새 기록"]]);
+  assert.equal(ls.has(LEGACY), false);
+});
+
+test("A1 가드: 옮기기(IndexedDB 쓰기)가 실패하면 예전 키를 지우지 않고, 다음 로드에서 옮김", async () => {
+  const ls = device({ legacy: [legacy("old-1", "v1")] });
+  const put = mock.method(IDBObjectStore.prototype, "put", () => {
+    throw new DOMException("디스크 가득", "QuotaExceededError");
+  });
+  try {
+    const m = await open(null);
+    assert.deepEqual(m.recordsSnapshot(), []);
+    assert.equal(ls.has(LEGACY), true, "옮기기 실패인데 예전 키를 지움");
+  } finally {
+    put.mock.restore();
+  }
+  const again = await open(null);
+  assert.deepEqual(notes(again.recordsSnapshot()), [["old-1", "v1"]]);
+  assert.equal(ls.has(LEGACY), false);
+});
+
+// ---------- 6차수 A2: DB가 거부하는 행 하나가 묶음 전체를 막음 ----------
+
+const CHECK_REASON = "클라우드가 받지 않는 값이 있어 그 기록은 올리지 못했습니다(값 확인 필요).";
+
+test("A2 재현: check · RLS 위반 행이 있어도 같은 묶음 · 뒤 묶음의 정상 기록은 올라가고, 거부된 행만 기기에 local로 남음(사유 = 첫 거부)", { timeout: 60_000 }, async () => {
+  device();
+  const c = fakeCloud();
+  const m = await open(null);
+  for (let i = 0; i < 250; i++) await m.upsertLocal(rec(`b-${String(i).padStart(3, "0")}`));
+  m.setCloudClientForTest(c.sb as never);
+  // 첫 묶음(0~199)에 check 위반 1행, 둘째 묶음(200~249)에 RLS 위반 1행
+  const check = { message: 'new row for relation "video_sessions" violates check constraint "video_sessions_rep_index_check"', code: "23514" };
+  const rls = { message: 'new row violates row-level security policy for table "video_sessions"', code: "42501" };
+  c.hooks.upsert = async (list) => (list.some((r) => r.id === "b-005") ? check : list.some((r) => r.id === "b-210") ? rls : null);
+  const s = await m.syncCloud();
+  const after = await state(c);
+  const local = after.local.filter((r) => r.cloud === "local").map((r) => r.id).sort();
+  console.log("A2", JSON.stringify(s), "cloud", after.cloud.length, "local", local);
+  assert.equal(after.cloud.length, 248);
+  assert.deepEqual(local, ["b-005", "b-210"]);
+  assert.equal(after.local.filter((r) => r.cloud === "saved").length, 248);
+  assert.deepEqual(s, { ok: false, reason: CHECK_REASON });
+  // 다음 동기화: 정상 기록은 다시 보내지 않고, 거부된 두 행만 다시 시도
+  const before = c.calls.upsert;
+  await after.m.syncCloud();
+  assert.equal(c.calls.upsert - before, 3, "거부 행 2개가 든 묶음 1번 + 한 행씩 2번");
+});
+
+test("A2 가드: 행 거부가 아닌 실패(네트워크 · 서버)는 한 행씩 다시 보내지 않고 거기서 멈춤", async () => {
+  device();
+  const c = fakeCloud();
+  const m = await open(null);
+  for (const id of ["a", "b", "c"]) await m.upsertLocal(rec(id));
+  m.setCloudClientForTest(c.sb as never);
+  c.hooks.upsert = async () => ({ message: "upstream timeout", code: "" });
+  const s = await m.syncCloud();
+  assert.deepEqual([s.ok, c.calls.upsert, c.rows.size], [false, 1, 0]);
+});
+
+test("A2 saveCloud: check 위반은 '저장소 준비 안 됨'이 아니라 값 확인 사유로 끝나고 기록은 local로 남음", async () => {
+  device();
+  const c = fakeCloud();
+  const m = await open(c);
+  c.hooks.upsert = async () => ({ message: 'new row for relation "video_sessions" violates check constraint "x"', code: "23514" });
+  const r = await m.saveCloud(await m.upsertLocal(rec(ID)));
+  assert.deepEqual(r, { ok: false, reason: CHECK_REASON });
+  const after = await state(c);
+  assert.deepEqual(after.local.map((x) => x.cloud), ["local"]);
+});
+
+test("A4 cloudReason: 사유는 오류 code로 판단(메시지에 표 이름이 있어도 check · RLS를 '준비 안 됨'으로 안내하지 않음)", async () => {
+  device();
+  const c = fakeCloud();
+  const m = await open(c);
+  const cases: [string, string][] = [
+    ["42P01", "클라우드 저장소가 아직 준비되지 않았습니다."],
+    ["PGRST205", "클라우드 저장소가 아직 준비되지 않았습니다."],
+    ["PGRST204", "클라우드 표가 최신이 아닙니다(0003 마이그레이션 필요)."],
+    ["23514", CHECK_REASON],
+    ["42501", "클라우드 권한이 없어 올리지 못했습니다(로그인 상태 확인)."],
+    ["PGRST301", "클라우드 권한이 없어 올리지 못했습니다(로그인 상태 확인)."],
+    ["57014", "클라우드 저장에 실패했습니다."],
+  ];
+  const got: [string, string][] = [];
+  for (const [code] of cases) {
+    c.hooks.upsert = async () => ({ message: `relation "video_sessions" error ${code}`, code });
+    const r = await m.saveCloud(await m.upsertLocal(rec(ID)));
+    got.push([code, r.ok ? "ok" : r.reason]);
+  }
+  console.log("A4", got);
+  assert.deepEqual(got, cases);
+});
+
+// ---------- 6차수 A3: 잠금 안 클라우드 요청의 시간 제한 ----------
+
+const TIMEOUT = { ok: false, reason: "클라우드 응답이 없어 작업을 중단했습니다(다음에 다시 시도)." };
+
+test("A3 재현: 앞선 클라우드 요청(동기화 select)이 응답하지 않아도 시간 제한 뒤 잠금이 풀려 saveCloud가 끝나고, 요청은 취소 신호를 받음", async () => {
+  device();
+  const c = fakeCloud();
+  const m = await open(c);
+  m.setCloudTimeoutForTest(50);
+  c.hooks.select = (n) => (n === 1 ? new Promise<Err>(() => {}) : Promise.resolve(null));
+  const sync = m.syncCloud();
+  await until(() => c.calls.select === 1, "sync select");
+  const save = m.saveCloud(await m.upsertLocal(rec(ID)));
+  const r = await Promise.race([save, new Promise((res) => setTimeout(() => res("pending after 2s"), 2000))]);
+  const s = await Promise.race([sync, new Promise((res) => setTimeout(() => res("pending after 2s"), 2000))]);
+  console.log("A3", r, JSON.stringify(s), "aborted", c.calls.aborted);
+  assert.deepEqual(r, { ok: true });
+  assert.deepEqual(s, TIMEOUT);
+  assert.equal(c.calls.aborted, 1);
+});
+
+test("A3 가드: 인증(getSession) · 업로드 응답이 없으면 saveCloud가 시간 초과 사유로 끝나고 기록은 local로 남음, 다음 작업은 진행", async () => {
+  device();
+  const c = fakeCloud();
+  const m = await open(c);
+  m.setCloudTimeoutForTest(50);
+  const never = () => new Promise<never>(() => {});
+  const late = (p: Promise<unknown>) => Promise.race([p, new Promise((res) => setTimeout(() => res("pending after 2s"), 2000))]);
+  c.hooks.getSession = (n) => (n === 1 ? never() : Promise.resolve());
+  const a = await late(m.saveCloud(await m.upsertLocal(rec(ID))));
+  c.hooks.upsert = (_r, n) => (n === 1 ? never() : Promise.resolve(null));
+  const b = await late(m.saveCloud({ id: ID }));
+  console.log("A3 guard", a, b);
+  assert.deepEqual([a, b], [TIMEOUT, TIMEOUT]);
+  assert.deepEqual((await state(c)).local.map((x) => x.cloud), ["local"]);
+  assert.deepEqual(await m.saveCloud({ id: ID }), { ok: true });
 });
 
 // ---------- 가드: 무작위 섞기(속성 시험) ----------
