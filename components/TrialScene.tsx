@@ -18,7 +18,7 @@ import { COP_ALONG, footPrefix, forceSigns, SOLE_BELOW_MARKER } from "@/lib/grf"
 import { buildRig, mid, sides, type Pose, type Shape, type V3 } from "@/lib/rig";
 
 const COLD = new THREE.Color("#3b82f6");
-const WARM = new THREE.Color("#facc15");
+const WARM = new THREE.Color("#f6c445");
 const HOT = new THREE.Color("#ef4444");
 const UP = new THREE.Vector3(0, 1, 0);
 const N_PER_BW = 0.35;

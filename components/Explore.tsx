@@ -145,6 +145,7 @@ export default function Explore({ rows }: { rows: TrialRow[] }) {
               onBlur={() => query !== q && set({ q: query.trim() || null })}
               placeholder="선수·기록 번호 검색"
               aria-label="선수 또는 기록 번호 검색"
+              data-global-search
               className="min-h-10 w-44 rounded-lg border border-line-strong bg-raised px-3 text-sm text-ink placeholder:text-ink-3 sm:min-h-8 sm:py-1"
             />
           </form>
@@ -240,7 +241,7 @@ function TrialCard({ r, range }: { r: TrialRow; range?: [number, number] }) {
       className="group flex h-full flex-col gap-3 rounded-card border border-line bg-surface p-4 transition-[background-color,border-color,transform] duration-150 ease-out hover:border-line-strong hover:bg-raised active:scale-[0.99]"
     >
       <div className="flex items-center justify-between">
-        <Badge tone={pitch ? "violet" : "amber"}>{pitch ? "투구" : "타격"}</Badge>
+        <Badge tone={pitch ? "brand" : "neutral"}>{pitch ? "투구" : "타격"}</Badge>
         <span className="font-mono text-xs text-ink-3">{r.id.replace(/^(pitch|swing)-/, "#")}</span>
       </div>
       <div>

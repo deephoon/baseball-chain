@@ -14,8 +14,10 @@ import {
   zeroLabel,
   type Trial,
 } from "@/lib/trial";
+import { SEG } from "@/lib/viz";
 
-export const CHAIN_COLORS = ["#8b5cf6", "#c026d3", "#ec4899", "#f97316", "#facc15"];
+// 골반 → 몸통 → 위팔 → 팔뚝 → 손 분절 색(크림슨 → 골드)
+export const CHAIN_COLORS = [SEG.pelvis, SEG.torso, SEG.upperArm, SEG.forearm, SEG.hand];
 
 type Props = {
   trial: Trial;
@@ -130,7 +132,7 @@ export default function EnergyChart({ trial, currentMs, onSeek }: Props) {
       backgroundColor: "transparent",
       animation: false,
       grid: { left: 48, right: 20, top: topPadding, bottom: 42 },
-      textStyle: { fontFamily: "var(--font-geist-sans), var(--font-noto-kr), system-ui, sans-serif" },
+      textStyle: { fontFamily: '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", system-ui, sans-serif' },
       tooltip: {
         trigger: "axis" as const,
         confine: true,

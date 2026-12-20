@@ -20,6 +20,7 @@ import {
 } from "@/lib/chain";
 import { LEVEL_LABELS } from "@/lib/levels";
 import { kmh } from "@/lib/trial";
+import { CHAIN4 } from "@/lib/viz";
 import {
   BONES,
   checkQuality,
@@ -50,7 +51,7 @@ const KEY_LABEL: Record<MotionKind, Record<ChainKey, string>> = {
   swing: { pelvis: "골반", torso: "몸통(어깨선)", arm: "앞팔", hand: "손" },
   pitch: { pelvis: "골반", torso: "몸통(어깨선)", arm: "팔꿈치 펴짐", hand: "손" },
 };
-const KEY_COLOR: Record<ChainKey, string> = { pelvis: "#7c3aed", torso: "#db2777", arm: "#f97316", hand: "#facc15" };
+const KEY_COLOR: Record<ChainKey, string> = CHAIN4;
 const EVENT_LABEL: Record<MotionKind, string> = { swing: "손 최고 속도 시점", pitch: "릴리스(추정)" };
 const EVENT_SHORT: Record<MotionKind, string> = { swing: "손 최고 속도 시점", pitch: "릴리스(추정)" };
 const MAX_SECONDS = 10; // 긴 영상도 동작 구간(약 1.3초)만 정밀 분석함
@@ -292,7 +293,7 @@ export default function VideoDiagnosis() {
                     <div className="flex flex-col gap-2.5" aria-live="polite">
                       <div className="h-2 overflow-hidden rounded-full bg-raised">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-heat-1 via-heat-3 to-heat-4 transition-[width] duration-150 ease-out"
+                          className="h-full rounded-full bg-gradient-to-r from-brand to-gold transition-[width] duration-150 ease-out"
                           style={{ width: `${(stage.done / Math.max(1, stage.total)) * 100}%` }}
                         />
                       </div>
@@ -343,8 +344,8 @@ function DropZone({ onPick }: { onPick: (f: File | null) => void }) {
         onPick(e.dataTransfer.files[0] ?? null);
       }}
       className={cx(
-        "group flex cursor-pointer flex-col items-center justify-center gap-4 rounded-xl border border-dashed px-6 py-12 text-center transition-[background-color,border-color] duration-150 ease-out focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#f0abfc]",
-        over ? "border-heat-4 bg-heat-4/[0.06]" : "border-line-strong bg-raised/25 hover:border-ink-3 hover:bg-raised/50",
+        "group flex cursor-pointer flex-col items-center justify-center gap-4 rounded-xl border border-dashed px-6 py-12 text-center transition-[background-color,border-color] duration-150 ease-out focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus",
+        over ? "border-gold bg-gold/[0.06]" : "border-line-strong bg-raised/25 hover:border-ink-3 hover:bg-raised/50",
       )}
     >
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-raised text-ink-2 transition-colors duration-150 group-hover:text-ink">
@@ -830,7 +831,7 @@ function RangeBar({ vals, mine, pct, muted = false }: { vals: number[]; mine: nu
         <div
           className={cx(
             "absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-canvas",
-            muted ? "bg-ink-3" : out ? "bg-rose-400" : "bg-heat-4",
+            muted ? "bg-ink-3" : out ? "bg-range-out" : "bg-gold",
           )}
           style={{ left: `${pos(mine)}%` }}
         />

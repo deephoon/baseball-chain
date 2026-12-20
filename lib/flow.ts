@@ -156,15 +156,19 @@ export function flowField(trial: Trial): FlowField {
   return { segs, seg, joints, joint, path, pathHeat };
 }
 
-// 열(0..1) → 열화상 색(어두운 남색 → 보라 → 자홍 → 주황 → 노랑 → 흰색 가까운 노랑)
-const STOPS: [number, number, number, number][] = [
-  [0, 0.05, 0.06, 0.14],
-  [0.2, 0.22, 0.08, 0.42],
-  [0.42, 0.68, 0.1, 0.42],
-  [0.62, 0.95, 0.35, 0.1],
-  [0.82, 0.99, 0.78, 0.16],
-  [1, 1, 0.97, 0.75],
+// 열(0..1) → 열화상 색(검붉은 바탕 → 크림슨 → 레드 → 오렌지 → 골드 → 흰색 가까운 골드)
+// app/globals.css --data-heat와 같은 6단(#120607 #9b1426 #d7192f #f47b2a #f6c445 #fff1c2, 같은 간격)
+// 돌려주는 값은 선형 RGB. three.js가 정점 색 · Color 값을 선형으로 보고 화면 출력 때 sRGB로 바꾸므로
+// hex(sRGB)를 그대로 넣으면 한 단계 밝아져 크림슨이 분홍으로 보임 → 미리 선형으로 바꿔 2D 범례와 같은 색을 냄
+const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const hex = (h: string, p: number): [number, number, number, number] => [
+  p,
+  lin(parseInt(h.slice(1, 3), 16) / 255),
+  lin(parseInt(h.slice(3, 5), 16) / 255),
+  lin(parseInt(h.slice(5, 7), 16) / 255),
 ];
+const HEAT = ["#120607", "#9b1426", "#d7192f", "#f47b2a", "#f6c445", "#fff1c2"];
+const STOPS = HEAT.map((h, i) => hex(h, i / (HEAT.length - 1)));
 
 export function thermal(x: number, out: { r: number; g: number; b: number }) {
   const v = Math.min(1, Math.max(0, x));
@@ -179,8 +183,9 @@ export function thermal(x: number, out: { r: number; g: number; b: number }) {
       return out;
     }
   }
-  out.r = 1; out.g = 0.97; out.b = 0.75;
+  const [, r, g, b] = STOPS[STOPS.length - 1];
+  out.r = r; out.g = g; out.b = b;
   return out;
 }
 
-export const THERMAL_CSS = "linear-gradient(90deg,#0d0f24,#38146b,#ad1a6b,#f2591a,#fcc729,#fff8bf)";
+export const THERMAL_CSS = `linear-gradient(90deg,${HEAT.join(",")})`;
