@@ -66,7 +66,7 @@
 | 회전 순서 · 분절 간격 | ms | 계산(모캡) · 추정(영상) | 골반 · 몸통 · 팔 · 손 각속도 | 120 | OBP 분절 간격 중앙값이 투구 몸통−골반 41.7 ms, 타격 팔−몸통 13.9 ms (확인: `public/data/chain-ref.json`에서 계산). 한 프레임이 간격보다 충분히 짧아야 함(추론) |
 | 골반−어깨 분리각 | ° | 계산 · 추정 | 골반 · 어깨 방향 | 60 | 천천히 바뀌는 각이라 낮은 Hz도 가능(추론) |
 | 앞발 지면반력 | BW | 실측 | 힘판 | 힘판 원래 Hz | OBP 힘판 1,080 Hz (확인) |
-| 관절 에너지 흐름 | W | 계산 | 힘판 + 관절 모멘트 | 240 이상 | OBP는 투구만 제공 (확인). `pipeline/build.py:347`은 "원본 문서 미기재"로 두었고, 작업 중인 `pipeline/coach/curves.py`는 착지~릴리스 적분이 POI의 J 값과 맞아 W로 봄 (확인: 커밋 전 파일 머리 주석) |
+| 관절 에너지 흐름 | W | 계산 | 힘판 + 관절 모멘트 | 240 이상 | OBP는 투구만 제공 (확인). `pipeline/coach/curves.py`는 착지~릴리스 적분이 POI의 J 값과 맞아(비율 0.98~1.10) W로 봄 (확인: `pipeline/coach/REPORT.md`, 파일 머리 주석) |
 | 팔꿈치 내반 토크 | N·m | 계산 | 팔 분절 운동 + 관성 추정 | 240 이상 | OBP `forces_moments`에 `elbow_moment_x/y/z` 있음 (확인: CSV 머리줄). 어느 축이 내반인지는 README 표 순서상 y로 보임(추론) |
 | 어택 앵글 | ° | 계산 · 추정 | 배트 sweet spot 궤적 + 임팩트 시각 | 240 이상 | 임팩트 근처에서 360 Hz 기준 프레임당 약 3.5° 바뀜 (확인: `README.md` 「배트 지표」) |
 | 배트 속도 | km/h | 실측(센서) · 계산(마커) | 배트 센서 또는 배트 마커 | 240 이상 | — |
@@ -112,7 +112,7 @@
 
 - `pipeline/download.sh` → `pipeline/build.py` → `pipeline/upload.py` 순서. 결과는 `trials`, `athletes` 표와 Storage `trials` 버킷입니다(확인).
 - 이벤트: 투구는 `pkh_time`, `fp_10_time`, `fp_100_time`, `MER_time`, `BR_time`, `MIR_time`, 타격은 `fp_10_time`, `fp_100_time`, `contact_time`을 ms로 바꿔 `events`에 넣습니다(확인 `pipeline/build.py:89-112`).
-- 커밋된 `build.py`는 시행 파일에 `energy_flow`만 붙이고 `forces_moments`는 받기만 합니다(확인: `CONFIG.extra_tables = ["energy_flow"]`, `pipeline/build.py:111`). `joint_angles` · `joint_velos` · `hittrax.csv` · `data_dictionary.csv`를 받는 변경은 코칭 작업에서 진행 중입니다(확인: 작업 트리의 커밋 전 `pipeline/download.sh` 변경, 2026-12-20).
+- 커밋된 `build.py`는 시행 파일에 `energy_flow`만 붙이고 `forces_moments`는 받기만 합니다(확인: `CONFIG.extra_tables = ["energy_flow"]`, `pipeline/build.py:111`). `joint_angles` · `joint_velos` · `hittrax.csv` · `data_dictionary.csv`는 `pipeline/download.sh`가 받고, `build.py`가 주요 관절 각도 · 각속도 열을 시행 파일에 붙입니다(확인: `pipeline/download.sh`, `pipeline/build.py` `JOINT_COLUMNS`).
 
 **계산할 수 있는 코칭 지표**: 회전 순서 · 간격, 분리각, 지면반력(BW), 에너지 흐름(투구), 배트 속도 · 어택 앵글(타격, `public/data/bat-ref.json`), 팔꿈치 모멘트(투구, `forces_moments`를 붙이면).
 
@@ -212,15 +212,18 @@
 
 결론: 기준(분포 · 곡선 · 문턱)은 집단과 센서에 묶여 있습니다. 새 데이터가 들어오면 같은 파이프라인을 다시 돌리고, 사전 등록한 게이트를 통과한 지표만 앱에 냅니다.
 
-**절차** (코칭 파이프라인 `pipeline/coach/`. 진행 중이며 커밋 전입니다. 2026-12-20 작업 트리에 `common.py` · `features.py` · `catalog.py` · `curves.py`와 `results/`가 있고, 사전 등록 분석과 `public/data/coach/` 출력은 아직 없습니다 — 확인: `ls`, 각 파일 머리 주석)
+**절차** (코칭 파이프라인 `pipeline/coach/`, OBP로 한 번 끝까지 돌렸습니다 — 확인: `pipeline/coach/PREREG.md`, `pipeline/coach/REPORT.md`, 재현 명령은 REPORT 「재현」)
 
 | 단계 | 하는 일 | 산출 |
 |---|---|---|
 | 1. features | 전체 신호에서 시행별 파생 지표 계산(힘판 충격량, 머리 이동, 손 · 배트 경로, 투구 에너지 흐름 순서). 결과 변수와의 관계는 보지 않음 | `results/features_{motion}.csv` |
 | 2. catalog | POI · 파생 지표를 use · duplicate · exclude로 분류. 규칙 제외, 결측 20% 초과 제외, 선수 평균 신뢰도 0.7 미만 제외, 중복(\|r\| > 0.98), 공선성 묶음(선수 평균 \|r\| > 0.7) | `results/catalog.json` |
 | 3. curves | 국면마다 101점으로 시간 정규화한 관절 각도 · 각속도 · 힘 · 에너지 곡선 | `results/curves_{motion}.npz` |
-| 4. 사전 등록 분석 | 결과를 보기 전에 가설 · 게이트를 문서로 고정(`pipeline/statcast/PREREG.md` 방식) | 판정 기록 |
-| 5. 내보내기 | 통과한 지표만 `public/data/coach/*.json` | 앱이 읽는 기준표 |
+| 4. 사전 등록 | 결과를 보기 전에 후보 · 방법 A~I · 게이트를 문서로 고정하고 커밋 | `PREREG.md` |
+| 5. analyze | A 전체 성적표, B 연관 선별(선수 평균 부분 r, 선수 순열, BH-FDR q = 0.10), C 곡선 구간(군집 순열), D 타구 생성, E 에너지 경로, F 재현성, G 비슷한 선수, H 영상 지표, I 메타데이터 | `results/*.json`, `REPORT.md` |
+| 6. export | 게이트 통과 표시(`pass`)를 붙여 앱용 기준표로 내보냄. 금지 단어 검사 포함 | `public/data/coach/{pitch,swing}.json` |
+
+OBP 결과: 투구 64개 후보 중 15개, 타격 59개 중 6개가 B를 통과했습니다(확인 REPORT). 앱 코칭 엔진은 `lib/coach.ts`이고 통과 지표만 문구로 냅니다.
 
 새 출처를 넣을 때는 1단계 앞에 `build.py`식 변환(2.2절)을 두고, 지표의 "필요한 입력"(2.3절)이 없는 출처는 해당 지표를 건너뜁니다(추론).
 
