@@ -19,10 +19,15 @@ g.BroadcastChannel = undefined;
 
 // 탭 사이 잠금 가짜(Web Locks navigator.locks 최소판). 같은 프로세스의 모듈 사본(탭)끼리 공유, 이름별 FIFO 한 줄
 // NO_LOCKS=1이면 navigator.locks 없음(미지원 브라우저 · 잠금 빼기 변이 확인용)
-function installLocks() {
+// deny = true면 request가 콜백 전에 SecurityError로 거부(샌드박스 iframe · opaque origin 흉내). count = request 호출 수
+const lockRequests = { count: 0 };
+function installLocks(deny = false) {
   const tails = new Map<string, Promise<unknown>>();
+  lockRequests.count = 0;
   const locks = {
     request: <T,>(name: string, _opts: unknown, fn: (lock: unknown) => Promise<T>): Promise<T> => {
+      lockRequests.count++;
+      if (deny) return Promise.reject(new DOMException("opaque origin", "SecurityError"));
       const run = (tails.get(name) ?? Promise.resolve()).then(() => fn({ name, mode: "exclusive" }));
       tails.set(name, run.catch(() => {}));
       return run;
@@ -33,9 +38,9 @@ function installLocks() {
 }
 
 // 새 기기 상태: 빈 IndexedDB + 가짜 localStorage(예전 기록 · removeItem 실패 조절) + 새 탭 사이 잠금
-function device(opts: { legacy?: unknown; removeThrows?: boolean } = {}) {
+function device(opts: { legacy?: unknown; removeThrows?: boolean; denyLocks?: boolean } = {}) {
   g.indexedDB = new IDBFactory();
-  installLocks();
+  installLocks(opts.denyLocks);
   const ls = new Map<string, string>();
   if (opts.legacy !== undefined) ls.set("bc.videoSessions.v1", JSON.stringify(opts.legacy));
   g.window = {
@@ -391,7 +396,8 @@ test("D1: 클라우드 저장 응답 전 되돌리기 → 클라우드 · 기기
   await until(() => c.calls.upsert === 1, "저장 요청");
   await m.removeRecord(ID);
   gate.resolve();
-  assert.deepEqual(await save, { ok: true });
+  // H2: 업로드 응답 대기 중 지운 기록은 저장 완료가 아님(올라간 행은 뒤에 큐에 들어간 삭제가 지움)
+  assert.deepEqual(await save, { ok: true, skipped: "deleted" });
   assert.equal((await m.syncCloud()).ok, true);
   const after = await state(c);
   assert.deepEqual([after.local, after.cloud, after.tombs], [[], [], []]);
@@ -565,7 +571,8 @@ test("G1 재현(두 탭): 탭1 저장 응답 지연 중 탭2에서 지우기 →
   await ticks(50);
   const early = { del: c.calls.del, tombs: (await raw<{ id: string }>("tombstones")).map((t) => t.id) };
   gate.resolve();
-  await save;
+  // H2: 다른 탭에서 지운 기록도 저장 완료로 알리지 않음
+  assert.deepEqual(await save, { ok: true, skipped: "deleted" });
   // 잠금이 있으면 이 동기화는 탭2 클라우드 삭제 뒤 차례
   const s = await tab2.syncCloud();
   const after = await state(c);
@@ -683,6 +690,21 @@ test("G6 toCsv: = + - @로 시작하는 글자 셀은 수식으로 읽히지 않
   for (const row of [a, b]) assert.ok(row.every((v) => !/^[=+\-@]/.test(v)), `수식으로 시작하는 셀: ${row.find((v) => /^[=+\-@]/.test(v))}`);
 });
 
+test("H4 toCsv: 탭 · CR로 시작하는 글자도 수식 접두사로 막고, 단독 CR이 든 값은 따옴표로 감쌈(OWASP CSV injection)", async () => {
+  device();
+  const m = await open(null);
+  const csv = m.toCsv([rec("x", { label: "\t=1+1", note: "\r=cmd" }), rec("y", { label: "a\rb" })]);
+  const lines = csv.slice(1).split("\n");
+  const head = lines[0].split(",");
+  console.log("H4 rows:", JSON.stringify(lines.slice(1)));
+  // 따옴표 밖 CR이 있으면 엑셀 등이 행을 가름. 인용 셀을 지운 뒤 CR 남는지 검사
+  for (const line of lines.slice(1)) assert.ok(!/\r/.test(line.replace(/"(?:[^"]|"")*"/g, "")), `따옴표 밖 CR: ${JSON.stringify(line)}`);
+  const cellOf = (line: string, k: string) => line.split(",")[head.indexOf(k)];
+  assert.equal(cellOf(lines[1], "label"), "'\t=1+1");
+  assert.equal(cellOf(lines[1], "note"), "\"'\r=cmd\"");
+  assert.equal(cellOf(lines[2], "label"), "\"a\rb\"");
+});
+
 test("G6 받아 오기 페이지 나누기: 클라우드가 한 번에 1000건만 돌려줘도 2,345건을 모두 받음", { timeout: 60_000 }, async () => {
   device();
   const c = fakeCloud();
@@ -719,6 +741,68 @@ test("G6 받아 오기 페이지 나누기: 클라우드가 한 번에 1000건�
   assert.deepEqual(ranges, [[0, 999], [1000, 1999], [2000, 2999]]);
 });
 
+// ---------- 5차수 H1: 잠금 요청 거부 환경 ----------
+
+test("H1 재현: navigator.locks.request가 SecurityError로 거부해도 saveCloud · syncCloud · removeRecord가 reject 없이 끝나고 클라우드 작업을 실행", async () => {
+  device({ denyLocks: true });
+  const c = fakeCloud();
+  const m = await open(c);
+  const stored = await m.upsertLocal(rec(ID, { note: "v1" }));
+  let save: unknown;
+  await assert.doesNotReject(async () => {
+    save = await m.saveCloud(stored);
+  });
+  console.log("H1 saveCloud:", save, "lock requests", lockRequests.count);
+  assert.deepEqual(save, { ok: true });
+  assert.deepEqual([...c.rows.keys()], [ID]);
+  await assert.doesNotReject(m.removeRecord(ID));
+  await until(() => c.calls.del === 1, "지우기의 클라우드 삭제");
+  let sync: unknown;
+  await assert.doesNotReject(async () => {
+    sync = await m.syncCloud();
+  });
+  console.log("H1 syncCloud:", sync);
+  assert.deepEqual(sync, { ok: true, pushed: 0, pulled: 0 });
+  const after = await state(c);
+  assert.deepEqual([after.local, after.cloud, after.tombs], [[], [], []]);
+});
+
+test("H1 가드: 잠금 거부 뒤 클라우드 작업은 탭 안 큐로 차례 실행(저장 응답 전 지우기가 먼저 닿지 않음), 잠금은 다시 요청하지 않음", async () => {
+  device({ denyLocks: true });
+  const c = fakeCloud();
+  const m = await open(c);
+  const order: string[] = [];
+  const gate = deferred();
+  c.hooks.upsert = async (_r, n) => {
+    order.push(`upsert${n}-start`);
+    if (n === 1) await gate.promise;
+    order.push(`upsert${n}-end`);
+    return null;
+  };
+  c.hooks.del = async (_ids, n) => {
+    order.push(`del${n}`);
+    return null;
+  };
+  const save = m.saveCloud(await m.upsertLocal(rec(ID)));
+  await until(() => c.calls.upsert === 1, "저장 요청");
+  const requestsAfterFirst = lockRequests.count;
+  await m.removeRecord(ID);
+  const sync = m.syncCloud();
+  await ticks(50);
+  const early = [...order];
+  gate.resolve();
+  const saveResult = await save;
+  const syncResult = await sync;
+  const after = await state(c);
+  console.log("H1 queue order:", { early, order, saveResult, syncResult, lockRequests: lockRequests.count });
+  assert.deepEqual(early, ["upsert1-start"], "저장 응답 전에 다른 클라우드 작업이 실행됨");
+  assert.deepEqual(order, ["upsert1-start", "upsert1-end", "del1"]);
+  assert.deepEqual(saveResult, { ok: true, skipped: "deleted" });
+  assert.equal(syncResult.ok, true);
+  assert.equal(lockRequests.count, requestsAfterFirst, "거부된 잠금을 다시 요청함");
+  assert.deepEqual([after.local, after.cloud, after.tombs], [[], [], []]);
+});
+
 // ---------- 가드: 무작위 섞기(속성 시험) ----------
 // 불변식: 모든 작업 뒤 실패 없는 동기화 2회 → 기기 id == 클라우드 id == 마지막 작업이 저장인 id, 값은 마지막 저장 값, tombstone 0개
 
@@ -740,8 +824,9 @@ async function ticks(n: number) {
 }
 
 // tabs = 2: 작업마다 무작위 탭(같은 IndexedDB · 같은 클라우드의 모듈 사본). 마지막 동기화는 첫 탭 · 마지막 탭에서 한 번씩
-async function shuffleScenario(seed: number, log: string[], tabs = 1) {
-  device();
+// denyLocks = true: 잠금 요청이 거부되는 환경(탭 안 큐로 대체). 탭 1개에서만 씀(잠금 없이는 탭 사이 순서 보장 없음)
+async function shuffleScenario(seed: number, log: string[], tabs = 1, denyLocks = false) {
+  device({ denyLocks });
   const c = fakeCloud();
   const r = rng(seed);
   const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
@@ -819,7 +904,10 @@ async function shuffleScenario(seed: number, log: string[], tabs = 1) {
     }
     if (r() < 0.5) await delay();
   }
-  await Promise.allSettled(inflight);
+  // 공개 클라우드 함수는 reject하지 않음(실패는 { ok: false })
+  const settled = await Promise.allSettled(inflight);
+  const rejected = settled.find((x) => x.status === "rejected");
+  assert.equal(rejected, undefined, `클라우드 함수가 reject함: ${String((rejected as PromiseRejectedResult | undefined)?.reason)}`);
   inject = false;
   const s1 = await all[0].syncCloud();
   const s2 = await all[tabs - 1].syncCloud();
@@ -883,6 +971,28 @@ test("G1 가드(무작위 섞기, 두 탭): 작업마다 무작위 탭에서 실
   }
   if (first) {
     console.log(`두 탭 무작위 섞기 실패 ${failed}/${RUNS}. 재현: SHUFFLE_SEED=${first.seed} SHUFFLE_RUNS=1\n${first.log.join("\n")}`);
+    throw first.err;
+  }
+});
+
+test("H1 가드(무작위 섞기, 잠금 거부): 잠금 요청이 거부되는 환경에서도 지운 기록이 되살아나지 않고 클라우드 함수가 reject하지 않음", { timeout: 600_000 }, async () => {
+  // 재현: SHUFFLE_SEED=<seed> SHUFFLE_RUNS=1
+  const RUNS = Number(process.env.SHUFFLE_RUNS ?? 300);
+  const SEED0 = Number(process.env.SHUFFLE_SEED ?? 20261221);
+  let failed = 0;
+  let first: { seed: number; log: string[]; err: unknown } | null = null;
+  for (let k = 0; k < RUNS; k++) {
+    const seed = SEED0 + k;
+    const log: string[] = [];
+    try {
+      await shuffleScenario(seed, log, 1, true);
+    } catch (err) {
+      failed++;
+      first ??= { seed, log, err };
+    }
+  }
+  if (first) {
+    console.log(`잠금 거부 무작위 섞기 실패 ${failed}/${RUNS}. 재현: SHUFFLE_SEED=${first.seed} SHUFFLE_RUNS=1\n${first.log.join("\n")}`);
     throw first.err;
   }
 });

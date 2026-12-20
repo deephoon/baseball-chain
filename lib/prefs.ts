@@ -40,10 +40,20 @@ export function prefsServerSnapshot(): LogPrefs {
   return DEFAULT_PREFS;
 }
 
+// 다른 탭의 변경(storage 이벤트, 이 탭의 setItem에는 안 옴). key null = 다른 탭의 localStorage.clear()
+// 캐시는 prefsSnapshot이 저장된 문자열과 raw를 비교해 다시 읽으므로 알림만 보냄
+function onStorage(e: StorageEvent) {
+  if (e.key !== KEY && e.key !== null) return;
+  for (const l of listeners) l();
+}
+
+// 첫 구독자가 생길 때 storage 이벤트를 붙이고, 마지막 구독자가 빠지면 뗌
 export function subscribePrefs(cb: () => void): () => void {
+  if (listeners.size === 0) window.addEventListener("storage", onStorage);
   listeners.add(cb);
   return () => {
     listeners.delete(cb);
+    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
   };
 }
 
