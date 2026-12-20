@@ -60,7 +60,7 @@ export default function Home() {
             <p className="max-w-[740px] text-[15px] leading-[1.65] text-ink-2">
               모션캡처와 힘판으로 잰 투구 · 타격 {fmtCount(total)}건으로 골반에서 손끝까지 힘이 이어지는 순서를 보여 줘요. 같은 리그 · 같은 구속대
               비교군의 기준 범위(10~90%)에 내 동작을 겹쳐서{" "}
-              <strong className="font-semibold text-ink">힘이 어디서 만들어지고 어디서 새는지 5초 안에 파악</strong>할 수 있어요.
+              <strong className="font-semibold text-ink">힘이 어디서 만들어져 어디로 넘어가는지 5초 안에 파악</strong>할 수 있어요.
             </p>
             <div className="mt-1 flex flex-wrap gap-2">
               <ButtonLink href="/explore" variant="primary">

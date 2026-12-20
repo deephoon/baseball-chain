@@ -3,10 +3,12 @@
 // 비슷한 체격 · 동작에서 선수 평균 결과가 더 높은 선수(엔진 peersFor, 최대 3명)와 차이가 큰 통과 지표 3개
 // 결과는 선수 평균끼리(내 평균 → 상대 평균), 지표는 이 기록 · 상대 기록끼리 나란히 표시
 // 엔진 diffs는 숫자 · 단위 · 근거만. 문장은 여기서 만듦(속도는 단위 설정을 따름)
+// 3D 파일이 없는 기록(샘플 전용 모드)은 링크 대신 "3D 없음"
 
 import { memo } from "react";
 import type { CoachData, PeerItem } from "@/lib/coach";
 import { levelLabel } from "@/lib/obp";
+import { canOpenTrial } from "@/lib/trial";
 import { formatSpeed, mphToKmh } from "@/lib/units";
 import { Speed, useSpeedUnit } from "../Speed";
 import { Badge, ButtonLink, EmptyState, EvidenceBadge } from "../ui";
@@ -52,9 +54,15 @@ export const PeerList = memo(function PeerList({ peers, data }: { peers: PeerIte
                     </li>
                   ))}
                 </ul>
-                <ButtonLink href={`/trial/${encodeURIComponent(p.trial)}`} size="sm" className="mt-auto self-start">
-                  {COPY.peerOpen}
-                </ButtonLink>
+                {canOpenTrial(p.trial) ? (
+                  <ButtonLink href={`/trial/${encodeURIComponent(p.trial)}`} size="sm" className="mt-auto self-start">
+                    {COPY.peerOpen}
+                  </ButtonLink>
+                ) : (
+                  <span className="mt-auto text-sup text-ink-3" title={COPY.peerNo3dHint}>
+                    {COPY.peerNo3d}
+                  </span>
+                )}
               </li>
             );
           })}

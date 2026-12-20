@@ -26,16 +26,20 @@ import {
   type ExploreRow,
   type ExploreState,
   type SortKey,
+  type SearchDraft,
   effectiveState,
+  reconcileDraft,
 } from "@/lib/explore";
 import { LEVEL_ORDER } from "@/lib/levels";
 import { handLabel, levelLabel, shortId, signedInt, SPEED_BUCKETS, bucketLabel, type Mode } from "@/lib/obp";
+import { canOpenTrial } from "@/lib/trial";
 import { unitLabel } from "@/lib/units";
 import ChainStrip, { ChainLegend } from "./ChainStrip";
 import ExploreKpis from "./ExploreKpis";
 import { ConfirmDialog, toast } from "./overlays";
 import { Speed, useSpeedUnit } from "./Speed";
-import { Badge, Button, ButtonLink, Chip, ErrorState, ORDER_LABELS, Segmented, SortTh, StatusMark, TableRegion, cx } from "./ui";
+import type { Evidence } from "@/lib/glossary";
+import { Badge, Button, ButtonLink, Chip, EvidenceBadge, ErrorState, ORDER_LABELS, Segmented, SortTh, StatusMark, TableRegion, cx } from "./ui";
 
 // 검색어를 주소에 반영하기까지 기다리는 시간(글자마다 주소를 바꾸지 않게. Safari는 30초에 100회 넘게 바꾸면 막음)
 const SEARCH_DEBOUNCE_MS = 250;
@@ -43,19 +47,27 @@ const SEARCH_DEBOUNCE_MS = 250;
 const BAR_FROM = 95;
 const BAR_REF: Record<Mode, number> = { pitch: 155, swing: 175 };
 
+// 수치 열 근거(README 「근거 라벨」, lib/compare.ts METRICS와 같은 값). 구속 · 타구 속도 · Blast 배트 속도 = 실측, 마커 계산값 = 계산
+const COL_EVIDENCE = { speed: "실측", batSpeed: "실측", tp: "계산", sepMax: "계산", attackDeg: "계산" } as const satisfies Record<string, Evidence>;
+
+// 카드형(표 폭 760px 미만, 열 머리 숨김)에서만 보이는 칸 근거 라벨. 표형은 열 머리 라벨로 충분
+function CardEvidence({ kind }: { kind: Evidence }) {
+  return <EvidenceBadge kind={kind} className="@min-[760px]:hidden" />;
+}
+
 export type ExploreFallback = { reason: string; samples: { id: string; label: string }[] };
 
 export default function Explore({
   rows,
   athletesKnown,
-  openable,
+  storage,
   fallback,
 }: {
   rows: ExploreRow[];
   // 카탈로그 선수 번호가 붙었는지. 거짓이면 "선수별 대표 1건"을 숨김
   athletesKnown: boolean;
-  // 3D로 열 수 있는 기록 id. null이면 전부
-  openable: string[] | null;
+  // 3D 파일 저장소 연결 여부. 거짓이면 앱 내장 샘플만 열림(lib/trial.ts canOpenTrial)
+  storage: boolean;
   // Supabase 목록을 못 읽어 기준표로 대신 보일 때 안내
   fallback: ExploreFallback | null;
 }) {
@@ -63,16 +75,17 @@ export default function Explore({
   const router = useRouter();
   const unit = useSpeedUnit();
   const url = useMemo(() => parseExploreState(params), [params]);
-  // 입력 중인 검색어(주소 반영 전). null이면 주소 값
-  const [draft, setDraft] = useState<string | null>(null);
+  // 입력 중인 검색어(주소 반영 전 · 끝 공백 등 정규화 전 글자). null이면 주소 값
+  const [draft, setDraft] = useState<SearchDraft | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const [confirm, setConfirm] = useState(false);
   const [live, setLive] = useState("");
   const tableRef = useRef<HTMLElement>(null);
 
-  // 주소가 입력값을 따라잡으면 입력 중 상태를 비움(이후 다른 화면에서 바뀐 주소 값이 그대로 보이게)
-  if (draft != null && draft === url.q) setDraft(null);
-  const state: ExploreState = effectiveState(url, draft);
+  // 주소가 바뀌면 입력 상태를 맞춤(바깥에서 바뀐 주소면 입력을 버림, lib/explore.ts reconcileDraft)
+  const nextDraft = reconcileDraft(draft, url.q);
+  if (nextDraft !== draft) setDraft(nextDraft);
+  const state: ExploreState = effectiveState(url, nextDraft?.text ?? null);
   const { mode, level, hand, bucket, broken, q } = state;
   const pitch = mode === "pitch";
   const unique = state.unique && athletesKnown;
@@ -95,17 +108,14 @@ export default function Explore({
   };
 
   const onSearch = (v: string) => {
-    setDraft(v);
+    setDraft({ text: v, base: url.q });
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => update((s) => withFilter(s, { q: v })), SEARCH_DEBOUNCE_MS);
   };
 
   const byMode = useMemo(() => rows.filter((r) => r.mode === mode), [rows, mode]);
   const ids = useMemo(() => new Set(byMode.map((r) => r.id)), [byMode]);
-  const canOpen = useMemo(() => {
-    const set = openable ? new Set(openable) : null;
-    return (id: string) => !set || set.has(id);
-  }, [openable]);
+  const canOpen = useMemo(() => (id: string) => canOpenTrial(id, storage), [storage]);
   const filtered = useMemo(
     () => filterRows(byMode, { ...DEFAULT_STATE, mode, level, hand, bucket, broken, unique: state.unique, q }, athletesKnown),
     [byMode, mode, level, hand, bucket, broken, state.unique, q, athletesKnown],
@@ -191,7 +201,7 @@ export default function Explore({
           value={mode}
           onChange={(m) => {
             window.clearTimeout(timer.current);
-            update((s) => withMode(draft != null ? { ...s, q: draft } : s, m));
+            update((s) => withMode(draft != null ? { ...s, q: draft.text } : s, m));
             setDraft(null);
           }}
           options={(["pitch", "swing"] as const).map((m) => ({
@@ -201,7 +211,7 @@ export default function Explore({
         />
       </div>
 
-      {fallback && <FallbackNotice fallback={fallback} samplesOnly={openable != null} />}
+      {fallback && <FallbackNotice fallback={fallback} samplesOnly={!storage} />}
 
       {/* 필터 바 */}
       <div className="card flex flex-wrap items-center gap-x-3.5 gap-y-2.5 px-3.5 py-3">
@@ -299,14 +309,14 @@ export default function Explore({
                   {sortTh("id", "기록 번호")}
                   {sortTh("level", "리그")}
                   {sortTh("hand", handName)}
-                  {sortTh("speed", speedName, { right: true, text: `${speedName} (${u})` })}
-                  {!pitch && sortTh("batSpeed", "배트 속도", { right: true, text: `배트 속도 (${u})` })}
+                  {sortTh("speed", speedName, { right: true, text: <>{`${speedName} (${u})`} <EvidenceBadge kind={COL_EVIDENCE.speed} /></> })}
+                  {!pitch && sortTh("batSpeed", "배트 속도", { right: true, text: <>{`배트 속도 (${u})`} <EvidenceBadge kind={COL_EVIDENCE.batSpeed} /></> })}
                   <th scope="col">
                     힘 전달 타임라인 <span className="font-normal text-ink-3">(손=0 ms)</span>
                   </th>
-                  {sortTh("tp", "골반→몸통", { right: true })}
-                  {sortTh("sepMax", "최대 분리각", { right: true })}
-                  {!pitch && sortTh("attackDeg", "어택 앵글", { right: true })}
+                  {sortTh("tp", "골반→몸통", { right: true, text: <>골반→몸통 <EvidenceBadge kind={COL_EVIDENCE.tp} /></> })}
+                  {sortTh("sepMax", "최대 분리각", { right: true, text: <>최대 분리각 <EvidenceBadge kind={COL_EVIDENCE.sepMax} /></> })}
+                  {!pitch && sortTh("attackDeg", "어택 앵글", { right: true, text: <>어택 앵글 <EvidenceBadge kind={COL_EVIDENCE.attackDeg} /></> })}
                   {sortTh("inOrder", "연쇄 판정")}
                   <th scope="col" className="ra">
                     <span className="sr-only">상세 보기</span>
@@ -349,6 +359,7 @@ export default function Explore({
                       </td>
                       <td data-label={`${speedName} (${u})`} className="ra">
                         <span className="inline-flex items-center justify-end gap-2">
+                          <CardEvidence kind={COL_EVIDENCE.speed} />
                           <SpeedBar kmh={r.kmh} mode={mode} />
                           <span className="min-w-[46px] font-mono font-semibold tabular-nums text-ink">
                             <Speed kmh={r.kmh} withUnit={false} />
@@ -357,21 +368,33 @@ export default function Explore({
                       </td>
                       {!pitch && (
                         <td data-label={`배트 속도 (${u})`} className="ra font-mono tabular-nums text-ink-2">
-                          <Speed kmh={r.batSpeedKmh} withUnit={false} />
+                          <span className="inline-flex items-center gap-2">
+                            <CardEvidence kind={COL_EVIDENCE.batSpeed} />
+                            <Speed kmh={r.batSpeedKmh} withUnit={false} />
+                          </span>
                         </td>
                       )}
                       <td data-label="힘 전달 타임라인">
                         <ChainStrip chain={r} inOrder={r.inOrder} />
                       </td>
                       <td data-label="골반→몸통" className={cx("ra font-mono tabular-nums", r.tp < 0 ? "text-range-out" : "text-ink")}>
-                        {signedInt(r.tp)} ms
+                        <span className="inline-flex items-center gap-2">
+                          <CardEvidence kind={COL_EVIDENCE.tp} />
+                          {signedInt(r.tp)} ms
+                        </span>
                       </td>
                       <td data-label="최대 분리각" className="ra font-mono tabular-nums text-ink">
-                        {r.sepMax.toFixed(1)}°
+                        <span className="inline-flex items-center gap-2">
+                          <CardEvidence kind={COL_EVIDENCE.sepMax} />
+                          {r.sepMax.toFixed(1)}°
+                        </span>
                       </td>
                       {!pitch && (
                         <td data-label="어택 앵글" className="ra font-mono tabular-nums text-ink-2">
-                          {r.attackDeg != null ? `${r.attackDeg.toFixed(1)}°` : "—"}
+                          <span className="inline-flex items-center gap-2">
+                            <CardEvidence kind={COL_EVIDENCE.attackDeg} />
+                            {r.attackDeg != null ? `${r.attackDeg.toFixed(1)}°` : "—"}
+                          </span>
                         </td>
                       )}
                       <td data-label="연쇄 판정">

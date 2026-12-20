@@ -188,7 +188,7 @@ export function DirRangeBar({
 export function BulletBar({ value, mark, max, color = "var(--text-secondary)", label }: { value: number | null; mark: number | null; max: number; color?: string; label: string }) {
   const pct = (v: number) => `${Math.max(0, Math.min(1, v / (max || 1))) * 100}%`;
   return (
-    <span role="img" aria-label={label} className="relative block h-2 w-full min-w-16 rounded-full bg-raised">
+    <span role="img" aria-label={label} title={label} className="relative block h-2 w-full min-w-16 rounded-full bg-raised">
       {value !== null && value > 0 && <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: pct(value), background: color }} />}
       {mark !== null && <span className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-gold" style={{ left: pct(mark) }} />}
     </span>

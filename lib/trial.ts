@@ -43,6 +43,15 @@ export const SAMPLE_TRIALS: { id: string; label: string; mph: number; level: str
   { id: "swing-103_1", label: "타격 샘플 · 타구 156.4 km/h", mph: 97.2, level: "high_school" },
 ];
 
+// Storage(전체 3D 파일) 연결 여부. 카탈로그도 같은 Supabase 주소를 써서 카탈로그가 열리면 이것도 참
+export const hasTrialStorage = () => !!process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+// 3D 파일(관절 · 힘판)을 열 수 있는 기록인지. Storage가 있으면 전부, 없으면(샘플 전용) 앱 내장 샘플만
+// /explore 표 · 비슷한 선수 · 영상 진단의 비슷한 측정 선수 링크가 이 판별 하나를 씀
+export function canOpenTrial(id: string, storage: boolean = hasTrialStorage()): boolean {
+  return storage || SAMPLE_TRIALS.some((s) => s.id === id);
+}
+
 export function motionOf(id: string): MotionType {
   return id.startsWith("swing-") ? "swing" : "pitch";
 }

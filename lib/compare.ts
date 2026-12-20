@@ -7,7 +7,7 @@
 import { quantile, type ChainResult } from "./chain";
 import { nearestIndex } from "./clock";
 import type { Evidence, TermKey } from "./glossary";
-import { calcStats, cohortLabel, getPeerCohort, sameAthlete, signedInt, type BatRow, type Mode, type ObpData, type ObpRow, type RangeStatus, type Stats } from "./obp";
+import { calcStats, cohortLabel, getPeerCohort, sameAthlete, sessionOf, signedInt, type BatRow, type Mode, type ObpData, type ObpRow, type RangeStatus, type Stats } from "./obp";
 import { series, type MotionType, type Trial } from "./trial";
 import { speedIn, unitLabel, type SpeedUnit } from "./units";
 
@@ -108,22 +108,21 @@ export function buildCompare(
 }
 
 // 같은 투타(자세 겹쳐 보기는 방향이 같아야 맞출 수 있음), 속도가 가까운 순
-// 선수 정보가 있으면 같은 선수의 다른 기록은 빼고 선수당 1건
+// 같은 선수 기록은 빼고 선수당 1건. 선수 판별은 비교군과 같은 sameAthlete(선수를 모르면 같은 세션 번호)
 export function pickCandidates(row: ObpRow, pool: readonly ObpRow[], athleteOf?: (id: string) => string | null | undefined): ObpRow[] {
-  const me = athleteOf?.(row.id) ?? null;
+  const mine = sameAthlete(row.id, athleteOf);
   const speed = row.kmh ?? 0;
   const dist = (r: ObpRow) => (r.kmh == null ? Infinity : Math.abs(r.kmh - speed));
   const sorted = pool
-    .filter((r) => r.mode === row.mode && r.id !== row.id && (!row.hand || r.hand === row.hand))
+    .filter((r) => r.mode === row.mode && !mine(r.id) && (!row.hand || r.hand === row.hand))
     .sort((a, b) => dist(a) - dist(b) || a.id.localeCompare(b.id));
   const seen = new Set<string>();
   const out: ObpRow[] = [];
   for (const r of sorted) {
-    const who = athleteOf?.(r.id) ?? null;
-    if (who != null) {
-      if (who === me || seen.has(who)) continue;
-      seen.add(who);
-    }
+    // 선수 묶음 열쇠: 선수 번호, 모르면 세션 번호
+    const who = athleteOf?.(r.id) ?? `session:${sessionOf(r.id)}`;
+    if (seen.has(who)) continue;
+    seen.add(who);
     out.push(r);
     if (out.length === MAX_CANDIDATES) break;
   }

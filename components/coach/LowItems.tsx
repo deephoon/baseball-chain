@@ -12,7 +12,7 @@ import { Speed } from "../Speed";
 import type { Evidence } from "@/lib/glossary";
 import { Badge, EmptyState, EvidenceBadge, TableRegion, buttonClass, cx } from "../ui";
 import { COPY, COURSE } from "./copy";
-import { fmtValue, viewFor, zoneRows } from "./model";
+import { emptyKind, fmtValue, viewFor, zoneRows } from "./model";
 import { SceneButton, SectionHead, TierBadge, type SeekFn } from "./parts";
 
 // 0~100 위치 막대(빠른 쪽 방향). 왼쪽 = 빠른 선수 경향 반대쪽
@@ -45,11 +45,14 @@ export const LowItems = memo(function LowItems({
   onSeek: SeekFn;
 }) {
   const zones = zoneRows(batted);
+  const empty = emptyKind(items.length, nPass);
   return (
     <div className="flex flex-col gap-6">
       <section aria-labelledby="coach-low-title" className="flex flex-col gap-3">
-        <SectionHead id="coach-low-title" title={COPY.lowTitle} hint={COPY.lowHint(items.length, nPass)} />
-        {items.length === 0 ? (
+        <SectionHead id="coach-low-title" title={COPY.lowTitle} hint={nPass > 0 ? COPY.lowHint(items.length, nPass) : undefined} />
+        {empty === "noValues" ? (
+          <EmptyState title={COPY.noCueValues} detail={COPY.noCueValuesDetail} />
+        ) : empty === "positive" ? (
           <EmptyState title={COPY.positiveTitle} detail={COPY.positiveDetail} className="border-gold/30" />
         ) : (
           <ul className="flex flex-col divide-y divide-line rounded-el border border-line">

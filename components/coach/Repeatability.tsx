@@ -1,12 +1,13 @@
 "use client";
 
 // 재현성: 통과 지표마다 같은 선수 안 변동(consistency ICC · SEM · MDC95)과 빠른 − 느린 시행 차이(fast_vs_slow)를 쉬운 말로
+// 근거 라벨은 행마다 그 지표의 근거(값 · 차이가 그 지표 단위라서)
 
 import { memo } from "react";
 import type { CoachData } from "@/lib/coach";
-import { EvidenceBadge, cx } from "../ui";
+import { EmptyState, EvidenceBadge, cx } from "../ui";
 import { COPY } from "./copy";
-import { fmtValue, repeatability, type Position } from "./model";
+import { fmtPlusMinus, fmtValue, repeatability, type Position } from "./model";
 import { SectionHead } from "./parts";
 
 // 4칸 막대: 채운 칸 수 = 일정한 정도(글자로도 함께 표시)
@@ -23,36 +24,43 @@ function Meter({ level }: { level: 0 | 1 | 2 | 3 }) {
 export const Repeatability = memo(function Repeatability({ positions, data }: { positions: Position[]; data: CoachData }) {
   return (
     <div className="flex flex-col gap-4">
-      <SectionHead title={COPY.repeatTitle} hint={COPY.repeatHint} right={<EvidenceBadge kind="계산" />} />
-      <ul className="flex flex-col divide-y divide-line rounded-el border border-line">
-        {positions.map((p) => {
-          const r = repeatability(data, p.code);
-          return (
-            <li key={p.code} className="grid gap-x-4 gap-y-1.5 px-3.5 py-3 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-              <div className="min-w-0">
-                <p className="text-h4 text-ink">{p.name}</p>
-                <p className="mt-0.5 font-mono text-[12px] tabular-nums text-ink-3">{fmtValue(p.value, p.unit)}</p>
-              </div>
-              <div className="flex min-w-0 flex-col gap-1 text-[13px] text-ink-2">
-                {r.level !== null && (
-                  <p className="flex items-center gap-2">
-                    <Meter level={r.level} />
-                    <span className="font-semibold text-ink">{COPY.repeatLevels[r.level]}</span>
-                    {r.icc !== null && <span className="font-mono text-[11px] text-ink-3">ICC {r.icc.toFixed(2)}</span>}
+      <SectionHead title={COPY.repeatTitle} hint={COPY.repeatHint} />
+      {positions.length === 0 ? (
+        <EmptyState title={COPY.noCueValues} detail={COPY.noCueValuesDetail} />
+      ) : (
+        <ul className="flex flex-col divide-y divide-line rounded-el border border-line">
+          {positions.map((p) => {
+            const r = repeatability(data, p.code);
+            return (
+              <li key={p.code} className="grid gap-x-4 gap-y-1.5 px-3.5 py-3 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+                <div className="min-w-0">
+                  <p className="text-h4 text-ink">{p.name}</p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono text-[12px] tabular-nums text-ink-3">{fmtValue(p.value, p.unit)}</span>
+                    <EvidenceBadge kind={p.evidence} />
                   </p>
-                )}
-                <p className="text-sup text-ink-3">{r.sameDay !== null ? COPY.sameDay(`±${fmtValue(r.sameDay, p.unit)}`) : COPY.repeatNoCv}</p>
-                {r.mdc95 !== null && <p className="text-sup text-ink-3">{COPY.mdc95(fmtValue(r.mdc95, p.unit))}</p>}
-                {r.fvs && (
-                  <p className="text-sup text-ink-3">
-                    {r.fvs.clear ? COPY.fvsClear(fmtValue(Math.abs(r.fvs.diff), p.unit), r.fvs.diff > 0) : COPY.fvsUnclear}
-                  </p>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                </div>
+                <div className="flex min-w-0 flex-col gap-1 text-[13px] text-ink-2">
+                  {r.level !== null && (
+                    <p className="flex items-center gap-2">
+                      <Meter level={r.level} />
+                      <span className="font-semibold text-ink">{COPY.repeatLevels[r.level]}</span>
+                      {r.icc !== null && <span className="font-mono text-[11px] text-ink-3">ICC {r.icc.toFixed(2)}</span>}
+                    </p>
+                  )}
+                  <p className="text-sup text-ink-3">{r.sameDay !== null ? COPY.sameDay(fmtPlusMinus(r.sameDay, p.unit)) : COPY.repeatNoCv}</p>
+                  {r.mdc95 !== null && <p className="text-sup text-ink-3">{COPY.mdc95(fmtValue(r.mdc95, p.unit))}</p>}
+                  {r.fvs && (
+                    <p className="text-sup text-ink-3">
+                      {r.fvs.clear ? COPY.fvsClear(fmtValue(Math.abs(r.fvs.diff), p.unit), r.fvs.diff > 0) : COPY.fvsUnclear}
+                    </p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <p className="text-sup text-ink-3">{COPY.repeatNote}</p>
     </div>
   );

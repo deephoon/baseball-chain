@@ -194,6 +194,34 @@ test("F4 검색어 정규화: 끝 공백 · 40자 초과 입력 뒤에도 주소
   assert.equal(normalizeQuery("가".repeat(45)).length, 40);
 });
 
+test("G6 reconcileDraft: 끝 공백 · 40자 초과 입력 뒤 주소가 바깥에서 바뀌면(/explore 이동 · 뒤로 가기) 입력 상태를 버림", async () => {
+  const { reconcileDraft, effectiveState, normalizeQuery } = await import("../lib/explore.ts");
+  for (const typed of ["10 ", "가".repeat(45)]) {
+    // 입력: 주소는 아직 이전 값("")
+    let d = reconcileDraft({ text: typed, base: "" }, "");
+    assert.equal(d?.text, typed, "주소 반영 전에는 입력 유지");
+    // 주소 반영(정규화 값) 뒤에도 입력창 글자(끝 공백 · 40자 넘는 글자)는 유지
+    d = reconcileDraft(d, normalizeQuery(typed));
+    assert.equal(d?.text, typed, "내가 쓴 주소 값이면 입력 유지");
+    // 바깥에서 주소가 바뀜(필터 없는 /explore로 이동)
+    const after = reconcileDraft(d, "");
+    const effectiveAfterReset = effectiveState({ ...DEFAULT_STATE, q: "" }, after?.text ?? null).q;
+    assert.equal(after, null, JSON.stringify(typed));
+    assert.equal(effectiveAfterReset, "");
+    // 다른 검색어 주소(뒤로 가기 등)도 같음
+    assert.equal(reconcileDraft(d, "대학"), null);
+  }
+  // 주소와 글자가 정확히 같으면 입력 상태가 필요 없어 해제
+  assert.equal(reconcileDraft({ text: "대학", base: "" }, "대학"), null);
+  assert.equal(reconcileDraft(null, "대학"), null);
+  // 입력이 그대로면 같은 객체를 돌려줌(렌더 중 setState 반복 방지)
+  const same = { text: "10 ", base: "10" };
+  assert.equal(reconcileDraft(same, "10"), same);
+  // 화면 연결: 입력 상태는 이 헬퍼로만 맞춤
+  const view = readFileSync(new URL("../components/Explore.tsx", import.meta.url), "utf8");
+  assert.match(view, /reconcileDraft\(draft, url\.q\)/);
+});
+
 test("쪽 나누기: 쪽당 12줄, 범위 밖 쪽은 끝 쪽으로", () => {
   const xs = Array.from({ length: 30 }, (_, i) => i);
   assert.deepEqual(paginate(xs, 1).items, xs.slice(0, 12));
@@ -219,4 +247,21 @@ test("빈 결과 안내: 지금 조건을 현장 어휘로 요약", () => {
   const s: ExploreState = { ...DEFAULT_STATE, hand: "L", level: "milb", bucket: "0", broken: true };
   assert.equal(filterSummary(s, "kmh"), "좌투 · 마이너 · 130 km/h 미만 · 순서 역전만");
   assert.equal(filterSummary({ ...s, mode: "swing", bucket: "4", broken: false }, "mph"), "좌타 · 마이너 · 99+ mph");
+});
+
+test("Q 3D 열기 판별: Storage 없으면(샘플 전용) 앱 내장 샘플만 열림. /explore · 비슷한 선수 · 영상 진단 링크가 같은 함수", async () => {
+  const trial = (await import("../lib/trial.ts")) as unknown as { canOpenTrial?: (id: string, storage?: boolean) => boolean; SAMPLE_TRIALS: { id: string }[] };
+  assert.equal(typeof trial.canOpenTrial, "function");
+  const can = trial.canOpenTrial!;
+  assert.equal(can("pitch-1031_2", false), true);
+  assert.equal(can("pitch-2935_2", false), false);
+  assert.equal(can("pitch-2935_2", true), true);
+  const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  // 화면 연결: 열 수 없으면 링크 대신 "3D 없음" 글자
+  for (const f of ["components/Explore.tsx", "components/coach/PeerList.tsx", "components/VideoDiagnosis.tsx"]) {
+    const s = src(f);
+    assert.match(s, /canOpenTrial\(/, f);
+    assert.match(s, /3D 없음/, f);
+  }
+  assert.ok(!src("app/explore/page.tsx").includes("openable="), "판별 목록을 페이지에서 따로 만들지 않음");
 });

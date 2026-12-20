@@ -2,6 +2,7 @@
 
 // 투구 에너지 경로: 다리 → 골반 → 몸통 → 던지는 어깨 → 던지는 팔꿈치(엔진 energyPath)
 // 마디 사이 띠 굵기 = 이 투구의 전달 값(J/kg). 마디 안은 관절별 생성 · 흡수와 빠른 투수 중앙값 눈금
+// 중앙값 눈금은 본인 포함 집단 값이라 참고 표시만. 칸 라벨은 점검 순위(focus)로 정함
 
 import { memo } from "react";
 import type { EnergyItem, FastCut } from "@/lib/coach";
@@ -26,35 +27,33 @@ const NEXT: Record<StageKey, StageKey | "hand"> = { leg: "pelvis", pelvis: "tors
 const phaseIn = (name: string) => /\(([^)]*)\)/.exec(name)?.[1] ?? null;
 const num = (v: number | null) => (v === null ? COPY.stageNoValue : v.toFixed(2));
 
-// 칸 라벨: 이 기록의 위치로 정함(model.ts energyTag). 설명용은 showExplain일 때만
-function TagBadge({ it, showExplain = true }: { it: EnergyItem; showExplain?: boolean }) {
-  const tag = energyTag(it);
+// 칸 라벨: 이 기록의 점검 순위로 정함(model.ts energyTag). 설명용은 showExplain일 때만
+function TagBadge({ it, focus, showExplain = true }: { it: EnergyItem; focus: ReadonlySet<string>; showExplain?: boolean }) {
+  const tag = energyTag(it, focus);
   if (tag === "focus") return <Badge tone="brand">{COPY.cueBadge}</Badge>;
   if (tag === "assoc") return <Badge>{COPY.energyAssoc}</Badge>;
   return showExplain ? <Badge>{COPY.explainBadge}</Badge> : null;
 }
 
-function Cell({ it }: { it: EnergyItem | undefined }) {
+// 중앙값 눈금 설명(화면 읽기 · 툴팁). 본인 포함 집단 값임을 밝힘
+const markLabel = (name: string, it: EnergyItem) => `${name} ${num(it.value)} J/kg, ${COPY.fastMedian}(${COPY.fastMedianNote}) ${num(it.fastMedian)} J/kg`;
+
+function Cell({ it, focus }: { it: EnergyItem | undefined; focus: ReadonlySet<string> }) {
   if (!it) return <span className="text-sup text-ink-3">—</span>;
   const max = Math.max(it.value ?? 0, it.fastMedian ?? 0) * 1.25;
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="flex flex-wrap items-center gap-1.5">
         <span className="font-mono text-[13px] font-semibold tabular-nums text-ink">{num(it.value)}</span>
-        <TagBadge it={it} showExplain={false} />
+        <TagBadge it={it} focus={focus} showExplain={false} />
       </span>
-      <BulletBar
-        value={it.value}
-        mark={it.fastMedian}
-        max={max}
-        label={`${it.name} ${num(it.value)} J/kg, ${COPY.fastMedian} ${num(it.fastMedian)} J/kg`}
-      />
+      <BulletBar value={it.value} mark={it.fastMedian} max={max} label={markLabel(it.name, it)} />
       {it.percentile !== null && <span className="text-[11px] text-ink-3">{COPY.percentile(it.percentile)}</span>}
     </div>
   );
 }
 
-function LinkRow({ it, label, color }: { it: EnergyItem; label: string; color: string }) {
+function LinkRow({ it, label, color, focus }: { it: EnergyItem; label: string; color: string; focus: ReadonlySet<string> }) {
   const max = Math.max(it.value ?? 0, it.fastMedian ?? 0) * 1.25;
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -64,13 +63,13 @@ function LinkRow({ it, label, color }: { it: EnergyItem; label: string; color: s
           {num(it.value)}
           <span className="ml-1 text-sup font-normal text-ink-3">J/kg</span>
         </span>
-        <TagBadge it={it} />
+        <TagBadge it={it} focus={focus} />
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="w-full max-w-60 min-w-28 flex-1">
-          <BulletBar value={it.value} mark={it.fastMedian} max={max} color={color} label={`${label} ${num(it.value)} J/kg, ${COPY.fastMedian} ${num(it.fastMedian)} J/kg`} />
+          <BulletBar value={it.value} mark={it.fastMedian} max={max} color={color} label={markLabel(label, it)} />
         </span>
-        <span className="text-[11px] text-ink-3">
+        <span className="text-[11px] text-ink-3" title={COPY.fastMedianNote}>
           {COPY.fastMedian} {num(it.fastMedian)}
           {it.percentile !== null && ` · ${COPY.percentile(it.percentile)}`}
         </span>
@@ -79,7 +78,16 @@ function LinkRow({ it, label, color }: { it: EnergyItem; label: string; color: s
   );
 }
 
-export const EnergyFlow = memo(function EnergyFlow({ items, fast }: { items: EnergyItem[] | null; fast: { n_fast: number; fast_cut: FastCut } }) {
+export const EnergyFlow = memo(function EnergyFlow({
+  items,
+  focus,
+  fast,
+}: {
+  items: EnergyItem[] | null;
+  // 이 기록의 점검 순위(rankCues 전체) 지표 코드
+  focus: ReadonlySet<string>;
+  fast: { n_fast: number; fast_cut: FastCut };
+}) {
   const unit = useSpeedUnit();
   if (!items || !items.some((i) => i.value !== null)) {
     return (
@@ -148,8 +156,8 @@ export const EnergyFlow = memo(function EnergyFlow({ items, fast }: { items: Ene
                       {[...joints.entries()].map(([name, r]) => (
                         <div key={name} className="contents">
                           {joints.size > 1 && <span className="pt-px text-[12px] text-ink-2">{name}</span>}
-                          <Cell it={r.gen} />
-                          <Cell it={r.abs} />
+                          <Cell it={r.gen} focus={focus} />
+                          <Cell it={r.abs} focus={focus} />
                         </div>
                       ))}
                     </div>
@@ -172,6 +180,7 @@ export const EnergyFlow = memo(function EnergyFlow({ items, fast }: { items: Ene
                           key={o.code}
                           it={o}
                           color={next}
+                          focus={focus}
                           label={s.out.length > 1 ? `${jointShort(o.name)} · ${phaseIn(o.name) ?? ""}` : s.outLabel}
                         />
                       ))}
@@ -188,7 +197,7 @@ export const EnergyFlow = memo(function EnergyFlow({ items, fast }: { items: Ene
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block h-3 w-0.5 rounded-full bg-gold" aria-hidden="true" />
-                {COPY.fastRulePitch(fast.n_fast, formatSpeed(mphToKmh(fast.fast_cut.value), unit))}
+                {COPY.fastRulePitch(fast.n_fast, formatSpeed(mphToKmh(fast.fast_cut.value), unit))} · {COPY.fastMedianNote}
               </span>
             </p>
             <p>{COPY.kindLegend}</p>
@@ -231,7 +240,7 @@ export const EnergyFlow = memo(function EnergyFlow({ items, fast }: { items: Ene
                         {it.percentile === null ? "—" : Math.round(it.percentile)}
                       </td>
                       <td data-label={COPY.jointCols[5]}>
-                        <TagBadge it={it} />
+                        <TagBadge it={it} focus={focus} />
                       </td>
                     </tr>
                   ))}

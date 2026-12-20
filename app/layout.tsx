@@ -10,7 +10,7 @@ import { Toaster } from "@/components/overlays";
 
 export const metadata: Metadata = {
   title: "Baseball Chain · 힘의 흐름을 보는 야구 동작 분석",
-  description: "모션캡처와 힘판 측정 데이터로 투구와 타격에서 힘이 어디서 만들어지고, 어디로 넘어가고, 어디서 새는지 3D로 보여 줘요.",
+  description: "모션캡처와 힘판 측정 데이터로 투구와 타격에서 힘이 어디서 만들어져 어디로 넘어가는지 3D로 보여 줘요.",
 };
 
 export const viewport: Viewport = { themeColor: "#07070b", colorScheme: "dark" };

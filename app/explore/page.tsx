@@ -6,7 +6,7 @@ import { Container, LoadingState, Skeleton } from "@/components/ui";
 import { getCatalog } from "@/lib/catalog";
 import { toExploreRows } from "@/lib/explore";
 import { OBP } from "@/lib/obp-data";
-import { SAMPLE_TRIALS } from "@/lib/trial";
+import { SAMPLE_TRIALS, hasTrialStorage } from "@/lib/trial";
 
 export const metadata: Metadata = { title: "동작 탐색 · Baseball Chain" };
 
@@ -17,12 +17,11 @@ async function ExploreData() {
   await connection();
   const c = await getCatalog();
   const rows = toExploreRows(OBP, c.ok ? c.rows : null);
-  const storage = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
   return (
     <Explore
       rows={rows}
       athletesKnown={c.ok}
-      openable={c.ok || storage ? null : SAMPLE_TRIALS.map((s) => s.id)}
+      storage={c.ok || hasTrialStorage()}
       fallback={c.ok ? null : { reason: c.reason, samples: SAMPLE_TRIALS.map((s) => ({ id: s.id, label: s.label })) }}
     />
   );

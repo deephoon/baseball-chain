@@ -12,7 +12,7 @@ export default function SiteFooter() {
             Baseball Chain
           </p>
           <p className="mt-2 max-w-sm text-ink-2">
-            투구와 타격에서 힘이 어디서 만들어지고, 어디로 넘어가고, 어디서 새는지 보여 줘요. 비상업 포트폴리오 프로젝트예요.
+            투구와 타격에서 힘이 어디서 만들어져 어디로 넘어가는지 보여 줘요. 비상업 포트폴리오 프로젝트예요.
           </p>
         </div>
         <div className="md:col-span-4">

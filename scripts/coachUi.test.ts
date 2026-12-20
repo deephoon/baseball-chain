@@ -563,27 +563,51 @@ test("F8 비슷한 선수 문구: 결과는 선수 평균끼리, 지표는 기�
   assert.match(peer, /p\.mineOutcome/);
 });
 
-// ---------- Q4: 에너지 흐름도 라벨은 이 기록의 위치로, 성적표 미통과 문구 ----------
+// ---------- G1(Q4 교체): 에너지 흐름도 라벨은 점검 순위(rankCues) 하나를 기준으로, 성적표 미통과 문구 ----------
 
-test("Q4 energyTag: 점검 대상이라도 빠른 쪽 중앙값 아래일 때만 '점검해 볼 부분', 그 밖은 '연관 지표', 설명용은 그대로", async () => {
+test("G1 energyTag: 흐름도 '점검해 볼 부분'은 이 기록 rankCues 지표에만, 강점과 겹치지 않음(투구 전 시행)", async () => {
   const model = (await import("../components/coach/model.ts")) as unknown as {
-    energyTag?: (it: { cue: boolean; value: number | null; fastMedian: number | null }) => "focus" | "assoc" | "explain";
+    energyTag: (it: { code: string; cue: boolean }, focus: ReadonlySet<string>) => "focus" | "assoc" | "explain";
   };
-  assert.equal(typeof model.energyTag, "function");
-  const tag = model.energyTag!;
-  assert.equal(tag({ cue: true, value: 1, fastMedian: 2 }), "focus");
-  assert.equal(tag({ cue: true, value: 3, fastMedian: 2 }), "assoc");
-  assert.equal(tag({ cue: true, value: 2, fastMedian: 2 }), "assoc");
-  assert.equal(tag({ cue: true, value: null, fastMedian: 2 }), "assoc");
-  assert.equal(tag({ cue: false, value: 0, fastMedian: 2 }), "explain");
-  // 실데이터: 백분위 95 같은 상위 값에는 '점검해 볼 부분'이 붙지 않음
-  const items = energyPath(DATA.pitch, "pitch-1031_2")!;
-  for (const it of items) if (it.value !== null && it.fastMedian !== null && it.value >= it.fastMedian) assert.notEqual(tag(it), "focus", it.code);
-  assert.equal(COPY.cueBadge, "점검해 볼 부분");
-  assert.equal(COPY.energyAssoc, "연관 지표");
+  const tag = model.energyTag;
+  // 단위: 점검 순위에 든 cue 지표만 focus, 순위 밖 cue 지표는 연관 지표, 설명용은 그대로
+  assert.equal(tag({ code: "a", cue: true }, new Set(["a"])), "focus");
+  assert.equal(tag({ code: "a", cue: true }, new Set(["b"])), "assoc");
+  assert.equal(tag({ code: "a", cue: false }, new Set(["a"])), "explain");
+  // 실데이터 전수: focus ⊆ rankCues, 강점 ∩ focus = ∅, 강점 ∩ rankCues = ∅
+  const conflicts: string[] = [];
+  let nFocus = 0;
+  const ids = Object.keys(DATA.pitch.trials);
+  assert.equal(ids.length, 402);
+  for (const id of ids) {
+    const focus = new Set(rankCues(DATA.pitch, id, { limit: 99 }).map((c) => c.code));
+    const strong = new Set(strengths(cuePositions(DATA.pitch, id)).map((p) => p.code));
+    for (const c of strong) if (focus.has(c)) conflicts.push(`${id} ${c} 강점이면서 점검 순위`);
+    for (const it of energyPath(DATA.pitch, id) ?? []) {
+      if (tag(it, focus) !== "focus") continue;
+      nFocus++;
+      if (!focus.has(it.code)) conflicts.push(`${id} ${it.code} 점검 순위 밖인데 focus`);
+      if (strong.has(it.code)) conflicts.push(`${id} ${it.code} 강점인데 focus`);
+    }
+  }
+  assert.deepEqual(conflicts.slice(0, 5), [], `충돌 ${conflicts.length}건`);
+  assert.ok(nFocus > 0, "focus 라벨이 붙는 시행이 있어야 함");
+  // 리뷰어 예시: 강점 1순위 elbow_absorption_fp_br에 점검 라벨 없음
+  const id = "pitch-1623_1";
+  const focus = new Set(rankCues(DATA.pitch, id, { limit: 99 }).map((c) => c.code));
+  const it = energyPath(DATA.pitch, id)!.find((x) => x.code === "elbow_absorption_fp_br")!;
+  assert.equal(strengths(cuePositions(DATA.pitch, id))[0]?.code, "elbow_absorption_fp_br");
+  assert.notEqual(tag(it, focus), "focus");
+  // 화면 연결: 흐름도는 점검 순위 집합으로 라벨, 패널은 rankCues 전체를 넘김. 중앙값 눈금 툴팁에 본인 포함 명시
   const flow = src("components/coach/EnergyFlow.tsx");
   assert.ok(!/it\.cue \?/.test(flow) && !/it\.cue &&/.test(flow), "흐름도는 cue 여부로 라벨을 정하지 않음");
-  assert.match(flow, /energyTag\(/);
+  assert.match(flow, /energyTag\(it, focus\)/);
+  assert.match(src("components/coach/CoachPanel.tsx"), /<EnergyFlow[^>]*focus=\{m\.focus\}/);
+  assert.match(src("components/coach/CoachPanel.tsx"), /focus: new Set\(cuesAll\.map\(\(c\) => c\.code\)\)/);
+  assert.match(COPY.fastMedianNote, /본인 포함 집단 값/);
+  assert.match(flow, /COPY\.fastMedianNote/);
+  assert.equal(COPY.cueBadge, "점검해 볼 부분");
+  assert.equal(COPY.energyAssoc, "연관 지표");
   assert.equal(COPY.scoreFail, "연관 선별 미통과");
 });
 
@@ -617,4 +641,51 @@ test("사소: 점검 제목은 항목 수, ms 값은 한 칸 띄움, 좁은 화�
   assert.match(ex, /data-label=\{`배트 속도 \(\$\{u\}\)`\}/);
   assert.match(fnBody("components/Patterns.tsx", "HeatmapCard"), /ariaLabel=\{`[^`]*\$\{f\.num\}\$\{f\.unit\}/);
   assert.match(src("components/HeatCell.tsx"), /aria-label=\{ariaLabel \?\? title\}/);
+});
+
+// ---------- G8 · G9 · G4: 빈 상태 · 재현성 SEM 표기 · 근거 라벨 ----------
+
+test("G8 emptyKind: 통과 지표 값이 하나도 없으면 '모두 빠른 쪽' 대신 값 없음 안내(PREREG 통과 0개), 낮은 항목 · 재현성 · 점검 목록이 같은 판별", async () => {
+  const model = (await import("../components/coach/model.ts")) as unknown as { emptyKind?: (nItems: number, nValues: number) => "list" | "positive" | "noValues" };
+  assert.equal(typeof model.emptyKind, "function");
+  const k = model.emptyKind!;
+  assert.equal(k(0, 0), "noValues");
+  assert.equal(k(0, 4), "positive");
+  assert.equal(k(2, 4), "list");
+  // 통과 0개 자료(PREREG): 낮은 항목은 비고 통과 지표 값 수도 0 → 값 없음
+  const none = { ...DATA.pitch, metrics: DATA.pitch.metrics.map((m) => ({ ...m, candidate: false })) };
+  const id = "pitch-1031_2";
+  assert.equal(k(rankCues(none, id, { limit: 99 }).length, cuePositions(none, id).length), "noValues");
+  const low = src("components/coach/LowItems.tsx");
+  assert.match(low, /emptyKind\(items\.length, nPass\)/);
+  assert.match(low, /COPY\.noCueValues/);
+  assert.match(src("components/coach/CueList.tsx"), /emptyKind\(/);
+  const rep = src("components/coach/Repeatability.tsx");
+  assert.match(rep, /positions\.length === 0/);
+  assert.match(rep, /<EmptyState/);
+});
+
+test("G9 재현성 SEM: 키 대비 비율은 '키의 ±2.4%', 나머지는 '±값'", async () => {
+  const model = (await import("../components/coach/model.ts")) as unknown as { fmtPlusMinus?: (v: number, unit: string) => string };
+  assert.equal(typeof model.fmtPlusMinus, "function");
+  const pm = model.fmtPlusMinus!;
+  assert.equal(pm(0.024, "fraction"), "키의 ±2.4%");
+  assert.equal(pm(21.5, "deg/s"), "±21.5°/s");
+  assert.equal(pm(3.04, "deg"), "±3.0°");
+  assert.equal(pm(12, "ms"), "±12 ms");
+  assert.ok(!src("components/coach/Repeatability.tsx").includes("`±${fmtValue"), "± 앞붙이기 없음");
+});
+
+test("G4 근거 라벨: 재현성은 행마다 그 지표의 근거, /explore 표는 배트 속도 · 골반→몸통 · 어택 앵글 등 수치 열 머리와 카드형 칸에 근거", () => {
+  const rep = src("components/coach/Repeatability.tsx");
+  assert.match(rep, /<EvidenceBadge kind=\{p\.evidence\}/);
+  const ex = src("components/Explore.tsx");
+  // 열 머리(표형)와 칸(카드형, 760px 미만에서만 보임) 모두
+  for (const key of ["speed", "batSpeed", "tp", "sepMax", "attackDeg"]) {
+    assert.match(ex, new RegExp(`sortTh\\("${key}"[^\\n]*<EvidenceBadge kind=\\{COL_EVIDENCE\\.${key}\\}`), `머리 ${key}`);
+    assert.match(ex, new RegExp(`<CardEvidence kind=\\{COL_EVIDENCE\\.${key}\\}`), `카드 ${key}`);
+  }
+  assert.match(ex, /COL_EVIDENCE[^\n]*batSpeed: "실측"/);
+  assert.match(ex, /tp: "계산"/);
+  assert.match(ex, /attackDeg: "계산"/);
 });

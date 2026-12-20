@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { assertNoBannedWords, BANNED_WORDS } from "../lib/coach.ts";
+import { assertNoBannedWords, findBannedWords } from "../lib/coach.ts";
 import { COACH_COPY, COMMAND_MIN, cloudLines, commandSummary, nextCloudNote, noCueDetail, padCounts, politeReason, tempoVerdict, whiffCellView, type TempoInput } from "../lib/field.ts";
 import type { Stats } from "../lib/obp.ts";
 import type { SessionRecord } from "../lib/session.ts";
@@ -212,8 +212,30 @@ test("F9 금지어 전체 스캔: components/**/*.tsx · lib/*.ts 화면 문구�
   const hits: string[] = [];
   for (const f of files) {
     const code = stripComments(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
-    // "약점"은 코스 · 약점 지도 문구에 쓰므로 여기서는 BANNED_WORDS만(동작 지표 문구는 coachUi 시험이 METRIC_ONLY_BANNED까지 검사)
-    for (const w of BANNED_WORDS) if (code.includes(w)) hits.push(`${f}: ${w}`);
+    // "약점"은 코스 · 약점 지도 문구에 쓰므로 여기서는 BANNED_WORDS · 활용형(BANNED_PATTERNS)만(동작 지표 문구는 coachUi 시험이 METRIC_ONLY_BANNED까지 검사)
+    for (const w of findBannedWords(code, { metric: false })) hits.push(`${f}: ${w}`);
+  }
+  assert.deepEqual(hits, []);
+});
+
+test("G5 금지어 활용형: '새다' · '오르다'의 활용(새는 · 새고 · 새어 · 오르면 · 올랐 등)도 잡고, 화면 소스 전체 통과", async () => {
+  for (const s of ["힘이 어디서 새는지", "힘이 새고 있어요", "힘이 새어 나가요", "에너지가 샌다", "구속이 오르면", "구속이 올랐어요", "구속이 오른다"]) {
+    assert.notDeepEqual(findBannedWords(s, { metric: false }), [], s);
+  }
+  // 오탐 없음: 새 기록 · 새로 · 오른쪽 · 배트가 올라가는 각도 · 클라우드에 올라가지
+  for (const s of ["새 기록을 남겨요", "새로 고침", "오른쪽 반", "배트가 올라가는(+) 각도", "클라우드에 올라가지 않아요", "힘이 어디서 만들어져 어디로 넘어가는지"]) {
+    assert.deepEqual(findBannedWords(s, { metric: false }), [], s);
+  }
+  // 전체 스캔(F9과 같은 파일 목록)을 활용형 규칙까지 넣어 다시 돎. 금지어 정의 파일만 예외
+  const files = [
+    ...readdirSync(new URL("../components/", import.meta.url), { recursive: true }).map(String).filter((f) => f.endsWith(".tsx")).map((f) => `components/${f}`),
+    ...readdirSync(new URL("../lib/", import.meta.url)).filter((f) => f.endsWith(".ts")).map((f) => `lib/${f}`),
+    ...readdirSync(new URL("../app/", import.meta.url), { recursive: true }).map(String).filter((f) => f.endsWith(".tsx") || f.endsWith(".ts")).map((f) => `app/${f}`),
+  ].filter((f) => !BANNED_SCAN_EXCEPT.has(f));
+  const hits: string[] = [];
+  for (const f of files) {
+    const code = stripComments(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
+    for (const w of findBannedWords(code, { metric: false })) hits.push(`${f}: ${w}`);
   }
   assert.deepEqual(hits, []);
 });

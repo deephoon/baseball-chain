@@ -63,3 +63,60 @@ test("열지도 단계: 최소 0 · 최대 5, 최소 = 최대면 가운데", () 
   assert.equal(heatRampIndex(77.5, 60, 95), 3);
   assert.equal(heatRampIndex(5, 5, 5), 3);
 });
+
+// ---------- G2: 단위가 작은 지표(fraction · BW·s · N/BW · J/kg · m/s)도 막대가 찌그러지지 않음 ----------
+
+test("G2 범위 막대: 리뷰어 예시(swing-103_1 hand_path_swing)에서 10~90% 막대가 폭의 25% 이상", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { parseCoach } = await import("../lib/coach.ts");
+  const { distStats } = await import("../components/coach/model.ts");
+  const d = parseCoach(JSON.parse(readFileSync(new URL("../public/data/coach/swing.json", import.meta.url), "utf8")));
+  const t = d.trials["swing-103_1"];
+  const st = distStats(d, "hand_path_swing", t.athlete)!;
+  const l = rangeBarLayout(t.v.hand_path_swing, st, 300);
+  assert.ok((l.x90 - l.x10) / 300 >= 0.25, `w300_p10_p90_px: ${(l.x90 - l.x10).toFixed(1)}`);
+});
+
+test("G2 범위 막대: 모든 코칭 지표 · 모든 시행에서 10~90% 막대가 300 px 중 40 px 이상(자료 전수)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { parseCoach } = await import("../lib/coach.ts");
+  const { distStats } = await import("../components/coach/model.ts");
+  const bad = new Map<string, number>();
+  let n = 0;
+  for (const motion of ["pitch", "swing"] as const) {
+    const d = parseCoach(JSON.parse(readFileSync(new URL(`../public/data/coach/${motion}.json`, import.meta.url), "utf8")));
+    // 분포는 선수 단위로 같아 선수마다 한 번만 계산
+    const byAthlete = new Map<string, number[]>();
+    for (const m of d.metrics) {
+      byAthlete.clear();
+      for (const t of Object.values(d.trials)) {
+        const v = t.v[m.code];
+        if (!Number.isFinite(v)) continue;
+        const list = byAthlete.get(t.athlete);
+        if (list) list.push(v);
+        else byAthlete.set(t.athlete, [v]);
+      }
+      for (const [ath, vals] of byAthlete) {
+        const st = distStats(d, m.code, ath);
+        if (!st) continue;
+        for (const v of vals) {
+          n++;
+          const w = rangeBarLayout(v, st, 300).x90 - rangeBarLayout(v, st, 300).x10;
+          if (w < 40) bad.set(`${motion} ${m.code} (${m.unit})`, Math.min(bad.get(`${motion} ${m.code} (${m.unit})`) ?? Infinity, Math.round(w * 10) / 10));
+        }
+      }
+    }
+  }
+  assert.ok(n > 50000, `검사 수 ${n}`);
+  assert.deepEqual([...bad.entries()].slice(0, 12), []);
+});
+
+test("G2 범위 막대: 분포 폭이 0이어도 값 크기 비례 여백으로 막대 안에 그림(0이면 고정 여백)", () => {
+  for (const c of [0.04, 0, 120]) {
+    const st = { n: 5, min: c, p10: c, p25: c, med: c, p75: c, p90: c, max: c };
+    const l = rangeBarLayout(c, st, 300);
+    for (const x of [l.x10, l.x90, l.xMed, l.xVal]) assert.ok(Number.isFinite(x) && x >= 10 && x <= 290, `${c} → ${x}`);
+    // 값이 분포보다 조금 크면 중앙값 오른쪽
+    assert.ok(rangeBarLayout(c + Math.max(Math.abs(c) * 0.01, 1e-3), st, 300).xVal > l.xMed, String(c));
+  }
+});

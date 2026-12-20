@@ -96,6 +96,8 @@ export const COPY = {
   kind: { generation: "생성", transfer: "전달", absorption: "흡수" } as const,
   kindLegend: "생성 = 관절 근육이 새로 만든 에너지 · 전달 = 관절을 거쳐 다음 마디로 넘어간 에너지 · 흡수 = 관절이 받아 낸 에너지",
   fastMedian: "빠른 투수 중앙값",
+  // 빠른 투수 중앙값은 본인 시행도 든 집단 값(백분위 · 점검 순위와 기준이 다름). 눈금 툴팁에 함께 표시
+  fastMedianNote: "본인 포함 집단 값, 참고 표시",
   fastRulePitch: (n: number, speed: string) => `빠른 투수 = 선수 평균 구속 상위 1/3 (${n}명, ${speed} 이상)`,
   percentile: (p: number) => `백분위 ${Math.round(p)}`,
   percentileLegend: "백분위 = 측정 선수 값 중 이 값보다 작은 비율이에요(이 선수의 다른 시행 제외).",
@@ -154,6 +156,8 @@ export const COPY = {
   peerDist: (d: number) => `가까운 정도 ${d.toFixed(2)} · 작을수록 비슷`,
   peerDiff: (name: string, abs: string, bigger: boolean) => `${subj(name)} 이 기록보다 ${abs} ${bigger ? "컸어요" : "작았어요"}`,
   peerOpen: "이 선수 기록 열기",
+  peerNo3d: "3D 없음",
+  peerNo3dHint: "이 기록의 3D 파일은 앱에 들어 있지 않아요",
   peersEmpty: "견줄 만한 선수를 찾지 못했어요",
   peersEmptyDetail: "측정 선수 중 가장 빠른 쪽이면 더 빠른 비슷한 선수가 없을 수 있어요.",
 

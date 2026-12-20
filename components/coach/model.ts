@@ -32,6 +32,19 @@ export function fmtValue(v: number, unit: string): string {
   return formatValue(v, unit);
 }
 
+// 차이 크기 앞 ± 표시. 키 대비 비율은 "키의 ±2.4%"(fmtValue의 "키의" 앞에 ±가 붙지 않게)
+export function fmtPlusMinus(v: number, unit: string): string {
+  if (unit === "fraction") return `키의 ±${(Math.abs(v) * 100).toFixed(1)}%`;
+  return `±${fmtValue(Math.abs(v), unit)}`;
+}
+
+// 점검 목록 · 낮은 항목 · 재현성의 빈 상태 판별. nValues = 값이 있는 통과 지표 수
+// 값 있는 통과 지표가 0개(통과 0개 자료 포함, PREREG)면 "모두 빠른 쪽" 대신 값 없음 안내
+export function emptyKind(nItems: number, nValues: number): "list" | "positive" | "noValues" {
+  if (nItems > 0) return "list";
+  return nValues > 0 ? "positive" : "noValues";
+}
+
 // 빠른 쪽 방향 백분위 → "하위 12%" · "상위 8%". 엔진 cueCopy와 같은 규칙(반올림, 최소 1%)
 export function rankText(p: number): string {
   const r = Math.round(p);
@@ -223,13 +236,15 @@ export function energyStages(items: EnergyItem[]): { stages: EnergyStage[]; othe
   return { stages, others };
 }
 
-// 에너지를 가장 많이 만든 관절(생성 값 최대). 값이 없으면 null
-// 에너지 관절 칸 라벨. 점검 대상(cue) 관절도 이 기록이 빠른 투수 중앙값 아래일 때만 "점검해 볼 부분"
-// 중앙값 이상 · 값 없음은 "연관 지표", 설명용(cue false)은 "설명용"
-export function energyTag(it: { cue: boolean; value: number | null; fastMedian: number | null }): "focus" | "assoc" | "explain" {
+// 에너지 관절 칸 라벨. "점검해 볼 부분"은 이 기록의 점검 순위(rankCues 전체) focus 집합에 든 지표만
+// 점검 순위 · 한 줄 요약 강점과 같은 기준(본인 선수 제외 분포)을 쓰기 위함. 빠른 투수 중앙값(본인 포함 집단 값)으로는 정하지 않음
+// 순위 밖 cue 관절은 "연관 지표", 설명용(cue false)은 "설명용"
+export function energyTag(it: { code: string; cue: boolean }, focus: ReadonlySet<string>): "focus" | "assoc" | "explain" {
   if (!it.cue) return "explain";
-  return it.value !== null && it.fastMedian !== null && it.value < it.fastMedian ? "focus" : "assoc";
+  return focus.has(it.code) ? "focus" : "assoc";
 }
+
+// 에너지를 가장 많이 만든 관절(생성 값 최대). 값이 없으면 null
 
 export function topGenerator(items: EnergyItem[]): EnergyItem | null {
   let best: EnergyItem | null = null;

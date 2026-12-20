@@ -277,9 +277,16 @@ export const BANNED_WORDS = ["원인", "때문", "오릅니다", "오를", "개�
 // 동작 지표 문구에서만 금지. 약점 지도(lib/weakness.ts)의 "약점"과 구분
 export const METRIC_ONLY_BANNED = ["약점"];
 
+// 줄기가 바뀌는 동사 활용형. 부분 문자열로는 못 잡는 것(새다 → 새는 · 새고 · 샌다, 오르다 → 오르면 · 올랐 · 오른다)
+// 명사 금지어(원인 · 때문 · 개선 · 향상 · 효과)는 활용해도 줄기가 그대로라 위 목록으로 잡힘
+// "새 기록" · "새로" · "오른쪽" · "올라가는(배트 각도)"은 걸리지 않게 어미까지 붙여 씀
+export const BANNED_PATTERNS: RegExp[] = [/새(는|고|어|며|면서|서|지 않)|샌다|샜/g, /오르(면|고|는|니|다|며)|올랐|오른다/g];
+
 export function findBannedWords(text: string, opts: { metric?: boolean } = {}): string[] {
   const words = opts.metric === false ? BANNED_WORDS : [...BANNED_WORDS, ...METRIC_ONLY_BANNED];
-  return words.filter((w) => text.includes(w));
+  const hits = words.filter((w) => text.includes(w));
+  for (const re of BANNED_PATTERNS) for (const m of text.matchAll(re)) hits.push(m[0]);
+  return hits;
 }
 
 export function assertNoBannedWords(text: string, opts: { metric?: boolean } = {}): void {

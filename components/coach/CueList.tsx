@@ -8,14 +8,14 @@ import type { Trial } from "@/lib/trial";
 import type { Stats } from "@/lib/obp";
 import { Badge, EmptyState, EvidenceBadge } from "../ui";
 import { COPY } from "./copy";
-import { fmtValue, rankText, viewFor } from "./model";
+import { emptyKind, fmtValue, rankText, viewFor } from "./model";
 import { DirRangeBar, SceneButton, SectionHead, TierBadge, type SeekFn } from "./parts";
 
 export const CueList = memo(function CueList({
   cues,
   phaseOf,
   statsOf,
-  hasValues,
+  nValues,
   outcomeName,
   trial,
   onSeek,
@@ -23,21 +23,20 @@ export const CueList = memo(function CueList({
   cues: CueItem[];
   phaseOf: (code: string) => string;
   statsOf: (code: string) => Stats | null;
-  // 통과 지표 값이 하나라도 있는지(없으면 긍정 빈 상태 대신 값 없음 안내)
-  hasValues: boolean;
+  // 값이 있는 통과 지표 수(0이면 긍정 빈 상태 대신 값 없음 안내)
+  nValues: number;
   outcomeName: string;
   trial: Trial;
   onSeek: SeekFn;
 }) {
+  const empty = emptyKind(cues.length, nValues);
   return (
     <section aria-labelledby="coach-cues-title" className="card card-p flex flex-col gap-4 max-tablet:p-4">
       <SectionHead id="coach-cues-title" title={COPY.cuesTitle(cues.length)} hint={COPY.cuesHint(outcomeName)} />
-      {cues.length === 0 ? (
-        hasValues ? (
-          <EmptyState title={COPY.positiveTitle} detail={COPY.positiveDetail} className="border-gold/30" />
-        ) : (
-          <EmptyState title={COPY.noCueValues} detail={COPY.noCueValuesDetail} />
-        )
+      {empty === "noValues" ? (
+        <EmptyState title={COPY.noCueValues} detail={COPY.noCueValuesDetail} />
+      ) : empty === "positive" ? (
+        <EmptyState title={COPY.positiveTitle} detail={COPY.positiveDetail} className="border-gold/30" />
       ) : (
         <ol className="flex flex-col gap-3">
           {cues.map((c, i) => (

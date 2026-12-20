@@ -37,6 +37,7 @@ import {
   type QualityIssue,
   type Side,
 } from "@/lib/pose";
+import { canOpenTrial } from "@/lib/trial";
 import CaptureGuide from "./CaptureGuide";
 import ChainStrip, { ChainLegend } from "./ChainStrip";
 import Lift3D from "./Lift3D";
@@ -819,7 +820,7 @@ function Verdict({ res, rows, motion, nearId }: { res: ChainResult; rows: RefRow
         <p className="min-w-0 flex-1 basis-[280px] text-sup text-ink-3">
           스마트폰 영상 1개로 추정하면 분리각이 실제보다 작게 나올 수 있어요. 순서와 타이밍 비교에 써 주세요.
         </p>
-        {nearId && (
+        {nearId && canOpenTrial(nearId) && (
           <ButtonLink href={`/trial/${nearId}`} size="sm">
             비슷한 측정 선수 3D로 보기 →
           </ButtonLink>
@@ -1169,34 +1170,49 @@ function Nearest({ near, motion }: { near: RefRow[]; motion: MotionKind }) {
         </p>
       </div>
       <div className="grid gap-3 tablet:grid-cols-3">
-        {near.map((r) => (
-          <CardLink key={r.id} href={`/trial/${r.id}`} pad="sm" variant="inset" className="gap-2.5">
-            <span className="flex items-center justify-between gap-2">
-              <span className="font-mono text-h4 text-ink">#{shortId(r.id)}</span>
-              {r.level && <Badge>{levelLabel(r.level, true)}</Badge>}
-            </span>
-            <span className="flex flex-wrap items-baseline gap-1.5">
-              <span className="font-mono text-h3 tabular-nums text-ink">
-                <Speed kmh={r.mph !== null ? mphToKmh(r.mph) : null} />
+        {near.map((r) => {
+          const body = (
+            <>
+              <span className="flex items-center justify-between gap-2">
+                <span className="font-mono text-h4 text-ink">#{shortId(r.id)}</span>
+                {r.level && <Badge>{levelLabel(r.level, true)}</Badge>}
               </span>
-              <span className="text-sup text-ink-3">{motion === "pitch" ? "구속" : "타구 속도"}</span>
-              <EvidenceBadge kind="실측" />
-            </span>
-            <span className="flex flex-wrap items-center gap-1.5 text-sup text-ink-3">
-              <span>
-                앞발 착지 → 손 <span className="font-mono tabular-nums">{r.footMs !== null ? Math.round(-r.footMs) : "—"}</span> ms
-                {motion === "swing" && r.footMs !== null && r.pelvisTurn !== null && (
-                  <>
-                    {" "}
-                    · 골반 <span className="font-mono tabular-nums">{Math.round(r.pelvisTurn - r.footMs)}</span> ms
-                  </>
-                )}
+              <span className="flex flex-wrap items-baseline gap-1.5">
+                <span className="font-mono text-h3 tabular-nums text-ink">
+                  <Speed kmh={r.mph !== null ? mphToKmh(r.mph) : null} />
+                </span>
+                <span className="text-sup text-ink-3">{motion === "pitch" ? "구속" : "타구 속도"}</span>
+                <EvidenceBadge kind="실측" />
               </span>
-              <EvidenceBadge kind="계산" />
-            </span>
-            <span className="mt-auto text-lab text-ink-2">3D 힘 흐름 보기 →</span>
-          </CardLink>
-        ))}
+              <span className="flex flex-wrap items-center gap-1.5 text-sup text-ink-3">
+                <span>
+                  앞발 착지 → 손 <span className="font-mono tabular-nums">{r.footMs !== null ? Math.round(-r.footMs) : "—"}</span> ms
+                  {motion === "swing" && r.footMs !== null && r.pelvisTurn !== null && (
+                    <>
+                      {" "}
+                      · 골반 <span className="font-mono tabular-nums">{Math.round(r.pelvisTurn - r.footMs)}</span> ms
+                    </>
+                  )}
+                </span>
+                <EvidenceBadge kind="계산" />
+              </span>
+            </>
+          );
+          // 3D 파일이 없는 기록(샘플 전용 모드)은 링크 대신 "3D 없음"(lib/trial.ts canOpenTrial, /explore와 같은 판별)
+          return canOpenTrial(r.id) ? (
+            <CardLink key={r.id} href={`/trial/${r.id}`} pad="sm" variant="inset" className="gap-2.5">
+              {body}
+              <span className="mt-auto text-lab text-ink-2">3D 힘 흐름 보기 →</span>
+            </CardLink>
+          ) : (
+            <Card key={r.id} pad="sm" variant="inset" className="flex flex-col gap-2.5">
+              {body}
+              <span className="mt-auto text-sup text-ink-3" title="이 기록의 3D 파일은 앱에 들어 있지 않아요">
+                3D 없음
+              </span>
+            </Card>
+          );
+        })}
       </div>
     </Card>
   );

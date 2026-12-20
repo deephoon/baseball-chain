@@ -51,6 +51,8 @@ function Body({ data, trial, motion, currentMs, onSeek }: { data: CoachData; tri
     return {
       cuesAll,
       top3: cuesAll.slice(0, 3),
+      // 흐름도 "점검해 볼 부분" 기준. 점검 순위 전체(낮은 항목 탭과 같은 목록)
+      focus: new Set(cuesAll.map((c) => c.code)),
       positions,
       strength: strengths(positions)[0] ?? null,
       peers: peersFor(data, id),
@@ -76,7 +78,7 @@ function Body({ data, trial, motion, currentMs, onSeek }: { data: CoachData; tri
     <>
       <SummaryCard outcomeName={data.outcome.name} cue={m.top3[0] ?? null} strength={m.strength} positions={m.positions} trial={trial} onSeek={onSeek} />
       {motion === "pitch" ? (
-        <EnergyFlow items={m.energy} fast={data.energy ?? data.curves} />
+        <EnergyFlow items={m.energy} focus={m.focus} fast={data.energy ?? data.curves} />
       ) : (
         <BattedBall result={m.batted} parts={m.parts} batSpeedMph={Number.isFinite(entry.outcome) ? entry.outcome : null} batSpeedEvidence={data.outcome.evidence} machineMph={data.batted?.machine_mph ?? null} />
       )}
@@ -84,7 +86,7 @@ function Body({ data, trial, motion, currentMs, onSeek }: { data: CoachData; tri
         cues={m.top3}
         phaseOf={m.phaseOf}
         statsOf={m.statsOf}
-        hasValues={m.positions.length > 0}
+        nValues={m.positions.length}
         outcomeName={data.outcome.name}
         trial={trial}
         onSeek={onSeek}

@@ -86,12 +86,21 @@ export function timingLayout(c: Omit<ChainTimes, "tp" | "at">) {
 
 // ---------- 범위 막대 ----------
 
-// 축: 분포 폭의 10%(최소 4)를 여유로 두고 양끝에 그 40%를 더함. 값 A · B가 분포 밖이어도 막대 안에 들어옴
+// 축: 분포 범위의 10%를 여유로 두고 양끝에 그 40%를 더함. 값 A · B가 분포 밖이어도 막대 안에 들어옴
+// 여유는 분포 폭 비례만 씀. 고정 최소값(예: 4)은 단위가 작은 지표(키 대비 비율 · BW·s 등)의 막대를 찌그러뜨림
+// 분포 범위는 최소~최대를 10~90% 폭만큼 바깥까지로 자름. 꼬리 끝 한두 값이 축을 늘려 막대가 좁아지는 것 막기(막대는 최소 · 최대를 그리지 않음)
+// 값 A · B도 같은 거리(10~90% 폭)까지만 축을 늘리고, 더 먼 값은 축 끝에 고정(정확한 값은 툴팁 · 숫자로)
+// 분포 폭이 0이면 여유는 중앙값 크기의 10%, 그것도 0이면 1
 export function rangeBarLayout(val: number, st: Stats, width = 230, valB: number | null = null) {
-  const padSpan = Math.max((st.max - st.min) * 0.1, 4);
-  const lo = Math.min(st.min, val, valB ?? val) - padSpan * 0.4;
-  const hi = Math.max(st.max, val, valB ?? val) + padSpan * 0.4;
-  const x = (v: number) => 10 + ((v - lo) / (hi - lo || 1)) * (width - 20);
+  const mid80 = st.p90 - st.p10;
+  const a = Math.max(st.min, st.p10 - mid80);
+  const b = Math.min(st.max, st.p90 + mid80);
+  const span = b - a;
+  const padSpan = span > 0 ? span * 0.1 : Math.abs(st.med) * 0.1 || 1;
+  const reach = mid80 > 0 ? mid80 : padSpan * 5;
+  const lo = Math.max(Math.min(a, val, valB ?? val), a - reach) - padSpan * 0.4;
+  const hi = Math.min(Math.max(b, val, valB ?? val), b + reach) + padSpan * 0.4;
+  const x = (v: number) => 10 + ((clamp(v, lo, hi) - lo) / (hi - lo || 1)) * (width - 20);
   return {
     x10: x(st.p10),
     x90: x(st.p90),

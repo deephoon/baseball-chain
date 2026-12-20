@@ -177,6 +177,31 @@ test("pickCandidates: 같은 투타만, 자기 자신 · 같은 선수 제외, �
   assert.deepEqual(d, [...d].sort((a, b) => a - b));
 });
 
+test("G3 pickCandidates · defaultB: 선수를 모르면(카탈로그 미연결) 같은 세션 시행을 후보에서 빼고 세션당 1건(투구 · 타격 전수)", () => {
+  const sess = (id: string) => id.replace(/^(pitch|swing)-/, "").split("_")[0];
+  const bad: string[] = [];
+  let withSame = 0;
+  for (const mode of ["pitch", "swing"] as const) {
+    for (const row of DATA[mode]) {
+      const list = pickCandidates(row, DATA[mode]);
+      if (list.some((r) => sess(r.id) === sess(row.id))) withSame++;
+      const sessions = list.map((r) => sess(r.id));
+      if (new Set(sessions).size !== sessions.length) bad.push(`${row.id} 세션 중복`);
+      const c = buildCompare(row.id, DATA[mode]);
+      if (c.defaultB && sess(c.defaultB) === sess(row.id)) bad.push(`${row.id} defaultB 같은 세션 ${c.defaultB}`);
+      if (c.candidates.some((r) => r.id === row.id || sess(r.id) === sess(row.id))) bad.push(`${row.id} 후보에 같은 세션`);
+    }
+  }
+  assert.deepEqual(bad.slice(0, 5), [], `문제 ${bad.length}건`);
+  assert.equal(withSame, 0);
+  // 선수를 알면 선수 기준(세션이 달라도 같은 선수면 제외, 선수당 1건)은 그대로
+  const me = DATA.pitch.find((r) => r.id === "pitch-1031_2")!;
+  const athleteOf = (id: string) => (id.startsWith("pitch-1") ? "A" : sess(id));
+  const list = pickCandidates(me, DATA.pitch, athleteOf);
+  assert.ok(list.every((r) => athleteOf(r.id) !== "A"));
+  assert.equal(new Set(list.map((r) => athleteOf(r.id))).size, list.length);
+});
+
 test("quickPicks: 열 수 있는 대표 기록만, 현재 기록이 없으면 맨 앞", () => {
   const samples = new Set(["pitch-1031_2", "swing-103_1"]);
   assert.deepEqual(
