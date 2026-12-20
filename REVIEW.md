@@ -1,0 +1,37 @@
+# REVIEW.md
+
+이 저장소의 PR 리뷰 규칙입니다. 사람과 AI 리뷰어가 같은 기준으로 봅니다. 보고 순서는 필요성 → 의도 → 아키텍처 → 신호표 → 반증 리뷰 → 자동 검사 → 사람 확인 목록 → 판정.
+
+<!-- risk-sensitive: (^|/)(migrations?|workflows|deploy|secrets?)(/|$)|(^|/)lib/(session|weakness)\.ts$|(^|/)pipeline/statcast/ -->
+<!-- 민감 경로: DB 마이그레이션 · CI · 사용자 기록 저장(lib/session.ts) · 약점 판정(lib/weakness.ts) · 약점 규칙 검증(pipeline/statcast) -->
+
+## 규칙
+
+- **R-01** · `app/` `components/` · 화면에 새로 보이는 숫자에는 근거 라벨(실측 · 계산 · 추정)을 붙인다 · 근거: `README.md` 「근거 라벨」 · 확인: 새 수치 옆 `EvidenceBadge`(`components/ui.tsx:63`) 사용 여부
+- **R-02** · `lib/session.ts` `supabase/migrations/` · 영상 원본과 관절 궤적은 서버로 보내지 않는다. 클라우드에는 추정 지표 · 사용자 입력값 · 투구 상황만 저장한다 · 근거: `README.md` 「영상 진단」, `supabase/migrations/0002_video_sessions.sql:1-2` · 확인: `toRow`(`lib/session.ts`)가 보내는 칸 목록
+- **R-03** · `supabase/migrations/` · 사용자 기록 표는 RLS로 본인 행만 읽고 쓴다. 새 마이그레이션이 정책을 풀거나, 기존 행 · 아직 배포 전인 클라이언트를 깨지 않는다 · 근거: `supabase/migrations/0002_video_sessions.sql:40-46` · 확인: SQL 정적 검토(기존 행에 새 제약이 성립하는지)
+- **R-04** · `lib/session.ts` `components/` · 기기 기록이 기준이다. 클라우드 실패 · 동기화가 기기 기록을 지우거나 사용자 입력을 잃게 하지 않는다. 기기 저장 실패는 화면에 알린다 · 근거: `lib/session.ts` 머리 주석, `README.md` 「영상 진단」 · 확인: 저장 · 삭제 · 동기화 실패 경로 추적
+- **R-05** · `lib/weakness.ts` `components/ZoneReport.tsx` · 약점 · 강점 판정은 `pipeline/statcast/record.py` `estimate()` · `score()`와 같은 식(κ = 20, P ≥ 0.8 / ≤ 0.2)과 문턱(존 안 스윙: 코스 50, 구종 100)을 쓴다. 문구는 "내 기록에서 헛스윙이 많은/적은 칸"이며 다른 선수와 비교한다고 말하지 않는다 · 근거: `pipeline/statcast/REPORT.md` 「2차: 기록 기반 약점 지도」 · 확인: `pnpm test:web`
+- **R-06** · `public/data/` `pipeline/` · OBP 파생 데이터는 CC BY-NC-SA 표기를 유지한다. Statcast 원자료 · 거기서 학습한 수치 · 모델은 앱에 싣지 않는다 · 근거: `LICENSE-DATA.md`, `pipeline/statcast/REPORT.md` 「이용 조건」 · 확인: 새 데이터 파일의 `license` 칸, `public/`에 Statcast 파생 파일 없음
+- **R-07** · `app/` `components/` `lib/` · Next.js 16 API는 `node_modules/next/dist/docs/` 기준. Cache Components가 켜져 있으므로 서버 렌더 중 난수 · 현재 시각 · 브라우저 저장소를 읽지 않는다 · 근거: `AGENTS.md`, `next.config.ts:5` · 확인: `pnpm build`, 개발 서버 콘솔
+- **R-08** · 전체 · `SUPABASE_SERVICE_ROLE_KEY`는 브라우저 코드 · Vercel 환경에 두지 않는다 · 근거: `README.md` 「Vercel 배포」 3 · 확인: `grep -rn SERVICE_ROLE app components lib`가 비어 있음
+- **R-09** · `pipeline/` · 받은 데이터를 읽는 Python은 `python -I`로 실행하도록 안내한다 · 근거: `README.md` 「데이터 준비」 · 확인: 새 스크립트의 사용법 줄
+
+## 검사
+
+| 검사 | 명령 | 언제 |
+|---|---|---|
+| 위험 점수 | `python3 <falsify-review>/scripts/risk.py <base>` | 모든 PR |
+| 린트 | `pnpm lint` | 모든 PR |
+| 타입 | `pnpm typecheck` | 모든 PR |
+| 웹 단위 시험 | `pnpm test:web` | 모든 PR |
+| 파이프라인 시험 | `pnpm test:pipeline` (`pipeline/.venv` 또는 pandas · numpy · pytest 필요) | `pipeline/` 변경 |
+| 빌드 | `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=ci-placeholder pnpm build` | 모든 PR, 한 번에 하나(무거움) |
+
+- `pnpm`이 없으면 `node_modules/.bin/{eslint,tsc,next}`와 `node --test --experimental-strip-types --no-warnings scripts/*.test.ts`로 같은 검사를 돌린다.
+- 운영 Supabase에 쓰는 검사는 하지 않는다. 브라우저 확인은 Supabase 환경 변수를 비운 개발 서버로 한다.
+
+## 리뷰어
+
+- 반증 리뷰: 리뷰어는 이 파일의 규칙으로 "틀렸다"를 증명한다(재현 · 실패 시험). 칭찬 없음, 못 찾으면 시도한 공격 목록.
+- 리뷰어에게는 요구 원문 · 범위 · 이 파일만 준다. 구현 쪽 설명은 주지 않는다.
