@@ -64,19 +64,16 @@ export const COPY = {
   swingProcessHint: "배트 속도와 타구 속도의 관계, 그리고 어택 앵글과 접촉 깊이로 어림한 발사각이에요.",
   batSpeedLabel: "이 스윙 배트 속도",
   slopeTitle: "배트 속도와 타구 속도",
-  slopeChipBat: (unit: string) => `배트 +1 ${unit}`,
-  slopeChipBall: (slope: number, unit: string) => `타구 +${slope.toFixed(2)} ${unit}`,
   attackTerm: "어택 앵글",
-  slopeText: (slope: number, unit: string) => `배트 속도가 1 ${unit} 빠른 스윙일수록 타구 속도가 평균 ${slope.toFixed(2)} ${unit} 빨랐어요.`,
-  slopeExample: (slope: number, unit: string) => `배트 속도가 5 ${unit} 다른 스윙끼리는 타구 속도가 평균 ${(5 * slope).toFixed(1)} ${unit} 달랐어요.`,
-  slopeRange: (lo: number, hi: number) => `95% 범위 ${lo.toFixed(2)}~${hi.toFixed(2)}배`,
-  slopeNote: (ball: string) => `여러 스윙을 함께 놓고 본 설명용 기울기예요. 공 속도가 거의 같은 머신 공(약 ${ball})에서 잰 값이에요.`,
+  // 증가량 숫자 없이 방향 · 표본 · 연관 등급만(R-10). 기울기 값은 근거와 한계(limits)에만
+  slopeText: (n: number, tier: string) => `배트 속도가 빠른 스윙일수록 타구 속도도 빨랐어요(측정 스윙 ${n}개, 연관 ${tier}).`,
+  slopeNote: (ball: string) => `여러 스윙을 함께 놓고 본 설명용 경향이에요. 공 속도가 거의 같은 머신 공(약 ${ball})에서 잰 값이에요.`,
   laTitle: "추정 발사각",
   laText: (deg: number) => `어택 앵글과 접촉 깊이로 어림한 이 스윙의 발사각은 ${deg.toFixed(1)}°예요.`,
   laParts: { base: "기본값", attack: "어택 앵글 몫", depth: "접촉 깊이 몫", total: "추정 발사각" },
-  laAttack: (deg: number, coef: number) => `어택 앵글 ${deg.toFixed(1)}° × ${coef.toFixed(2)}`,
-  laDepthFraction: (x: number, coef: number) => `접촉 깊이 ${x.toFixed(3)}(키 대비 비율) × ${coef.toFixed(2)}`,
-  laDepthInch: (inch: number, coef: number) => `접촉 깊이 ${inch.toFixed(1)} in × ${coef.toFixed(2)}`,
+  // 몫 옆에는 이 스윙 입력값만. 계수(1°당 · 1 in당)는 증가량이라 근거와 한계에만
+  laAttack: (value: string) => `어택 앵글 ${value}`,
+  laDepth: (value: string) => `접촉 깊이 ${value}`,
   laDepthSmall: "접촉 깊이 계수가 작아 이 몫은 0°에 가까워요.",
   laModelNote: (r2: number, lo: number, hi: number) =>
     `이 어림은 발사각 차이의 ${Math.round(r2 * 100)}% 정도만 설명해요(교차검증 R² ${r2.toFixed(2)}, 95% 범위 ${lo.toFixed(2)}~${hi.toFixed(2)}). 공 높이 · 타이밍 같은 다른 요인이 나머지에 섞여 있어요.`,
@@ -207,6 +204,15 @@ export const COPY = {
     "결과 바로 앞 단계 지표(몸통 → 어깨 에너지, 리드 팔 위팔 각속도)는 설명용으로만 보여 주고 점검 순위에서 뺐어요.",
     `출처: ${p.license}. 비상업 용도로만 쓰고, 같은 조건으로 나누며, 출처를 밝혀야 해요.`,
   ],
+  // 타격 전용 통계 값 줄. 증가량으로 읽히지 않게 해석 주의를 같은 줄 바로 뒤에 붙임(R-10)
+  limitsSlope: (s: { slope: number; ci: [number, number]; within: number; withinCi: [number, number] }) =>
+    `통계 값 · 배트 속도 대비 타구 속도 기울기는 같은 선수 안 ${s.within.toFixed(2)}(95% 범위 ${s.withinCi[0].toFixed(2)}~${s.withinCi[1].toFixed(2)}), ` +
+    `스윙 단위 ${s.slope.toFixed(2)}(95% 범위 ${s.ci[0].toFixed(2)}~${s.ci[1].toFixed(2)})예요. ` +
+    "선수 사이 · 스윙 단위 기울기이며 한 선수가 바꾸면 그만큼 달라진다는 뜻이 아니에요.",
+  limitsLa: (model: string, c: { intercept: number; attack_angle: number; contact_depth: number }) =>
+    `통계 값 · 추정 발사각 식(${model}): 기본값 ${c.intercept.toFixed(1)}°, 어택 앵글 계수 ${c.attack_angle.toFixed(2)}, 접촉 깊이 계수 ${c.contact_depth.toFixed(2)}. ` +
+    "선수 사이 · 스윙 단위 계수이며 한 선수가 바꾸면 그만큼 달라진다는 뜻이 아니에요.",
+  laModelName: { hittrax: "HitTrax 접촉 깊이, 인치", mocap: "모션캡처 접촉 깊이, 키 대비 비율" },
 } as const;
 
 // 코스 기록 문구. "약점"은 여기서만 씀(동작 지표 문구 금지어 검사에서 제외)

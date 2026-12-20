@@ -136,6 +136,13 @@ export function reconcileDraft(d: SearchDraft | null, urlQ: string): SearchDraft
   return urlQ === d.base ? d : null;
 }
 
+// 검색 지연 타이머 유지 여부. draft가 살아 있을 때만 true
+// 바깥 사유(/explore 이동 · 뒤로 가기)로 draft를 버리면 false → 타이머 취소. 안 하면 지연 뒤 update(q)가 버린 검색어를 주소에 다시 넣음
+// 입력이 이미 주소와 같아져도 false(기다릴 반영 없음)
+export function searchTimerAlive(d: SearchDraft | null, urlQ: string): boolean {
+  return reconcileDraft(d, urlQ) !== null;
+}
+
 // 선택 목록 정리: 투구 · 타격 id만, 중복 제거, 동작마다 최대 2건(앞쪽 우선)
 function cleanSelection(ids: readonly string[]): string[] {
   const out: string[] = [];

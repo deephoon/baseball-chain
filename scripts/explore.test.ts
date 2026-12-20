@@ -265,3 +265,36 @@ test("Q 3D 열기 판별: Storage 없으면(샘플 전용) 앱 내장 샘플만 
   }
   assert.ok(!src("app/explore/page.tsx").includes("openable="), "판별 목록을 페이지에서 따로 만들지 않음");
 });
+
+// H3: 검색 지연 타이머는 입력 상태(draft)가 살아 있을 때만 유지. 바깥 사유(헤더 /explore · 뒤로 가기)로 draft를 버리면 타이머도 취소
+// 취소하지 않으면 250 ms 뒤 update(q)가 바뀐 주소에 버린 검색어를 다시 넣음
+test("H3 searchTimerAlive: draft를 버리는 주소 변화에서 false(타이머 취소), 입력 중 · 정규화 반영 중에는 true", async () => {
+  const mod = (await import("../lib/explore.ts")) as unknown as {
+    searchTimerAlive?: (d: { text: string; base: string } | null, urlQ: string) => boolean;
+  };
+  assert.equal(typeof mod.searchTimerAlive, "function", "searchTimerAlive 없음");
+  const alive = mod.searchTimerAlive!;
+  // 재현: "a"가 주소에 반영된 뒤 "ab" 입력 중(타이머 대기) 헤더 /explore 클릭 → 주소 q = ""
+  assert.equal(alive({ text: "ab", base: "a" }, "a"), true);
+  assert.equal(alive({ text: "ab", base: "a" }, ""), false);
+  // 뒤로 가기로 다른 검색어 주소
+  assert.equal(alive({ text: "ab", base: "a" }, "zz"), false);
+  // 끝 공백 입력 중 주소가 정규화 값이면 유지(입력 계속)
+  assert.equal(alive({ text: "a ", base: "" }, "a"), true);
+  // 반영 완료 · 입력이 주소와 같아짐 · draft 없음 → 기다릴 타이머 없음
+  assert.equal(alive({ text: "a", base: "" }, "a"), false);
+  assert.equal(alive(null, "a"), false);
+});
+
+// (a) 좁은 화면 카드: 값 칸(td)의 font-mono가 ::before 줄 이름까지 이어지지 않게 줄 이름은 본문 글꼴
+test("(a) 카드 줄 이름(td[data-label]::before)은 본문 글꼴 · 숫자 기본 폭", () => {
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const rule = css.match(/\.tbl-responsive tbody td\[data-label\]::before \{([^}]*)\}/)?.[1] ?? "";
+  assert.match(rule, /font-family:\s*var\(--font-sans\)/);
+  assert.match(rule, /font-variant-numeric:\s*normal/);
+});
+
+test("H3 Explore: draft가 살아 있지 않으면 검색 타이머를 취소함(searchTimerAlive → clearTimeout)", () => {
+  const view = readFileSync(new URL("../components/Explore.tsx", import.meta.url), "utf8");
+  assert.match(view, /if \(!searchTimerAlive\(draft, url\.q\)\) window\.clearTimeout\(timer\.current\)/);
+});

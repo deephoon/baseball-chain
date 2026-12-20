@@ -26,6 +26,14 @@ export const Limits = memo(function Limits({ data, motion }: { data: CoachData; 
     license: data.license,
     ball: motion === "swing" && data.batted ? formatSpeed(mphToKmh(data.batted.machine_mph), unit) : null,
   });
+  // 타격: 타구 패널에서 뺀 기울기 · 발사각 계수를 통계 값으로(해석 주의와 함께, R-10)
+  const b = motion === "swing" ? data.batted : undefined;
+  if (b) {
+    const ev = b.ev_slope;
+    lines.push(COPY.limitsSlope({ slope: ev.slope, ci: ev.ci, within: ev.within_slope, withinCi: ev.within_ci }));
+    if (b.la_model.pass) lines.push(COPY.limitsLa(COPY.laModelName.hittrax, b.la_model.coef));
+    if (b.la_model_mocap?.pass) lines.push(COPY.limitsLa(COPY.laModelName.mocap, b.la_model_mocap.coef));
+  }
   return (
     <details className="group card">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 max-tablet:px-4 [&::-webkit-details-marker]:hidden">

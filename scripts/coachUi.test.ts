@@ -415,16 +415,16 @@ function copyTexts(): string[] {
     stripDot: () => names.map((n) => COPY.stripDot(n, 30)),
     tier: () => ["약", "중", "강"].map(COPY.tier),
     seeScene: () => Object.keys(SAMPLES.pitch.header.events_ms).map(COPY.seeScene),
-    slopeChipBat: () => [COPY.slopeChipBat("km/h")],
-    slopeChipBall: () => [COPY.slopeChipBall(1.12, "mph")],
-    slopeText: () => [COPY.slopeText(1.12, "km/h"), COPY.slopeText(1.12, "mph")],
-    slopeExample: () => [COPY.slopeExample(1.12, "km/h")],
-    slopeRange: () => [COPY.slopeRange(0.96, 1.32)],
+    slopeText: () => ["약", "중", "강"].map((t) => COPY.slopeText(S.batted!.ev_slope.n, t)),
     slopeNote: () => [COPY.slopeNote("95.0 km/h")],
     laText: () => [COPY.laText(18.7)],
-    laAttack: () => [COPY.laAttack(-5, 0.72)],
-    laDepthFraction: () => [COPY.laDepthFraction(0.043, 0.4)],
-    laDepthInch: () => [COPY.laDepthInch(5, 0.1)],
+    laAttack: () => [COPY.laAttack(fmtValue(-5, "deg")), COPY.laAttack(fmtValue(12.3, "deg"))],
+    laDepth: () => [COPY.laDepth(fmtValue(0.043, "fraction")), COPY.laDepth(fmtValue(5, "in"))],
+    limitsSlope: () => {
+      const e = S.batted!.ev_slope;
+      return [COPY.limitsSlope({ slope: e.slope, ci: e.ci, within: e.within_slope, withinCi: e.within_ci })];
+    },
+    limitsLa: () => [COPY.limitsLa(COPY.laModelName.hittrax, S.batted!.la_model.coef), COPY.limitsLa(COPY.laModelName.mocap, S.batted!.la_model_mocap!.coef)],
     laModelNote: () => [COPY.laModelNote(0.1, 0.05, 0.148)],
     laFigure: () => [COPY.laFigure(5.8, 18.7)],
     energyHeadline: () => [
@@ -489,6 +489,27 @@ test("문구: COPY 전부 금지어 없음(약점 포함), COURSE는 약점만 �
   walk(COURSE);
   assert.ok(course.some((s) => s.includes("약점")));
   for (const s of course) assertNoBannedWords(s, { metric: false });
+});
+
+// R-10: 코칭 문구는 증가량 숫자("+1.12", "+3.9°")를 쓰지 않음. 통계 값은 근거와 한계에만(해석 주의와 함께)
+test("H1 문구: COPY 함수 결과 전부 증가량 숫자('+숫자') 없음", () => {
+  const hits = copyTexts().filter((s) => /[+＋]\s*\d/.test(s));
+  assert.deepEqual(hits, []);
+});
+
+test("H1 자료: batted.ev_slope에 같은 선수 안 기울기 · 95% 범위 · 측정 스윙 수 · 연관 등급(REPORT D, D_batted_ball.json과 같음)", () => {
+  const D = readJson("pipeline/coach/results/D_batted_ball.json").ev_slope;
+  const ev = DATA.swing.batted!.ev_slope;
+  const near = (a: number, b: number) => Math.abs(a - b) <= Math.abs(b) * 1e-3;
+  assert.ok(near(ev.slope, D.slope) && near(ev.ci[0], D.ci[0]) && near(ev.ci[1], D.ci[1]));
+  assert.ok(near(ev.within_slope, D.within_slope), `${ev.within_slope}`);
+  assert.ok(near(ev.within_ci[0], D.within_ci[0]) && near(ev.within_ci[1], D.within_ci[1]));
+  // REPORT D: 같은 선수 안 0.49 [0.32, 0.69]
+  assert.deepEqual([ev.within_slope, ...ev.within_ci].map((x) => x.toFixed(2)), ["0.49", "0.32", "0.69"]);
+  assert.equal(ev.n, D.n);
+  assert.equal(ev.n, 570);
+  assert.equal(ev.tier, D.tier);
+  assert.ok(["약", "중", "강"].includes(ev.tier));
 });
 
 test("문구: 조사 · 수량 단위", () => {
@@ -603,7 +624,14 @@ test("G1 energyTag: 흐름도 '점검해 볼 부분'은 이 기록 rankCues 지�
   assert.ok(!/it\.cue \?/.test(flow) && !/it\.cue &&/.test(flow), "흐름도는 cue 여부로 라벨을 정하지 않음");
   assert.match(flow, /energyTag\(it, focus\)/);
   assert.match(src("components/coach/CoachPanel.tsx"), /<EnergyFlow[^>]*focus=\{m\.focus\}/);
-  assert.match(src("components/coach/CoachPanel.tsx"), /focus: new Set\(cuesAll\.map\(\(c\) => c\.code\)\)/);
+  // (d) 흐름도 "점검해 볼 부분"은 화면 점검 목록(CueList top3)과 같은 집합. 이전 단언(rankCues 전체)은 조율자 결정으로 교체
+  assert.match(src("components/coach/CoachPanel.tsx"), /focus: new Set\(top3\.map\(\(c\) => c\.code\)\)/);
+  assert.match(src("components/coach/CoachPanel.tsx"), /<CueList\s+cues=\{m\.top3\}/);
+  for (const id of ids) {
+    const top3 = new Set(rankCues(DATA.pitch, id, { limit: 99 }).slice(0, 3).map((c) => c.code));
+    const strong = new Set(strengths(cuePositions(DATA.pitch, id)).map((p) => p.code));
+    for (const c of strong) assert.ok(!top3.has(c), `${id} ${c} 강점이면서 화면 점검 목록`);
+  }
   assert.match(COPY.fastMedianNote, /본인 포함 집단 값/);
   assert.match(flow, /COPY\.fastMedianNote/);
   assert.equal(COPY.cueBadge, "점검해 볼 부분");
@@ -670,7 +698,8 @@ test("G9 재현성 SEM: 키 대비 비율은 '키의 ±2.4%', 나머지는 '±�
   assert.equal(typeof model.fmtPlusMinus, "function");
   const pm = model.fmtPlusMinus!;
   assert.equal(pm(0.024, "fraction"), "키의 ±2.4%");
-  assert.equal(pm(21.5, "deg/s"), "±21.5°/s");
+  // (c) 결정: deg/s는 소수 0자리 고정(같은 화면 같은 단위 같은 자릿수). 이전 "±21.5°/s" 단언 교체
+  assert.equal(pm(21.5, "deg/s"), "±22°/s");
   assert.equal(pm(3.04, "deg"), "±3.0°");
   assert.equal(pm(12, "ms"), "±12 ms");
   assert.ok(!src("components/coach/Repeatability.tsx").includes("`±${fmtValue"), "± 앞붙이기 없음");

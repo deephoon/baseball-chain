@@ -57,6 +57,21 @@ test("범위 막대: 값이 분포 밖이어도 막대 안(10 ~ 폭-10)에 그�
   assert.ok(l.xVal < l.x10 && l.xB! > l.xMed);
 });
 
+// 질문 결정 2: 축 밖 값은 끝에 고정하고 그 사실을 clamped로 알림(막대에 화살표 · "축 밖 값(실제 N)")
+test("Q2 rangeBarLayout: 축 밖 값이면 clamped low · high, 축 안이면 null", () => {
+  const st = { n: 95, min: 107.4, p10: 118.7, p25: 122.5, med: 133.4, p75: 144.9, p90: 150.9, max: 159 };
+  type L = ReturnType<typeof rangeBarLayout> & { clamped?: unknown };
+  const hi = rangeBarLayout(400, st, 230) as L;
+  assert.equal(hi.clamped, "high");
+  assert.equal(hi.xVal, 220);
+  const lo = rangeBarLayout(-100, st, 230) as L;
+  assert.equal(lo.clamped, "low");
+  assert.equal(lo.xVal, 10);
+  for (const v of [80, 115.8, 133.4, 180]) assert.equal((rangeBarLayout(v, st, 230) as L).clamped, null, String(v));
+  // 축(약 73 ~ 193)보다 먼 값은 끝 고정
+  assert.equal((rangeBarLayout(200, st, 230) as L).clamped, "high");
+});
+
 test("열지도 단계: 최소 0 · 최대 5, 최소 = 최대면 가운데", () => {
   assert.equal(heatRampIndex(60, 60, 95), 0);
   assert.equal(heatRampIndex(95, 60, 95), HM_RAMP.length - 1);

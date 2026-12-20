@@ -105,7 +105,18 @@ export type Energy = {
 };
 
 export type Batted = {
-  ev_slope: { slope: number; ci: [number, number] };
+  // 타구 속도 ~ 배트 속도(mph/mph). slope = 스윙 단위(선수 사이 차이 섞임), within_slope = 같은 선수 안
+  // 증가량 숫자라 코칭 문구에는 안 씀(R-10). 근거와 한계에만 통계 값으로. tier = 스윙 단위 r의 연관 등급
+  ev_slope: {
+    slope: number;
+    ci: [number, number];
+    within_slope: number;
+    within_ci: [number, number];
+    n: number;
+    n_athletes: number;
+    r: number;
+    tier: Tier;
+  };
   // 발사각 ~ 어택 앵글(attack_angle_contact_x, deg) + 접촉 깊이(HitTrax poi_z, 인치)
   la_model: {
     pass: boolean;
@@ -278,9 +289,13 @@ export const BANNED_WORDS = ["원인", "때문", "오릅니다", "오를", "개�
 export const METRIC_ONLY_BANNED = ["약점"];
 
 // 줄기가 바뀌는 동사 활용형. 부분 문자열로는 못 잡는 것(새다 → 새는 · 새고 · 샌다, 오르다 → 오르면 · 올랐 · 오른다)
+// 해요체 · 합니다체 포함(새요 · 새죠 · 샐 수 · 샙니다, 올라요 · 오릅니다)
 // 명사 금지어(원인 · 때문 · 개선 · 향상 · 효과)는 활용해도 줄기가 그대로라 위 목록으로 잡힘
-// "새 기록" · "새로" · "오른쪽" · "올라가는(배트 각도)"은 걸리지 않게 어미까지 붙여 씀
-export const BANNED_PATTERNS: RegExp[] = [/새(는|고|어|며|면서|서|지 않)|샌다|샜/g, /오르(면|고|는|니|다|며)|올랐|오른다/g];
+// "새 기록" · "새로" · "오른쪽" · "올라가는(배트 각도)"은 걸리지 않게 어미까지 붙여 씀. "샐"은 뒤에 한글이 없을 때만(샐러드 등 제외)
+export const BANNED_PATTERNS: RegExp[] = [
+  /새(는|고|어|며|면서|서|지 않|요|죠|네)|샌다|샜|샙|샐(?![가-힣])/g,
+  /오르(면|고|는|니|다|며|죠|네)|올랐|오른다|오릅|올라(요|도|야)/g,
+];
 
 export function findBannedWords(text: string, opts: { metric?: boolean } = {}): string[] {
   const words = opts.metric === false ? BANNED_WORDS : [...BANNED_WORDS, ...METRIC_ONLY_BANNED];
@@ -301,12 +316,15 @@ const UNIT_SUFFIX: Record<string, string> = {
   "deg/s": "°/s",
 };
 
-// 값 + 단위 표시. 크기에 따라 소수 자리 조정
+// 단위별 고정 소수 자리. 한 화면에서 같은 단위 숫자가 크기에 따라 자릿수가 섞이지 않게("±46.4°/s" · "129°/s" · "9.24°/s" 방지)
+const UNIT_DIGITS: Record<string, number> = { deg: 1, "deg/s": 0, ms: 0, in: 1, "J/kg": 2, "N/BW": 2, BW: 2, "BW·s": 2, "m/s": 2 };
+
+// 값 + 단위 표시. 소수 자리는 단위별 고정(UNIT_DIGITS), 목록에 없는 단위만 크기에 따라 조정
 // fraction: 키 대비 비율(pipeline/coach/features.py에서 키로 나눔) → "키의 4.3%"(백분율 소수 1자리)
 export function formatValue(v: number, unit: string): string {
   if (unit === "fraction") return `키의 ${(v * 100).toFixed(1)}%`;
   const a = Math.abs(v);
-  const digits = a >= 100 ? 0 : a >= 10 ? 1 : 2;
+  const digits = UNIT_DIGITS[unit] ?? (a >= 100 ? 0 : a >= 10 ? 1 : 2);
   const suffix = unit in UNIT_SUFFIX ? UNIT_SUFFIX[unit] : ` ${unit}`;
   return `${v.toFixed(digits)}${suffix}`;
 }
@@ -437,8 +455,8 @@ export function rankCues(
 // ---------- 타구 (타격) ----------
 
 export type BattedResult = {
-  // 타구 속도 ~ 배트 속도 기울기(mph/mph). 설명용
-  evSlope: { slope: number; ci: [number, number] };
+  // 타구 속도 ~ 배트 속도 기울기(mph/mph). 설명용. 화면 문구는 n · tier만(증가량 숫자 금지, R-10)
+  evSlope: { slope: number; ci: [number, number]; n: number; tier: Tier };
   // 추정 발사각(°). 모델 미통과 · 입력 없음이면 null
   launchAngle: number | null;
 };
@@ -461,7 +479,7 @@ export function battedBall(
     const use = hit ?? mo;
     if (use) launchAngle = use.m.coef.intercept + use.m.coef.attack_angle * aa + use.m.coef.contact_depth * use.d;
   }
-  return { evSlope: { slope: b.ev_slope.slope, ci: b.ev_slope.ci }, launchAngle };
+  return { evSlope: { slope: b.ev_slope.slope, ci: b.ev_slope.ci, n: b.ev_slope.n, tier: b.ev_slope.tier }, launchAngle };
 }
 
 // ---------- 에너지 경로 (투구) ----------

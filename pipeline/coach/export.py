@@ -205,7 +205,11 @@ def export(motion: str) -> Path:
         D = load("D_batted_ball.json")
         la = D["la_model"]
         doc["batted"] = {
-            "ev_slope": {"slope": sig(D["ev_slope"]["slope"]), "ci": sig(D["ev_slope"]["ci"])},
+            # slope = 스윙 단위(선수 사이 차이 섞임), within_slope = 같은 선수 안. 화면은 근거와 한계에만 통계 값으로(R-10)
+            "ev_slope": {"slope": sig(D["ev_slope"]["slope"]), "ci": sig(D["ev_slope"]["ci"]),
+                         "within_slope": sig(D["ev_slope"]["within_slope"]), "within_ci": sig(D["ev_slope"]["within_ci"]),
+                         "n": D["ev_slope"]["n"], "n_athletes": D["ev_slope"]["n_athletes"],
+                         "r": sig(D["ev_slope"]["r"], 3), "tier": D["ev_slope"]["tier"]},
             "la_model": {"pass": la["pass"], "cv_r2": sig(la["cv_r2"], 3), "ci": sig(la["ci"], 3),
                          "coef": {k: sig(v) for k, v in la["coef"].items()}},
             # 같은 모델을 모션캡처 접촉 깊이(시행 v의 contact_depth, 키 대비 비율)로 적합. 시행 값만으로 발사각 추정용

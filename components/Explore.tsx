@@ -29,6 +29,7 @@ import {
   type SearchDraft,
   effectiveState,
   reconcileDraft,
+  searchTimerAlive,
 } from "@/lib/explore";
 import { LEVEL_ORDER } from "@/lib/levels";
 import { handLabel, levelLabel, shortId, signedInt, SPEED_BUCKETS, bucketLabel, type Mode } from "@/lib/obp";
@@ -89,6 +90,11 @@ export default function Explore({
   const { mode, level, hand, bucket, broken, q } = state;
   const pitch = mode === "pitch";
   const unique = state.unique && athletesKnown;
+
+  // draft를 버렸으면(바깥 주소 변화 · 반영 완료) 대기 중인 검색 반영도 취소(lib/explore.ts searchTimerAlive)
+  useEffect(() => {
+    if (!searchTimerAlive(draft, url.q)) window.clearTimeout(timer.current);
+  }, [draft, url.q]);
 
   // 화면을 떠나면(Next가 이전 화면을 숨겨 두는 경우 포함) 주소에 아직 못 넣은 입력은 버림
   // 다른 주소로 돌아왔을 때 예전 검색어가 남아 목록을 거르지 않게 함

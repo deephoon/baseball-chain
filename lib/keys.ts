@@ -7,6 +7,8 @@ export type KeyTarget = {
   isContentEditable?: boolean;
   getAttribute(name: string): string | null;
   parentElement: KeyTarget | null;
+  // 초점 요소의 :focus-visible 판별용. 없으면(가짜 요소 등) 키보드 초점으로 봄
+  matches?(selector: string): boolean;
 };
 
 // 글자를 받는 요소: 모든 키 양보. 재생 시점 슬라이더(input range)는 단축키와 같은 일을 해서 제외
@@ -21,11 +23,13 @@ const ARROW_ROLES = new Set(["slider", "tablist", "radiogroup", "listbox", "menu
 const isScrollRegion = (e: KeyTarget) => e.getAttribute("role") === "region" && e.getAttribute("tabindex") !== null;
 
 // true = 단축키 무시(요소 기본 동작에 맡김). code는 KeyboardEvent.code
+// Space를 버튼 · summary · 링크 등에 양보하는 것은 키보드 초점(:focus-visible)일 때만. 마우스로 누른 뒤에는 Space = 재생
 export function shouldIgnoreShortcut(target: KeyTarget | null, code: string): boolean {
   if (!target) return false;
   const tag = target.tagName.toUpperCase();
   if (tag === "INPUT" && target.type !== "range") return true;
   if (TEXT_TAGS.has(tag) || target.isContentEditable) return true;
+  const keyboardFocus = target.matches ? target.matches(":focus-visible") : true;
   const space = code === "Space";
   const arrow = code === "ArrowLeft" || code === "ArrowRight";
   // 초점 요소부터 조상까지 올라가며 확인
@@ -34,7 +38,7 @@ export function shouldIgnoreShortcut(target: KeyTarget | null, code: string): bo
     const role = e.getAttribute("role");
     if (e.isContentEditable) return true;
     if (isScrollRegion(e) && (space || arrow)) return true;
-    if (space && (SPACE_TAGS.has(t) || (t === "A" && e.getAttribute("href") !== null) || (role && SPACE_ROLES.has(role)))) return true;
+    if (space && keyboardFocus && (SPACE_TAGS.has(t) || (t === "A" && e.getAttribute("href") !== null) || (role && SPACE_ROLES.has(role)))) return true;
     if (arrow && role && ARROW_ROLES.has(role)) return true;
   }
   return false;

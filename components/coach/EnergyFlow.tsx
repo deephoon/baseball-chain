@@ -84,7 +84,7 @@ export const EnergyFlow = memo(function EnergyFlow({
   fast,
 }: {
   items: EnergyItem[] | null;
-  // 이 기록의 점검 순위(rankCues 전체) 지표 코드
+  // 화면 점검 목록(rankCues 상위 3개, CueList와 같은 집합) 지표 코드
   focus: ReadonlySet<string>;
   fast: { n_fast: number; fast_cut: FastCut };
 }) {

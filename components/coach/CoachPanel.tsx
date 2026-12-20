@@ -47,12 +47,13 @@ function Body({ data, trial, motion, currentMs, onSeek }: { data: CoachData; tri
     const cuesAll = rankCues(data, id, { limit: 99 });
     const positions = cuePositions(data, id);
     const phase = new Map(data.metrics.map((x) => [x.code, x.phase]));
-    const stats = new Map(cuesAll.slice(0, 3).map((c) => [c.code, distStats(data, c.code, entry.athlete)]));
+    const top3 = cuesAll.slice(0, 3);
+    const stats = new Map(top3.map((c) => [c.code, distStats(data, c.code, entry.athlete)]));
     return {
       cuesAll,
-      top3: cuesAll.slice(0, 3),
-      // 흐름도 "점검해 볼 부분" 기준. 점검 순위 전체(낮은 항목 탭과 같은 목록)
-      focus: new Set(cuesAll.map((c) => c.code)),
+      top3,
+      // 흐름도 "점검해 볼 부분" 기준. 화면 점검 목록(CueList, 3개)과 같은 집합
+      focus: new Set(top3.map((c) => c.code)),
       positions,
       strength: strengths(positions)[0] ?? null,
       peers: peersFor(data, id),

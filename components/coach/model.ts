@@ -23,11 +23,8 @@ import { quantile } from "../../lib/chain";
 
 // ---------- 숫자 표시 ----------
 
-// 지표 값 표시. 엔진 formatValue 기준(fraction = "키의 4.3%" 포함)에 화면 규칙을 덧씀
-// - deg: 소수 1자리(디자인 v3 1.6), ms: 정수, 0/1: 예 · 아니오
+// 지표 값 표시. 엔진 formatValue(단위별 고정 소수 자리 · fraction = "키의 4.3%")에 0/1(예 · 아니오)만 덧씀
 export function fmtValue(v: number, unit: string): string {
-  if (unit === "deg") return `${v.toFixed(1)}°`;
-  if (unit === "ms") return `${Math.round(v)} ms`;
   if (unit === "0/1") return v >= 0.5 ? "예" : "아니오";
   return formatValue(v, unit);
 }
@@ -236,7 +233,7 @@ export function energyStages(items: EnergyItem[]): { stages: EnergyStage[]; othe
   return { stages, others };
 }
 
-// 에너지 관절 칸 라벨. "점검해 볼 부분"은 이 기록의 점검 순위(rankCues 전체) focus 집합에 든 지표만
+// 에너지 관절 칸 라벨. "점검해 볼 부분"은 화면 점검 목록(rankCues 상위 3개) focus 집합에 든 지표만
 // 점검 순위 · 한 줄 요약 강점과 같은 기준(본인 선수 제외 분포)을 쓰기 위함. 빠른 투수 중앙값(본인 포함 집단 값)으로는 정하지 않음
 // 순위 밖 cue 관절은 "연관 지표", 설명용(cue false)은 "설명용"
 export function energyTag(it: { code: string; cue: boolean }, focus: ReadonlySet<string>): "focus" | "assoc" | "explain" {

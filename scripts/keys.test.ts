@@ -67,3 +67,18 @@ test("G7 TrialViewer: 전역 단축키가 순수 함수 판별을 씀(SVG 대상
   const src = readFileSync(new URL("../components/TrialViewer.tsx", import.meta.url), "utf8");
   assert.match(src, /shouldIgnoreShortcut\(e\.target instanceof Element \? e\.target : null, e\.code\)/);
 });
+
+// 질문 결정 1: 버튼 · summary에 Space를 양보하는 것은 키보드 초점(:focus-visible)일 때만. 마우스로 누른 뒤 Space = 재생
+test("Q1 shouldIgnoreShortcut: 마우스로 누른 버튼 · summary(:focus-visible 아님) 위 Space는 단축키(재생)", () => {
+  const vis = (v: boolean) => ({ matches: (s: string) => (s === ":focus-visible" ? v : false) });
+  assert.equal(shouldIgnoreShortcut(el("button", {}, main, vis(false)), "Space"), false);
+  assert.equal(shouldIgnoreShortcut(el("button", {}, main, vis(true)), "Space"), true);
+  assert.equal(shouldIgnoreShortcut(el("summary", {}, main, vis(false)), "Space"), false);
+  assert.equal(shouldIgnoreShortcut(el("summary", {}, main, vis(true)), "Space"), true);
+  assert.equal(shouldIgnoreShortcut(el("button", { role: "tab" }, el("div", { role: "tablist" }, main), vis(false)), "Space"), false);
+  // 입력 · 표 영역은 초점 종류와 상관없이 양보
+  assert.equal(shouldIgnoreShortcut(el("input", {}, main, { type: "text", ...vis(false) }), "Space"), true);
+  assert.equal(shouldIgnoreShortcut(el("div", { role: "region", tabindex: "0" }, main, vis(false)), "Space"), true);
+  // 탭 목록 화살표는 초점 종류와 상관없이 양보
+  assert.equal(shouldIgnoreShortcut(el("button", { role: "tab" }, el("div", { role: "tablist" }, main), vis(false)), "ArrowRight"), true);
+});

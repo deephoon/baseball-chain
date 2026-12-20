@@ -1,7 +1,7 @@
 "use client";
 
 // 재현성: 통과 지표마다 같은 선수 안 변동(consistency ICC · SEM · MDC95)과 빠른 − 느린 시행 차이(fast_vs_slow)를 쉬운 말로
-// 근거 라벨은 행마다 그 지표의 근거(값 · 차이가 그 지표 단위라서)
+// 근거 라벨: 지표 값 옆은 그 지표의 근거, 재현성 수치 칸은 "계산"(같은 선수 시행끼리 계산한 값)
 
 import { memo } from "react";
 import type { CoachData } from "@/lib/coach";
@@ -41,13 +41,17 @@ export const Repeatability = memo(function Repeatability({ positions, data }: { 
                   </p>
                 </div>
                 <div className="flex min-w-0 flex-col gap-1 text-[13px] text-ink-2">
-                  {r.level !== null && (
-                    <p className="flex items-center gap-2">
-                      <Meter level={r.level} />
-                      <span className="font-semibold text-ink">{COPY.repeatLevels[r.level]}</span>
-                      {r.icc !== null && <span className="font-mono text-[11px] text-ink-3">ICC {r.icc.toFixed(2)}</span>}
-                    </p>
-                  )}
+                  {/* 이 칸 수치(ICC · 같은 날 · MDC95 · 빠른−느린)는 측정 선수 시행에서 계산한 값이라 칸마다 "계산" 라벨(R-01) */}
+                  <p className="flex flex-wrap items-center gap-2">
+                    {r.level !== null && (
+                      <>
+                        <Meter level={r.level} />
+                        <span className="font-semibold text-ink">{COPY.repeatLevels[r.level]}</span>
+                        {r.icc !== null && <span className="font-mono text-[11px] text-ink-3">ICC {r.icc.toFixed(2)}</span>}
+                      </>
+                    )}
+                    <EvidenceBadge kind="계산" />
+                  </p>
                   <p className="text-sup text-ink-3">{r.sameDay !== null ? COPY.sameDay(fmtPlusMinus(r.sameDay, p.unit)) : COPY.repeatNoCv}</p>
                   {r.mdc95 !== null && <p className="text-sup text-ink-3">{COPY.mdc95(fmtValue(r.mdc95, p.unit))}</p>}
                   {r.fvs && (

@@ -1,9 +1,9 @@
 "use client";
 
-// 타격: 타구가 만들어지는 과정. 배트 속도 → 타구 속도 기울기(설명용) + 추정 발사각(통과 모델만)과 그 구성
+// 타격: 타구가 만들어지는 과정. 배트 속도와 타구 속도의 방향 · 표본 · 연관 등급(설명용, 증가량 숫자 없음) + 추정 발사각(통과 모델만)과 그 구성
 
 import { memo } from "react";
-import type { BattedResult } from "@/lib/coach";
+import { formatValue, type BattedResult } from "@/lib/coach";
 import { formatSpeed, mphToKmh, unitLabel } from "@/lib/units";
 import { TermTip } from "../overlays";
 import { Speed, useSpeedUnit } from "../Speed";
@@ -62,8 +62,8 @@ function LaunchFigure({ attack, launch }: { attack: number; launch: number }) {
   );
 }
 
-// 식 한 줄: 이름 · 설명 · 값(부호) · 0° 기준 막대
-function Term({ label, detail, value, lo, hi, strong = false, sign = true }: { label: string; detail?: string; value: number; lo: number; hi: number; strong?: boolean; sign?: boolean }) {
+// 식 한 줄: 이름 · 설명 · 값 · 0° 기준 막대. 값에 "+"를 붙이지 않음(증가량으로 읽히지 않게, R-10)
+function Term({ label, detail, value, lo, hi, strong = false }: { label: string; detail?: string; value: number; lo: number; hi: number; strong?: boolean }) {
   const x = (v: number) => `${((v - lo) / (hi - lo || 1)) * 100}%`;
   const a = Math.min(0, value);
   const b = Math.max(0, value);
@@ -78,7 +78,6 @@ function Term({ label, detail, value, lo, hi, strong = false, sign = true }: { l
         <span className={cx("absolute inset-y-0 rounded-full", strong ? "bg-gold" : "bg-ink-2")} style={{ left: x(a), width: `calc(${x(b)} - ${x(a)})` }} />
       </span>
       <span className={cx("text-right font-mono tabular-nums", strong ? "text-[16px] font-bold text-gold" : "text-[13px] text-ink")}>
-        {sign && value > 0 ? "+" : ""}
         {value.toFixed(1)}°
       </span>
     </div>
@@ -133,17 +132,7 @@ export const BattedBall = memo(function BattedBall({
           )}
           {result && (
             <>
-              <div className="flex items-center gap-3" aria-hidden="true">
-                <span className="rounded-el border border-line-strong px-2.5 py-1 text-[12px] text-ink-2">{COPY.slopeChipBat(u)}</span>
-                <span className="h-0.5 flex-1 rounded-full bg-gradient-to-r from-ink-3 to-gold" />
-                <span className="rounded-el border border-gold/40 bg-gold/10 px-2.5 py-1 font-mono text-[13px] font-bold text-gold">
-                  {COPY.slopeChipBall(result.evSlope.slope, u)}
-                </span>
-              </div>
-              <p className="text-[13px] leading-[1.6] text-ink-2">{COPY.slopeText(result.evSlope.slope, u)}</p>
-              <p className="text-sup text-ink-3">
-                {COPY.slopeExample(result.evSlope.slope, u)} {COPY.slopeRange(result.evSlope.ci[0], result.evSlope.ci[1])}
-              </p>
+              <p className="text-[13px] leading-[1.6] text-ink-2">{COPY.slopeText(result.evSlope.n, result.evSlope.tier)}</p>
               {ball && <p className="text-sup text-ink-3">{COPY.slopeNote(ball)}</p>}
             </>
           )}
@@ -160,27 +149,11 @@ export const BattedBall = memo(function BattedBall({
               <p className="text-[15px] leading-[1.6] font-semibold text-ink">{COPY.laText(parts.total)}</p>
               <LaunchFigure attack={parts.attack.x} launch={parts.total} />
               <div className="flex flex-col gap-2.5">
-                <Term label={COPY.laParts.base} value={parts.intercept} lo={lo} hi={hi} sign={false} />
-                <Term
-                  label={COPY.laParts.attack}
-                  detail={COPY.laAttack(parts.attack.x, parts.attack.coef)}
-                  value={parts.attack.part}
-                  lo={lo}
-                  hi={hi}
-                />
-                <Term
-                  label={COPY.laParts.depth}
-                  detail={
-                    parts.depth.unit === "fraction"
-                      ? COPY.laDepthFraction(parts.depth.x, parts.depth.coef)
-                      : COPY.laDepthInch(parts.depth.x, parts.depth.coef)
-                  }
-                  value={parts.depth.part}
-                  lo={lo}
-                  hi={hi}
-                />
+                <Term label={COPY.laParts.base} value={parts.intercept} lo={lo} hi={hi} />
+                <Term label={COPY.laParts.attack} detail={COPY.laAttack(formatValue(parts.attack.x, "deg"))} value={parts.attack.part} lo={lo} hi={hi} />
+                <Term label={COPY.laParts.depth} detail={COPY.laDepth(formatValue(parts.depth.x, parts.depth.unit))} value={parts.depth.part} lo={lo} hi={hi} />
                 <div className="border-t border-line pt-2.5">
-                  <Term label={COPY.laParts.total} value={parts.total} lo={lo} hi={hi} strong sign={false} />
+                  <Term label={COPY.laParts.total} value={parts.total} lo={lo} hi={hi} strong />
                 </div>
               </div>
               {Math.abs(parts.depth.part) < 0.5 && <p className="text-sup text-ink-3">{COPY.laDepthSmall}</p>}

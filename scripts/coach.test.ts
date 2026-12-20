@@ -286,6 +286,45 @@ test("금지어: 모든 생성 문구와 JSON name · part · phase", () => {
   assert.deepEqual(findBannedWords("약점 칸", { metric: false }), []);
 });
 
+test("H4 금지어: 새다 · 오르다 해요체 · 합니다체 활용형도 잡고, 정상 문구는 통과", () => {
+  for (const s of ["힘이 새요", "에너지가 샐 수 있어요", "힘이 샙니다", "구속이 올라요", "구속이 오릅니다"]) {
+    assert.ok(findBannedWords(s).length > 0, s);
+  }
+  for (const s of [
+    "새 기록",
+    "새로 측정한 값이에요",
+    "오른쪽 발",
+    "배트가 올라가는 각도예요",
+    "오른손 타자",
+    "새벽",
+    "올라간 배트 끝",
+    "공이 떠요",
+    "새길 만한 기록",
+  ]) {
+    assert.deepEqual(findBannedWords(s), [], s);
+  }
+});
+
+test("(c) formatValue: 같은 단위는 크기와 상관없이 같은 소수 자리", () => {
+  const dec = (s: string) => s.match(/\.(\d+)/)?.[1].length ?? 0;
+  const cases: Record<string, number[]> = {
+    "deg/s": [9.24, 46.4, 129, 1210],
+    deg: [0.5, 5.27, 32.6, 119],
+    ms: [8.4, 22.2, 117],
+    "J/kg": [0.0178, 0.46, 4.297, 12.3],
+    "N/BW": [0.0489, 1.66],
+    "BW·s": [0.00672, 0.278],
+    "m/s": [0.0361, 3.09, 11.2],
+  };
+  for (const [u, xs] of Object.entries(cases)) {
+    const d = new Set(xs.map((x) => dec(formatValue(x, u))));
+    assert.equal(d.size, 1, `${u}: ${xs.map((x) => formatValue(x, u)).join(", ")}`);
+  }
+  assert.equal(formatValue(776, "deg/s"), "776°/s");
+  assert.equal(formatValue(9.24, "deg/s"), "9°/s");
+  assert.equal(formatValue(5.27, "deg"), "5.3°");
+});
+
 test("문구: 해요체 · 예시 형식", () => {
   const [c] = rankCues(DATA.pitch, { max_torso_rotational_velo: 500 });
   assert.equal(c.copy.title, "몸통 최고 회전 속도");

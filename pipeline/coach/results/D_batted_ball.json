@@ -3,6 +3,9 @@
  "n_athletes": 86,
  "ev_slope": {
   "n": 570,
+  "n_athletes": 86,
+  "r": 0.739224,
+  "tier": "강",
   "slope": 1.120173,
   "ci": [
    0.956203,
