@@ -21,7 +21,7 @@ export type MetricDef = { key: MetricKey; label: string; unit: "ms" | "deg" | "s
 // 앞발 착지 시점은 chain-ref 검출기 값이라 계산(사양서 4.3 ⚠). 배트 속도만 센서 실측
 export const METRICS: Record<Mode, MetricDef[]> = {
   pitch: [
-    { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms)보다 얼마나 먼저 앞발이 땅에 닿았는지" },
+    { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms)보다 얼마나 먼저 앞발이 땅에 닿았는지. 착지 검출기 값이라 위 장면 칩의 앞발 착지와 다를 수 있어요" },
     { key: "kneeFoot", label: "착지 시 앞무릎 각도", unit: "deg", evidence: "계산", term: "knee", desc: "180°에 가까울수록 앞다리가 단단히 버팀(블로킹)" },
     { key: "sepFoot", label: "착지 시 상·하체 분리각", unit: "deg", evidence: "계산", term: "sep", desc: "앞발 착지 순간 골반과 어깨의 회전 각도 차이" },
     { key: "sepMax", label: "최대 상·하체 분리각", unit: "deg", evidence: "계산", term: "sep", desc: "투구 동작 전체에서 가장 크게 벌어진 분리각" },
@@ -34,7 +34,7 @@ export const METRICS: Record<Mode, MetricDef[]> = {
     { key: "attackDeg", label: "어택 앵글 (배트 진입각)", unit: "deg", evidence: "계산", term: "attack", desc: "임팩트 직전 배트가 공으로 들어가는 수직 각도" },
     { key: "kneeFoot", label: "착지 시 앞무릎 각도", unit: "deg", evidence: "계산", term: "knee", desc: "임팩트 전 앞다리가 체중을 버티는 각도" },
     { key: "sepMax", label: "최대 상·하체 분리각", unit: "deg", evidence: "계산", term: "sep", desc: "스윙 중 골반과 몸통의 최대 회전 각도 차이" },
-    { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms) 기준 앞발 착지 시각" },
+    { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms) 기준 앞발 착지 시각. 착지 검출기 값이라 위 장면 칩의 앞발 착지와 다를 수 있어요" },
     { key: "tp", label: "골반 → 몸통 간격", unit: "ms", evidence: "계산", term: "tp", desc: "골반 피크 뒤 몸통 피크까지의 시간" },
     { key: "at", label: "몸통 → 팔 간격", unit: "ms", evidence: "계산", term: "chain", desc: "몸통 피크 뒤 팔 피크까지의 시간" },
   ],
@@ -145,6 +145,20 @@ export function quickPicks(data: ObpData, currentId: string, canOpen: (id: strin
 // ---------- 지표 판정 ----------
 
 export type MetricRow = { def: MetricDef; val: number | null; valB: number | null; st: Stats | null; status: RangeStatus | null };
+
+// ---------- 0 ms 기준 안내 ----------
+
+// 아래 비교 구역(chain-ref, 손 최고 속도 = 0 ms)과 위 파형 · 장면 칩(기록 시각, 릴리스 · 임팩트 = 0 ms)의 차이 안내
+// offset = 이 기록에서 손 최고 속도의 기록 시각(ms). 같은 순간의 chain-ref 값 = 기록 시각 − offset
+export function zeroShiftNote(offset: number, zero: "릴리스" | "임팩트"): string {
+  const head = `위 파형 · 장면 칩은 ${zero} = 0 ms 기준이에요.`;
+  // 크기를 반올림(−19.5 → 20)
+  const n = Math.round(Math.abs(offset));
+  if (n === 0) return `${head} 이 기록은 손 최고 속도와 ${zero}가 거의 같은 순간이라 두 기준이 같아요.`;
+  return offset < 0
+    ? `${head} 이 기록은 손 최고 속도가 ${zero}보다 ${n} ms 먼저라서, 같은 순간이 여기서는 ${n} ms 크게 보여요.`
+    : `${head} 이 기록은 손 최고 속도가 ${zero}보다 ${n} ms 늦어서, 같은 순간이 여기서는 ${n} ms 작게 보여요.`;
+}
 
 // ---------- 브라우저: 재생 화면 ----------
 

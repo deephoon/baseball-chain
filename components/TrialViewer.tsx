@@ -714,7 +714,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
       <CoachPanel trial={trial} motion={motion} currentMs={nowMs} onSeek={onSeek} />
 
 
-      {row && <TimingSection row={row} unit={unit} zeroLabel={zero} peerMedian={compare.peerMedian} cohortLabel={cohortText} bRow={bRow} />}
+      {row && <TimingSection row={row} unit={unit} zeroLabel={zero} zeroOffset={offset} peerMedian={compare.peerMedian} cohortLabel={cohortText} bRow={bRow} />}
       {row && <MetricTable rows={metrics} unit={unit} aId={row.id} bId={bRow?.id ?? null} />}
       {!isPitch && <Bat bat={bat} />}
 

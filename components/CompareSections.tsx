@@ -5,7 +5,7 @@
 // 판정은 색 + 모양 + 글자(StatusMark)
 
 import { memo } from "react";
-import { metricParts, type MetricRow } from "@/lib/compare";
+import { metricParts, zeroShiftNote, type MetricRow } from "@/lib/compare";
 import { shortId, signedInt, type ObpRow, type RangeStatus } from "@/lib/obp";
 import { formatSpeed, type SpeedUnit } from "@/lib/units";
 import { CHAIN4, CHAIN4_LABEL } from "@/lib/viz";
@@ -93,6 +93,7 @@ export const TimingSection = memo(function TimingSection({
   row,
   unit,
   zeroLabel,
+  zeroOffset,
   peerMedian,
   cohortLabel,
   bRow,
@@ -100,6 +101,8 @@ export const TimingSection = memo(function TimingSection({
   row: ObpRow;
   unit: SpeedUnit;
   zeroLabel: "릴리스" | "임팩트";
+  // 이 기록 손 최고 속도의 기록 시각(ms). 위 파형 기준과의 차이 안내용
+  zeroOffset: number;
   peerMedian: { pelvis: number; torso: number; arm: number } | null;
   cohortLabel: string;
   bRow: ObpRow | null;
@@ -112,8 +115,9 @@ export const TimingSection = memo(function TimingSection({
             부위별 최고 속도 시점 비교
           </h2>
           <p className="mt-1 text-sup text-ink-3">
-            0 ms는 손이 가장 빠른 순간({zeroLabel} 무렵)이에요. 왼쪽에 있을수록 먼저 최고 속도에 도달했어요.
+            여기서는 손 최고 속도 = 0 ms예요. 왼쪽에 있을수록 먼저 최고 속도에 도달했어요.
           </p>
+          <p className="mt-0.5 text-sup text-ink-3">{zeroShiftNote(zeroOffset, zeroLabel)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {(Object.keys(CHAIN4) as (keyof typeof CHAIN4)[]).map((k) => (
@@ -132,7 +136,7 @@ export const TimingSection = memo(function TimingSection({
         ) : peerMedian ? (
           <TimingRow title="비교군 중앙값" sub={cohortLabel} chain={peerMedian} hollow />
         ) : null}
-        <TimingAxis zeroLabel={zeroLabel} />
+        <TimingAxis />
       </div>
     </Card>
   );
@@ -165,7 +169,7 @@ export const MetricTable = memo(function MetricTable({
             핵심 지표별 기준 위치
           </h2>
           <p className="mt-1 max-w-[720px] text-sup text-ink-3">
-            회색 막대는 비교군 가운데 80%(10~90%), 세로 눈금은 중앙값, 점은 이 동작이에요.{h2h && " 하늘색 마름모는 비교 대상 B예요."} 범위
+            회색 막대는 비교군 가운데 80%(10~90%), 세로 눈금은 중앙값, 점은 이 동작이에요. ms 지표는 손 최고 속도 = 0 ms 기준이에요.{h2h && " 하늘색 마름모는 비교 대상 B예요."} 범위
             이탈이 곧 ‘나쁨’을 뜻하지는 않으며, 먼저 살펴볼 특징을 알려줘요.
           </p>
         </div>

@@ -55,7 +55,8 @@ export function TimingRow({ title, sub, chain, hollow = false }: { title: string
 }
 
 // 축 눈금 행: -150 · -90 · -30 ms와 0 ms(릴리스 | 임팩트, 골드)
-export function TimingAxis({ zeroLabel }: { zeroLabel: "릴리스" | "임팩트" }) {
+// 축 기준: chain-ref 값(손 최고 속도 = 0 ms). 기록 시각(릴리스 · 임팩트 = 0 ms)과 다름
+export function TimingAxis() {
   return (
     <div className="timing-row" aria-hidden="true">
       <span className="hide-mobile" />
@@ -66,7 +67,7 @@ export function TimingAxis({ zeroLabel }: { zeroLabel: "릴리스" | "임팩트"
           </span>
         ))}
         <span className="absolute -translate-x-1/2 whitespace-nowrap text-gold" style={{ left: pct(timingX(0)) }}>
-          0 ms ({zeroLabel})
+          0 ms (손 최고 속도)
         </span>
       </div>
     </div>
