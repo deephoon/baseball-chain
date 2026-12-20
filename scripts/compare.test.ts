@@ -10,7 +10,6 @@ import {
   activeSegment,
   batSummary,
   buildCompare,
-  coachingCue,
   footEvent,
   hasForceData,
   metricParts,
@@ -82,40 +81,15 @@ test("footEvent: 투구 foot_contact, 타격 front_foot_contact", () => {
   assert.equal(footEvent({ contact: 0 }), null);
 });
 
-// ---------- 코칭 체크포인트 ----------
+// ---------- F1: 연관 선별 없는 코칭 체크포인트 카드 없음(REVIEW R-10 · R-11) ----------
 
-const ST = { n: 50, min: 0, p10: 10, p25: 25, med: 50, p75: 75, p90: 90, max: 100 };
-const fmt = (_m: MetricRow, v: number) => `${v}°`;
-const rowOf = (over: Partial<ObpRow>): ObpRow => ({ ...DATA.pitch[0], ...over });
-const metricRow = (key: "kneeFoot" | "sepMax", val: number): MetricRow => {
-  const def = METRICS.pitch.find((m) => m.key === key)!;
-  return { def, val, valB: null, st: ST, status: judgeRange(val, ST) };
-};
-
-test("coachingCue: 순서 역전이 먼저 — 골반 → 몸통 역전 문구", () => {
-  const cue = coachingCue(rowOf({ inOrder: false, tp: -9, at: 60, pelvis: -69, torso: -78 }), [metricRow("kneeFoot", 5)], "95명", fmt);
-  assert.equal(cue.alert, true);
-  assert.equal(cue.title, "골반 → 몸통 순서 역전");
-  assert.equal(cue.fact, "몸통(-78 ms)이 골반(-69 ms)보다 9 ms 먼저 최고 속도에 도달했어요.");
-});
-
-test("coachingCue: 몸통 → 팔 역전", () => {
-  const cue = coachingCue(rowOf({ inOrder: false, tp: 10, at: -12, torso: -40, arm: -52 }), [], "95명", fmt);
-  assert.equal(cue.title, "몸통 → 팔 순서 역전");
-  assert.match(cue.fact, /^팔\(-52 ms\)이 몸통\(-40 ms\)보다 12 ms/);
-});
-
-test("coachingCue: 순서 정상이면 첫 범위 이탈 지표(하위 10% 앞무릎은 전용 권유)", () => {
-  const cue = coachingCue(rowOf({ inOrder: true }), [metricRow("sepMax", 50), metricRow("kneeFoot", 5)], "기록 40건", fmt);
-  assert.equal(cue.title, "착지 시 앞무릎 각도");
-  assert.equal(cue.fact, "5°로, 비교군(기록 40건) 하위 10%보다 낮아요.");
-  assert.match(cue.guide, /앞다리 버팀/);
-});
-
-test("coachingCue: 모두 범위 안이면 안정", () => {
-  const cue = coachingCue(rowOf({ inOrder: true }), [metricRow("sepMax", 50)], "95명", fmt);
-  assert.equal(cue.alert, false);
-  assert.match(cue.fact, /비교군\(95명\)/);
+test("F1 비교 화면: 코칭 체크포인트(coachingCue) 없음 — 코칭은 CoachPanel 하나", async () => {
+  const mod = await import("../lib/compare.ts");
+  assert.equal("coachingCue" in mod, false);
+  const src = ["../components/CompareSections.tsx", "../components/TrialViewer.tsx", "../lib/compare.ts"]
+    .map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))
+    .join("\n");
+  for (const w of ["코칭 체크포인트", "coachingCue", "드릴", "블로킹이 약해질"]) assert.equal(src.includes(w), false, w);
 });
 
 // ---------- 비교군 요약(실데이터) ----------

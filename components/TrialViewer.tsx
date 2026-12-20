@@ -15,7 +15,6 @@ import { syncEvents, type PoseReference } from "@/lib/poseComparison";
 import { createClock, nearestIndex } from "@/lib/clock";
 import { hasBatchim, topicParticle } from "@/lib/coach";
 import {
-  coachingCue,
   footEvent,
   hasForceData,
   KEYS4,
@@ -419,16 +418,6 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
       return { def, val, valB: bRow ? conv(metricValue(bRow, def.key)) : null, st, status: judgeRange(val, st) };
     });
   }, [row, bRow, compare.stats, unit]);
-  const cue = useMemo(
-    () =>
-      row
-        ? coachingCue(row, metrics, compare.cohortCount ?? "", (m, v) => {
-            const p = metricParts(m.def.unit, v, unit);
-            return `${p.num}${p.unit}`;
-          })
-        : null,
-    [row, metrics, compare.cohortCount, unit],
-  );
   const cohortText = compare.cohortLabel?.[unit] ?? "";
 
   // ---- 표시 값 ----
@@ -709,8 +698,8 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
         />
       </section>
 
-      {row && cue ? (
-        <SummaryCards row={row} metrics={metrics} peerInOrderPct={compare.peerInOrderPct} peerPelvis={compare.peerMedian?.pelvis ?? null} bRow={bRow} cue={cue} />
+      {row ? (
+        <SummaryCards row={row} metrics={metrics} peerInOrderPct={compare.peerInOrderPct} peerPelvis={compare.peerMedian?.pelvis ?? null} bRow={bRow} />
       ) : (
         <EmptyState
           title="비교군 지표를 보여 줄 수 없어요"

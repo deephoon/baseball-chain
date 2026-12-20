@@ -1,22 +1,22 @@
 "use client";
 
-// 동작 비교 화면 아래 구역: 요약 카드 4 · 부위별 최고 속도 시점 · 핵심 지표별 기준 위치(표)
+// 동작 비교 화면 아래 구역: 요약 카드 3 · 부위별 최고 속도 시점 · 핵심 지표별 기준 위치(표)
 // 값은 chain-ref(손 최고 속도 = 0 ms) + bat-ref. 비교군 통계는 서버(lib/compare.ts buildCompare)에서 받음
 // 판정은 색 + 모양 + 글자(StatusMark)
 
 import { memo } from "react";
-import { metricParts, type Cue, type MetricRow } from "@/lib/compare";
+import { metricParts, type MetricRow } from "@/lib/compare";
 import { shortId, signedInt, type ObpRow, type RangeStatus } from "@/lib/obp";
 import { formatSpeed, type SpeedUnit } from "@/lib/units";
 import { CHAIN4, CHAIN4_LABEL } from "@/lib/viz";
 import { TermTip } from "./overlays";
 import RangeBar from "./RangeBar";
 import { TimingAxis, TimingRow } from "./TimingTrack";
-import { Badge, Card, EvidenceBadge, StatusMark, TableRegion, cx } from "./ui";
+import { Card, EvidenceBadge, StatusMark, TableRegion, cx } from "./ui";
 
 const RANGE_COLOR: Record<RangeStatus, string> = { in: "var(--range-in)", edge: "var(--range-edge)", out: "var(--range-out)" };
 
-// ---------- 요약 카드 4 ----------
+// ---------- 요약 카드 3 ----------
 
 export const SummaryCards = memo(function SummaryCards({
   row,
@@ -24,14 +24,12 @@ export const SummaryCards = memo(function SummaryCards({
   peerInOrderPct,
   peerPelvis,
   bRow,
-  cue,
 }: {
   row: ObpRow;
   metrics: MetricRow[];
   peerInOrderPct: number | null;
   peerPelvis: number | null;
   bRow: ObpRow | null;
-  cue: Cue;
 }) {
   const count = (s: RangeStatus) => metrics.filter((m) => m.status === s).length;
   const counts = { in: count("in"), edge: count("edge"), out: count("out") };
@@ -48,7 +46,7 @@ export const SummaryCards = memo(function SummaryCards({
   }
 
   return (
-    <section className="grid grid-cols-4 gap-4 max-desktop:grid-cols-2 max-tablet:grid-cols-1" aria-label="동작 요약">
+    <section className="grid grid-cols-3 gap-4 max-desktop:grid-cols-2 max-tablet:grid-cols-1" aria-label="동작 요약">
       <article className="card card-p flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-lab text-ink-2">핵심 지표 {metrics.length}개 분포 요약</span>
@@ -85,15 +83,6 @@ export const SummaryCards = memo(function SummaryCards({
         <p className="text-sup text-ink-3">{durNote}</p>
       </article>
 
-      <article className={cx("card card-p flex flex-col gap-1.5", cue.alert && "card-alert")}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-lab text-ink-2">코칭 체크포인트</span>
-          <Badge tone={cue.alert ? "estimated" : "ok"}>{cue.alert ? "현장 참고" : "안정"}</Badge>
-        </div>
-        <p className={cx("text-h4", cue.alert ? "text-[#ffd2cc]" : "text-ink")}>{cue.title}</p>
-        <p className="text-sup text-ink-2">{cue.fact}</p>
-        <p className="text-sup text-ink-3">{cue.guide}</p>
-      </article>
     </section>
   );
 });

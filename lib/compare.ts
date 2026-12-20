@@ -1,6 +1,6 @@
 // 동작 비교 화면 계산(순수 함수). 근거: docs/DESIGN_V3_SPEC.md 4.3 · 5.3
 // - 서버(app/trial/[id]/page.tsx): 비교군 요약 · 지표 통계 · 1:1 후보(buildCompare, quickPicks)
-// - 브라우저: 국면 이름 · 최고 활성 부위 · 파형 범위 · 지면 반력 · 코칭 체크포인트
+// - 브라우저: 국면 이름 · 최고 활성 부위 · 파형 범위 · 지면 반력
 // 시각 기준 두 가지: chain-ref 값(pelvis · footMs 등)은 손 최고 속도 = 0 ms,
 // 기록 파일 시각(t_ms · events_ms)은 릴리스 · 임팩트 = 0 ms. 둘 사이 차이 = 기록의 손 최고 속도 시각
 
@@ -142,55 +142,9 @@ export function quickPicks(data: ObpData, currentId: string, canOpen: (id: strin
   return out;
 }
 
-// ---------- 지표 판정 · 코칭 체크포인트 ----------
+// ---------- 지표 판정 ----------
 
 export type MetricRow = { def: MetricDef; val: number | null; valB: number | null; st: Stats | null; status: RangeStatus | null };
-
-export type Cue = { alert: boolean; title: string; fact: string; guide: string };
-
-// 사양서 4.3 buildCoachingCue 규칙. 위에서 처음 맞는 것: 순서 역전 → 첫 범위 이탈 지표 → 모두 범위 안
-// fmt: 지표 값 표시(단위 포함), who: 비교군 크기 표기("95명" · "기록 95건")
-export function coachingCue(row: ObpRow, metrics: MetricRow[], who: string, fmt: (m: MetricRow, v: number) => string): Cue {
-  const r = (v: number) => Math.round(v);
-  if (!row.inOrder) {
-    const pelvisFirst = row.tp >= 0;
-    return {
-      alert: true,
-      title: `${pelvisFirst ? "몸통 → 팔" : "골반 → 몸통"} 순서 역전`,
-      fact: pelvisFirst
-        ? `팔(${r(row.arm)} ms)이 몸통(${r(row.torso)} ms)보다 ${Math.abs(r(row.at))} ms 먼저 최고 속도에 도달했어요.`
-        : `몸통(${r(row.torso)} ms)이 골반(${r(row.pelvis)} ms)보다 ${Math.abs(r(row.tp))} ms 먼저 최고 속도에 도달했어요.`,
-      guide:
-        row.mode === "pitch"
-          ? "착지 직후 상체가 먼저 열리지 않도록 글러브 쪽 어깨를 잠깐 닫아두고 골반 회전을 리드하는 드릴을 점검해 보세요."
-          : "하체가 회전하기 전 상체나 팔이 먼저 끌려 나오는지 확인해 보세요. (타격은 배트 밀착 회전 특성도 함께 고려해요.)",
-    };
-  }
-  const out = metrics.find((m) => m.status === "out" && m.val != null && m.st);
-  if (out && out.val != null && out.st) {
-    const low = out.val < out.st.p10;
-    let guide = "비교군 10~90% 범위와 차이가 커서 영상에서 해당 구간의 자세를 함께 확인해 볼 만해요.";
-    if (low && out.def.key === "kneeFoot") {
-      guide = "착지 시 앞무릎이 깊게 굽혀져 하체 반력을 받쳐 주는 앞다리 버팀(블로킹)이 약해질 수 있어요. 앞발 착지 후 무릎 신전 타이밍을 점검해 보세요.";
-    } else if (low && out.def.key === "sepMax") {
-      guide = "상·하체 분리각이 비교군보다 작아 탄성 축적이 덜 될 수 있어요. 골반이 열릴 때 상체를 한 박자 더 남겨두는 느낌을 확인해 보세요.";
-    } else if (low && out.def.key === "attackDeg") {
-      guide = "배트 진입각이 평탄하거나 내려 치는 쪽에 가까워요. 공의 입사각과 스윙 궤적이 일치하는지 티배팅에서 점검해 보세요.";
-    }
-    return {
-      alert: true,
-      title: out.def.label,
-      fact: `${fmt(out, out.val)}로, 비교군(${who}) ${low ? "하위 10%보다 낮아요" : "상위 10%보다 높아요"}.`,
-      guide,
-    };
-  }
-  return {
-    alert: false,
-    title: "핵심 지표 모두 기준 범위",
-    fact: `힘 전달 순서와 분리각·무릎 버팀이 비교군(${who}) 10~90% 안에 고르게 들어와 있어요.`,
-    guide: "현재 회전 리듬의 일관성을 유지하면서 구속·타구 속도 변화에 따른 미세 타이밍만 추적하면 좋아요.",
-  };
-}
 
 // ---------- 브라우저: 재생 화면 ----------
 
