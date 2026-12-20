@@ -144,12 +144,15 @@ function Progress({ map }: { map: WhiffMap }) {
 function CommandView({ cells, aimedOut }: { cells: ReturnType<typeof commandMap>; aimedOut: number }) {
   const total = cells.reduce((s, c) => s + c.pitches, 0);
   const aimedOutNote = aimedOut > 0 && <p className="text-[11px] text-ink-3">노린 칸을 존 밖으로 적은 예전 기록 {aimedOut}개는 이 지도에서 뺐습니다.</p>;
-  // 기록이 모두 예전 '존 밖 노림'이어도 뺀 개수 안내는 보임
+  // 기록이 모두 예전 '존 밖 노림'이면 "기록 없음" 대신 그 사실만 한 문장으로 알림
   if (total === 0)
     return (
       <div className="flex flex-col gap-2">
-        <p className="text-sm text-ink-3">아직 투구 기록이 없습니다. 위 빠른 기록에서 노린 칸과 들어간 칸을 남기세요.</p>
-        {aimedOutNote}
+        <p className="text-sm text-ink-3">
+          {aimedOut > 0
+            ? `노린 칸이 존 밖인 예전 기록 ${aimedOut}개만 있어 지도가 비어 있으니, 위 빠른 기록에서 노린 칸과 들어간 칸을 새로 남기세요.`
+            : "아직 투구 기록이 없습니다. 위 빠른 기록에서 노린 칸과 들어간 칸을 남기세요."}
+        </p>
       </div>
     );
   return (

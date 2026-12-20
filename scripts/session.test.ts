@@ -39,19 +39,26 @@ function device(opts: { legacy?: unknown; removeThrows?: boolean } = {}) {
 function fakeCloud() {
   const rows = new Map<string, Row>();
   let session: object | null = { user: { id: "u1" } };
-  const calls = { upsert: 0, del: 0, select: 0 };
-  // n = 그 요청이 몇 번째인지(1부터)
+  const calls = { upsert: 0, del: 0, select: 0, getSession: 0, signIn: 0 };
+  // n = 그 요청이 몇 번째인지(1부터). getSession · signIn은 인증 지연 · 실패 주입용
   const hooks: {
     upsert: (rows: Row[], n: number) => Promise<Err>;
     del: (ids: string[], n: number) => Promise<Err>;
     select: (n: number) => Promise<Err>;
-  } = { upsert: async () => null, del: async () => null, select: async () => null };
+    getSession: (n: number) => Promise<void>;
+    signIn: (n: number) => Promise<Err>;
+  } = { upsert: async () => null, del: async () => null, select: async () => null, getSession: async () => {}, signIn: async () => null };
   const sb = {
     auth: {
-      getSession: async () => ({ data: { session } }),
+      // 세션 값은 응답 시점 기준(지연 뒤 읽음)
+      getSession: async () => {
+        await hooks.getSession(++calls.getSession);
+        return { data: { session } };
+      },
       signInAnonymously: async () => {
-        session = { user: { id: "u1" } };
-        return { error: null };
+        const e = await hooks.signIn(++calls.signIn);
+        if (!e) session = { user: { id: "u1" } };
+        return { error: e };
       },
     },
     from: () => ({
@@ -82,7 +89,10 @@ function fakeCloud() {
       },
     }),
   };
-  return { rows, hooks, calls, sb };
+  const signOut = () => {
+    session = null;
+  };
+  return { rows, hooks, calls, sb, signOut, hasSession: () => session !== null };
 }
 type FakeCloud = ReturnType<typeof fakeCloud>;
 
@@ -470,4 +480,178 @@ test("D2: 받아 오는 중 지운 기록은 병합에서 되살리지 않고, �
   await m.syncCloud();
   const after = await state(c);
   assert.deepEqual([after.local, after.cloud, after.tombs], [[], [], []]);
+});
+
+// ---------- 3차수 F1 · F2: 인증 대기 중 지운 기록 부활 ----------
+
+test("F1 재현: 동기화가 인증(getSession)을 기다리는 동안 지운 미업로드 기록을 올려 되살리지 않음", async () => {
+  device();
+  const c = fakeCloud();
+  const m = await open(c);
+  await m.upsertLocal(rec(ID, { note: "deleted-during-sync" }));
+  const gate = deferred();
+  c.hooks.getSession = async (n) => {
+    if (n === 1) await gate.promise;
+  };
+  const sync = m.syncCloud();
+  await until(() => c.calls.getSession === 1, "동기화 인증 대기");
+  await m.removeRecord(ID);
+  gate.resolve();
+  const syncResult = await sync;
+  // removeRecord의 클라우드 삭제(큐 뒤)가 끝날 때까지 한 번 더 동기화
+  assert.equal((await m.syncCloud()).ok, true);
+  const after = await state(c);
+  console.log("F1 result:", { syncResult, local: after.local.map((r) => [r.id, r.note, r.cloud]), cloud: after.cloud.map((r) => [r.id, r.note]), tombs: after.tombs, delCalls: c.calls.del });
+  assert.deepEqual([after.local, after.cloud, after.tombs], [[], [], []]);
+});
+
+test("F2 재현: 화면 진입 동기화가 인증을 기다리는 동안 저장 → 되돌리기 한 기록을 saveCloud가 올리지 않음", async () => {
+  device();
+  const c = fakeCloud();
+  const m = await open(c);
+  const gate = deferred();
+  c.hooks.getSession = async (n) => {
+    if (n === 1) await gate.promise;
+  };
+  const sync1 = m.syncCloud();
+  await until(() => c.calls.getSession === 1, "화면 진입 동기화 인증 대기");
+  const stored = await m.upsertLocal(rec(ID, { note: "quicklog-undone" }));
+  const save = m.saveCloud(stored);
+  await m.removeRecord(ID);
+  gate.resolve();
+  await sync1;
+  await save;
+  const sync2 = await m.syncCloud();
+  const after = await state(c);
+  console.log("F2 result:", { sync2, local: after.local.map((r) => [r.id, r.note, r.cloud]), cloud: after.cloud.map((r) => [r.id, r.note]), tombs: after.tombs });
+  assert.deepEqual([after.local, after.cloud, after.tombs], [[], [], []]);
+});
+
+// ---------- 가드: 무작위 섞기(속성 시험) ----------
+// 불변식: 모든 작업 뒤 실패 없는 동기화 2회 → 기기 id == 클라우드 id == 마지막 작업이 저장인 id, 값은 마지막 저장 값, tombstone 0개
+
+// 고정 seed 난수(mulberry32)
+function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// 이벤트 루프 n바퀴 양보. setTimeout보다 빠르고 순서가 덜 흔들림
+async function ticks(n: number) {
+  for (let i = 0; i < n; i++) await new Promise<void>((r) => setImmediate(r));
+}
+
+async function shuffleScenario(seed: number, log: string[]) {
+  device();
+  const c = fakeCloud();
+  const r = rng(seed);
+  const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
+  let inject = true;
+  const delay = () => ticks(Math.floor(r() * 12));
+  const fail = (): Err => (inject && r() < 0.15 ? { message: "주입 실패" } : null);
+  const failOrThrow = async (): Promise<Err> => {
+    await delay();
+    const e = fail();
+    if (e && r() < 0.5) throw new Error("network");
+    return e;
+  };
+  // 인증 · upsert · delete · select 각각 무작위 지연, 가끔 실패
+  c.hooks.getSession = delay;
+  c.hooks.signIn = async () => {
+    await delay();
+    return fail();
+  };
+  c.hooks.upsert = failOrThrow;
+  c.hooks.del = failOrThrow;
+  c.hooks.select = failOrThrow;
+  if (r() < 0.3) c.signOut();
+
+  const m = await open(c);
+  const ids = ["a", "b", "c"].map((x) => `${x.repeat(8)}-0000-4000-8000-000000000000`);
+  // 기대값: id별 마지막 저장 값(마지막 작업이 지우기면 없음)
+  const model = new Map<string, string>();
+  const stored = new Map<string, SessionRecord>();
+  const inflight: Promise<unknown>[] = [];
+  const steps = 8 + Math.floor(r() * 10);
+  for (let i = 0; i < steps; i++) {
+    const op = pick(["save", "save", "saveCloud", "remove", "remove", "sync", "wait"]);
+    const id = pick(ids);
+    const short = id.slice(0, 1);
+    if (op === "save") {
+      const note = `v${i}`;
+      const s = await m.upsertLocal(rec(id, { note }));
+      model.set(id, note);
+      stored.set(id, s);
+      const cloud = r() < 0.7;
+      if (cloud) inflight.push(m.saveCloud(s));
+      log.push(`${i} save ${short} ${note}${cloud ? " + saveCloud" : ""}`);
+    } else if (op === "saveCloud") {
+      // 화면이 들고 있던 값(낡았거나 지운 기록일 수 있음)으로 다시 올리기 요청
+      const s = stored.get(id);
+      if (!s) continue;
+      inflight.push(m.saveCloud(s));
+      log.push(`${i} saveCloud ${short} ${s.note}`);
+    } else if (op === "remove") {
+      await m.removeRecord(id);
+      model.delete(id);
+      log.push(`${i} remove ${short}`);
+    } else if (op === "sync") {
+      inflight.push(m.syncCloud());
+      log.push(`${i} sync`);
+    } else {
+      await delay();
+      log.push(`${i} wait`);
+    }
+    if (r() < 0.5) await delay();
+  }
+  await Promise.allSettled(inflight);
+  inject = false;
+  const s1 = await m.syncCloud();
+  const s2 = await m.syncCloud();
+  log.push(`final sync ${JSON.stringify(s1)} ${JSON.stringify(s2)}`);
+  const after = await state(c);
+  const want = [...model.entries()].sort();
+  const got = {
+    local: after.local.map((x) => [x.id, x.note, x.cloud]).sort(),
+    cloud: after.cloud.map((x) => [x.id, x.note]).sort(),
+    tombs: after.tombs,
+  };
+  log.push(`want ${JSON.stringify(want)}`, `got ${JSON.stringify(got)}`, `session ${c.hasSession()}`);
+  // 한 번도 로그인하지 않은 기기(올린 기록 없음): 클라우드 행이 없고, tombstone은 로그인 전까지 남김(deleteCloud 설계)
+  // 이때도 남는 tombstone은 지운 id뿐이고 기기 기록은 미업로드(local)
+  if (!c.hasSession()) {
+    assert.deepEqual(got.cloud, []);
+    assert.deepEqual(got.local, want.map(([id, note]) => [id, note, "local"]));
+    assert.ok(got.tombs.every((id) => !model.has(id)), "남은 tombstone에 살아 있는 id가 섞임");
+    return;
+  }
+  assert.deepEqual(got, { local: want.map(([id, note]) => [id, note, "saved"]), cloud: want, tombs: [] });
+}
+
+test("가드(무작위 섞기): 저장 · 클라우드 저장 · 지우기 · 동기화 · 재저장을 지연 · 실패와 섞어도 지운 기록이 되살아나지 않음", { timeout: 600_000 }, async () => {
+  // 재현: SHUFFLE_SEED=<seed> SHUFFLE_RUNS=1
+  const RUNS = Number(process.env.SHUFFLE_RUNS ?? 300);
+  const SEED0 = Number(process.env.SHUFFLE_SEED ?? 20261221);
+  let failed = 0;
+  let first: { seed: number; log: string[]; err: unknown } | null = null;
+  for (let k = 0; k < RUNS; k++) {
+    const seed = SEED0 + k;
+    const log: string[] = [];
+    try {
+      await shuffleScenario(seed, log);
+    } catch (err) {
+      failed++;
+      first ??= { seed, log, err };
+    }
+  }
+  if (first) {
+    console.log(`무작위 섞기 실패 ${failed}/${RUNS}. 재현: SHUFFLE_SEED=${first.seed} SHUFFLE_RUNS=1\n${first.log.join("\n")}`);
+    throw first.err;
+  }
 });

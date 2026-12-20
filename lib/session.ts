@@ -6,6 +6,14 @@
 // 경합 막기: 클라우드 작업(저장 · 삭제 · 동기화)은 한 줄로 차례 실행. 저장 완료 표시는 rev가 같을 때만,
 // 지운 기록은 tombstone으로 남겨 클라우드 삭제가 끝날 때까지 받아 오기에서 되살리지 않음.
 // 클라우드 삭제 완료는 시작 때 읽은 tombstone과 같을 때만 tombstone을 지움(그 뒤 재저장 · 재삭제 보존)
+// 지운 기록 부활 막는 불변 조건(코드 구조로 보장)
+// 1. 클라우드 행이 생기는 경로는 업로드(upload)뿐. 모든 업로드(saveCloud, 동기화 push)는 cloudQueue 안에서,
+//    네트워크 호출 직전에 IndexedDB를 다시 읽어 "기기에 있고 tombstone이 없는 기록"의 지금 값만 올림.
+//    함수 인자 · 미리 찍은 스냅샷은 올리지 않음. 저장 표시는 보낸 rev 기준(markSaved)
+// 2. tombstone은 원격 삭제 성공 뒤, 시작 때 읽은 것과 같을 때만 지움(compare-and-delete)
+// 3. 1 · 2의 결과: tombstone이 사라진 뒤 그 id의 원격 행을 다시 만드는 것은 기기에 그 id를 다시 저장한 경우뿐
+//    (지우기 뒤 큐에 들어간 업로드는 다시 읽을 때 기록이 없거나 tombstone이 있어 건너뜀)
+// 4. 받아 오기 병합은 tombstone id와 기기 쪽 미업로드 기록을 덮지 않음
 
 import type { ChainKey, ChainResult } from "./chain";
 import type { MotionKind, Side } from "./pose";
@@ -188,6 +196,25 @@ async function readTombs(ids?: string[]): Promise<Tomb[]> {
     req.onerror = () => reject(req.error);
   });
   return ids ? all.filter((t) => ids.includes(t.id)) : all;
+}
+
+// 올릴 기록 읽기(불변 조건 1). 기기 기록 · tombstone을 한 트랜잭션에서 읽어 tombstone 없는 기록의 지금 값만 반환
+// ids 있으면 그 id만, 없으면 미업로드(cloud local) 전체
+async function readUploadable(ids?: string[]): Promise<SessionRecord[]> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction([STORE, TOMBS]);
+    const all = t.objectStore(STORE).getAll();
+    const tombs = t.objectStore(TOMBS).getAllKeys();
+    // 같은 트랜잭션 요청은 낸 순서대로 끝남. 두 번째가 끝나면 둘 다 준비됨
+    tombs.onsuccess = () => {
+      const dead = new Set(tombs.result as string[]);
+      const keep = (r: SessionRecord) => !dead.has(r.id) && (ids ? ids.includes(r.id) : r.cloud === "local");
+      resolve((all.result as SessionRecord[]).filter(keep).map(normalize));
+    };
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error);
+  });
 }
 
 async function readAll(): Promise<SessionRecord[]> {
@@ -490,16 +517,27 @@ function cloudReason(e: { code?: string; message: string }, fallback: string): s
   return missing ? "클라우드 저장소가 아직 준비되지 않았습니다." : fallback;
 }
 
-// 클라우드에 올림(앞선 클라우드 작업 뒤 차례로). 성공하면 기기 기록이 그대로일 때만 saved 표시
-export function saveCloud(rec: SessionRecord): Promise<CloudResult> {
+// 업로드(클라우드 행을 만드는 유일한 경로, 불변 조건 1). cloudQueue 안에서만 부름
+// ids 기록을 네트워크 호출 직전에 기기에서 다시 읽어 올림. 지웠거나 tombstone이 있는 id는 건너뜀
+// 성공하면 보낸 rev 기준 saved 표시(표시 실패는 무시: local로 남아 다음 동기화가 다시 올림). 실패하면 이유 반환
+async function upload(sb: Cloud, ids: string[], fallback: string): Promise<string | null> {
+  const recs = await readUploadable(ids);
+  if (!recs.length) return null;
+  const { error } = await sb.from("video_sessions").upsert(recs.map(toRow));
+  if (error) return cloudReason(error, fallback);
+  await markSaved(recs).catch(() => {});
+  return null;
+}
+
+// 클라우드에 올림(앞선 클라우드 작업 뒤 차례로). target은 id만 씀: 올리는 값은 차례가 왔을 때의 기기 기록
+// 그 사이 지운 기록은 올리지 않고 성공으로 봄(올릴 것 없음)
+export function saveCloud(target: { id: string }): Promise<CloudResult> {
   return cloudQueue(async (): Promise<CloudResult> => {
     try {
       const { sb, error } = await ensureUser();
       if (!sb) return { ok: false, reason: error ?? "클라우드에 연결하지 못했습니다." };
-      const { error: e } = await sb.from("video_sessions").upsert(toRow(rec));
-      if (e) return { ok: false, reason: cloudReason(e, "클라우드 저장에 실패했습니다.") };
-      await markSaved([rec]).catch(() => {});
-      return { ok: true };
+      const e = await upload(sb, [target.id], "클라우드 저장에 실패했습니다.");
+      return e ? { ok: false, reason: e } : { ok: true };
     } catch {
       return { ok: false, reason: "네트워크 문제로 클라우드에 저장하지 못했습니다." };
     }
@@ -545,7 +583,7 @@ async function deleteCloud(ids?: string[]): Promise<boolean> {
 export type SyncResult = { ok: true; pushed: number; pulled: number } | { ok: false; reason: string };
 
 // 기기와 클라우드 맞추기(동시 호출은 하나로 합치고, 다른 클라우드 작업과 차례로 실행)
-// 1) 지운 기록(tombstone)을 클라우드에서 지움 2) 못 올린 기기 기록을 올림(성공 묶음마다 saved 표시)
+// 1) 지운 기록(tombstone)을 클라우드에서 지움 2) 못 올린 기기 기록을 올림(1 뒤에 기기에서 다시 계산, 성공 묶음마다 saved 표시)
 // 3) 클라우드 본인 행을 받아 병합. 기기 쪽 미업로드 기록과 tombstone id는 덮지 않음
 export const syncCloud = singleFlight(() => cloudQueue(syncOnce));
 
@@ -554,23 +592,23 @@ async function syncOnce(): Promise<SyncResult> {
     const sb = await client();
     if (!sb) return { ok: false, reason: "클라우드 설정이 없습니다." };
     // 로그인 세션이 없으면 받아 올 본인 기록도 없음. 올릴 기록이 있을 때만 익명 로그인
+    // 이 목록은 로그인 여부 판단에만 씀. 올릴 대상은 아래에서 다시 읽음(인증 대기 중 지운 기록 제외)
     await ensureLoaded();
-    const pending = recordsSnapshot().filter((r) => r.cloud === "local");
+    const hasPending = recordsSnapshot().some((r) => r.cloud === "local");
     const { data } = await sb.auth.getSession();
-    if (!data.session && pending.length === 0) return { ok: true, pushed: 0, pulled: 0 };
+    if (!data.session && !hasPending) return { ok: true, pushed: 0, pulled: 0 };
     const { sb: user, error } = await ensureUser();
     if (!user) return { ok: false, reason: error ?? "클라우드에 연결하지 못했습니다." };
 
     if (!(await deleteCloud())) return { ok: false, reason: "지운 기록을 클라우드에서 지우지 못했습니다." };
 
+    // 올릴 대상은 삭제 처리 뒤 기기에서 다시 계산. 묶음마다 upload가 호출 직전에 한 번 더 읽음
+    const pending = (await readUploadable()).map((r) => r.id);
     const { pushed, error: pushError } = await pushInBatches(
       pending,
       PUSH_BATCH,
-      async (part) => {
-        const { error: e } = await user.from("video_sessions").upsert(part.map(toRow));
-        return e ? cloudReason(e, "기기 기록을 클라우드에 올리지 못했습니다.") : null;
-      },
-      (part) => markSaved(part),
+      (part) => upload(user, part, "기기 기록을 클라우드에 올리지 못했습니다."),
+      async () => {},
     );
     if (pushError) return { ok: false, reason: pushError };
 
