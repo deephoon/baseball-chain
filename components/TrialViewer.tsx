@@ -28,7 +28,7 @@ import {
   type CompareData,
   type MetricRow,
 } from "@/lib/compare";
-import { shouldIgnoreShortcut } from "@/lib/keys";
+import { inputModality, shouldIgnoreShortcut, trackInputModality } from "@/lib/keys";
 import { POST_EVENT_MS, computeChain, inputFromTrial } from "@/lib/chain";
 import type { Evidence } from "@/lib/glossary";
 import { handLabel, judgeRange, levelLabel, shortId, signedInt, type ObpRow } from "@/lib/obp";
@@ -301,11 +301,11 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   );
 
   // Space 재생 · ←/→ 1프레임 · Shift 10프레임. 대화상자 열림이면 무시
-  // 입력칸 · 버튼 · summary 위 Space, 표 영역 · 슬라이더 · 탭 위 ←/→ 등 초점 요소의 기본 동작은 가로채지 않음(lib/keys.ts)
+  // 입력칸 · 키보드로 초점 온 버튼 · summary 위 Space, 표 영역 · 슬라이더 · 탭 위 ←/→ 등 초점 요소의 기본 동작은 가로채지 않음(lib/keys.ts)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
-      if (shouldIgnoreShortcut(e.target instanceof Element ? e.target : null, e.code)) return;
+      if (shouldIgnoreShortcut(e.target instanceof Element ? e.target : null, e.code, inputModality())) return;
       if (e.code === "Space") {
         e.preventDefault();
         setPlaying((p) => !p);
@@ -320,6 +320,9 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [step]);
+
+  // 마지막 입력 방식(마우스 · 키보드) 기록. Space를 버튼에 양보할지 판별에 씀(lib/keys.ts)
+  useEffect(() => trackInputModality(document), []);
 
   // ---- 3D 부위 운동 에너지 ----
   const pickPart = useCallback(

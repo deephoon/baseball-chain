@@ -122,25 +122,35 @@ export function effectiveState(url: ExploreState, draft: string | null): Explore
 }
 
 // 입력 중 검색어. base = 이 입력이 기대하는 주소 q(입력 시작 때 주소, 또는 이 입력을 반영한 뒤의 주소)
-export type SearchDraft = { text: string; base: string };
+// addrs = 이 화면이 알고 있는 주소(직렬화 쿼리): 입력 시작 때 주소 + 그 뒤 이 화면의 update가 쓴 주소
+export type SearchDraft = { text: string; base: string; addrs: string[] };
 
-// 주소 q가 바뀐 뒤 입력 상태 맞추기. null = 입력 상태 버림(입력창은 주소 값을 보임)
+// 이 화면이 주소를 썼음을 draft에 기록. 쓴 주소는 바깥 변화로 보지 않음
+export function draftWrote(d: SearchDraft | null, addr: string): SearchDraft | null {
+  return d && { ...d, addrs: [...d.addrs, addr] };
+}
+
+// 주소가 바뀐 뒤 입력 상태 맞추기. urlQ = 주소 q, addr = 지금 주소의 직렬화 쿼리. null = 입력 상태 버림(입력창은 주소 값을 보임)
 // - 글자가 주소와 정확히 같으면 입력 상태가 필요 없어 해제
+// - 주소가 addrs에 없으면 바깥에서 바뀐 것(헤더 /explore · 뒤로 가기)이라 q가 같아도 버림. 대기 중 반영도 함께 취소됨(searchTimerAlive)
 // - 주소가 이 입력의 정규화 값이면(내가 쓴 값이 반영됨) 유지. 끝 공백 · 40자 넘는 글자를 입력창에 남기기 위함
-// - 주소가 base도 정규화 값도 아니면 바깥에서 바뀐 것(/explore 이동 · 뒤로 가기)이라 버림
+// - 주소 q가 base도 정규화 값도 아니면 버림
 // 정규화 값만 같다고 바로 해제하면 "a" 뒤 공백을 치는 순간 공백이 사라져 "a b"를 입력할 수 없음
-// 바뀔 것이 없으면 같은 객체를 돌려줌(렌더 중 상태 맞추기에서 반복 방지)
-export function reconcileDraft(d: SearchDraft | null, urlQ: string): SearchDraft | null {
+// 반영된 주소보다 앞선 기록은 지움(그 주소로 돌아가면 뒤로 가기라 버림). 바뀔 것이 없으면 같은 객체(렌더 중 상태 맞추기 반복 방지)
+export function reconcileDraft(d: SearchDraft | null, urlQ: string, addr: string): SearchDraft | null {
   if (!d || d.text === urlQ) return null;
-  if (urlQ === normalizeQuery(d.text)) return d.base === urlQ ? d : { ...d, base: urlQ };
-  return urlQ === d.base ? d : null;
+  const at = d.addrs.lastIndexOf(addr);
+  if (at < 0) return null;
+  const next = at === 0 ? d : { ...d, addrs: d.addrs.slice(at) };
+  if (urlQ === normalizeQuery(d.text)) return next.base === urlQ ? next : { ...next, base: urlQ };
+  return urlQ === d.base ? next : null;
 }
 
 // 검색 지연 타이머 유지 여부. draft가 살아 있을 때만 true
 // 바깥 사유(/explore 이동 · 뒤로 가기)로 draft를 버리면 false → 타이머 취소. 안 하면 지연 뒤 update(q)가 버린 검색어를 주소에 다시 넣음
 // 입력이 이미 주소와 같아져도 false(기다릴 반영 없음)
-export function searchTimerAlive(d: SearchDraft | null, urlQ: string): boolean {
-  return reconcileDraft(d, urlQ) !== null;
+export function searchTimerAlive(d: SearchDraft | null, urlQ: string, addr: string): boolean {
+  return reconcileDraft(d, urlQ, addr) !== null;
 }
 
 // 선택 목록 정리: 투구 · 타격 id만, 중복 제거, 동작마다 최대 2건(앞쪽 우선)

@@ -1,6 +1,6 @@
 "use client";
 
-// 타격: 타구가 만들어지는 과정. 배트 속도와 타구 속도의 방향 · 표본 · 연관 등급(설명용, 증가량 숫자 없음) + 추정 발사각(통과 모델만)과 그 구성
+// 타격: 타구가 만들어지는 과정. 배트 속도와 타구 속도의 방향 · 표본(설명용, 연관 등급 · 증가량 숫자 없음) + 추정 발사각(통과 모델만)과 그 구성
 
 import { memo } from "react";
 import { formatValue, type BattedResult } from "@/lib/coach";
@@ -132,7 +132,8 @@ export const BattedBall = memo(function BattedBall({
           )}
           {result && (
             <>
-              <p className="text-[13px] leading-[1.6] text-ink-2">{COPY.slopeText(result.evSlope.n, result.evSlope.tier)}</p>
+              <p className="text-[13px] leading-[1.6] text-ink-2">{COPY.slopeText(result.evSlope)}</p>
+              <p className="text-sup text-ink-3">{COPY.slopeSample(result.evSlope.n_athletes, result.evSlope.n)}</p>
               {ball && <p className="text-sup text-ink-3">{COPY.slopeNote(ball)}</p>}
             </>
           )}

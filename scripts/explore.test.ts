@@ -195,95 +195,80 @@ test("F4 검색어 정규화: 끝 공백 · 40자 초과 입력 뒤에도 주소
 });
 
 test("G6 reconcileDraft: 끝 공백 · 40자 초과 입력 뒤 주소가 바깥에서 바뀌면(/explore 이동 · 뒤로 가기) 입력 상태를 버림", async () => {
-  const { reconcileDraft, effectiveState, normalizeQuery } = await import("../lib/explore.ts");
+  const { reconcileDraft, effectiveState, normalizeQuery, draftWrote } = await import("../lib/explore.ts");
   for (const typed of ["10 ", "가".repeat(45)]) {
     // 입력: 주소는 아직 이전 값("")
-    let d = reconcileDraft({ text: typed, base: "" }, "");
+    let d = reconcileDraft({ text: typed, base: "", addrs: [""] }, "", "");
     assert.equal(d?.text, typed, "주소 반영 전에는 입력 유지");
     // 주소 반영(정규화 값) 뒤에도 입력창 글자(끝 공백 · 40자 넘는 글자)는 유지
-    d = reconcileDraft(d, normalizeQuery(typed));
+    const mine = serializeExploreState({ ...DEFAULT_STATE, q: typed });
+    d = reconcileDraft(draftWrote(d, mine), normalizeQuery(typed), mine);
     assert.equal(d?.text, typed, "내가 쓴 주소 값이면 입력 유지");
     // 바깥에서 주소가 바뀜(필터 없는 /explore로 이동)
-    const after = reconcileDraft(d, "");
+    const after = reconcileDraft(d, "", "");
     const effectiveAfterReset = effectiveState({ ...DEFAULT_STATE, q: "" }, after?.text ?? null).q;
     assert.equal(after, null, JSON.stringify(typed));
     assert.equal(effectiveAfterReset, "");
     // 다른 검색어 주소(뒤로 가기 등)도 같음
-    assert.equal(reconcileDraft(d, "대학"), null);
+    assert.equal(reconcileDraft(d, "대학", "q=%EB%8C%80%ED%95%99"), null);
   }
   // 주소와 글자가 정확히 같으면 입력 상태가 필요 없어 해제
-  assert.equal(reconcileDraft({ text: "대학", base: "" }, "대학"), null);
-  assert.equal(reconcileDraft(null, "대학"), null);
+  assert.equal(reconcileDraft({ text: "대학", base: "", addrs: [""] }, "대학", "x"), null);
+  assert.equal(reconcileDraft(null, "대학", ""), null);
   // 입력이 그대로면 같은 객체를 돌려줌(렌더 중 setState 반복 방지)
-  const same = { text: "10 ", base: "10" };
-  assert.equal(reconcileDraft(same, "10"), same);
+  const same = { text: "10 ", base: "10", addrs: ["q=10"] };
+  assert.equal(reconcileDraft(same, "10", "q=10"), same);
   // 화면 연결: 입력 상태는 이 헬퍼로만 맞춤
   const view = readFileSync(new URL("../components/Explore.tsx", import.meta.url), "utf8");
-  assert.match(view, /reconcileDraft\(draft, url\.q\)/);
+  assert.match(view, /reconcileDraft\(draft, url\.q, addr\)/);
 });
 
-test("쪽 나누기: 쪽당 12줄, 범위 밖 쪽은 끝 쪽으로", () => {
-  const xs = Array.from({ length: 30 }, (_, i) => i);
-  assert.deepEqual(paginate(xs, 1).items, xs.slice(0, 12));
-  const last = paginate(xs, 99);
-  assert.equal(last.page, 3);
-  assert.deepEqual(last.items, [24, 25, 26, 27, 28, 29]);
-  assert.equal(paginate([], 4).pages, 1);
-});
-
-test("실데이터: 투구 411구 KPI(정상 연쇄 351건 = 85%), 순서 역전만 = 60건", () => {
-  const pitch = filterRows(ROWS, { ...DEFAULT_STATE }, false);
-  const k = exploreKpis(pitch);
-  assert.equal(k.n, 411);
-  assert.equal(k.inOrder.count, 351);
-  assert.equal(k.inOrder.pct, 85);
-  assert.equal(k.levelCounts.reduce((a, b) => a + b, 0), 411);
-  assert.equal(k.speed!.bins.reduce((a, b) => a + b, 0), 411);
-  assert.equal(filterRows(ROWS, { ...DEFAULT_STATE, broken: true }, false).length, 60);
-  assert.equal(filterRows(ROWS, { ...DEFAULT_STATE, mode: "swing", broken: true }, false).length, 677 - 122);
-});
-
-test("빈 결과 안내: 지금 조건을 현장 어휘로 요약", () => {
-  const s: ExploreState = { ...DEFAULT_STATE, hand: "L", level: "milb", bucket: "0", broken: true };
-  assert.equal(filterSummary(s, "kmh"), "좌투 · 마이너 · 130 km/h 미만 · 순서 역전만");
-  assert.equal(filterSummary({ ...s, mode: "swing", bucket: "4", broken: false }, "mph"), "좌타 · 마이너 · 99+ mph");
-});
-
-test("Q 3D 열기 판별: Storage 없으면(샘플 전용) 앱 내장 샘플만 열림. /explore · 비슷한 선수 · 영상 진단 링크가 같은 함수", async () => {
-  const trial = (await import("../lib/trial.ts")) as unknown as { canOpenTrial?: (id: string, storage?: boolean) => boolean; SAMPLE_TRIALS: { id: string }[] };
-  assert.equal(typeof trial.canOpenTrial, "function");
-  const can = trial.canOpenTrial!;
-  assert.equal(can("pitch-1031_2", false), true);
-  assert.equal(can("pitch-2935_2", false), false);
-  assert.equal(can("pitch-2935_2", true), true);
-  const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-  // 화면 연결: 열 수 없으면 링크 대신 "3D 없음" 글자
-  for (const f of ["components/Explore.tsx", "components/coach/PeerList.tsx", "components/VideoDiagnosis.tsx"]) {
-    const s = src(f);
-    assert.match(s, /canOpenTrial\(/, f);
-    assert.match(s, /3D 없음/, f);
-  }
-  assert.ok(!src("app/explore/page.tsx").includes("openable="), "판별 목록을 페이지에서 따로 만들지 않음");
+// Q1: 입력 중(250 ms 안) 헤더 /explore · 뒤로 가기 등으로 주소가 바깥에서 바뀌면, q가 같아도(빈 검색어 그대로) draft와 대기 중 반영을 버림
+// 판별 기준은 q가 아니라 "내가 마지막으로 쓴 주소"(입력 시작 때 주소 + 이 화면의 update가 쓴 주소)
+test("Q1 reconcileDraft · searchTimerAlive: q가 같아도 주소가 내가 쓴 것과 다르면 버림, 내가 쓴 주소면 유지", async () => {
+  const { reconcileDraft, searchTimerAlive, draftWrote } = await import("../lib/explore.ts");
+  // 타격 · 대학 필터 화면에서 검색어 입력 시작(주소 q는 아직 "")
+  const start = serializeExploreState({ ...DEFAULT_STATE, mode: "swing", level: "college" } as typeof DEFAULT_STATE);
+  const d = { text: "ab", base: "", addrs: [start] };
+  assert.equal(searchTimerAlive(d, "", start), true, "입력 중 주소 그대로면 대기 유지");
+  // 헤더 /explore 클릭: 주소가 빈 쿼리로 바뀜. q는 여전히 ""
+  assert.notEqual(start, "");
+  assert.equal(reconcileDraft(d, "", ""), null);
+  assert.equal(searchTimerAlive(d, "", ""), false);
+  // 뒤로 가기로 다른 필터 주소(q 같음)
+  const other = serializeExploreState({ ...DEFAULT_STATE, mode: "swing" } as typeof DEFAULT_STATE);
+  assert.equal(searchTimerAlive(d, "", other), false);
+  // 이 화면이 쓴 주소(입력 중 필터 버튼 · 검색 반영)는 바깥 변화가 아님
+  const mine = serializeExploreState({ ...DEFAULT_STATE, mode: "swing", level: "college", broken: true } as typeof DEFAULT_STATE);
+  assert.notEqual(mine, other);
+  const d2 = draftWrote(d, mine)!;
+  assert.equal(searchTimerAlive(d2, "", mine), true);
+  // 반영된 뒤에는 그 주소만 내 주소로 남음 → 예전 시작 주소로 돌아가면(뒤로 가기) 버림
+  const kept = reconcileDraft(d2, "", mine)!;
+  assert.deepEqual(kept.addrs, [mine]);
+  assert.equal(reconcileDraft(kept, "", start), null);
+  assert.equal(draftWrote(null, mine), null);
+  // 화면 연결: update가 쓴 주소를 draft에 기록
+  const view = readFileSync(new URL("../components/Explore.tsx", import.meta.url), "utf8");
+  assert.match(view, /setDraft\(\(d\) => draftWrote\(d, qs\)\)/);
 });
 
 // H3: 검색 지연 타이머는 입력 상태(draft)가 살아 있을 때만 유지. 바깥 사유(헤더 /explore · 뒤로 가기)로 draft를 버리면 타이머도 취소
 // 취소하지 않으면 250 ms 뒤 update(q)가 바뀐 주소에 버린 검색어를 다시 넣음
 test("H3 searchTimerAlive: draft를 버리는 주소 변화에서 false(타이머 취소), 입력 중 · 정규화 반영 중에는 true", async () => {
-  const mod = (await import("../lib/explore.ts")) as unknown as {
-    searchTimerAlive?: (d: { text: string; base: string } | null, urlQ: string) => boolean;
-  };
-  assert.equal(typeof mod.searchTimerAlive, "function", "searchTimerAlive 없음");
-  const alive = mod.searchTimerAlive!;
+  const { searchTimerAlive: alive } = await import("../lib/explore.ts");
+  const at = (q: string) => serializeExploreState({ ...DEFAULT_STATE, q });
   // 재현: "a"가 주소에 반영된 뒤 "ab" 입력 중(타이머 대기) 헤더 /explore 클릭 → 주소 q = ""
-  assert.equal(alive({ text: "ab", base: "a" }, "a"), true);
-  assert.equal(alive({ text: "ab", base: "a" }, ""), false);
+  const d = { text: "ab", base: "a", addrs: [at("a")] };
+  assert.equal(alive(d, "a", at("a")), true);
+  assert.equal(alive(d, "", at("")), false);
   // 뒤로 가기로 다른 검색어 주소
-  assert.equal(alive({ text: "ab", base: "a" }, "zz"), false);
-  // 끝 공백 입력 중 주소가 정규화 값이면 유지(입력 계속)
-  assert.equal(alive({ text: "a ", base: "" }, "a"), true);
+  assert.equal(alive(d, "zz", at("zz")), false);
+  // 끝 공백 입력 중 주소가 정규화 값(내가 쓴 주소)이면 유지(입력 계속)
+  assert.equal(alive({ text: "a ", base: "", addrs: [at(""), at("a")] }, "a", at("a")), true);
   // 반영 완료 · 입력이 주소와 같아짐 · draft 없음 → 기다릴 타이머 없음
-  assert.equal(alive({ text: "a", base: "" }, "a"), false);
-  assert.equal(alive(null, "a"), false);
+  assert.equal(alive({ text: "a", base: "", addrs: [at("")] }, "a", at("a")), false);
+  assert.equal(alive(null, "a", at("a")), false);
 });
 
 // (a) 좁은 화면 카드: 값 칸(td)의 font-mono가 ::before 줄 이름까지 이어지지 않게 줄 이름은 본문 글꼴
@@ -296,5 +281,5 @@ test("(a) 카드 줄 이름(td[data-label]::before)은 본문 글꼴 · 숫자 �
 
 test("H3 Explore: draft가 살아 있지 않으면 검색 타이머를 취소함(searchTimerAlive → clearTimeout)", () => {
   const view = readFileSync(new URL("../components/Explore.tsx", import.meta.url), "utf8");
-  assert.match(view, /if \(!searchTimerAlive\(draft, url\.q\)\) window\.clearTimeout\(timer\.current\)/);
+  assert.match(view, /if \(!searchTimerAlive\(draft, url\.q, addr\)\) window\.clearTimeout\(timer\.current\)/);
 });

@@ -29,6 +29,7 @@ import {
   type SearchDraft,
   effectiveState,
   reconcileDraft,
+  draftWrote,
   searchTimerAlive,
 } from "@/lib/explore";
 import { LEVEL_ORDER } from "@/lib/levels";
@@ -76,6 +77,8 @@ export default function Explore({
   const router = useRouter();
   const unit = useSpeedUnit();
   const url = useMemo(() => parseExploreState(params), [params]);
+  // 지금 주소(직렬화 쿼리). update가 쓰는 형식과 같아 "내가 쓴 주소"와 견줄 수 있음
+  const addr = useMemo(() => serializeExploreState(url), [url]);
   // 입력 중인 검색어(주소 반영 전 · 끝 공백 등 정규화 전 글자). null이면 주소 값
   const [draft, setDraft] = useState<SearchDraft | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -84,7 +87,7 @@ export default function Explore({
   const tableRef = useRef<HTMLElement>(null);
 
   // 주소가 바뀌면 입력 상태를 맞춤(바깥에서 바뀐 주소면 입력을 버림, lib/explore.ts reconcileDraft)
-  const nextDraft = reconcileDraft(draft, url.q);
+  const nextDraft = reconcileDraft(draft, url.q, addr);
   if (nextDraft !== draft) setDraft(nextDraft);
   const state: ExploreState = effectiveState(url, nextDraft?.text ?? null);
   const { mode, level, hand, bucket, broken, q } = state;
@@ -93,8 +96,8 @@ export default function Explore({
 
   // draft를 버렸으면(바깥 주소 변화 · 반영 완료) 대기 중인 검색 반영도 취소(lib/explore.ts searchTimerAlive)
   useEffect(() => {
-    if (!searchTimerAlive(draft, url.q)) window.clearTimeout(timer.current);
-  }, [draft, url.q]);
+    if (!searchTimerAlive(draft, url.q, addr)) window.clearTimeout(timer.current);
+  }, [draft, url.q, addr]);
 
   // 화면을 떠나면(Next가 이전 화면을 숨겨 두는 경우 포함) 주소에 아직 못 넣은 입력은 버림
   // 다른 주소로 돌아왔을 때 예전 검색어가 남아 목록을 거르지 않게 함
@@ -110,11 +113,14 @@ export default function Explore({
   const update = (fn: (s: ExploreState) => ExploreState) => {
     const cur = parseExploreState(new URLSearchParams(window.location.search));
     const qs = serializeExploreState(fn(cur));
+    // 이 화면이 쓴 주소는 입력 중 draft를 버리는 바깥 변화가 아님
+    setDraft((d) => draftWrote(d, qs));
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
   };
 
   const onSearch = (v: string) => {
-    setDraft({ text: v, base: url.q });
+    // 이어 치는 중이면 이미 기록한 주소(시작 주소 · 내가 쓴 주소)를 이어 받음. 반영 직후 렌더 전에 쳐도 내 주소를 바깥 변화로 보지 않게
+    setDraft((d) => ({ text: v, base: url.q, addrs: d?.addrs ?? [addr] }));
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => update((s) => withFilter(s, { q: v })), SEARCH_DEBOUNCE_MS);
   };

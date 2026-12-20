@@ -91,7 +91,7 @@ export function timingLayout(c: Omit<ChainTimes, "tp" | "at">) {
 // 분포 범위는 최소~최대를 10~90% 폭만큼 바깥까지로 자름. 꼬리 끝 한두 값이 축을 늘려 막대가 좁아지는 것 막기(막대는 최소 · 최대를 그리지 않음)
 // 값 A · B도 같은 거리(10~90% 폭)까지만 축을 늘리고, 더 먼 값은 축 끝에 고정(정확한 값은 툴팁 · 숫자로)
 // 분포 폭이 0이면 여유는 중앙값 크기의 10%, 그것도 0이면 1
-// clamped: 값 A가 축 밖이라 끝에 고정됐는지(low · high). 막대가 끝 화살표 · "축 밖 값(실제 N)"으로 알림
+// clamped · clampedB: 값 A · B가 축 밖이라 끝에 고정됐는지(low · high). 막대가 끝 화살표 · "축 밖 값(실제 N)"으로 알림
 export function rangeBarLayout(val: number, st: Stats, width = 230, valB: number | null = null) {
   const mid80 = st.p90 - st.p10;
   const a = Math.max(st.min, st.p10 - mid80);
@@ -102,6 +102,7 @@ export function rangeBarLayout(val: number, st: Stats, width = 230, valB: number
   const lo = Math.max(Math.min(a, val, valB ?? val), a - reach) - padSpan * 0.4;
   const hi = Math.min(Math.max(b, val, valB ?? val), b + reach) + padSpan * 0.4;
   const x = (v: number) => 10 + ((clamp(v, lo, hi) - lo) / (hi - lo || 1)) * (width - 20);
+  const side = (v: number): "low" | "high" | null => (v < lo ? "low" : v > hi ? "high" : null);
   return {
     x10: x(st.p10),
     x90: x(st.p90),
@@ -110,7 +111,8 @@ export function rangeBarLayout(val: number, st: Stats, width = 230, valB: number
     xMed: x(st.med),
     xVal: x(val),
     xB: valB != null ? x(valB) : null,
-    clamped: (val < lo ? "low" : val > hi ? "high" : null) as "low" | "high" | null,
+    clamped: side(val),
+    clampedB: valB != null ? side(valB) : null,
   };
 }
 

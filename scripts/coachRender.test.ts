@@ -11,6 +11,7 @@ import { cuePositions, launchParts } from "../components/coach/model.ts";
 import { BattedBall } from "../components/coach/BattedBall.tsx";
 import { Repeatability } from "../components/coach/Repeatability.tsx";
 import { Limits } from "../components/coach/Limits.tsx";
+import { COPY } from "../components/coach/copy.ts";
 import RangeBar from "../components/RangeBar.tsx";
 
 const root = new URL("../", import.meta.url);
@@ -40,7 +41,7 @@ function renderBatted(id: string): string {
 
 // ---------- H1: 타구 패널에 증가량 숫자 없음, 통계 값은 근거와 한계에만 ----------
 
-test("H1 BattedBall: 렌더 결과에 '+숫자'(증가량 표기) 없음, 방향 · 측정 스윙 수 · 연관 등급만", () => {
+test("H1 BattedBall: 렌더 결과에 '+숫자'(증가량 표기) 없음", () => {
   const ids = Object.keys(DATA.swing.trials);
   let withParts = 0;
   for (const id of ids) {
@@ -51,24 +52,58 @@ test("H1 BattedBall: 렌더 결과에 '+숫자'(증가량 표기) 없음, 방향
     if (launchParts(DATA.swing.batted, DATA.swing.trials[id].v)) withParts++;
   }
   assert.ok(withParts > 100, `발사각 몫이 그려진 시행 ${withParts}`);
-  const t = text(renderBatted(ids[0]));
-  const ev = DATA.swing.batted!.ev_slope;
-  assert.ok(t.includes(`배트 속도가 빠른 스윙일수록 타구 속도도 빨랐어요(측정 스윙 ${ev.n}개, 연관 ${ev.tier})`), t);
 });
 
-test("H1 Limits: 스윙 단위 · 같은 선수 안 기울기(값 · 95% 범위)와 바로 옆 해석 주의를 표시", () => {
+// N1(R-10): 타구 기울기는 PREREG D "기술만". 사전 등록에 없는 연관 등급 대신 표본(측정 선수 수 · 스윙 수)과 성격(설명용)만
+test("N1 BattedBall: 연관 등급 없이 '설명용 · 측정 선수 N명 · 스윙 M개'(N = ev_slope.n_athletes), 방향 문장은 자료 부호대로", () => {
   const ev = DATA.swing.batted!.ev_slope;
+  const t = text(renderBatted(Object.keys(DATA.swing.trials)[0]));
+  assert.ok(!/연관\s*(강|중|약)/.test(t), t);
+  assert.ok(t.includes(`설명용 · 측정 선수 ${ev.n_athletes}명 · 스윙 ${ev.n}개`), t);
+  assert.equal(ev.n_athletes, 86);
+  // 두 기울기 95% 범위가 모두 0보다 큼 → 같은 선수 안 · 스윙 전체 모두 같은 방향 문장
+  assert.ok(ev.ci[0] > 0 && ev.within_ci[0] > 0);
+  assert.ok(t.includes("같은 선수 안에서도, 여러 선수의 스윙을 함께 놓고 봐도 배트 속도가 빠른 스윙에서 타구 속도가 빨랐어요"), t);
+});
+
+test("N1 slopeText: 방향은 95% 범위 부호대로(0을 포함하면 뚜렷하지 않음), 등급 낱말 · 숫자 없음", () => {
+  const base = { slope: 1.1, ci: [0.9, 1.3] as [number, number], within_slope: 0.5, within_ci: [0.3, 0.7] as [number, number], n: 570, n_athletes: 86 };
+  assert.match(COPY.slopeText(base), /같은 선수 안에서도, 여러 선수의 스윙을 함께 놓고 봐도 .*빨랐어요/);
+  const mixed = COPY.slopeText({ ...base, within_slope: 0.1, within_ci: [-0.1, 0.3] });
+  assert.match(mixed, /여러 선수의 스윙을 함께 놓고 보면 .*빨랐어요/);
+  assert.match(mixed, /같은 선수 안에서는 .*뚜렷한 방향이 없었어요/);
+  const neg = COPY.slopeText({ ...base, slope: -1, ci: [-1.2, -0.8], within_slope: -0.5, within_ci: [-0.7, -0.3] });
+  assert.match(neg, /느렸어요/);
+  for (const s of [COPY.slopeText(base), mixed, neg]) assert.ok(!/연관\s*(강|중|약)/.test(s) && !/\d/.test(s), s);
+});
+
+// N3(R-01 · R-10): 근거와 한계에도 기울기 · 계수 숫자 없음(숫자는 REPORT.md에만). 비교는 자료 방향대로 말로만
+test("N3 Limits(swing): 기울기 · 발사각 계수 숫자 없음, 같은 선수 안 · 스윙 전체 비교 문장은 자료 방향과 일치", () => {
+  const b = DATA.swing.batted!;
   const t = text(renderToStaticMarkup(createElement(Limits, { data: DATA.swing, motion: "swing" })));
-  const caveat = "선수 사이 · 스윙 단위 기울기이며 한 선수가 바꾸면 그만큼 달라진다는 뜻이 아니에요";
-  const i = t.indexOf(caveat);
-  assert.ok(i > 0, t);
-  // 두 기울기 값 · 범위가 같은 줄에서 해석 주의 바로 앞에 있음
-  const line = t.slice(Math.max(0, i - 200), i);
-  for (const v of [ev.slope, ev.ci[0], ev.ci[1], ev.within_slope, ev.within_ci[0], ev.within_ci[1]]) assert.ok(line.includes(v.toFixed(2)), `${v} in ${line}`);
+  const ev = b.ev_slope;
+  const nums = [ev.slope, ...ev.ci, ev.within_slope, ...ev.within_ci].map((v) => v.toFixed(2));
+  for (const c of [b.la_model.coef, b.la_model_mocap!.coef]) nums.push(c.intercept.toFixed(1), c.attack_angle.toFixed(2), c.contact_depth.toFixed(2));
+  // 다중 비교 기준 "BH q 0.10"은 계수가 아니라 빼고 봄(접촉 깊이 계수 0.10과 글자가 같음)
+  const body = t.replace("BH q 0.10", "BH q");
+  for (const n of nums) assert.ok(!body.includes(n), `${n} in ${body}`);
+  assert.ok(!/기울기|계수/.test(t), t);
   assert.ok(!INCREMENT.test(t), t);
-  // 투구 화면에는 타구 기울기 줄 없음
+  // 같은 선수 안 0.49 < 스윙 단위 1.12 → "약했어요"
+  assert.ok(ev.within_slope < ev.slope);
+  assert.ok(t.includes("같은 선수 안에서 본 관계가 스윙 전체로 본 관계보다 약했어요"), t);
+  // 같은 선수 안 기울기를 "선수 사이"로 부르지 않음
+  assert.ok(!t.includes("선수 사이 · 스윙 단위"), t);
   const p = text(renderToStaticMarkup(createElement(Limits, { data: DATA.pitch, motion: "pitch" })));
-  assert.ok(!p.includes(caveat));
+  assert.ok(!p.includes("스윙 전체로 본 관계"));
+});
+
+test("N3 limitsSlope: 같은 선수 안 ≥ 스윙 단위면 '약하지 않았어요'(자료 방향과 일치), 숫자 없음", () => {
+  const weak = COPY.limitsSlope({ slope: 1, within: 0.4 });
+  const notWeak = COPY.limitsSlope({ slope: 1, within: 1.2 });
+  assert.match(weak, /약했어요/);
+  assert.match(notWeak, /약하지 않았어요/);
+  for (const s of [weak, notWeak]) assert.ok(!/\d/.test(s), s);
 });
 
 // ---------- (b) 접촉 깊이 표시: 화면마다 같은 엔진 형식("키의 4.3%") ----------
@@ -145,4 +180,17 @@ test("Q2 RangeBar: 축 밖 값이면 끝에 화살표 + '축 밖 값(실제 N)' 
   assert.match(lo, /data-clamped="low"/);
   const inside = renderToStaticMarkup(createElement(RangeBar, { value: 130, stats: st, format: fmt }));
   assert.ok(!inside.includes("축 밖 값") && !inside.includes("data-clamped"));
+});
+
+// N6: 비교 대상 B가 축 밖이면 B도 끝에 고정된 사실을 화살표 · 툴팁으로 알림(A와 같은 방식)
+test("N6 RangeBar: B가 축 밖이면 B 화살표(data-clamped-b) + '축 밖 값(실제 N)' 툴팁, 축 안이면 없음", () => {
+  const st = { n: 95, min: 107.4, p10: 118.7, p25: 122.5, med: 133.4, p75: 144.9, p90: 150.9, max: 159 };
+  const fmt = (v: number) => v.toFixed(1);
+  const hi = renderToStaticMarkup(createElement(RangeBar, { value: 130, valueB: 400, stats: st, format: fmt }));
+  assert.match(hi, /data-clamped-b="high"/);
+  assert.match(hi, /비교 대상 B: 400\.0 · 축 밖 값\(실제 400\.0\)/);
+  const lo = renderToStaticMarkup(createElement(RangeBar, { value: 130, valueB: -100, stats: st, format: fmt }));
+  assert.match(lo, /data-clamped-b="low"/);
+  const inside = renderToStaticMarkup(createElement(RangeBar, { value: 130, valueB: 140, stats: st, format: fmt }));
+  assert.ok(!inside.includes("data-clamped-b") && !inside.includes("축 밖 값"));
 });

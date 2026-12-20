@@ -205,9 +205,8 @@ def batted(T: pd.DataFrame, raw: Path, feat: pd.DataFrame, n_boot: int) -> dict:
     slope = lambda i: float(np.polyfit(x[i], y[i], 1)[0])
     wslope = lambda i: float(dx[i] @ dy[i] / (dx[i] @ dx[i]))
     bs = st.boot_athletes(len(groups), n_boot, rng)
-    # r · tier: 스윙 단위 피어슨 r과 그 연관 등급(B와 같은 tier 문턱). 화면 문구의 연관 등급용. 난수 안 씀
-    r = float(np.corrcoef(x, y)[0, 1])
-    out["ev_slope"] = {"n": int(len(e)), "n_athletes": len(groups), "r": r, "tier": tier(r), "slope": slope(np.arange(len(e))),
+    # PREREG D "기술만": 기울기 두 개와 선수 부트스트랩 CI만. 연관 등급(tier) · 등급용 r은 사전 등록에 없어 만들지 않음
+    out["ev_slope"] = {"n": int(len(e)), "n_athletes": len(groups), "slope": slope(np.arange(len(e))),
                        "ci": st.ci95([slope(st.expand(groups, p)) for p in bs]),
                        "within_slope": wslope(np.arange(len(e))),
                        "within_ci": st.ci95([wslope(st.expand(groups, p)) for p in bs])}

@@ -13,6 +13,11 @@ const copula = (w: string) => `${w}${hasBatchim(w) ? "이에요" : "예요"}`;
 // 수량 단위: 투구 구, 타격 스윙
 const motionUnit = (m: MotionType) => (m === "pitch" ? "구" : "스윙");
 
+// 95% 범위 부호. 0을 포함하면 0(방향 뚜렷하지 않음)
+const slopeDir = (ci: [number, number]): -1 | 0 | 1 => (ci[0] > 0 ? 1 : ci[1] < 0 ? -1 : 0);
+const slopePhrase = (d: -1 | 0 | 1) =>
+  d === 0 ? "배트 속도와 타구 속도 사이에 뚜렷한 방향이 없었어요" : `배트 속도가 빠른 스윙에서 타구 속도가 ${d > 0 ? "빨랐어요" : "느렸어요"}`;
+
 // 에너지 관절 이름 줄임: "뒤 고관절 에너지 생성(다리 최고점→착지)" → "뒤 고관절"
 export const jointShort = (name: string) => name.replace(/\s*에너지.*$/, "").trim();
 
@@ -65,9 +70,16 @@ export const COPY = {
   batSpeedLabel: "이 스윙 배트 속도",
   slopeTitle: "배트 속도와 타구 속도",
   attackTerm: "어택 앵글",
-  // 증가량 숫자 없이 방향 · 표본 · 연관 등급만(R-10). 기울기 값은 근거와 한계(limits)에만
-  slopeText: (n: number, tier: string) => `배트 속도가 빠른 스윙일수록 타구 속도도 빨랐어요(측정 스윙 ${n}개, 연관 ${tier}).`,
-  slopeNote: (ball: string) => `여러 스윙을 함께 놓고 본 설명용 경향이에요. 공 속도가 거의 같은 머신 공(약 ${ball})에서 잰 값이에요.`,
+  // PREREG D "기술만": 연관 등급 없이 성격(설명용)과 표본만(R-10). 기울기 숫자는 REPORT.md에만
+  slopeSample: (nAthletes: number, n: number) => `설명용 · 측정 선수 ${nAthletes}명 · 스윙 ${n}개`,
+  // 방향만 말함. 95% 범위가 0을 포함하면 "뚜렷한 방향 없음"(slopeDir). 스윙 단위 기울기는 여러 선수 스윙을 합친 값이라 "선수 사이"라 부르지 않음
+  slopeText: (e: { ci: [number, number]; within_ci: [number, number] }) => {
+    const all = slopeDir(e.ci);
+    const within = slopeDir(e.within_ci);
+    if (all !== 0 && all === within) return `같은 선수 안에서도, 여러 선수의 스윙을 함께 놓고 봐도 ${slopePhrase(all)}.`;
+    return `여러 선수의 스윙을 함께 놓고 보면 ${slopePhrase(all)}. 같은 선수 안에서는 ${slopePhrase(within)}.`;
+  },
+  slopeNote: (ball: string) => `공 속도가 거의 같은 머신 공(약 ${ball})에서 잰 값이에요.`,
   laTitle: "추정 발사각",
   laText: (deg: number) => `어택 앵글과 접촉 깊이로 어림한 이 스윙의 발사각은 ${deg.toFixed(1)}°예요.`,
   laParts: { base: "기본값", attack: "어택 앵글 몫", depth: "접촉 깊이 몫", total: "추정 발사각" },
@@ -204,15 +216,11 @@ export const COPY = {
     "결과 바로 앞 단계 지표(몸통 → 어깨 에너지, 리드 팔 위팔 각속도)는 설명용으로만 보여 주고 점검 순위에서 뺐어요.",
     `출처: ${p.license}. 비상업 용도로만 쓰고, 같은 조건으로 나누며, 출처를 밝혀야 해요.`,
   ],
-  // 타격 전용 통계 값 줄. 증가량으로 읽히지 않게 해석 주의를 같은 줄 바로 뒤에 붙임(R-10)
-  limitsSlope: (s: { slope: number; ci: [number, number]; within: number; withinCi: [number, number] }) =>
-    `통계 값 · 배트 속도 대비 타구 속도 기울기는 같은 선수 안 ${s.within.toFixed(2)}(95% 범위 ${s.withinCi[0].toFixed(2)}~${s.withinCi[1].toFixed(2)}), ` +
-    `스윙 단위 ${s.slope.toFixed(2)}(95% 범위 ${s.ci[0].toFixed(2)}~${s.ci[1].toFixed(2)})예요. ` +
-    "선수 사이 · 스윙 단위 기울기이며 한 선수가 바꾸면 그만큼 달라진다는 뜻이 아니에요.",
-  limitsLa: (model: string, c: { intercept: number; attack_angle: number; contact_depth: number }) =>
-    `통계 값 · 추정 발사각 식(${model}): 기본값 ${c.intercept.toFixed(1)}°, 어택 앵글 계수 ${c.attack_angle.toFixed(2)}, 접촉 깊이 계수 ${c.contact_depth.toFixed(2)}. ` +
-    "선수 사이 · 스윙 단위 계수이며 한 선수가 바꾸면 그만큼 달라진다는 뜻이 아니에요.",
-  laModelName: { hittrax: "HitTrax 접촉 깊이, 인치", mocap: "모션캡처 접촉 깊이, 키 대비 비율" },
+  // 타격 전용: 같은 선수 안 기울기와 스윙 단위 기울기의 크기 비교를 말로만(숫자는 REPORT.md에만, R-01 · R-10)
+  limitsSlope: (s: { slope: number; within: number }) =>
+    s.within < s.slope
+      ? "배트 속도와 타구 속도는 같은 선수 안에서 본 관계가 스윙 전체로 본 관계보다 약했어요. 스윙 전체로 본 관계에는 선수 사이 차이가 섞여 있다는 뜻이에요."
+      : "배트 속도와 타구 속도는 같은 선수 안에서 본 관계가 스윙 전체로 본 관계보다 약하지 않았어요.",
 } as const;
 
 // 코스 기록 문구. "약점"은 여기서만 씀(동작 지표 문구 금지어 검사에서 제외)

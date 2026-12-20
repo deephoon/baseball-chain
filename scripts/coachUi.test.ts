@@ -415,16 +415,18 @@ function copyTexts(): string[] {
     stripDot: () => names.map((n) => COPY.stripDot(n, 30)),
     tier: () => ["약", "중", "강"].map(COPY.tier),
     seeScene: () => Object.keys(SAMPLES.pitch.header.events_ms).map(COPY.seeScene),
-    slopeText: () => ["약", "중", "강"].map((t) => COPY.slopeText(S.batted!.ev_slope.n, t)),
+    slopeText: () => {
+      const e = S.batted!.ev_slope;
+      const flip = (c: [number, number]): [number, number] => [-c[1], -c[0]];
+      const zero: [number, number] = [-0.1, 0.1];
+      return [e.ci, flip(e.ci), zero].flatMap((ci) => [e.within_ci, flip(e.within_ci), zero].map((within_ci) => COPY.slopeText({ ...e, ci, within_ci })));
+    },
+    slopeSample: () => [COPY.slopeSample(S.batted!.ev_slope.n_athletes, S.batted!.ev_slope.n)],
     slopeNote: () => [COPY.slopeNote("95.0 km/h")],
     laText: () => [COPY.laText(18.7)],
     laAttack: () => [COPY.laAttack(fmtValue(-5, "deg")), COPY.laAttack(fmtValue(12.3, "deg"))],
     laDepth: () => [COPY.laDepth(fmtValue(0.043, "fraction")), COPY.laDepth(fmtValue(5, "in"))],
-    limitsSlope: () => {
-      const e = S.batted!.ev_slope;
-      return [COPY.limitsSlope({ slope: e.slope, ci: e.ci, within: e.within_slope, withinCi: e.within_ci })];
-    },
-    limitsLa: () => [COPY.limitsLa(COPY.laModelName.hittrax, S.batted!.la_model.coef), COPY.limitsLa(COPY.laModelName.mocap, S.batted!.la_model_mocap!.coef)],
+    limitsSlope: () => [COPY.limitsSlope({ slope: 1, within: 0.4 }), COPY.limitsSlope({ slope: 1, within: 1.2 })],
     laModelNote: () => [COPY.laModelNote(0.1, 0.05, 0.148)],
     laFigure: () => [COPY.laFigure(5.8, 18.7)],
     energyHeadline: () => [
@@ -497,7 +499,7 @@ test("H1 문구: COPY 함수 결과 전부 증가량 숫자('+숫자') 없음", 
   assert.deepEqual(hits, []);
 });
 
-test("H1 자료: batted.ev_slope에 같은 선수 안 기울기 · 95% 범위 · 측정 스윙 수 · 연관 등급(REPORT D, D_batted_ball.json과 같음)", () => {
+test("H1 자료: batted.ev_slope에 같은 선수 안 기울기 · 95% 범위 · 측정 스윙 수 · 측정 선수 수(REPORT D, D_batted_ball.json과 같음)", () => {
   const D = readJson("pipeline/coach/results/D_batted_ball.json").ev_slope;
   const ev = DATA.swing.batted!.ev_slope;
   const near = (a: number, b: number) => Math.abs(a - b) <= Math.abs(b) * 1e-3;
@@ -508,8 +510,17 @@ test("H1 자료: batted.ev_slope에 같은 선수 안 기울기 · 95% 범위 ·
   assert.deepEqual([ev.within_slope, ...ev.within_ci].map((x) => x.toFixed(2)), ["0.49", "0.32", "0.69"]);
   assert.equal(ev.n, D.n);
   assert.equal(ev.n, 570);
-  assert.equal(ev.tier, D.tier);
-  assert.ok(["약", "중", "강"].includes(ev.tier));
+  assert.equal(ev.n_athletes, D.n_athletes);
+});
+
+// N1: PREREG D는 "기술만". 사전 등록에 없는 연관 등급(tier)과 등급용 r을 분석 · 앱 자료 어디에도 두지 않음
+test("N1 자료: D_batted_ball.json · swing.json batted.ev_slope에 tier · r 없음", () => {
+  const D = readJson("pipeline/coach/results/D_batted_ball.json").ev_slope;
+  const raw = readJson("public/data/coach/swing.json").batted.ev_slope;
+  for (const o of [D, raw]) {
+    assert.ok(!("tier" in o), JSON.stringify(o));
+    assert.ok(!("r" in o), JSON.stringify(o));
+  }
 });
 
 test("문구: 조사 · 수량 단위", () => {

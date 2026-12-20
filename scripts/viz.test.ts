@@ -135,3 +135,17 @@ test("G2 범위 막대: 분포 폭이 0이어도 값 크기 비례 여백으로 
     assert.ok(rangeBarLayout(c + Math.max(Math.abs(c) * 0.01, 1e-3), st, 300).xVal > l.xMed, String(c));
   }
 });
+
+// N6: 값 B도 축 밖이면 끝에 고정되고 clampedB로 알림
+test("N6 rangeBarLayout: B가 축 밖이면 clampedB low · high, 축 안 · B 없음이면 null", () => {
+  const st = { n: 95, min: 107.4, p10: 118.7, p25: 122.5, med: 133.4, p75: 144.9, p90: 150.9, max: 159 };
+  type L = ReturnType<typeof rangeBarLayout> & { clampedB?: unknown };
+  const hi = rangeBarLayout(130, st, 230, 400) as L;
+  assert.equal(hi.clampedB, "high");
+  assert.equal(hi.xB, 220);
+  const lo = rangeBarLayout(130, st, 230, -100) as L;
+  assert.equal(lo.clampedB, "low");
+  assert.equal(lo.xB, 10);
+  assert.equal((rangeBarLayout(130, st, 230, 140) as L).clampedB, null);
+  assert.equal((rangeBarLayout(130, st, 230) as L).clampedB, null);
+});

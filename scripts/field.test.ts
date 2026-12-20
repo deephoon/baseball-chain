@@ -228,7 +228,8 @@ test("G5 금지어 활용형: '새다' · '오르다'의 활용(새는 · 새고
   }
   // 전체 스캔(F9과 같은 파일 목록)을 활용형 규칙까지 넣어 다시 돎. 금지어 정의 파일만 예외
   const files = [
-    ...readdirSync(new URL("../components/", import.meta.url), { recursive: true }).map(String).filter((f) => f.endsWith(".tsx")).map((f) => `components/${f}`),
+    // components/**/*.ts(copy.ts · model.ts 등 문구 파일)도 포함(N4)
+    ...readdirSync(new URL("../components/", import.meta.url), { recursive: true }).map(String).filter((f) => f.endsWith(".tsx") || f.endsWith(".ts")).map((f) => `components/${f}`),
     ...readdirSync(new URL("../lib/", import.meta.url)).filter((f) => f.endsWith(".ts")).map((f) => `lib/${f}`),
     ...readdirSync(new URL("../app/", import.meta.url), { recursive: true }).map(String).filter((f) => f.endsWith(".tsx") || f.endsWith(".ts")).map((f) => `app/${f}`),
   ].filter((f) => !BANNED_SCAN_EXCEPT.has(f));

@@ -104,19 +104,19 @@ export type Energy = {
   n_fast: number;
 };
 
+export type EvSlope = {
+  slope: number;
+  ci: [number, number];
+  within_slope: number;
+  within_ci: [number, number];
+  n: number;
+  n_athletes: number;
+};
+
 export type Batted = {
   // 타구 속도 ~ 배트 속도(mph/mph). slope = 스윙 단위(선수 사이 차이 섞임), within_slope = 같은 선수 안
-  // 증가량 숫자라 코칭 문구에는 안 씀(R-10). 근거와 한계에만 통계 값으로. tier = 스윙 단위 r의 연관 등급
-  ev_slope: {
-    slope: number;
-    ci: [number, number];
-    within_slope: number;
-    within_ci: [number, number];
-    n: number;
-    n_athletes: number;
-    r: number;
-    tier: Tier;
-  };
+  // PREREG D "기술만": 연관 등급 없음. 숫자는 증가량이라 화면에 안 씀(R-10). 화면은 95% 범위 부호 · 두 기울기 크기 비교만
+  ev_slope: EvSlope;
   // 발사각 ~ 어택 앵글(attack_angle_contact_x, deg) + 접촉 깊이(HitTrax poi_z, 인치)
   la_model: {
     pass: boolean;
@@ -288,13 +288,17 @@ export const BANNED_WORDS = ["원인", "때문", "오릅니다", "오를", "개�
 // 동작 지표 문구에서만 금지. 약점 지도(lib/weakness.ts)의 "약점"과 구분
 export const METRIC_ONLY_BANNED = ["약점"];
 
-// 줄기가 바뀌는 동사 활용형. 부분 문자열로는 못 잡는 것(새다 → 새는 · 새고 · 샌다, 오르다 → 오르면 · 올랐 · 오른다)
-// 해요체 · 합니다체 포함(새요 · 새죠 · 샐 수 · 샙니다, 올라요 · 오릅니다)
-// 명사 금지어(원인 · 때문 · 개선 · 향상 · 효과)는 활용해도 줄기가 그대로라 위 목록으로 잡힘
-// "새 기록" · "새로" · "오른쪽" · "올라가는(배트 각도)"은 걸리지 않게 어미까지 붙여 씀. "샐"은 뒤에 한글이 없을 때만(샐러드 등 제외)
+// 줄기 규칙: 어미를 열거하지 않고 낱말 첫머리의 용언 줄기를 잡음(새다 · 오르다). 허용 표현만 예외 목록(뒤따르는 글자)으로 풂
+// - 오르 · 오른 · 올라 · 올랐 · 오릅 · 오를: 오르다 활용 전부(오르게 · 오르지요 · 올라서 · 오른 만큼 · 올라가요 등)
+// - 새 + 한글: 새다 활용 전부(새게 · 새지요 · 새요 · 새는). 새 + 띄어쓰기(새 기록)는 관형사라 허용
+// - 샌 · 샐 · 샜 · 샙: 새다의 줄어든 활용
+// 예외(허용): 오른쪽 · 오른손 · 오른발 · 오른편 · 오른팔 · 오른무릎 · 오른엉덩이 · 오른발목 · 문자열 조각 "오른"(뒤에 손 · 발을 붙여 씀),
+//   오르막 · 오르간, 배트가 올라가는 각도 · 올라가는(+) · 올라간 배트(신체 · 배트 움직임), 클라우드에 올라가지(업로드),
+//   새로 · 새벽 · 새길 · 새기 · 새겨 · 새김 · 새롭 · 새해 · 새것, 샌드 · 샌디 · 샐러
+// 낱말 첫머리만 봄(앞 글자가 한글이 아님). 냄새 · 틈새 같은 합성어 제외
 export const BANNED_PATTERNS: RegExp[] = [
-  /새(는|고|어|며|면서|서|지 않|요|죠|네)|샌다|샜|샙|샐(?![가-힣])/g,
-  /오르(면|고|는|니|다|며|죠|네)|올랐|오른다|오릅|올라(요|도|야)/g,
+  /(?<![가-힣])(?:오르(?!막|간)|오른(?!쪽|손|발|편|팔|무릎|엉덩이|["'`])|(?<!클라우드에 )올라(?!가는(?:\(\+\)|(?: 수직)? 각도)|간 배트)|올랐|오릅|오를)/g,
+  /(?<![가-힣])(?:새(?=[가-힣])(?!로|벽|길|기|겨|김|롭|해|것)|샌(?!드|디)|샐(?!러)|샜|샙)/g,
 ];
 
 export function findBannedWords(text: string, opts: { metric?: boolean } = {}): string[] {
@@ -321,12 +325,14 @@ const UNIT_DIGITS: Record<string, number> = { deg: 1, "deg/s": 0, ms: 0, in: 1, 
 
 // 값 + 단위 표시. 소수 자리는 단위별 고정(UNIT_DIGITS), 목록에 없는 단위만 크기에 따라 조정
 // fraction: 키 대비 비율(pipeline/coach/features.py에서 키로 나눔) → "키의 4.3%"(백분율 소수 1자리)
+// 고정 자리로 반올림해 0이 되는 0 아닌 값은 유효숫자 2자리("0.00" 대신 "0.0025"). 0이 아닌 차이를 0으로 보이지 않게
 export function formatValue(v: number, unit: string): string {
   if (unit === "fraction") return `키의 ${(v * 100).toFixed(1)}%`;
   const a = Math.abs(v);
   const digits = UNIT_DIGITS[unit] ?? (a >= 100 ? 0 : a >= 10 ? 1 : 2);
   const suffix = unit in UNIT_SUFFIX ? UNIT_SUFFIX[unit] : ` ${unit}`;
-  return `${v.toFixed(digits)}${suffix}`;
+  const fixed = v.toFixed(digits);
+  return `${v !== 0 && Number(fixed) === 0 ? v.toPrecision(2) : fixed}${suffix}`;
 }
 
 // ---------- 점검 순위 ----------
@@ -455,8 +461,8 @@ export function rankCues(
 // ---------- 타구 (타격) ----------
 
 export type BattedResult = {
-  // 타구 속도 ~ 배트 속도 기울기(mph/mph). 설명용. 화면 문구는 n · tier만(증가량 숫자 금지, R-10)
-  evSlope: { slope: number; ci: [number, number]; n: number; tier: Tier };
+  // 타구 속도 ~ 배트 속도 기울기(mph/mph). 설명용. 화면 문구는 표본 수와 방향만(증가량 숫자 금지, R-10)
+  evSlope: EvSlope;
   // 추정 발사각(°). 모델 미통과 · 입력 없음이면 null
   launchAngle: number | null;
 };
@@ -479,7 +485,7 @@ export function battedBall(
     const use = hit ?? mo;
     if (use) launchAngle = use.m.coef.intercept + use.m.coef.attack_angle * aa + use.m.coef.contact_depth * use.d;
   }
-  return { evSlope: { slope: b.ev_slope.slope, ci: b.ev_slope.ci, n: b.ev_slope.n, tier: b.ev_slope.tier }, launchAngle };
+  return { evSlope: b.ev_slope, launchAngle };
 }
 
 // ---------- 에너지 경로 (투구) ----------

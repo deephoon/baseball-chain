@@ -325,6 +325,78 @@ test("(c) formatValue: 같은 단위는 크기와 상관없이 같은 소수 자
   assert.equal(formatValue(5.27, "deg"), "5.3°");
 });
 
+// N5: 고정 자리로 반올림해 0이 되는 0 아닌 값은 유효숫자 2자리("0.00" 대신 "0.0025")
+test("N5 formatValue: 0이 아닌 작은 값이 '0.00'으로 보이지 않음(유효숫자 2자리), 0은 고정 자리 그대로", () => {
+  assert.equal(formatValue(0.0025, "BW·s"), "0.0025 BW·s");
+  assert.equal(formatValue(-0.0025, "BW·s"), "-0.0025 BW·s");
+  assert.equal(formatValue(0.004, "J/kg"), "0.0040 J/kg");
+  assert.equal(formatValue(0.3, "deg/s"), "0.30°/s");
+  assert.equal(formatValue(0.04, "deg"), "0.040°");
+  assert.equal(formatValue(0, "BW·s"), "0.00 BW·s");
+  // 고정 자리로 0이 아니면 기존 그대로
+  assert.equal(formatValue(0.005, "BW·s"), "0.01 BW·s");
+  assert.equal(formatValue(0.6, "deg/s"), "1°/s");
+  // 실제 자료: 타격 lead_brake_impulse 차이 0.0025
+  for (const v of [0.0025, -0.0012, 0.00049]) assert.doesNotMatch(formatValue(v, "BW·s"), /^-?0\.00 /, String(v));
+});
+
+// N4: 금지어는 낱말 줄기(오르 · 오른 · 올라 · 올랐 · 새(용언))로 잡고, 허용 표현은 예외 목록으로
+const BANNED_EXAMPLES = [
+  // 이번 리뷰
+  "구속이 오르게 돼요",
+  "힘이 새게 돼요",
+  "힘이 새지요",
+  "구속이 올라서",
+  "구속이 오르지요",
+  // 이전 리뷰
+  "힘이 새요",
+  "에너지가 샐 수 있어요",
+  "힘이 샙니다",
+  "구속이 올라요",
+  "구속이 오릅니다",
+  "힘이 어디서 새는지",
+  "힘이 새고 있어요",
+  "힘이 새어 나가요",
+  "에너지가 샌다",
+  "구속이 오르면",
+  "구속이 올랐어요",
+  "구속이 오른다",
+  // 같은 줄기 다른 어미
+  "구속이 오를 거예요",
+  "구속이 오른 만큼",
+  "힘이 샜어요",
+  "구속이 올라가요",
+];
+const ALLOWED_EXAMPLES = [
+  "새 기록",
+  "새 기록을 남겨요",
+  "새로 측정한 값이에요",
+  "새로 고침",
+  "새벽",
+  "새길 만한 기록",
+  "오른쪽 발",
+  "오른쪽 반",
+  "오른손 타자",
+  "오른발",
+  "배트가 올라가는 각도예요",
+  "배트가 올라가는(+) 각도",
+  "임팩트 시 배트가 공을 맞히며 올라가는 수직 각도 (°)",
+  "올라간 배트 끝",
+  "클라우드에 올라가지 않아요",
+  "공이 떠요",
+  "냄새",
+  "틈새",
+  "샌드박스",
+  "힘이 어디서 만들어져 어디로 넘어가는지",
+];
+
+test("N4 금지어 줄기 규칙: 금지 예문 전부 잡고, 허용 예문 전부 통과", () => {
+  const missed = BANNED_EXAMPLES.filter((s) => findBannedWords(s, { metric: false }).length === 0);
+  assert.deepEqual(missed, []);
+  const falsePos = ALLOWED_EXAMPLES.filter((s) => findBannedWords(s, { metric: false }).length > 0).map((s) => `${s}: ${findBannedWords(s, { metric: false })}`);
+  assert.deepEqual(falsePos, []);
+});
+
 test("문구: 해요체 · 예시 형식", () => {
   const [c] = rankCues(DATA.pitch, { max_torso_rotational_velo: 500 });
   assert.equal(c.copy.title, "몸통 최고 회전 속도");
