@@ -72,9 +72,13 @@ export default function QuickLog() {
   const lock = useRef(singleFlight((job: () => Promise<void>) => job()));
   const [busy, setBusy] = useState(false);
   // 저장 · 되돌리기 동안 결과 버튼이 잠기면 키보드 초점이 페이지 맨 앞으로 빠짐. 끝나면 칸 패드 첫 칸으로 되돌림
+  // 잠금이 풀린 때만 되돌림. 화면을 처음 열 때(busy 처음 false)는 초점을 옮기지 않음(머리 · 주 메뉴 건너뜀 방지)
   const padRef = useRef<HTMLDivElement>(null);
+  const wasBusy = useRef(false);
   useEffect(() => {
-    if (busy || document.activeElement !== document.body) return;
+    const released = wasBusy.current && !busy;
+    wasBusy.current = busy;
+    if (!released || document.activeElement !== document.body) return;
     padRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
   }, [busy]);
   const exclusive = (job: () => Promise<void>) =>

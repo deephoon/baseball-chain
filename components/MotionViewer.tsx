@@ -523,7 +523,7 @@ export const Transport = memo(function Transport({
             onClick={() => onSeekFrame(nearestIndex(t, c.ms), true)}
           >
             {c.label}
-            <span className="font-mono tabular-nums opacity-70">{signedInt(c.ms)}</span>
+            <span className="font-mono tabular-nums opacity-70">{signedInt(c.ms)} ms</span>
           </Chip>
         ))}
       </div>
