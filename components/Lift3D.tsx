@@ -1,14 +1,14 @@
 "use client";
 
-// 3D 보정(실험) 카드입니다. 기본 결과는 바꾸지 않고, 보정한 3D로 다시 계산한 값을 옆에 보여 줍니다.
-// 검증(렌더링한 프로 시행 영상 2개, 5회 분석)에서 몸통 45° 회전 시각은 기본 분석이 약 70 ms 일렀고,
-// 3D 보정은 대부분 ±20 ms 안이었습니다. 스윙의 골반 45° 회전은 기본 분석이 더 정확했습니다(±5 ms vs ±15 ms).
+// 3D 보정(실험) 카드. 기본 결과는 바꾸지 않고, 보정한 3D로 다시 계산한 값을 옆에 보여 줌
+// 검증(렌더링한 측정 선수 영상 2개, 5회 분석): 몸통 45° 회전 시각은 기본 분석이 약 70 ms 이름, 3D 보정은 대부분 ±20 ms 안
+// 스윙 골반 45° 회전은 기본 분석이 더 정확(±5 ms vs ±15 ms)
 
 import { useEffect, useMemo, useState } from "react";
 import { POST_EVENT_MS, computeChain, type ChainResult } from "@/lib/chain";
 import { LIFT_MODEL_MB, liftErrorText, liftExtraction, loadLiftModel } from "@/lib/lift3d";
 import { toChainInput, type Extraction, type MotionKind, type Side } from "@/lib/pose";
-import { Badge, Button, Card, CardHeader, EvidenceBadge } from "./ui";
+import { Badge, Button, Card, ErrorState, EvidenceBadge, Spinner, TableRegion, cx } from "./ui";
 
 type State =
   | { kind: "idle" }
@@ -56,7 +56,7 @@ function rows(motion: MotionKind): Row[] {
       unit: "°",
       get: (r) => r.sepMaxDeg,
       better: "none",
-      note: "둘 다 실제보다 25~40° 작게 나옴. 참고만",
+      note: "둘 다 실제보다 25~40° 작게 나와요. 참고만 해 주세요",
     },
   ];
 }
@@ -79,8 +79,8 @@ export default function Lift3D({
   const lifted = state.kind === "done" ? state.lifted : null;
   const res = useMemo(() => {
     if (!lifted) return null;
-    // 기준 시점(손 최고 속도)과 앞발 착지는 기본 분석 값을 그대로 씁니다. 두 값은 검증에서 이미 잘 맞았습니다.
-    // 그래서 두 열의 차이는 회전 추정의 차이만 보여 줍니다.
+    // 기준 시점(손 최고 속도)과 앞발 착지는 기본 분석 값 그대로 씀(두 값은 검증에서 이미 잘 맞음)
+    // 그래서 두 열의 차이 = 회전 추정의 차이만
     return computeChain(toChainInput(lifted, motion, side), {
       eventHintIdx: base.eventIdx,
       footHintIdx: base.footIdx,
@@ -111,76 +111,93 @@ export default function Lift3D({
     v === null || !Number.isFinite(v) ? "—" : unit === "ms" ? `${v > 0 ? "+" : ""}${Math.round(v)}` : `${Math.round(v)}`;
 
   return (
-    <Card as="section">
-      <CardHeader
-        title={
-          <span className="flex items-center gap-2">
-            3D 보정 <Badge tone="neutral">실험</Badge>
-          </span>
-        }
-        hint="관절 화면 좌표를 시간 흐름까지 보는 3D 모델(MotionBERT)로 다시 계산합니다. 몸통 회전 시각은 기본 분석보다 모션캡처에 가까웠습니다. 위의 판정은 바꾸지 않습니다."
-      />
-      <div className="px-4 pb-4 pt-4 md:px-5 md:pb-5">
-        {state.kind === "idle" && (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button size="sm" variant="primary" onClick={run}>
-              3D 보정 실행
-            </Button>
-            <span className="text-xs text-ink-3">처음 한 번 모델 {LIFT_MODEL_MB} MB를 받습니다(Wi‑Fi 권장). 영상은 기기 밖으로 나가지 않습니다.</span>
-          </div>
-        )}
-        {(state.kind === "loading" || state.kind === "running") && (
-          <div className="flex flex-col gap-2" role="status" aria-live="polite">
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
-              <div
-                className="h-full rounded-full bg-ink transition-[width]"
-                style={{ width: state.kind === "loading" ? `${state.pct}%` : "100%" }}
-              />
-            </div>
-            <span className="text-xs text-ink-3">
-              {state.kind === "loading" ? `모델을 받습니다 ${state.pct}%` : "3D 좌표를 계산합니다. 몇 초 걸립니다."}
-            </span>
-          </div>
-        )}
-        {state.kind === "error" && (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm font-medium text-ink">{state.message}</span>
-            <Button size="sm" onClick={run}>다시 시도</Button>
-          </div>
-        )}
-        {state.kind === "done" && res && (
-          <div className="flex flex-col gap-3">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-left text-sm">
-                <thead className="text-xs text-ink-3">
-                  <tr>
-                    <th className="py-2 pr-3 font-medium">지표</th>
-                    <th className="py-2 pr-3 text-right font-medium">기본</th>
-                    <th className="py-2 pr-3 text-right font-medium">3D 보정</th>
-                    <th className="py-2 font-medium">검증 결과</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows(motion).map((r) => (
-                    <tr key={r.label} className="border-t border-line text-ink-2">
-                      <td className="py-2 pr-3 text-ink">
-                        {r.label} <span className="text-xs text-ink-3">({r.anchor ? "손 최고 속도 기준 ms" : r.unit})</span>
-                      </td>
-                      <td className={`py-2 pr-3 text-right tabular-nums ${r.better === "base" ? "font-semibold text-ink" : ""}`}>{fmt(r.get(base), r.unit)}</td>
-                      <td className={`py-2 pr-3 text-right tabular-nums ${r.better === "3d" ? "font-semibold text-ink" : ""}`}>{fmt(r.get(res), r.unit)}</td>
-                      <td className="py-2 text-xs text-ink-3">{r.note}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="text-[11px] leading-relaxed text-ink-3">
-              모든 값은 <EvidenceBadge kind="추정" /> 굵은 값이 검증에서 더 정확했던 쪽입니다. 검증은 렌더링한 측정 선수 기록 2개뿐이라 확정이 아닙니다.
-              계산 {(state.ms / 1000).toFixed(1)}초. 모델: MotionBERT(Apache-2.0), Human3.6M 학습 가중치(비상업 연구용).
-            </p>
-          </div>
-        )}
+    <Card as="section" pad="p" className="flex flex-col gap-4" aria-labelledby="lift-title">
+      <div>
+        <h2 id="lift-title" className="flex items-center gap-2 text-h3 text-ink">
+          3D 보정 <Badge>실험</Badge>
+        </h2>
+        <p className="mt-1 text-sup text-ink-3">
+          관절 화면 좌표를 시간 흐름까지 보는 3D 모델(MotionBERT)로 다시 계산해요. 몸통 회전 시각은 기본 분석보다 모션캡처에 가까웠어요. 위 판정은 바꾸지 않아요.
+        </p>
       </div>
+      {state.kind === "idle" && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button size="md" onClick={run}>
+            3D 보정 실행
+          </Button>
+          <span className="text-sup text-ink-3">처음 한 번 모델 {LIFT_MODEL_MB} MB를 받아요(Wi‑Fi 권장). 영상은 기기 밖으로 나가지 않아요.</span>
+        </div>
+      )}
+      {(state.kind === "loading" || state.kind === "running") && (
+        <div className="card-inset flex flex-col gap-2.5 p-3.5" role="status" aria-live="polite">
+          <span className="flex items-center gap-2 text-h4 text-ink">
+            <Spinner />
+            {state.kind === "loading" ? `모델을 받는 중이에요 ${state.pct}%` : "3D 좌표를 계산하는 중이에요. 몇 초 걸려요."}
+          </span>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
+            <div
+              className="h-full rounded-full bg-[linear-gradient(90deg,var(--brand-primary),var(--brand-gold))] transition-[width] duration-[180ms] ease-out"
+              style={{ width: state.kind === "loading" ? `${state.pct}%` : "100%" }}
+            />
+          </div>
+        </div>
+      )}
+      {state.kind === "error" && (
+        <ErrorState
+          title="3D 보정을 하지 못했어요"
+          detail={state.message}
+          action={
+            <Button size="sm" onClick={run}>
+              다시 시도
+            </Button>
+          }
+        />
+      )}
+      {state.kind === "done" && res && (
+        <div className="flex flex-col gap-3">
+          <TableRegion label="기본 분석과 3D 보정 비교 표" className="rounded-el border border-line">
+            <table className="tbl tbl-responsive">
+              <caption className="sr-only">기본 분석과 3D 보정 비교. 굵은 값이 검증에서 더 정확했던 쪽</caption>
+              <thead>
+                <tr>
+                  <th scope="col">지표</th>
+                  <th scope="col" className="ra">
+                    기본
+                  </th>
+                  <th scope="col" className="ra">
+                    3D 보정
+                  </th>
+                  <th scope="col">검증 결과</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows(motion).map((r) => (
+                  <tr key={r.label}>
+                    <td className="h-auto! py-3! whitespace-normal!">
+                      <span className="text-h4 text-ink">{r.label}</span> <span className="text-sup text-ink-3">({r.anchor ? "손 최고 속도 기준 ms" : r.unit})</span>
+                    </td>
+                    <td data-label="기본" className={cx("ra", r.better === "base" ? "font-bold text-ink" : "text-ink-2")}>
+                      <span className="font-mono tabular-nums">{fmt(r.get(base), r.unit)}</span>
+                      {r.better === "base" && <span className="sr-only"> (검증에서 더 정확)</span>}
+                    </td>
+                    <td data-label="3D 보정" className={cx("ra", r.better === "3d" ? "font-bold text-ink" : "text-ink-2")}>
+                      <span className="font-mono tabular-nums">{fmt(r.get(res), r.unit)}</span>
+                      {r.better === "3d" && <span className="sr-only"> (검증에서 더 정확)</span>}
+                    </td>
+                    <td data-label="검증 결과" className="text-sup text-ink-3">
+                      {r.note}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableRegion>
+          <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3">
+            <EvidenceBadge kind="추정" /> 모든 값은 영상 추정이에요. 굵은 값이 검증에서 더 정확했던 쪽이고, 검증은 렌더링한 측정 선수 기록 2개뿐이라 확정이 아니에요. 계산{" "}
+            {(state.ms / 1000).toFixed(1)}초. 모델: MotionBERT(Apache-2.0), Human3.6M 학습 가중치(비상업 연구용).
+          </p>
+        </div>
+      )}
     </Card>
   );
 }

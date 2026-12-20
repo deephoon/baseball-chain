@@ -149,7 +149,7 @@ export function loadLiftModel(onProgress?: (loaded: number, total: number) => vo
       // 교차 출처 격리가 없으면 스레드를 쓸 수 없습니다. 그때는 1개로 돌립니다.
       ort.env.wasm.numThreads = typeof crossOriginIsolated !== "undefined" && crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
       const res = await fetch(LIFT_MODEL_URL);
-      if (!res.ok || !res.body) throw new Error("3D 모델을 받지 못했습니다.");
+      if (!res.ok || !res.body) throw new Error("3D 모델을 받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.");
       const total = Number(res.headers.get("content-length")) || LIFT_MODEL_MB * 1e6;
       const reader = res.body.getReader();
       const parts: Uint8Array[] = [];
@@ -182,14 +182,14 @@ export function loadLiftModel(onProgress?: (loaded: number, total: number) => vo
 export function liftErrorText(e: unknown): string {
   const m = (e as Error)?.message ?? "";
   if (/받지 못했|사람을 찾은/.test(m)) return m;
-  if (/fetch|network|Failed/i.test(m)) return "3D 모델을 받지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.";
-  if (/memory|allocation/i.test(m)) return "기기 메모리가 부족해서 3D 보정을 하지 못했습니다. 다른 앱을 닫고 다시 시도하세요.";
-  return "이 브라우저에서 3D 보정을 실행하지 못했습니다. 최신 Chrome이나 Safari에서 다시 시도하세요.";
+  if (/fetch|network|Failed/i.test(m)) return "3D 모델을 받지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+  if (/memory|allocation/i.test(m)) return "기기 메모리가 부족해 3D 보정을 하지 못했어요. 다른 앱을 닫고 다시 시도해 주세요.";
+  return "이 브라우저에서 3D 보정을 실행하지 못했어요. 최신 Chrome이나 Safari에서 다시 시도해 주세요.";
 }
 
 export async function liftExtraction(ex: Extraction, run: RunModel): Promise<Extraction> {
   const input = buildInput(ex);
-  if (!input) throw new Error("사람을 찾은 프레임이 너무 적어서 3D 보정을 할 수 없습니다.");
+  if (!input) throw new Error("사람을 찾은 프레임이 너무 적어 3D 보정을 할 수 없어요.");
   const y = await runChunks(input, ex.frames.length, run);
   return applyLift(ex, y);
 }

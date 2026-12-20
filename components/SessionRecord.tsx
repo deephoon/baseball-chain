@@ -1,11 +1,12 @@
 "use client";
 
-// 진단 결과를 기록으로 남기는 카드입니다. 구속·타구 속도 같은 결과값을 함께 적으면
-// 나중에 "동작 지표 ↔ 결과"를 개인 단위로 비교할 수 있습니다.
-// 영상은 저장하지 않습니다. 추정 지표와 입력값만 저장합니다.
+// 진단 결과를 기록으로 남기는 카드. 구속 · 타구 속도 같은 결과값을 함께 적으면
+// 나중에 "동작 지표 ↔ 결과"를 개인 단위로 나란히 볼 수 있음
+// 영상은 저장하지 않음. 추정 지표와 입력값만 저장(R-02)
 
 import { useState } from "react";
 import type { ChainResult } from "@/lib/chain";
+import { politeReason } from "@/lib/field";
 import type { MotionKind, Side } from "@/lib/pose";
 import {
   CHAIN_ALGO_VERSION,
@@ -23,8 +24,9 @@ import {
   type SwingKind,
   type Zone,
 } from "@/lib/session";
+import { useSpeedUnit } from "./Speed";
 import ZonePad from "./ZonePad";
-import { Badge, Button, Card, CardHeader, EvidenceBadge, Segmented, cx } from "./ui";
+import { Badge, Button, Card, ErrorState, EvidenceBadge, Segmented, cx } from "./ui";
 
 // 영상 스윙의 공 결과(선택). 존 지도와 "약점 칸에서 내 동작 차이" 비교에 씀
 type SwingOutcome = "none" | "take" | "whiff" | "foul" | "in_play";
@@ -37,11 +39,8 @@ const OUTCOME_OPTS: { value: SwingOutcome; label: string }[] = [
 ];
 
 type Unit = "kmh" | "mph";
-type Status =
-  | { kind: "idle" }
-  | { kind: "saving" }
-  | { kind: "saved"; cloud: boolean; reason?: string; deleted?: boolean }
-  | { kind: "failed" };
+// saved.deleted = 저장 대기 중 '내 기록'에서 지워 클라우드 업로드를 건너뜀(다시 누르면 같은 id로 다시 만듦)
+type Status = { kind: "idle" } | { kind: "saving" } | { kind: "saved"; cloud: boolean; reason?: string; deleted?: boolean } | { kind: "failed" };
 
 const SOURCE_LABEL: Record<OutcomeSource, string> = {
   radar: "스피드건",
@@ -49,6 +48,13 @@ const SOURCE_LABEL: Record<OutcomeSource, string> = {
   sensor: "배트 센서",
   other: "기타",
 };
+
+// 저장 버튼 문구: 처음 · 저장 중 · 지운 뒤(다시 저장) · 저장 뒤(고친 내용 저장)
+function saveLabel(s: Status): string {
+  if (s.kind === "saving") return "저장 중…";
+  if (s.kind === "saved") return s.deleted ? "다시 저장" : "고친 내용 저장";
+  return "기록 저장";
+}
 
 export default function SessionRecord({
   res,
@@ -73,12 +79,14 @@ export default function SessionRecord({
   manualEvents: boolean;
   liftedRes: ChainResult | null;
 }) {
-  // 같은 결과를 고쳐 저장하면 같은 기록을 덮어씁니다.
+  // 같은 결과를 고쳐 저장하면 같은 기록을 덮어씀
   const [id] = useState(newId);
   const [recordedOn, setRecordedOn] = useState(today);
   const [label, setLabel] = useState("");
   const [swingKind, setSwingKind] = useState<SwingKind>("ball");
-  const [unit, setUnit] = useState<Unit>("kmh");
+  // 입력 단위 첫값은 전역 속도 단위(헤더 스위치)
+  const globalUnit = useSpeedUnit();
+  const [unit, setUnit] = useState<Unit>(globalUnit);
   const [pitchSpeed, setPitchSpeed] = useState("");
   const [exitVelo, setExitVelo] = useState("");
   const [batSpeed, setBatSpeed] = useState("");
@@ -104,14 +112,11 @@ export default function SessionRecord({
   const showBat = motion === "swing";
   const anyBad = (showPitch && ps.bad) || (showExit && ev.bad) || (showBat && bs.bad);
   const hasOutcome = (showPitch && ps.v !== null) || (showExit && ev.v !== null) || (showBat && bs.v !== null);
-  const dirty = status.kind === "saved";
 
   // 실제 공을 친 스윙에서 칸을 고른 경우만 상황을 남김
   const showContext = motion === "swing" && swingKind === "ball";
   const context: PitchContext | undefined =
-    showContext && zone
-      ? { setting: null, zone, pitchType: null, swingResult: outcome === "none" ? null : outcome, contactQuality: null, intendedZone: null }
-      : undefined;
+    showContext && zone ? { setting: null, zone, pitchType: null, swingResult: outcome === "none" ? null : outcome, contactQuality: null, intendedZone: null } : undefined;
 
   const save = async () => {
     setStatus({ kind: "saving" });
@@ -150,36 +155,43 @@ export default function SessionRecord({
       return;
     }
     // 완료 표시(saved)는 saveCloud가 기기 기록이 그대로일 때만 함. 저장 중 '내 기록'에서 지우면 되살리지 않고 건너뜀(skipped)
-    const c = await saveCloud(stored);
-    setStatus(
-      !c.ok ? { kind: "saved", cloud: false, reason: c.reason } : c.skipped ? { kind: "saved", cloud: false, deleted: true } : { kind: "saved", cloud: true },
-    );
+    // 클라우드 호출이 예외로 끝나도 기기 기록은 저장됨 → 기기에만 저장으로 안내
+    try {
+      const c = await saveCloud(stored);
+      setStatus(!c.ok ? { kind: "saved", cloud: false, reason: c.reason } : c.skipped ? { kind: "saved", cloud: false, deleted: true } : { kind: "saved", cloud: true });
+    } catch {
+      setStatus({ kind: "saved", cloud: false, reason: "클라우드 작업 중 오류가 생겼어요." });
+    }
   };
 
   const unitLabel = unit === "kmh" ? "km/h" : "mph";
-  const input = "h-9 w-full rounded-lg bg-canvas/70 px-3 text-sm text-ink ring-1 ring-inset ring-line placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-sky-500/60";
 
   return (
-    <Card as="section">
-      <CardHeader
-        title="이 결과 기록하기"
-        hint="구속이나 타구 속도를 함께 적으면, 기록이 쌓일수록 내 동작과 결과의 관계를 볼 수 있습니다. 영상은 저장하지 않습니다."
-        right={<Badge tone="neutral">선택</Badge>}
-      />
-      <div className="grid gap-4 px-4 pb-4 pt-4 md:grid-cols-2 md:px-5 md:pb-5">
+    <Card as="section" pad="p" className="flex flex-col gap-4" aria-labelledby="record-title">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-[260px]">
+          <h2 id="record-title" className="flex items-center gap-2 text-h3 text-ink">
+            이 결과 기록하기 <Badge>선택</Badge>
+          </h2>
+          <p className="mt-1 text-sup text-ink-3">
+            구속이나 타구 속도를 함께 적으면, 기록이 쌓일수록 내 동작과 결과를 나란히 볼 수 있어요. 영상은 저장하지 않아요.
+          </p>
+        </div>
+      </div>
+      <div className="grid gap-5 tablet:grid-cols-2">
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1 text-xs text-ink-3">
+            <label className="flex flex-col gap-1.5 text-sup text-ink-3">
               촬영한 날
-              <input type="date" className={input} value={recordedOn} max={today()} onChange={(e) => setRecordedOn(e.target.value || today())} />
+              <input type="date" className="input w-full" value={recordedOn} max={today()} onChange={(e) => setRecordedOn(e.target.value || today())} />
             </label>
-            <label className="flex flex-col gap-1 text-xs text-ink-3">
+            <label className="flex flex-col gap-1.5 text-sup text-ink-3">
               이름(선택)
-              <input className={input} value={label} maxLength={40} placeholder="예: 김민수, 나" onChange={(e) => setLabel(e.target.value)} />
+              <input className="input w-full" value={label} maxLength={40} placeholder="예: 김민수, 나" onChange={(e) => setLabel(e.target.value)} />
             </label>
           </div>
           {motion === "swing" && (
-            <div className="flex flex-col gap-1 text-xs text-ink-3">
+            <div className="flex flex-col gap-1.5 text-sup text-ink-3">
               스윙 종류
               <Segmented
                 label="스윙 종류"
@@ -194,66 +206,77 @@ export default function SessionRecord({
             </div>
           )}
           {showContext && (
-            <div className="flex flex-col gap-2 text-xs text-ink-3">
-              공이 들어온 칸과 결과(선택) · 내 리포트의 존 지도에 함께 쌓입니다
+            <div className="flex flex-col gap-2 text-sup text-ink-3">
+              공이 들어온 칸과 결과(선택) · 빠른 기록의 존 지도에 함께 쌓여요
               <ZonePad label="공이 들어온 칸" size="sm" value={zone} onPick={(z) => setZone(zone === z ? null : z)} />
-              {zone && <Segmented label="결과" size="xs" value={outcome} onChange={setOutcome} options={OUTCOME_OPTS} className="flex-wrap" />}
+              {zone && <Segmented label="결과" value={outcome} onChange={setOutcome} options={OUTCOME_OPTS} className="flex-wrap" />}
             </div>
           )}
-          <label className="flex flex-col gap-1 text-xs text-ink-3">
+          <label className="flex flex-col gap-1.5 text-sup text-ink-3">
             메모(선택)
-            <textarea className={cx(input, "h-16 resize-none py-2")} value={note} maxLength={500} placeholder="예: 앞발 늦게 딛기 연습 후" onChange={(e) => setNote(e.target.value)} />
+            <textarea
+              className="input h-16 w-full resize-none py-2"
+              value={note}
+              maxLength={500}
+              placeholder="예: 앞발 늦게 딛기 연습 후"
+              onChange={(e) => setNote(e.target.value)}
+            />
           </label>
         </div>
 
         <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-ink-3">결과값(선택) · 직접 잰 값</span>
-            <Segmented label="단위" size="xs" value={unit} onChange={setUnit} options={[{ value: "kmh", label: "km/h" }, { value: "mph", label: "mph" }]} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sup text-ink-3">결과값(선택) · 직접 잰 값</span>
+            <Segmented
+              label="입력 단위"
+              value={unit}
+              onChange={setUnit}
+              options={[
+                { value: "kmh", label: "km/h" },
+                { value: "mph", label: "mph" },
+              ]}
+            />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {showPitch && (
-              <OutcomeInput label="구속" unit={unitLabel} value={pitchSpeed} onChange={setPitchSpeed} bad={ps.bad} />
-            )}
+            {showPitch && <OutcomeInput label="구속" unit={unitLabel} value={pitchSpeed} onChange={setPitchSpeed} bad={ps.bad} />}
             {showExit && <OutcomeInput label="타구 속도" unit={unitLabel} value={exitVelo} onChange={setExitVelo} bad={ev.bad} />}
             {showBat && <OutcomeInput label="배트 속도" unit={unitLabel} value={batSpeed} onChange={setBatSpeed} bad={bs.bad} />}
           </div>
           {hasOutcome && (
-            <div className="flex flex-col gap-1 text-xs text-ink-3">
+            <div className="flex flex-col gap-1.5 text-sup text-ink-3">
               잰 방법
               <Segmented
                 label="잰 방법"
                 value={source}
                 onChange={setSource}
                 options={(Object.keys(SOURCE_LABEL) as OutcomeSource[]).map((k) => ({ value: k, label: SOURCE_LABEL[k] }))}
+                className="flex-wrap"
               />
             </div>
           )}
-          {anyBad && <p className="text-xs font-medium text-ink">값이 범위를 벗어났습니다. 단위(km/h, mph)를 확인하세요.</p>}
-          <p className="text-[11px] leading-relaxed text-ink-3">
-            함께 저장하는 영상 지표: 착지→손 시각, 골반·몸통 회전 시각(ms), 분리각, 앞무릎 각도. 모두 <EvidenceBadge kind="추정" /> 값입니다.
+          {anyBad && <ErrorState title="값이 입력 범위를 벗어났어요" detail="단위(km/h, mph)를 확인해 주세요." />}
+          <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3">
+            함께 저장하는 영상 지표: 착지 → 손 시각, 골반 · 몸통 회전 시각(ms), 분리각, 앞무릎 각도. 모두 <EvidenceBadge kind="추정" /> 값이에요.
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3 md:px-5">
-        <Button variant="primary" size="sm" disabled={anyBad || status.kind === "saving"} onClick={save}>
-          {status.kind === "saving" ? "저장 중…" : dirty ? "고친 내용 저장" : "기록 저장"}
+      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+        <Button variant="primary" size="md" disabled={anyBad || status.kind === "saving"} onClick={save}>
+          {saveLabel(status)}
         </Button>
-        <span role="status" aria-live="polite" className="text-xs text-ink-3">
+        <span role="status" aria-live="polite" className="text-sup text-ink-3">
           {status.kind === "saved" &&
             (status.cloud ? (
-              <span className="text-ink">저장 완료 · 이 기기와 클라우드</span>
+              <span className="text-ink">저장했어요 · 이 기기와 클라우드</span>
             ) : status.deleted ? (
-              <span>저장하는 동안 지운 기록이라 클라우드에 올리지 않았습니다.</span>
+              <span>저장하는 동안 지운 기록이라 클라우드에 올리지 않았어요.</span>
             ) : (
               <span>
-                <span className="font-medium text-ink">이 기기에만 저장</span> {status.reason}
+                <span className="font-semibold text-ink">이 기기에만 저장했어요</span> · {politeReason(status.reason ?? "")}
               </span>
             ))}
-          {status.kind === "idle" && "기록은 아래 '내 기록'에서 보고 CSV로 내려받을 수 있습니다."}
-          {status.kind === "failed" && (
-            <span className="font-medium text-ink">이 기기에 저장하지 못했습니다. 브라우저 저장 공간·사생활 보호 모드를 확인하세요.</span>
-          )}
+          {status.kind === "idle" && "저장한 기록은 아래 ‘내 기록’에서 보고 CSV로 내려받을 수 있어요."}
+          {status.kind === "failed" && <span className="font-semibold text-range-out">이 기기에 저장하지 못했어요. 브라우저 저장 공간과 사생활 보호 모드를 확인해 주세요.</span>}
         </span>
       </div>
     </Card>
@@ -262,21 +285,18 @@ export default function SessionRecord({
 
 function OutcomeInput({ label, unit, value, onChange, bad }: { label: string; unit: string; value: string; onChange: (v: string) => void; bad: boolean }) {
   return (
-    <label className="flex flex-col gap-1 text-xs text-ink-3">
+    <label className="flex flex-col gap-1.5 text-sup text-ink-3">
       {label}
       <span className="relative">
         <input
           inputMode="decimal"
-          className={cx(
-            "h-9 w-full rounded-lg bg-canvas/70 px-3 pr-14 text-sm tabular-nums text-ink ring-1 ring-inset placeholder:text-ink-3 focus:outline-none focus:ring-2",
-            bad ? "ring-ink focus:ring-ink" : "ring-line focus:ring-ink-3",
-          )}
+          className={cx("input w-full pr-14 tabular-nums", bad && "border-range-out")}
           value={value}
           placeholder="비워 두기 가능"
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={bad}
         />
-        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-ink-3">{unit}</span>
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sup text-ink-3">{unit}</span>
       </span>
     </label>
   );

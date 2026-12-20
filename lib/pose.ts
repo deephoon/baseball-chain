@@ -79,7 +79,7 @@ export function loadLandmarker(model: ModelKind = "lite") {
 function once(el: HTMLMediaElement, ev: string) {
   return new Promise<void>((res, rej) => {
     const ok = () => { cleanup(); res(); };
-    const bad = () => { cleanup(); rej(new Error("영상을 읽지 못했습니다. 다른 형식(MP4, MOV)으로 시도해 주세요.")); };
+    const bad = () => { cleanup(); rej(new Error("영상을 읽지 못했어요. 다른 형식(MP4, MOV)으로 시도해 주세요.")); };
     const cleanup = () => { el.removeEventListener(ev, ok); el.removeEventListener("error", bad); };
     el.addEventListener(ev, ok);
     el.addEventListener("error", bad);
@@ -248,22 +248,22 @@ export function checkQuality(ex: Extraction): { detectRate: number; issues: Qual
   const found = ex.frames.filter((f) => f.image).length;
   const detectRate = n ? found / n : 0;
   const issues: QualityIssue[] = [];
-  if (n < 20) issues.push({ level: "error", text: "분석할 프레임이 너무 적습니다. 구간을 더 길게 고르세요." });
-  if (detectRate < 0.6) issues.push({ level: "error", text: `사람을 찾은 프레임이 ${Math.round(detectRate * 100)}%입니다. 전신이 화면에 들어오게 다시 찍으세요.` });
-  else if (detectRate < 0.9) issues.push({ level: "warn", text: `사람을 찾지 못한 프레임이 ${Math.round((1 - detectRate) * 100)}% 있습니다. 빈 구간은 앞뒤 값으로 채웠습니다.` });
+  if (n < 20) issues.push({ level: "error", text: "분석할 프레임이 너무 적어요. 분석 구간을 더 길게 골라 주세요." });
+  if (detectRate < 0.6) issues.push({ level: "error", text: `사람을 찾은 프레임이 ${Math.round(detectRate * 100)}%예요. 전신이 화면에 들어오게 다시 찍어 주세요.` });
+  else if (detectRate < 0.9) issues.push({ level: "warn", text: `사람을 찾지 못한 프레임이 ${Math.round((1 - detectRate) * 100)}% 있어요. 빈 구간은 앞뒤 값으로 채웠어요.` });
   const vis = (idx: number) => {
     const v = ex.frames.filter((f) => f.image).map((f) => f.image![idx * 3 + 2]);
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
   };
-  if (Math.min(vis(LM.lAnkle), vis(LM.rAnkle)) < 0.5) issues.push({ level: "warn", text: "발이 잘 보이지 않습니다. 발끝까지 화면에 들어오게 찍으세요. 앞발 착지 시점이 부정확할 수 있습니다." });
+  if (Math.min(vis(LM.lAnkle), vis(LM.rAnkle)) < 0.5) issues.push({ level: "warn", text: "발이 잘 보이지 않아요. 발끝까지 화면에 들어오게 찍어 주세요. 앞발 착지 시점이 부정확할 수 있어요." });
   const edge = ex.frames.some((f) => f.image && [LM.lAnkle, LM.rAnkle, LM.lWrist, LM.rWrist].some((k) => {
     const x = f.image![k * 3], y = f.image![k * 3 + 1];
     return x < 0.01 || x > 0.99 || y < 0.01 || y > 0.99;
   }));
-  if (edge) issues.push({ level: "warn", text: "손이나 발이 화면 밖으로 나갑니다. 조금 더 멀리서 찍으세요." });
-  if (ex.brightness < 60) issues.push({ level: "warn", text: "영상이 어둡습니다. 밝은 곳에서 찍으면 정확도가 올라갑니다." });
+  if (edge) issues.push({ level: "warn", text: "손이나 발이 화면 밖으로 나가요. 조금 더 멀리서 찍어 주세요." });
+  if (ex.brightness < 60) issues.push({ level: "warn", text: "영상이 어두워요. 밝은 곳에서 찍으면 관절 위치를 더 정확히 찾아요." });
   const realHz = ex.hz;
-  if (realHz < 100) issues.push({ level: "warn", text: `실제 시간 기준 ${Math.round(realHz)}fps입니다. 손과 팔이 번져서 타이밍 오차가 큽니다(1프레임 = ${Math.round(1000 / realHz)}ms). 120~240fps 슬로모션을 권장합니다.` });
+  if (realHz < 100) issues.push({ level: "warn", text: `실제 시간 기준 ${Math.round(realHz)}fps예요. 손과 팔이 번져 타이밍 오차가 커요(1프레임 = ${Math.round(1000 / realHz)} ms). 120~240fps 슬로모션으로 찍어 주세요.` });
   return { detectRate, issues };
 }
 
