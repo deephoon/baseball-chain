@@ -10,15 +10,31 @@
 
 ```text
 app/                   Next.js App Router 화면
+components/coach/      시행 화면 아래 코칭 패널
 lib/supabase/          Supabase 클라이언트
+lib/coach.ts           코칭 엔진(백분위 · 점검 순위 · 비슷한 선수 · 문구 규칙)
 public/models/         기본 몸(human.glb) 및 선수 모델(player.glb)
+public/data/coach/     코칭 자료(pitch.json · swing.json, pipeline/coach/export.py 결과)
 pipeline/              로컬 전처리 (배포하지 않음)
   download.sh          공개 데이터 내려받기
   build.py             시행별 재생 파일(.bin/.json) 생성 (투구·타격)
   validate.py          결과를 원본 CSV와 대조
+  coach/               OBP 전체 지표 분류 · 사전 등록 분석 · 코칭 자료 내보내기
 supabase/migrations/   DB 스키마, RLS, Storage 버킷
+docs/                  외부 데이터 연결(DATA_SOURCES.md) · 영상 비전(VISION.md) 조사, 디자인 v3 시안
 data/                  원본·중간 데이터 (git 제외)
 ```
+
+## 화면
+
+| 주소 | 화면 | 하는 일 |
+| --- | --- | --- |
+| `/` | 개요 | 전체 기록 요약과 각 화면 입구 |
+| `/explore` | 동작 탐색 | 리그 · 구속대 · 손 · 순서 역전 필터, 정렬, 비교할 2건 고르기. 필터 · 쪽 · 선택은 주소에 남음 |
+| `/trial/[id]` | 동작 비교 · 3D 체인 | 왼쪽 3D 선수, 오른쪽 분절별 회전 속도 파형(누르거나 끌면 3D가 그 시점으로 이동), 재생 막대(Space · ← → · 0.25/0.5/1×), 힘 전달 · 운동 에너지 · 지면 반력 모드, 아래 코칭 패널. `?vs=<id>&cmp=h2h`면 1:1 맞비교 |
+| `/patterns` | 연쇄 패턴 분석 | 단계별 퍼널, 리그 × 구속대 열지도(칸을 누르면 같은 조건의 탐색 목록), CSV 내려받기 |
+| `/analyze` | 영상 진단 | 폰 영상 1개로 회전 순서 · 타이밍 추정(아래 절) |
+| `/report` | 빠른 기록 · 약점 지도 | 공 하나마다 칸과 결과 기록, 내 기록 기반 약점 · 강점 지도(아래 절) |
 
 배포 환경에는 Python 서버가 없습니다. 전처리 결과를 Supabase Storage에 올리고, 브라우저가 직접 읽습니다.
 
@@ -62,11 +78,24 @@ data/                  원본·중간 데이터 (git 제외)
 | --- | --- | --- |
 | `t_ms` | 기준 이벤트(투구=릴리스, 타격=임팩트) 기준 시간 | - |
 | 관절 좌표 `*_x/_y/_z` | 관절 중심 위치 (m) | 실측 |
+| 관절 각도 · 각속도, 배트 각도 | 마커 좌표에서 구한 값 | 계산 |
 | `ke_*` | 분절 병진 운동에너지 (J). de Leva 질량비, 관절 중점 근사 | 추정 |
 | `*_force_*_bw` | 지면반력 ÷ 체중 (BW) | 실측 |
 | `*_energy_transfer_*`, `*_generated`, `*_seg_pwr` | 관절 에너지 흐름 (투구만, W로 추정. 원본 문서에 단위 없음) | 계산 |
 
 앞발 최대 수직력이 0.5 BW 미만인 시행은 앞발이 힘판 밖에 착지한 것으로 보고 힘 데이터를 넣지 않습니다(`quality_status = partial`).
+
+관절 각도 · 각속도의 근거 라벨을 "실측"에서 "계산"으로 바꿨습니다(`pipeline/build.py` `GROUP_EVIDENCE`). 저장소 안 샘플은 고쳤지만, 이미 Storage에 올린 재생 파일 헤더는 예전 라벨을 담고 있습니다. `build.py`를 다시 돌린 뒤 `python -I pipeline/upload.py --motion pitching`(타격도 같음)으로 다시 올려야 화면 라벨이 바뀝니다.
+
+## 코칭(시행 화면 아래)
+
+OBP 투구 411개 · 타격 677개의 모든 POI 지표, 관절 각도 · 각속도 시계열, 힘판, 에너지 흐름, HitTrax를 써서 "어디를 점검해 볼지"를 보여 줍니다.
+
+- 분석: `pipeline/coach/`. 결과를 보기 전에 방법과 통과 기준을 `PREREG.md`에 고정했고, 결과와 한계는 `REPORT.md`에 있습니다. 연관 선별은 선수 평균 · 선수 순열 p · 선수 단위 부트스트랩 · BH-FDR(q = 0.10)이며, 통과한 지표만 점검 대상으로 씁니다.
+- 다시 만들기: `REPORT.md` 「다시 돌리기」의 순서(features → catalog → curves → analyze)를 돌린 뒤 `python -I pipeline/coach/export.py`. 결과 `public/data/coach/*.json`은 gitignore 대상이라 `git add -f`로 올립니다.
+- 패널: 한 줄 요약, 결과가 만들어지는 과정(투수는 다리 → 골반 → 몸통 → 어깨 → 팔꿈치 에너지 흐름, 타자는 배트 속도 → 발사각), 점검해 볼 부분(누르면 3D가 그 장면 · 시점으로 이동), 구간 곡선, 비슷한 체격 · 동작에서 선수 평균이 더 빠른 선수, 재현성(SEM · MDC95), 전체 성적표, 근거와 한계.
+- 문구 규칙(`REVIEW.md` R-10 · R-11): 선수 사이 연관만 말하고 인과 · 처방 낱말을 쓰지 않습니다. "약점"은 코스 기록에만 씁니다. 백분위 · 비슷한 선수 · 점검 순위는 그 선수의 시행을 모두 뺀 분포로 계산합니다. 금지어는 `pnpm test:web`이 화면 소스 전체를 검사합니다.
+- 한계: 선수 사이 연관은 한 선수 안의 효과가 아닙니다. 구간 곡선의 "빠른 집단" 띠와 에너지 중앙값은 집단 전체 값이라 본인 기록도 들어 있습니다.
 
 ## 영상 진단(/analyze, 시험판)
 
@@ -76,6 +105,7 @@ data/                  원본·중간 데이터 (git 제외)
 - 계산: `lib/chain.ts`. 폰 영상과 프로 모션캡처에 같은 코드를 씁니다.
 - 프로 기준표: `public/data/chain-ref.json`. 다시 만들려면 `pnpm chain-ref --catalog catalog.json`을 실행합니다(약 3분, Storage에서 시행 1,088개를 읽음). `NEXT_PUBLIC_SUPABASE_ANON_KEY`가 있으면 `--catalog` 없이 DB에서 목록을 읽습니다.
 - 힘의 크기는 표시하지 않습니다. 모든 결과는 "추정"입니다.
+- 판정과 영상 코칭 카드는 같은 신뢰 기준(`lib/field.ts` `videoReliable`)을 씁니다. 투구 "앞발 착지 → 골반 45°"는 모션캡처에서는 연관 선별을 통과했지만, 폰 2D 오차(약 +51 ms)가 측정 선수 사이 차이보다 커서 코칭하지 않습니다.
 - 진단 기록(`lib/session.ts`): 결과를 이 기기(IndexedDB, 개수 상한 없음)에 먼저 저장하고, Supabase `video_sessions` 표에도 올립니다. 예전 localStorage 기록은 처음 열 때 한 번 옮깁니다. 영상은 저장하지 않고 추정 지표와 사용자가 입력한 구속·타구 속도·배트 속도(km/h), 공이 들어온 칸과 결과만 저장합니다. 클라우드 저장은 Supabase 익명 로그인을 씁니다. 꺼져 있으면 기기에만 남습니다. "내 기록"을 열면 못 올린 기록을 다시 올리고 같은 기기 계정의 클라우드 기록을 받아 옵니다(익명 계정은 기기마다 달라서 기기 간 동기화는 아직 없음). CSV로 내려받습니다.
 - 3D 보정(실험, `lib/lift3d.ts`): MediaPipe 화면 좌표를 MotionBERT Full(Apache-2.0 코드, Human3.6M 학습 가중치 = 비상업 연구용)로 다시 3D 추정합니다. 모델은 `public/models/motionbert-full-q8.onnx`(8비트, 44 MB), 실행은 onnxruntime-web WASM(`public/ort/`, 빌드 때 복사)입니다. 기본 판정은 바꾸지 않고 비교 표만 보여 줍니다.
   - 검증 1(가상 폰 화면, 프로 39개 시행, 관절 중심을 측면 카메라로 투영 + 4 px 잡음): 스윙 골반 45° 회전 오차 중앙값 24 ms, 몸통 15 ms, 최대 분리각 7°. 투구 골반 12 ms, 몸통 26 ms, 분리각 18°. Lite 모델은 스윙 회전이 35~45 ms 늦게 나와서 쓰지 않습니다.
@@ -114,6 +144,7 @@ data/                  원본·중간 데이터 (git 제외)
 3. Auth에서 이메일 매직 링크를 켭니다.
 4. 영상 진단 기록: SQL Editor에서 `supabase/migrations/0002_video_sessions.sql`을 실행하고, Authentication → Sign In / Providers에서 "Allow anonymous sign-ins"를 켭니다. 공개 출시 전에는 익명 가입 남용을 막도록 CAPTCHA(Attack Protection)를 켜는 것을 권장합니다.
 5. 빠른 기록(영상 없는 기록): SQL Editor에서 `supabase/migrations/0003_reps.sql`을 실행합니다. 실행 전에는 새 칸이 없어서 클라우드 저장이 "0003 마이그레이션 필요"로 실패하고 기기에만 남습니다.
+   - 클라우드 요청은 15초가 지나면 중단하고 기기 기록은 그대로 둡니다. DB가 거부한 기록(값 확인 필요)은 다른 기록을 막지 않고 기기에 남습니다.
 
 ## Vercel 배포
 
