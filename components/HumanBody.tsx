@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { frameAtTime, jointAt, markerAt, series, value, type Trial } from "@/lib/trial";
 import { add, avg, batPose, cross, dot, len, mid, mul, norm, ortho, sides, sub, type V3 } from "@/lib/rig";
-import { heatColor, type ColorMode } from "./TrialScene";
+import { GRF_BODY, heatColor, type ColorMode } from "./TrialScene";
 import { thermal, type FlowField } from "@/lib/flow";
 
 const URL = "/models/player.glb";
@@ -667,12 +667,24 @@ function solve(ctx: Ctx, f: number, S: number, fit: BodyFit, outQ: Float32Array,
   return true;
 }
 
-// 에너지 모드는 heatColor(파랑→노랑→빨강), 힘 전달 모드는 lib/flow.ts thermal()로 피부·의류 메시를 칠함
+// 에너지 모드는 heatColor(파랑→노랑→빨강), 힘 전달 모드는 lib/flow.ts thermal(), 지면 반력 모드는 회색 한 가지로 피부·의류 메시를 칠함
 function paint(ctx: Ctx, f: number) {
   const { trial, mode, segStats, flow, paintMaps } = ctx;
   if (mode === "plain") return;
 
-  if (mode === "energy") {
+  if (mode === "grf") {
+    // 지면 반력 모드: 온몸 한 가지 회색(화살표 강조용)
+    for (const pm of paintMaps) {
+      const col = pm.mesh.geometry.getAttribute("color") as THREE.BufferAttribute;
+      const out = col.array as Float32Array;
+      for (let i = 0; i < col.count; i++) {
+        out[i * 3] = GRF_BODY.r;
+        out[i * 3 + 1] = GRF_BODY.g;
+        out[i * 3 + 2] = GRF_BODY.b;
+      }
+      col.needsUpdate = true;
+    }
+  } else if (mode === "energy") {
     const ratios = segStats.map((s) => {
       if (s.col < 0 || s.max <= 0) return -1;
       const r = value(trial, f, s.col) / s.max;
@@ -751,7 +763,8 @@ function paint(ctx: Ctx, f: number) {
 function setLook(rest: Rest, mode: ColorMode) {
   rest.uHeatMix.value = mode === "plain" ? 0 : 1;
   rest.uGlow.value = mode === "flow" ? 0.32 : 0;
-  rest.uBaseKeep.value = mode === "flow" ? 0.14 : 0;
+  // 지면 반력 모드는 회색 위에 유니폼 결을 조금 남김
+  rest.uBaseKeep.value = mode === "flow" ? 0.14 : mode === "grf" ? 0.3 : 0;
   for (const hm of rest.heatMats) {
     const phys = hm.mat as THREE.MeshPhysicalMaterial;
     if (typeof phys.sheen === "number") {
@@ -1082,11 +1095,13 @@ export default function HumanBody({ trial, frameRef, mode, flow, onPick }: Props
     const f = Math.max(0, Math.min(trial.header.frames - 1, Math.round(frameRef.current ?? 0)));
     const lp = lastPainted.current;
     if (lp.f === f && lp.mode === mode && lp.motion === motion) return;
+    // 지면 반력 모드 색은 시간과 무관해 모드가 바뀔 때만 칠함
+    const repaint = mode !== "grf" || lp.mode !== mode;
     lp.f = f;
     lp.mode = mode;
     lp.motion = motion;
     apply(ctx, motion, f);
-    paint(ctx, f);
+    if (repaint) paint(ctx, f);
   });
 
   // 화면상의 좌표가 아닌 클릭한 삼각형의 스키닝 가중치로 부위를 결정한다.
