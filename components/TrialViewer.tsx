@@ -216,6 +216,8 @@ function Player({ trial, meta, options }: { trial: Trial; meta: TrialMeta; optio
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
+      // 빠른 가이드 등 대화상자가 열려 있으면 뒤 화면 재생을 건드리지 않음
+      if (e.defaultPrevented || document.querySelector("dialog[open]")) return;
       if (el instanceof HTMLInputElement && el.type !== "range") return;
       if (el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement || (el.closest("button") && e.code === "Space")) return;
       if (e.code === "Space") {
@@ -915,7 +917,7 @@ function Legend({ mode, hasEnergyFlow, hasForce }: { mode: ColorMode; hasEnergyF
       )}
       {mode === "energy" && (
         <div className="flex items-center gap-2">
-          <span className="h-1.5 w-16 shrink-0 rounded-full" style={{ background: "linear-gradient(90deg,#3b82f6,#facc15,#ef4444)" }} />
+          <span className="h-1.5 w-16 shrink-0 rounded-full" style={{ background: "linear-gradient(90deg,#3b82f6,#f6c445,#ef4444)" }} />
           <span>부위 움직임 세기 약 → 강</span>
         </div>
       )}

@@ -134,11 +134,11 @@ function TopView() {
         <line x1="112" y1="98" x2="112" y2="122" stroke="#b5b5c4" strokeWidth="2" />
         <text x="64" y="140" fill="#ececf1" fontSize="11">선수(가슴 →)</text>
         {/* 카메라 위치 */}
-        <rect x="214" y="100" width="22" height="16" rx="3" fill="#facc15" />
-        <polygon points="214,104 204,98 204,118 214,112" fill="#facc15" />
-        <text x="196" y="136" fill="#facc15" fontSize="11">카메라</text>
+        <rect x="214" y="100" width="22" height="16" rx="3" fill="#f6c445" />
+        <polygon points="214,104 204,98 204,118 214,112" fill="#f6c445" />
+        <text x="196" y="136" fill="#f6c445" fontSize="11">카메라</text>
         {/* 카메라 시야 */}
-        <path d="M204 108 L126 76 L126 140 Z" fill="#facc15" opacity="0.1" />
+        <path d="M204 108 L126 76 L126 140 Z" fill="#f6c445" opacity="0.1" />
         {/* 거리 눈금 */}
         <line x1="124" y1="160" x2="214" y2="160" stroke="#8b8b9e" />
         <line x1="124" y1="155" x2="124" y2="165" stroke="#8b8b9e" />

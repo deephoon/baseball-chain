@@ -1,241 +1,321 @@
-import Image from "next/image";
-import Link from "next/link";
-import { Badge, ButtonLink, Card, Container, Eyebrow, EvidenceBadge, Grid, Kbd, Stat } from "@/components/ui";
+// 개요(홈): 히어로 · 사용자 세 그룹 · 숫자를 읽는 네 가지 표시 · 화면 바로가기
+// 숫자는 모두 OBP 데이터(chain-ref + bat-ref)에서 계산. 고정 숫자 없음
 
-// 샘플 투구(1031_2)의 부위별 운동 에너지 정점 시각 (공 놓는 순간 = 0 ms, 추정값)
-const CHAIN = [
-  { part: "골반", ms: -172 },
-  { part: "몸통", ms: -128 },
-  { part: "위팔", ms: -53 },
-  { part: "팔뚝", ms: -31 },
-  { part: "손", ms: -14 },
-];
-const CHAIN_COLORS = ["#6d28d9", "#a21caf", "#db2777", "#f97316", "#facc15"];
+import type { CSSProperties, ReactNode } from "react";
+import ChainStrip from "@/components/ChainStrip";
+import { GuideButton } from "@/components/HeaderUtils";
+import { TermTip } from "@/components/overlays";
+import RangeBar from "@/components/RangeBar";
+import { Speed } from "@/components/Speed";
+import { Badge, ButtonLink, CardLink, Container, EvidenceBadge, ORDER_LABELS, StatusMark, TableRegion } from "@/components/ui";
+import { DEFAULT_TRIAL } from "@/lib/nav";
+import { calcStats, chainFunnel, getPeerCohort, judgeRange, shortId, type ObpRow } from "@/lib/obp";
+import { OBP } from "@/lib/obp-data";
+import { SAMPLE_TRIALS } from "@/lib/trial";
 
-const MODES = [
-  {
-    title: "에너지",
-    body: "부위마다 지금 얼마나 세게 움직이는지 색으로 보여 줍니다. 파랑은 약함, 빨강은 가장 셀 때입니다.",
-    bar: "linear-gradient(90deg,#3b82f6,#facc15,#ef4444)",
-    evidence: "추정" as const,
-  },
-  {
-    title: "힘 전달",
-    body: "힘이 들어오는 부위가 열화상처럼 밝아집니다. 투구는 관절 에너지 전달량(계산), 타격은 부위 유입량(추정) 기준입니다.",
-    bar: "linear-gradient(90deg,#0d0f24,#38146b,#ad1a6b,#f2591a,#fcc729,#fff8bf)",
-    evidence: "계산" as const,
-  },
-  {
-    title: "지면 반력",
-    body: "발로 땅을 미는 힘을 초록 화살표로 보여 줍니다. 길이 35 cm가 체중 1배입니다.",
-    bar: "linear-gradient(90deg,#14532d,#22c55e)",
-    evidence: "실측" as const,
-  },
-];
+const HERO_BG: CSSProperties = {
+  padding: 28,
+  background: "linear-gradient(145deg, rgba(215,25,47,0.11) 0%, rgba(14,14,20,0.96) 44%, rgba(14,14,20,0.99) 100%)",
+};
+
+const pct = (a: number, b: number) => Math.round((a / b) * 100);
+const fmtCount = (n: number) => n.toLocaleString("ko-KR");
+
+function chainOf(r: ObpRow) {
+  return { pelvis: r.pelvis, torso: r.torso, arm: r.arm, tp: r.tp, at: r.at };
+}
 
 export default function Home() {
+  const total = OBP.pitch.length + OBP.swing.length;
+  const pitchFunnel = chainFunnel(OBP.pitch);
+  const swingFunnel = chainFunnel(OBP.swing);
+
+  // 대표 투구와 그 비교군(같은 리그 + 같은 10 km/h 구간)
+  const sample = OBP.pitch.find((r) => r.id === DEFAULT_TRIAL) ?? OBP.pitch[0];
+  const swingSample = SAMPLE_TRIALS.find((s) => s.id.startsWith("swing-"))?.id ?? OBP.swing[0].id;
+  const cohort = getPeerCohort(sample, OBP.pitch);
+  const kneeStats = calcStats(cohort.peers.map((r) => r.kneeFoot));
+  const kneeStatus = judgeRange(sample.kneeFoot, kneeStats);
+  // 같은 비교군 안에서 골반 → 몸통 순서가 가장 크게 뒤집힌 기록
+  const reversed = [...cohort.peers].filter((r) => !r.inOrder).sort((a, b) => a.tp - b.tp)[0];
+
   return (
-    <main className="flex flex-col">
-      {/* 첫 화면 */}
-      <section className="relative overflow-hidden border-b border-line">
-        <div className="grid-bg pointer-events-none absolute inset-0" />
-        <div className="pointer-events-none absolute -right-40 -top-40 h-[560px] w-[560px] rounded-full bg-fuchsia-600/15 blur-[120px]" />
-        <div className="pointer-events-none absolute -left-40 top-40 h-[420px] w-[420px] rounded-full bg-violet-700/15 blur-[120px]" />
-        <Container className="relative py-14 md:py-20 lg:py-24">
-          <Grid className="items-center gap-y-10">
-            <div className="col-span-4 md:col-span-8 lg:col-span-5">
-              <Eyebrow>투구 · 타격 3D 동작 분석</Eyebrow>
-              <h1 className="mt-4 text-[2.5rem] font-semibold leading-[1.1] tracking-[-0.035em] text-ink md:text-display">
-                힘을 어디서 만들고,
-                <br />
-                <span className="heat-text">어디로 넘기는지</span> 봅니다.
-              </h1>
-              <p className="mt-5 max-w-md text-[15px] leading-relaxed text-ink-2">
-                선수 198명의 모션캡처·힘판 측정 데이터로 골반부터 손끝까지 힘이 이어지는 순서를 3D로 보여 줍니다. 모든 값에 실측·계산·추정 근거를 붙였습니다.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <ButtonLink href="/explore" variant="primary" size="lg">
-                  기록 찾기
-                </ButtonLink>
-                <ButtonLink href="/trial/pitch-1031_2" size="lg">
-                  투구 샘플 보기 →
-                </ButtonLink>
-              </div>
-              <p className="mt-6 hidden items-center gap-1.5 text-xs text-ink-3 sm:flex">
-                <Kbd>Space</Kbd> 재생 · <Kbd>←</Kbd> <Kbd>→</Kbd> 1장면 이동
-              </p>
+    <main>
+      <Container className="flex flex-col gap-5 pb-20 pt-7">
+        {/* 히어로 */}
+        <section className="card relative overflow-hidden" style={HERO_BG} aria-labelledby="hero-title">
+          <div className="relative flex max-w-[860px] flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="brand">투구 · 타격 3D 동작 분석</Badge>
+              <Badge tone="measured">OBP 실측 {fmtCount(total)}건</Badge>
+              <span className="text-sup text-ink-3">
+                기준일 {OBP.built} · 투구 {fmtCount(OBP.pitch.length)}구 · 타격 {fmtCount(OBP.swing.length)}스윙
+              </span>
             </div>
-            <div className="col-span-4 md:col-span-8 lg:col-span-7">
-              <Link href="/trial/pitch-1031_2" className="group relative block">
-                <div className="absolute -inset-px rounded-[18px] bg-gradient-to-br from-violet-500/40 via-fuchsia-500/20 to-amber-400/30 opacity-70 blur-[2px] transition group-hover:opacity-100" />
-                <div className="relative overflow-hidden rounded-[18px] border border-line bg-[#0b0b0f]">
-                  <Image
-                    src="/images/hero-flow.jpg"
-                    alt="투구 동작에서 몸 안 힘 전달을 열지도로 표시한 3D 화면"
-                    width={920}
-                    height={575}
-                    priority
-                    className="h-auto w-full transition duration-700 group-hover:scale-[1.015]"
-                  />
-                  <div className="absolute left-4 top-4 flex gap-2">
-                    <Badge tone="neutral" className="bg-canvas/80 backdrop-blur">힘 전달 보기</Badge>
-                    <Badge tone="neutral" className="bg-canvas/80 backdrop-blur">투구 · 145.5 km/h</Badge>
-                  </div>
-                  <div className="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-lg bg-canvas/85 px-3 py-2 text-xs text-ink-2 backdrop-blur">
-                    <span className="heat-bar h-1.5 w-16 shrink-0 rounded-full sm:w-20" />
-                    <span className="truncate">밝을수록 힘 유입 많음</span>
-                    <span className="ml-auto shrink-0 text-ink-3 transition-colors duration-150 group-hover:text-ink">열기 →</span>
-                  </div>
-                </div>
-              </Link>
+            <h1 id="hero-title" className="text-d1 text-ink">
+              기준이 보이는 숫자,
+              <br />
+              현장에서 바로 읽히는 힘 전달 분석
+            </h1>
+            <p className="max-w-[740px] text-[15px] leading-[1.65] text-ink-2">
+              모션캡처와 힘판으로 잰 투구 · 타격 {fmtCount(total)}건으로 골반에서 손끝까지 힘이 이어지는 순서를 보여 줘요. 같은 리그 · 같은 구속대
+              비교군의 기준 범위(10~90%)에 내 동작을 겹쳐서{" "}
+              <strong className="font-semibold text-ink">힘이 어디서 만들어지고 어디서 새는지 5초 안에 파악</strong>할 수 있어요.
+            </p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              <ButtonLink href="/explore" variant="primary">
+                동작 탐색 시작하기 →
+              </ButtonLink>
+              <ButtonLink href={`/trial/${sample.id}`}>대표 투구 #{shortId(sample.id)} 분석 보기</ButtonLink>
+              <ButtonLink href={`/trial/${swingSample}`}>대표 타격 #{shortId(swingSample)} 스윙 보기</ButtonLink>
             </div>
-          </Grid>
-        </Container>
-      </section>
-
-      {/* 숫자 */}
-      <section className="border-b border-line">
-        <Container>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-6 py-8 md:grid-cols-4 md:gap-0 md:divide-x md:divide-line md:py-0">
-            {[
-              { v: "198", u: "명", l: "선수 (고교·대학·독립·마이너)" },
-              { v: "1,088", u: "개", l: "기록 (투구 411 · 타격 677)" },
-              { v: "28", u: "개", l: "원시 마커 (머리·몸통·손·발)" },
-              { v: "360", u: "Hz", l: "측정 속도 (1초에 360장)" },
-            ].map((s, i) => (
-              <div key={s.l} className={`md:px-8 md:py-8 ${i === 0 ? "md:pl-0" : ""}`}>
-                <Stat value={s.v} unit={s.u} label={s.l} />
-              </div>
-            ))}
           </div>
-        </Container>
-      </section>
+        </section>
 
-      {/* 사슬 읽는 법 */}
-      <section>
-        <Container className="py-16 md:py-24">
-          <Grid className="gap-y-10">
-            <div className="col-span-4 md:col-span-8 lg:col-span-4">
-              <Eyebrow>힘 전달 순서 (키네틱 체인)</Eyebrow>
-              <h2 className="mt-3 text-title font-semibold text-ink">몸 중심에서 끝으로, 차례로 빨라지는 동작</h2>
-              <p className="mt-4 text-[15px] leading-relaxed text-ink-2">
-                골반이 먼저 가장 빨라지고, 몸통·위팔·팔뚝·손이 차례로 이어받습니다. 기록 화면에서 구간마다 간격을 측정 선수 1,088명과 비교합니다.
-              </p>
-              <p className="mt-4 flex items-center gap-2 text-xs text-ink-3">
-                <EvidenceBadge kind="추정" /> 투구 샘플 #1031_2 · 부위별 최고 속도 시점
-              </p>
-            </div>
-            <Card className="col-span-4 p-5 md:col-span-8 md:p-8 lg:col-span-8">
-              <ChainDiagram />
-            </Card>
-          </Grid>
-        </Container>
-      </section>
-
-      {/* 보기 방식 */}
-      <section className="border-t border-line">
-        <Container className="py-16 md:py-24">
-          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-            <div>
-              <Eyebrow>보기 방식</Eyebrow>
-              <h2 className="mt-3 text-title font-semibold text-ink">같은 동작, 세 가지 보기</h2>
-            </div>
-            <p className="max-w-md text-sm text-ink-3">뷰어 왼쪽 위에서 전환 · 사람·뼈대 모두 같은 색</p>
+        {/* 사용자 세 그룹 */}
+        <section className="flex flex-col gap-3" aria-labelledby="persona-title">
+          <div>
+            <h2 id="persona-title" className="text-h2 text-ink">
+              누가, 어떻게 쓰나요?
+            </h2>
+            <p className="mt-0.5 text-sup text-ink-3">선수 · 코치 · 야구팬이 현장에서 움직이는 순서대로 화면을 이어 두었어요.</p>
           </div>
-          <Grid className="mt-10 gap-y-4">
-            {MODES.map((m) => (
-              <Card key={m.title} className="col-span-4 flex flex-col gap-4 p-5 md:col-span-8 lg:col-span-4">
-                <span className="h-2 w-full rounded-full" style={{ background: m.bar }} />
-                <div className="flex items-center justify-between">
-                  <h3 className="text-base font-semibold text-ink">{m.title}</h3>
-                  <EvidenceBadge kind={m.evidence} />
-                </div>
-                <p className="text-sm leading-relaxed text-ink-2">{m.body}</p>
-              </Card>
-            ))}
-          </Grid>
-        </Container>
-      </section>
+          <div className="grid grid-cols-3 gap-4 max-tablet:grid-cols-1">
+            <CardLink href={`/trial/${sample.id}`} className="gap-3">
+              <span className="flex items-center justify-between gap-2">
+                <Badge tone="brand">선수 · 투수 / 타자</Badge>
+                <span className="text-sup text-ink-3">불펜 · 타격 훈련 직후</span>
+              </span>
+              <h3 className="text-h3 text-ink">내 구속대에서 먼저 고칠 한 가지 찾기</h3>
+              <p className="text-[13px] text-ink-2">
+                <Speed kmh={sample.kmh} />
+                라는 숫자만 보지 않고, 같은 구속대 비교군 기록 {cohort.peers.length}건의 기준 범위(10~90%)와 내 동작을 겹쳐 오늘 불펜 · 티배팅 체크포인트를 바로
+                확인해요.
+              </p>
+              <Tags items={["기준 범위 비교", "코칭 체크포인트", "영상 진단"]} />
+            </CardLink>
+            <CardLink href="/explore" className="gap-3">
+              <span className="flex items-center justify-between gap-2">
+                <Badge>코치 · 감독 / 파트 코치</Badge>
+                <span className="text-sup text-ink-3">선수 피드백 · 패턴 점검</span>
+              </span>
+              <h3 className="text-h3 text-ink">순서 역전 패턴 선별 &amp; 1:1 맞비교</h3>
+              <p className="text-[13px] text-ink-2">
+                리그 · 투타 · 구속대로 좁히고 순서 역전 동작만 골라낸 뒤, 두 선수의 힘 전달 타임라인과 3D 체인 모션을 나란히 틀어 놓고 바로 피드백해요.
+              </p>
+              <Tags items={["선수별 대표 1건", "1:1 맞비교", "열지도 드릴다운"]} />
+            </CardLink>
+            <CardLink href="/analyze" className="gap-3">
+              <span className="flex items-center justify-between gap-2">
+                <Badge>야구팬 · 동호인 / 사회인야구</Badge>
+                <span className="text-sup text-ink-3">경기 관전 · 취미 연습</span>
+              </span>
+              <h3 className="text-h3 text-ink">어려운 역학을 쉬운 야구 말로 체감</h3>
+              <p className="text-[13px] text-ink-2">
+                ‘상·하체 분리각’, ‘앞다리 버팀’ 같은 용어를 눌러 바로 이해하고, 슬로모션 타임라인을 넘기며 하체 → 상체 → 팔로 이어지는 힘 전달 흐름을 눈으로 익혀요.
+              </p>
+              <Tags items={["용어 설명", "km/h ↔ mph 전환", "9분할 존 기록"]} />
+            </CardLink>
+          </div>
+        </section>
 
-      {/* 종목 */}
-      <section className="border-t border-line">
-        <Container className="py-16 md:py-24">
-          <Grid className="gap-y-4">
-            {[
-              { m: "pitch", t: "투구", n: "411", d: "레그킥부터 릴리스까지 · 관절 에너지 전달량(계산) 포함", s: "/trial/pitch-1031_2" },
-              { m: "swing", t: "타격", n: "677", d: "앞발 착지부터 임팩트까지 · 배트와 두 팔 흐름 포함", s: "/trial/swing-103_1" },
-            ].map((x) => (
-              <Card key={x.m} className="col-span-4 flex flex-col justify-between gap-8 p-6 md:col-span-4 md:p-8 lg:col-span-6">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xl font-semibold text-ink">{x.t}</h3>
-                    <span className="font-mono text-sm tabular-nums text-ink-3">{x.n}개 기록</span>
-                  </div>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-2">{x.d}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <ButtonLink href={`/explore?m=${x.m}`} variant="secondary" size="sm">
-                    {x.t} 목록
-                  </ButtonLink>
-                  <ButtonLink href={x.s} variant="ghost" size="sm">
-                    샘플 바로 보기 →
-                  </ButtonLink>
-                </div>
-              </Card>
-            ))}
-          </Grid>
-        </Container>
-      </section>
+        {/* 숫자를 읽는 네 가지 표시 */}
+        <section className="card overflow-hidden" aria-labelledby="read-title">
+          <div className="card-p pb-3">
+            <h2 id="read-title" className="text-h2 text-ink">
+              한눈에 읽는 네 가지 표시
+            </h2>
+            <p className="mt-1 text-sup text-ink-3">
+              모든 화면이 같은 표시 규칙을 써요. 예시는 대표 투구 #{shortId(sample.id)}와 같은 비교군 기록으로 그렸어요.
+            </p>
+          </div>
+          <TableRegion label="화면 표시 규칙과 실제 예시">
+            <table className="tbl tbl-responsive">
+              <caption className="sr-only">화면 표시 규칙과 실제 예시</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="w-[18%]">
+                    표시
+                  </th>
+                  <th scope="col" className="w-[40%]">
+                    무엇을 보나요
+                  </th>
+                  <th scope="col" className="w-[30%]">
+                    실제 예시
+                  </th>
+                  <th scope="col" className="w-[12%]">
+                    <span className="sr-only">바로 확인</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-label="표시">
+                    <strong className="text-h4">힘 전달 타임라인</strong>
+                  </td>
+                  <Explain>
+                    손이 가장 빠른 순간을 0 ms로 두고 골반 · 몸통 · 팔이 언제 최고 속도에 닿았는지 찍어요. 붙은 점은 위아래로 가르고, 순서가 뒤집힌 구간은 코랄 점선으로
+                    이어요.
+                  </Explain>
+                  <td data-label="실제 예시" className="py-3">
+                    <span className="flex flex-col gap-2">
+                      <span className="flex items-center gap-1.5 text-sup text-ink-3">
+                        <EvidenceBadge kind="계산" />
+                        부위별 최고 속도 시점
+                      </span>
+                      <Example id={sample.id} mark={<StatusMark status="in" labels={ORDER_LABELS} />}>
+                        <ChainStrip chain={chainOf(sample)} inOrder={sample.inOrder} />
+                      </Example>
+                      {reversed && (
+                        <Example id={reversed.id} mark={<StatusMark status="out" labels={ORDER_LABELS} />}>
+                          <ChainStrip chain={chainOf(reversed)} inOrder={reversed.inOrder} />
+                        </Example>
+                      )}
+                    </span>
+                  </td>
+                  <td>
+                    <ButtonLink href="/explore" variant="ghost" size="sm">
+                      탐색 →
+                    </ButtonLink>
+                  </td>
+                </tr>
+                <tr>
+                  <td data-label="표시">
+                    <strong className="text-h4">기준 범위 판정</strong>
+                  </td>
+                  <Explain>
+                    비교군 가운데 80%(10~90%)를 회색 막대로, 중앙값을 세로 눈금으로 깔고 내 값을 점으로 올려요. 색 · 모양 · 글자를 함께 써서 ‘나쁨’ 대신 위치만
+                    알려 줘요.
+                  </Explain>
+                  <td data-label="실제 예시" className="py-3">
+                    <span className="flex flex-col gap-1.5">
+                      <span className="flex flex-wrap items-center gap-1.5 text-sup text-ink-3">
+                        <EvidenceBadge kind="계산" />
+                        <TermTip term="knee">착지 시 앞무릎 각도</TermTip> <span className="font-mono text-ink">{sample.kneeFoot?.toFixed(1)}°</span>{" "}
+                        {kneeStats && (
+                          <span className="font-mono">
+                            (비교군 {kneeStats.p10.toFixed(1)}~{kneeStats.p90.toFixed(1)}°)
+                          </span>
+                        )}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-3">
+                        <RangeBar value={sample.kneeFoot} stats={kneeStats} width={200} format={(v) => `${v.toFixed(1)}°`} />
+                        {kneeStatus && <StatusMark status={kneeStatus} />}
+                      </span>
+                    </span>
+                  </td>
+                  <td>
+                    <ButtonLink href={`/trial/${sample.id}`} variant="ghost" size="sm">
+                      비교 →
+                    </ButtonLink>
+                  </td>
+                </tr>
+                <tr>
+                  <td data-label="표시">
+                    <strong className="text-h4">근거 라벨</strong>
+                  </td>
+                  <Explain>장비로 직접 잰 값은 실측, 실측 좌표로 구한 값은 계산, 영상 · 모델로 추론한 값은 추정으로 나눠요. 추정치는 단정하지 않아요.</Explain>
+                  <td data-label="실제 예시" className="py-3">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <EvidenceBadge kind="실측" />
+                      <span className="text-sup text-ink-3">구속</span>
+                      <EvidenceBadge kind="계산" />
+                      <span className="text-sup text-ink-3">분리각</span>
+                      <EvidenceBadge kind="추정" />
+                      <span className="text-sup text-ink-3">영상 진단</span>
+                    </span>
+                  </td>
+                  <td>
+                    <GuideButton className="btn btn-g btn-sm">가이드 →</GuideButton>
+                  </td>
+                </tr>
+                <tr>
+                  <td data-label="표시">
+                    <strong className="text-h4">정상 연쇄 비율</strong>
+                  </td>
+                  <Explain>
+                    골반이 몸통보다, 몸통이 팔보다 먼저 최고 속도에 닿은 기록의 비율이에요. 같은 프레임(0 ms 차)은 순서를 지킨 것으로 세요.
+                  </Explain>
+                  <td data-label="실제 예시" className="py-3">
+                    <span className="flex flex-col gap-2">
+                      <span className="flex items-center gap-1.5 text-sup text-ink-3">
+                        <EvidenceBadge kind="계산" />
+                        정상 연쇄 비율
+                      </span>
+                      <FunnelBar label="투구" count={pitchFunnel.stage3} total={pitchFunnel.total} unit="구" />
+                      <FunnelBar label="타격" count={swingFunnel.stage3} total={swingFunnel.total} unit="스윙" />
+                    </span>
+                  </td>
+                  <td>
+                    <ButtonLink href="/patterns" variant="ghost" size="sm">
+                      패턴 →
+                    </ButtonLink>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </TableRegion>
+        </section>
+
+        {/* 화면 바로가기 */}
+        <nav aria-label="화면 바로가기" className="grid grid-cols-4 gap-3 max-desktop:grid-cols-2">
+          {[
+            { n: "01", t: "동작 탐색", d: `${fmtCount(total)}건 필터 · 정렬`, href: "/explore" },
+            { n: "02", t: "동작 비교 · 3D", d: "체인 플레이어 · 1:1 비교", href: `/trial/${sample.id}` },
+            { n: "03", t: "연쇄 패턴 분석", d: "단계별 통과율 · 리그 × 구속대 열지도", href: "/patterns" },
+            { n: "04", t: "영상 진단 · 기록", d: "촬영 분석 · 9분할 존 패드", href: "/analyze" },
+          ].map((s) => (
+            <CardLink key={s.n} href={s.href} pad="sm" className="gap-1">
+              <span className="font-mono text-sup tabular-nums text-ink-3">{s.n}</span>
+              <span className="text-h4 text-ink">{s.t}</span>
+              <span className="text-sup text-ink-3">{s.d}</span>
+            </CardLink>
+          ))}
+        </nav>
+      </Container>
     </main>
   );
 }
 
-function ChainDiagram() {
-  const first = CHAIN[0].ms, last = CHAIN[CHAIN.length - 1].ms;
-  const pos = (ms: number) => ((ms - first) / (last - first)) * 100;
+function Tags({ items }: { items: string[] }) {
   return (
-    <div className="flex flex-col gap-8">
-      {/* 시간 축 위 부위별 최고 속도 시점 */}
-      <div className="relative pt-2">
-        <div className="relative mx-3 h-1.5 rounded-full" style={{ background: `linear-gradient(90deg, ${CHAIN_COLORS.join(",")})` }}>
-          {CHAIN.map((c, i) => (
-            <span
-              key={c.part}
-              className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-surface"
-              style={{ left: `${pos(c.ms)}%`, background: CHAIN_COLORS[i] }}
-            />
-          ))}
-        </div>
-        <div className="relative mx-3 mt-3 h-11">
-          {CHAIN.map((c, i) => (
-            <div
-              key={c.part}
-              className={`absolute top-0 text-center ${i % 2 ? "translate-y-5" : ""} -translate-x-1/2`}
-              style={{ left: `${pos(c.ms)}%` }}
-            >
-              <p className="whitespace-nowrap font-mono text-xs tabular-nums text-ink-3">
-                {Math.abs(c.ms)} ms 전
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-      {/* 순서 카드 */}
-      <ol className="grid grid-cols-5 gap-2 md:gap-3">
-        {CHAIN.map((c, i) => (
-          <li key={c.part} className="relative flex flex-col items-center gap-2 rounded-xl border border-line bg-raised px-1 py-3 md:py-4">
-            <span className="font-mono text-xs text-ink-3">{i + 1}</span>
-            <span className="h-2 w-2 rounded-full" style={{ background: CHAIN_COLORS[i] }} />
-            <span className="text-xs font-medium text-ink md:text-sm">{c.part}</span>
-            {i < CHAIN.length - 1 && (
-              <span className="absolute -right-2 top-1/2 z-10 hidden -translate-y-1/2 text-ink-3 md:block md:-right-[11px]">›</span>
-            )}
-          </li>
-        ))}
-      </ol>
-      <p className="text-sm text-ink-2">
-        몸통에서 손까지 <span className="font-semibold tabular-nums text-ink">{CHAIN[4].ms - CHAIN[1].ms} ms</span>. 이 사이에 위팔과 팔뚝이 차례로 빨라집니다.
-      </p>
-    </div>
+    <span className="mt-auto flex flex-wrap gap-1.5 pt-1.5">
+      {items.map((t) => (
+        <Badge key={t}>{t}</Badge>
+      ))}
+    </span>
+  );
+}
+
+function Explain({ children }: { children: ReactNode }) {
+  return (
+    <td data-label="무엇을 보나요" className="whitespace-normal py-3 text-ink-2">
+      {children}
+    </td>
+  );
+}
+
+function Example({ id, mark, children }: { id: string; mark: ReactNode; children: ReactNode }) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {children}
+      <span className="font-mono text-sup tabular-nums text-ink-3">#{shortId(id)}</span>
+      {mark}
+    </span>
+  );
+}
+
+function FunnelBar({ label, count, total, unit }: { label: string; count: number; total: number; unit: string }) {
+  const p = pct(count, total);
+  return (
+    <span className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2.5">
+      <span className="text-[13px] text-ink-2">{label}</span>
+      <span className="h-2 overflow-hidden rounded-full bg-raised">
+        <span className="block h-full rounded-full bg-brand" style={{ width: `${p}%` }} />
+      </span>
+      <span className="font-mono text-[13px] font-semibold tabular-nums text-ink">
+        {p}% <span className="font-normal text-ink-3">({fmtCount(count)}/{fmtCount(total)}{unit})</span>
+      </span>
+    </span>
   );
 }

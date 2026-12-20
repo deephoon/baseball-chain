@@ -115,7 +115,7 @@ export default function Lift3D({
       <CardHeader
         title={
           <span className="flex items-center gap-2">
-            3D 보정 <Badge tone="violet">실험</Badge>
+            3D 보정 <Badge tone="neutral">실험</Badge>
           </span>
         }
         hint="관절 화면 좌표를 시간 흐름까지 보는 3D 모델(MotionBERT)로 다시 계산합니다. 몸통 회전 시각은 기본 분석보다 모션캡처에 가까웠습니다. 위의 판정은 바꾸지 않습니다."

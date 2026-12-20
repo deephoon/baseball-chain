@@ -14,7 +14,7 @@ const AFTER_MS = 50;
 const RADIUS = 0.007;
 const RADIAL = 6;
 const COLD = new THREE.Color("#3b82f6");
-const WARM = new THREE.Color("#facc15");
+const WARM = new THREE.Color("#f6c445");
 const HOT = new THREE.Color("#ef4444");
 
 function speedColor(r: number, out: THREE.Color) {
