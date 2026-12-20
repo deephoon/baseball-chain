@@ -109,7 +109,7 @@ export const COPY = {
   stageNoValue: "값 없음",
 
   // 점검해 볼 부분
-  cuesTitle: "점검해 볼 부분 Top 3",
+  cuesTitle: (n: number) => (n > 0 ? `점검해 볼 부분 ${n}개` : "점검해 볼 부분"),
   cuesHint: (outcome: string) => `${subj(outcome)} 빠른 선수들의 경향과 거리가 큰 통과 지표 순서예요.`,
   refLine: (target: string) => `참고 기준 · 빠른 쪽 상위 25% 선 ${target}`,
   fastSide: "빠른 쪽",

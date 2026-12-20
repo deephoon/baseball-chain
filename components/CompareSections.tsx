@@ -242,7 +242,8 @@ export const MetricTable = memo(function MetricTable({
                     {a ? (
                       <span className="font-mono text-[16px] font-bold tabular-nums text-ink">
                         {a.num}
-                        <span className="ml-0.5 text-sup font-normal text-ink-3">{a.unit.trim()}</span>
+                        {a.unit.startsWith(" ") && " "}
+                        <span className="text-sup font-normal text-ink-3">{a.unit.trim()}</span>
                       </span>
                     ) : (
                       <span className="text-ink-3">—</span>
@@ -257,7 +258,8 @@ export const MetricTable = memo(function MetricTable({
                         {b ? (
                           <span className="font-mono font-semibold tabular-nums text-[#7dd3fc]">
                             {b.num}
-                            <span className="ml-0.5 text-sup font-normal">{b.unit.trim()}</span>
+                            {b.unit.startsWith(" ") && " "}
+                            <span className="text-sup font-normal">{b.unit.trim()}</span>
                           </span>
                         ) : (
                           <span className="text-ink-3">—</span>

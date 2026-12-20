@@ -348,6 +348,7 @@ function HeatmapCard({
         ramp={heatRampIndex(c.value, grid.min!, grid.max!)}
         warn={c.warn}
         title={`${lv} ${bk} · ${c.n}건. 누르면 이 구간 동작 목록으로 이동해요`}
+        ariaLabel={`${lv} ${bk} ${HEAT_METRICS[metric].name} ${f.num}${f.unit} · ${c.n}건${c.warn ? " · 주의 구간" : ""}. 누르면 이 구간 동작 목록으로 이동해요`}
         href={exploreHref({ mode, level: c.level, bucket: c.bucket, unique: false })}
         onClick={() => toast(`${lv} · ${bk} 구간으로 이동했어요.`)}
       />

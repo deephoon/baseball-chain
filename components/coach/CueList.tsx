@@ -31,7 +31,7 @@ export const CueList = memo(function CueList({
 }) {
   return (
     <section aria-labelledby="coach-cues-title" className="card card-p flex flex-col gap-4 max-tablet:p-4">
-      <SectionHead id="coach-cues-title" title={COPY.cuesTitle} hint={COPY.cuesHint(outcomeName)} />
+      <SectionHead id="coach-cues-title" title={COPY.cuesTitle(cues.length)} hint={COPY.cuesHint(outcomeName)} />
       {cues.length === 0 ? (
         hasValues ? (
           <EmptyState title={COPY.positiveTitle} detail={COPY.positiveDetail} className="border-gold/30" />

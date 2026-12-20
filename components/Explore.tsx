@@ -347,7 +347,7 @@ export default function Explore({
                       <td data-label={handName} className="text-ink-2">
                         {handLabel(r.hand, mode)}
                       </td>
-                      <td data-label={speedName} className="ra">
+                      <td data-label={`${speedName} (${u})`} className="ra">
                         <span className="inline-flex items-center justify-end gap-2">
                           <SpeedBar kmh={r.kmh} mode={mode} />
                           <span className="min-w-[46px] font-mono font-semibold tabular-nums text-ink">
@@ -356,7 +356,7 @@ export default function Explore({
                         </span>
                       </td>
                       {!pitch && (
-                        <td data-label="배트 속도" className="ra font-mono tabular-nums text-ink-2">
+                        <td data-label={`배트 속도 (${u})`} className="ra font-mono tabular-nums text-ink-2">
                           <Speed kmh={r.batSpeedKmh} withUnit={false} />
                         </td>
                       )}

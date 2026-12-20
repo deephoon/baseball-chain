@@ -435,6 +435,7 @@ function copyTexts(): string[] {
     fastRulePitch: () => [COPY.fastRulePitch(34, "140.4 km/h")],
     percentile: () => [COPY.percentile(62.4)],
     jointTable: () => [COPY.jointTable(20)],
+    cuesTitle: () => [COPY.cuesTitle(0), COPY.cuesTitle(2), COPY.cuesTitle(3)],
     cuesHint: () => [COPY.cuesHint(P.outcome.name), COPY.cuesHint(S.outcome.name)],
     refLine: () => [COPY.refLine("776°/s")],
     fastRule: () => [COPY.fastRule(S.outcome.name, 33, "109.4 km/h")],
@@ -601,4 +602,19 @@ test("Q5 분리각 이름: 핵심 지표 표(체인 계산)와 코칭(POI)이 �
   assert.equal(poi.evidence, "계산");
   assert.match(TERMS.sep.body, /체인 계산/);
   assert.match(TERMS.sep.body, /POI/);
+});
+
+// ---------- 사소: 제목 개수 · 숫자 단위 띄어쓰기 · 카드형 단위 · 열지도 읽기 이름 ----------
+
+test("사소: 점검 제목은 항목 수, ms 값은 한 칸 띄움, 좁은 화면 카드에 속도 단위, 열지도 칸 이름에 값", () => {
+  assert.equal(COPY.cuesTitle(2), "점검해 볼 부분 2개");
+  assert.equal(COPY.cuesTitle(0), "점검해 볼 부분");
+  assert.match(src("components/coach/CueList.tsx"), /COPY\.cuesTitle\(cues\.length\)/);
+  assert.match(src("components/MotionViewer.tsx"), /\{signedInt\(wave\.peaks\[k\]\)\} ms<\/strong>/);
+  assert.ok(!/ml-0\.5 text-sup font-normal/.test(src("components/CompareSections.tsx")), "표 선택값 단위 간격은 글자 공백");
+  const ex = src("components/Explore.tsx");
+  assert.match(ex, /data-label=\{`\$\{speedName\} \(\$\{u\}\)`\}/);
+  assert.match(ex, /data-label=\{`배트 속도 \(\$\{u\}\)`\}/);
+  assert.match(fnBody("components/Patterns.tsx", "HeatmapCard"), /ariaLabel=\{`[^`]*\$\{f\.num\}\$\{f\.unit\}/);
+  assert.match(src("components/HeatCell.tsx"), /aria-label=\{ariaLabel \?\? title\}/);
 });
