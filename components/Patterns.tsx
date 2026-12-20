@@ -164,7 +164,7 @@ function FunnelCard({ mode, S }: { mode: Mode; S: ModeSummary }) {
         })}
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-        <p className="text-sup text-ink-3">순서가 역전된 동작을 바로 탐색해 원인을 비교해 볼 수 있어요.</p>
+        <p className="text-sup text-ink-3">순서가 역전된 동작만 골라 탐색 화면에서 견줘 볼 수 있어요.</p>
         {broken > 0 && (
           <ButtonLink
             size="sm"
@@ -229,7 +229,7 @@ function InsightCard({ mode, S, other, unit }: { mode: Mode; S: ModeSummary; oth
         {total} 중 몸통 다음 팔이 최고 속도에 닿은 기록은 {f.stage3.toLocaleString("ko-KR")}건({pct(f.stage3, f.total)}%)이에요. 같은 기준으로 투구는{" "}
         {pct(other.funnel.stage3, other.funnel.total)}%예요.
       </>,
-      <>배트를 몸에 붙여 도는 타격 동작의 특성 때문인지, 팔 속도를 정의한 방식 때문인지는 더 확인해야 해요.</>,
+      <>이 차이가 배트를 몸에 붙여 도는 타격 동작의 특성과 관련 있는지, 팔 속도를 정의한 방식과 관련 있는지는 이 자료만으로 가릴 수 없어요.</>,
     );
   }
 

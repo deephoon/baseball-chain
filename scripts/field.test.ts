@@ -3,8 +3,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { assertNoBannedWords } from "../lib/coach.ts";
+import { readdirSync, readFileSync } from "node:fs";
+import { assertNoBannedWords, BANNED_WORDS } from "../lib/coach.ts";
 import { COACH_COPY, COMMAND_MIN, cloudLines, commandSummary, nextCloudNote, noCueDetail, padCounts, politeReason, tempoVerdict, type TempoInput } from "../lib/field.ts";
 import type { Stats } from "../lib/obp.ts";
 import type { SessionRecord } from "../lib/session.ts";
@@ -184,7 +184,37 @@ test("cloudLines: 설정 없음은 한 줄, 그 밖은 동기화 · 저장 사�
   for (const s of [a, b]) assert.ok(!/니다/.test(s));
 });
 
-test("현장 화면 소스: 인과 · 처방 낱말과 합니다체 화면 문구 없음", () => {
+// F9: 화면 문구가 있는 소스 전체(components/**/*.tsx · lib/*.ts)를 금지어로 정적 검사. 주석은 뺌
+// 예외: 금지어 정의 파일(lib/coach.ts BANNED_WORDS 목록 자체)
+const BANNED_SCAN_EXCEPT = new Set(["lib/coach.ts"]);
+const stripComments = (s: string) =>
+  s
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((l) => !l.trimStart().startsWith("//"))
+    .join("\n");
+
+test("F9 금지어 전체 스캔: components/**/*.tsx · lib/*.ts 화면 문구에 인과 · 처방 낱말 없음", () => {
+  const files = [
+    ...readdirSync(new URL("../components/", import.meta.url), { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".tsx"))
+      .map((f) => `components/${f}`),
+    ...readdirSync(new URL("../lib/", import.meta.url))
+      .filter((f) => f.endsWith(".ts"))
+      .map((f) => `lib/${f}`),
+  ].filter((f) => !BANNED_SCAN_EXCEPT.has(f));
+  assert.ok(files.length > 50 && files.includes("components/Patterns.tsx") && files.includes("components/coach/PeerList.tsx"));
+  const hits: string[] = [];
+  for (const f of files) {
+    const code = stripComments(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
+    // "약점"은 코스 · 약점 지도 문구에 쓰므로 여기서는 BANNED_WORDS만(동작 지표 문구는 coachUi 시험이 METRIC_ONLY_BANNED까지 검사)
+    for (const w of BANNED_WORDS) if (code.includes(w)) hits.push(`${f}: ${w}`);
+  }
+  assert.deepEqual(hits, []);
+});
+
+test("현장 화면 소스: 합니다체 화면 문구 없음", () => {
   const files = [
     "components/VideoDiagnosis.tsx",
     "components/VideoCoach.tsx",
@@ -199,8 +229,7 @@ test("현장 화면 소스: 인과 · 처방 낱말과 합니다체 화면 문�
   ];
   for (const f of files) {
     const src = readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
-    // "약점"은 약점 지도 화면 이름이라 허용(lib/coach.ts METRIC_ONLY_BANNED는 동작 지표 문구에만 적용)
-    for (const w of ["원인", "때문", "오릅니다", "오를", "개선", "새어", "향상", "효과"]) assert.ok(!src.includes(w), `${f}: ${w}`);
+    // 금지어는 위 전체 스캔(F9)이 검사
     assert.ok(!/습니다|합니다|입니다/.test(src), `${f}: 합니다체`);
   }
 });
