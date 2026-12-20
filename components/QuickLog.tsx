@@ -2,7 +2,7 @@
 
 // 빠른 기록: 영상 없이 공 하나마다 칸·결과를 탭해서 남김. 약점·강점 지도와 제구 지도의 재료
 // 타자: 칸 탭 → 결과 탭(저장). 투수: 노린 칸 탭 → 들어간 칸 탭(저장). 구종·상황은 직전 값 유지
-// 화면을 연 동안 남긴 기록은 같은 묶음(captureId)과 순서(repIndex)를 가짐
+// 화면을 연 동안 같은 역할로 남긴 기록은 같은 묶음(captureId)과 순서(repIndex)를 가짐. 역할을 바꾸면 새 묶음
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { prefsServerSnapshot, prefsSnapshot, setPrefs, subscribePrefs, type LogPrefs } from "@/lib/prefs";
@@ -21,6 +21,7 @@ import {
   type SessionRecord,
   type Zone,
 } from "@/lib/session";
+import { afterSave, afterUndo, withRole, type Run } from "@/lib/quicklog";
 import { singleFlight } from "@/lib/sync";
 import ZonePad, { zoneName } from "./ZonePad";
 import { Button, Card, CardHeader, Segmented, cx } from "./ui";
@@ -50,12 +51,17 @@ const SETTING_OPTS: { value: LogPrefs["setting"]; label: string }[] = [
 export default function QuickLog() {
   const prefs = useSyncExternalStore(subscribePrefs, prefsSnapshot, prefsServerSnapshot);
   const records = useSyncExternalStore(subscribeRecords, recordsSnapshot, recordsServerSnapshot);
-  // 묶음 id는 첫 저장 때 만듦(렌더 중 난수 생성은 사전 렌더와 충돌)
-  const captureRef = useRef<string | null>(null);
-  const [rep, setRep] = useState(0);
+  // 묶음 상태(lib/quicklog.ts). 역할이 바뀌면(이 화면 · 다른 탭) 새 묶음: 묶음 id · 순서 · 되돌리기 대상 새로 시작
+  const [run, setRun] = useState<Run<SessionRecord>>({ role: prefs.role, n: 0, count: 0, last: null });
   const [zone, setZone] = useState<Zone | null>(null);
   const [intended, setIntended] = useState<Zone | null>(null);
-  const [last, setLast] = useState<SessionRecord | null>(null);
+  if (run.role !== prefs.role) {
+    setRun(withRole(run, prefs.role));
+    setZone(null);
+    setIntended(null);
+  }
+  // 묶음 id는 첫 저장 때 만듦(렌더 중 난수 생성은 사전 렌더와 충돌). 묶음 번호가 바뀌면 새 id
+  const captureRef = useRef<{ n: number; id: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const storeError = useSyncExternalStore(subscribeRecords, recordsError, () => null);
   // 저장 · 되돌리기 잠금. 진행 중 연타는 새로 실행하지 않음(같은 공 2건 저장 막기)
@@ -77,12 +83,14 @@ export default function QuickLog() {
   }, []);
 
   const batter = prefs.role === "batter";
+  const last = run.last;
   const motion = batter ? "swing" : "pitch";
   const todayCount = records.filter((r) => r.source === "manual" && r.motion === motion && r.recordedOn === today()).length;
 
   const save = async (ctx: Omit<PitchContext, "setting" | "pitchType">) => {
-    captureRef.current ??= newId();
-    const captureId = captureRef.current;
+    const n = run.n;
+    if (captureRef.current?.n !== n) captureRef.current = { n, id: newId() };
+    const captureId = captureRef.current.id;
     const rec: SessionRecord = {
       id: newId(),
       createdAt: new Date().toISOString(),
@@ -90,7 +98,7 @@ export default function QuickLog() {
       label: null,
       source: "manual",
       captureId,
-      repIndex: rep,
+      repIndex: run.count,
       motion,
       side: prefs.side,
       swingKind: batter ? "ball" : null,
@@ -117,8 +125,7 @@ export default function QuickLog() {
       return;
     }
     setError(null);
-    setLast(stored);
-    setRep((n) => n + 1);
+    setRun((r) => afterSave(r, n, stored));
     setZone(null);
     setIntended(null);
     // 클라우드는 뒤에서(완료 표시는 saveCloud가 기기 기록이 그대로일 때만 함). 실패한 기록은 다음 동기화 때 다시 올림
@@ -126,6 +133,7 @@ export default function QuickLog() {
   };
 
   const undo = async () => {
+    const n = run.n;
     if (!last) return;
     try {
       // 기기에서 먼저 지움. 클라우드는 진행 중 저장이 끝난 뒤 차례로 지움(실패하면 다음 동기화가 다시 지움)
@@ -135,8 +143,7 @@ export default function QuickLog() {
       return;
     }
     setError(null);
-    setLast(null);
-    setRep((n) => Math.max(0, n - 1));
+    setRun((r) => afterUndo(r, n, last.id));
   };
 
   const pickPitcher = (z: Zone) => {
@@ -159,11 +166,7 @@ export default function QuickLog() {
           <Segmented
             label="역할"
             value={prefs.role}
-            onChange={(role) => {
-              setPrefs({ role });
-              setZone(null);
-              setIntended(null);
-            }}
+            onChange={(role) => setPrefs({ role })}
             options={[{ value: "batter", label: "타자" }, { value: "pitcher", label: "투수" }]}
           />
         }
@@ -184,7 +187,7 @@ export default function QuickLog() {
           </div>
           <p className="mt-1 tabular-nums text-ink-2">
             오늘 {batter ? "타격" : "투구"} 기록 <span className="font-semibold text-ink">{todayCount}</span>개
-            {rep > 0 && <span className="text-ink-3"> · 이번 묶음 {rep}개</span>}
+            {run.count > 0 && <span className="text-ink-3"> · 이번 묶음 {run.count}개</span>}
           </p>
           {last && (
             <div className="flex flex-wrap items-center gap-2 text-ink-2">

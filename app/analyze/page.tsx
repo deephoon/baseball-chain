@@ -29,7 +29,10 @@ export default function AnalyzePage() {
           </div>
         </div>
         <VideoDiagnosis />
-        <SessionHistory />
+        {/* 내 리포트(/report)의 "지난 기록 보기·지우기" 링크가 여기로 옴 */}
+        <div id="records" className="scroll-mt-20">
+          <SessionHistory />
+        </div>
       </Container>
     </main>
   );

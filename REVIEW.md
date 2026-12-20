@@ -28,7 +28,7 @@
 | 파이프라인 시험 | `pnpm test:pipeline` (`pipeline/.venv` 또는 pandas · numpy · pytest 필요) | `pipeline/` 변경 |
 | 빌드 | `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=ci-placeholder pnpm build` | 모든 PR, 한 번에 하나(무거움) |
 
-- `pnpm`이 없으면 `node_modules/.bin/{eslint,tsc,next}`와 `node --test --experimental-strip-types --no-warnings scripts/*.test.ts`로 같은 검사를 돌린다.
+- `pnpm`이 없으면 `node_modules/.bin/{eslint,tsc,next}`와 `node --import ./scripts/ts-resolve.mjs --test --experimental-strip-types --no-warnings scripts/*.test.ts`로 같은 검사를 돌린다.
 - 운영 Supabase에 쓰는 검사는 하지 않는다. 브라우저 확인은 Supabase 환경 변수를 비운 개발 서버로 한다.
 
 ## 리뷰어

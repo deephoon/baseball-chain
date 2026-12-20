@@ -143,7 +143,15 @@ function Progress({ map }: { map: WhiffMap }) {
 
 function CommandView({ cells, aimedOut }: { cells: ReturnType<typeof commandMap>; aimedOut: number }) {
   const total = cells.reduce((s, c) => s + c.pitches, 0);
-  if (total === 0) return <p className="text-sm text-ink-3">아직 투구 기록이 없습니다. 위 빠른 기록에서 노린 칸과 들어간 칸을 남기세요.</p>;
+  const aimedOutNote = aimedOut > 0 && <p className="text-[11px] text-ink-3">노린 칸을 존 밖으로 적은 예전 기록 {aimedOut}개는 이 지도에서 뺐습니다.</p>;
+  // 기록이 모두 예전 '존 밖 노림'이어도 뺀 개수 안내는 보임
+  if (total === 0)
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-sm text-ink-3">아직 투구 기록이 없습니다. 위 빠른 기록에서 노린 칸과 들어간 칸을 남기세요.</p>
+        {aimedOutNote}
+      </div>
+    );
   return (
     <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       {/* 축 이름: 열 = 몸쪽 · 가운데 · 바깥쪽, 행 = 높음 · 중간 · 낮음(타자 기준, ZonePad와 같음) */}
@@ -175,7 +183,7 @@ function CommandView({ cells, aimedOut }: { cells: ReturnType<typeof commandMap>
         <p className="text-[11px] leading-relaxed text-ink-3">
           칸마다 10개 이상 쌓이면 비교할 만합니다. 적중률은 노린 칸에 그대로 들어간 비율입니다. 빗나감은 존 안에 들어간 공만 평균한 거리라서, 존 밖 공은 칸마다 개수로 따로 봅니다.
         </p>
-        {aimedOut > 0 && <p className="text-[11px] text-ink-3">노린 칸을 존 밖으로 적은 예전 기록 {aimedOut}개는 이 지도에서 뺐습니다.</p>}
+        {aimedOutNote}
       </div>
     </div>
   );

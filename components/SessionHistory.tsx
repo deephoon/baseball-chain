@@ -83,10 +83,14 @@ export default function SessionHistory() {
     };
   }, []);
 
+  const syncLine = syncNote && <p className="mx-4 mt-3 text-xs text-ink-3 md:mx-5">클라우드와 맞추지 못함 · {syncNote} 기기 기록은 그대로 남아 있습니다.</p>;
+
+  // 기록이 없어도 동기화 실패 사유는 보임(받아 오기 실패로 비어 보이는 경우 구분)
   if (list.length === 0) {
     return (
       <Card as="section">
         <CardHeader title="내 기록" hint="진단 결과를 저장하면 여기에 쌓입니다. 영상은 저장하지 않고, 추정 지표와 입력한 결과값만 저장합니다." />
+        {syncLine}
         <p className="px-4 pb-4 pt-3 text-sm text-ink-3 md:px-5">{storeError ?? "아직 저장한 기록이 없습니다."}</p>
       </Card>
     );
@@ -124,7 +128,7 @@ export default function SessionHistory() {
           {deleteError}
         </p>
       )}
-      {syncNote && <p className="mx-4 mt-3 text-xs text-ink-3 md:mx-5">클라우드와 맞추지 못함 · {syncNote} 기기 기록은 그대로 남아 있습니다.</p>}
+      {syncLine}
       <div className="grid gap-5 px-4 pb-4 pt-4 md:px-5 md:pb-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Relation rows={videoRows} xKey={xKey} setXKey={setXKey} />
         <div className="max-h-80 overflow-auto rounded-lg ring-1 ring-inset ring-line">
