@@ -1,22 +1,22 @@
 "use client";
 
-// 동작 비교 화면 아래 구역: 요약 카드 4 · 부위별 최고 속도 시점 · 핵심 지표별 기준 위치(표)
+// 동작 비교 화면 아래 구역: 요약 카드 3 · 부위별 최고 속도 시점 · 핵심 지표별 기준 위치(표)
 // 값은 chain-ref(손 최고 속도 = 0 ms) + bat-ref. 비교군 통계는 서버(lib/compare.ts buildCompare)에서 받음
 // 판정은 색 + 모양 + 글자(StatusMark)
 
 import { memo } from "react";
-import { metricParts, type Cue, type MetricRow } from "@/lib/compare";
+import { metricParts, zeroShiftNote, type MetricRow } from "@/lib/compare";
 import { shortId, signedInt, type ObpRow, type RangeStatus } from "@/lib/obp";
 import { formatSpeed, type SpeedUnit } from "@/lib/units";
 import { CHAIN4, CHAIN4_LABEL } from "@/lib/viz";
 import { TermTip } from "./overlays";
 import RangeBar from "./RangeBar";
 import { TimingAxis, TimingRow } from "./TimingTrack";
-import { Badge, Card, EvidenceBadge, StatusMark, TableRegion, cx } from "./ui";
+import { Card, EvidenceBadge, StatusMark, TableRegion, cx } from "./ui";
 
 const RANGE_COLOR: Record<RangeStatus, string> = { in: "var(--range-in)", edge: "var(--range-edge)", out: "var(--range-out)" };
 
-// ---------- 요약 카드 4 ----------
+// ---------- 요약 카드 3 ----------
 
 export const SummaryCards = memo(function SummaryCards({
   row,
@@ -24,14 +24,12 @@ export const SummaryCards = memo(function SummaryCards({
   peerInOrderPct,
   peerPelvis,
   bRow,
-  cue,
 }: {
   row: ObpRow;
   metrics: MetricRow[];
   peerInOrderPct: number | null;
   peerPelvis: number | null;
   bRow: ObpRow | null;
-  cue: Cue;
 }) {
   const count = (s: RangeStatus) => metrics.filter((m) => m.status === s).length;
   const counts = { in: count("in"), edge: count("edge"), out: count("out") };
@@ -48,7 +46,7 @@ export const SummaryCards = memo(function SummaryCards({
   }
 
   return (
-    <section className="grid grid-cols-4 gap-4 max-desktop:grid-cols-2 max-tablet:grid-cols-1" aria-label="동작 요약">
+    <section className="grid grid-cols-3 gap-4 max-desktop:grid-cols-2 max-tablet:grid-cols-1" aria-label="동작 요약">
       <article className="card card-p flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-lab text-ink-2">핵심 지표 {metrics.length}개 분포 요약</span>
@@ -85,15 +83,6 @@ export const SummaryCards = memo(function SummaryCards({
         <p className="text-sup text-ink-3">{durNote}</p>
       </article>
 
-      <article className={cx("card card-p flex flex-col gap-1.5", cue.alert && "card-alert")}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-lab text-ink-2">코칭 체크포인트</span>
-          <Badge tone={cue.alert ? "estimated" : "ok"}>{cue.alert ? "현장 참고" : "안정"}</Badge>
-        </div>
-        <p className={cx("text-h4", cue.alert ? "text-[#ffd2cc]" : "text-ink")}>{cue.title}</p>
-        <p className="text-sup text-ink-2">{cue.fact}</p>
-        <p className="text-sup text-ink-3">{cue.guide}</p>
-      </article>
     </section>
   );
 });
@@ -104,6 +93,7 @@ export const TimingSection = memo(function TimingSection({
   row,
   unit,
   zeroLabel,
+  zeroOffset,
   peerMedian,
   cohortLabel,
   bRow,
@@ -111,6 +101,8 @@ export const TimingSection = memo(function TimingSection({
   row: ObpRow;
   unit: SpeedUnit;
   zeroLabel: "릴리스" | "임팩트";
+  // 이 기록 손 최고 속도의 기록 시각(ms). 위 파형 기준과의 차이 안내용
+  zeroOffset: number;
   peerMedian: { pelvis: number; torso: number; arm: number } | null;
   cohortLabel: string;
   bRow: ObpRow | null;
@@ -123,8 +115,9 @@ export const TimingSection = memo(function TimingSection({
             부위별 최고 속도 시점 비교
           </h2>
           <p className="mt-1 text-sup text-ink-3">
-            0 ms는 손이 가장 빠른 순간({zeroLabel} 무렵)이에요. 왼쪽에 있을수록 먼저 최고 속도에 도달했어요.
+            여기서는 손 최고 속도 = 0 ms예요. 왼쪽에 있을수록 먼저 최고 속도에 도달했어요.
           </p>
+          <p className="mt-0.5 text-sup text-ink-3">{zeroShiftNote(zeroOffset, zeroLabel)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {(Object.keys(CHAIN4) as (keyof typeof CHAIN4)[]).map((k) => (
@@ -143,7 +136,7 @@ export const TimingSection = memo(function TimingSection({
         ) : peerMedian ? (
           <TimingRow title="비교군 중앙값" sub={cohortLabel} chain={peerMedian} hollow />
         ) : null}
-        <TimingAxis zeroLabel={zeroLabel} />
+        <TimingAxis />
       </div>
     </Card>
   );
@@ -176,7 +169,7 @@ export const MetricTable = memo(function MetricTable({
             핵심 지표별 기준 위치
           </h2>
           <p className="mt-1 max-w-[720px] text-sup text-ink-3">
-            회색 막대는 비교군 가운데 80%(10~90%), 세로 눈금은 중앙값, 점은 이 동작이에요.{h2h && " 하늘색 마름모는 비교 대상 B예요."} 범위
+            회색 막대는 비교군 가운데 80%(10~90%), 세로 눈금은 중앙값, 점은 이 동작이에요. ms 지표는 손 최고 속도 = 0 ms 기준이에요.{h2h && " 하늘색 마름모는 비교 대상 B예요."} 범위
             이탈이 곧 ‘나쁨’을 뜻하지는 않으며, 먼저 살펴볼 특징을 알려줘요.
           </p>
         </div>
@@ -249,7 +242,8 @@ export const MetricTable = memo(function MetricTable({
                     {a ? (
                       <span className="font-mono text-[16px] font-bold tabular-nums text-ink">
                         {a.num}
-                        <span className="ml-0.5 text-sup font-normal text-ink-3">{a.unit.trim()}</span>
+                        {a.unit.startsWith(" ") && " "}
+                        <span className="text-sup font-normal text-ink-3">{a.unit.trim()}</span>
                       </span>
                     ) : (
                       <span className="text-ink-3">—</span>
@@ -264,7 +258,8 @@ export const MetricTable = memo(function MetricTable({
                         {b ? (
                           <span className="font-mono font-semibold tabular-nums text-[#7dd3fc]">
                             {b.num}
-                            <span className="ml-0.5 text-sup font-normal">{b.unit.trim()}</span>
+                            {b.unit.startsWith(" ") && " "}
+                            <span className="text-sup font-normal">{b.unit.trim()}</span>
                           </span>
                         ) : (
                           <span className="text-ink-3">—</span>

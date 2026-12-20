@@ -16,7 +16,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from analyze import ENERGY, OUTCOME, trial_table  # noqa: E402
-from catalog import P  # noqa: E402
+from catalog import P, evidence_of  # noqa: E402
 from common import RESULTS, ROOT, build, raw_dir  # noqa: E402
 
 OUT = ROOT / "public" / "data" / "coach"
@@ -174,15 +174,15 @@ def export(motion: str) -> Path:
 
     peers = {}
     for sid, row in T.iterrows():
-        # diffs = 상대 선수 평균 − 이 선수 평균(B 통과 지표, 분석 G 결과)
+        # outcome = 상대 선수 평균 결과. 지표 차이는 앱 엔진(lib/coach.ts peersFor)이 시행 값으로 계산하므로 G의 diffs는 싣지 않음
         peers[f"{prefix}-{sid}"] = [{"trial": f"{prefix}-{p['trial']}", "athlete": p["athlete"], "outcome": sig(p["outcome"]),
-                                     "dist": sig(p["dist"], 3),
-                                     "diffs": {k: sig(x, 3) for k, x in p.get("diffs", {}).items() if pd.notna(x)}}
+                                     "dist": sig(p["dist"], 3)}
                                     for p in G.get(row["user"], [])]
 
     doc = {
         "version": 1, "built": dt.date.today().isoformat(), "license": LICENSE,
-        "outcome": {"code": OUTCOME[motion][0], "name": OUTCOME[motion][1], "unit": "mph"},
+        "outcome": {"code": OUTCOME[motion][0], "name": OUTCOME[motion][1], "unit": "mph",
+                    "evidence": evidence_of(OUTCOME[motion][0], "계산")},
         "n_athletes": int(T["user"].nunique()), "n_trials": int(len(T)),
         "metrics": metrics, "trials": trials, "curves": curves_block(motion, C),
         "consistency": consistency_block(F, codes),

@@ -14,6 +14,7 @@ export default function HeatCell({
   ramp,
   warn = false,
   title,
+  ariaLabel,
   href,
   onClick,
 }: {
@@ -22,6 +23,8 @@ export default function HeatCell({
   ramp: number; // heatRampIndex 결과 0~5
   warn?: boolean;
   title: string;
+  // 화면 읽기 이름(값 · 표본 수 · 이동 안내). 없으면 title
+  ariaLabel?: string;
   href: string;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
 }) {
@@ -35,7 +38,7 @@ export default function HeatCell({
   }
   const c = HM_RAMP[ramp];
   return (
-    <Link href={href} onClick={onClick} className={cx("hm-cell", warn && "hm-warn")} style={{ background: c.bg, color: c.fg }} title={title}>
+    <Link href={href} onClick={onClick} className={cx("hm-cell", warn && "hm-warn")} style={{ background: c.bg, color: c.fg }} title={title} aria-label={ariaLabel ?? title}>
       <span className="hm-value font-mono font-bold tabular-nums">{value}</span>
       <span className="font-mono text-[11px] tabular-nums opacity-[0.84]">{n}건</span>
     </Link>

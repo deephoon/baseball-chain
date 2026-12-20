@@ -8,21 +8,19 @@ import { readFileSync } from "node:fs";
 import { createClock, nearestIndex } from "../lib/clock.ts";
 import {
   activeSegment,
+  batSummary,
   buildCompare,
-  coachingCue,
   footEvent,
   hasForceData,
   metricParts,
-  METRICS,
   normalizeTrialId,
   phaseName,
   pickCandidates,
   quickPicks,
   statsIn,
   waveWindow,
-  type MetricRow,
 } from "../lib/compare.ts";
-import { joinObp, judgeRange, type ObpRow } from "../lib/obp.ts";
+import { joinObp, judgeRange } from "../lib/obp.ts";
 import type { Trial } from "../lib/trial.ts";
 
 const read = (p: string) => JSON.parse(readFileSync(new URL(`../public/data/${p}`, import.meta.url), "utf8"));
@@ -81,40 +79,46 @@ test("footEvent: 투구 foot_contact, 타격 front_foot_contact", () => {
   assert.equal(footEvent({ contact: 0 }), null);
 });
 
-// ---------- 코칭 체크포인트 ----------
+// ---------- F1: 연관 선별 없는 코칭 체크포인트 카드 없음(REVIEW R-10 · R-11) ----------
 
-const ST = { n: 50, min: 0, p10: 10, p25: 25, med: 50, p75: 75, p90: 90, max: 100 };
-const fmt = (_m: MetricRow, v: number) => `${v}°`;
-const rowOf = (over: Partial<ObpRow>): ObpRow => ({ ...DATA.pitch[0], ...over });
-const metricRow = (key: "kneeFoot" | "sepMax", val: number): MetricRow => {
-  const def = METRICS.pitch.find((m) => m.key === key)!;
-  return { def, val, valB: null, st: ST, status: judgeRange(val, ST) };
-};
-
-test("coachingCue: 순서 역전이 먼저 — 골반 → 몸통 역전 문구", () => {
-  const cue = coachingCue(rowOf({ inOrder: false, tp: -9, at: 60, pelvis: -69, torso: -78 }), [metricRow("kneeFoot", 5)], "95명", fmt);
-  assert.equal(cue.alert, true);
-  assert.equal(cue.title, "골반 → 몸통 순서 역전");
-  assert.equal(cue.fact, "몸통(-78 ms)이 골반(-69 ms)보다 9 ms 먼저 최고 속도에 도달했어요.");
+test("F1 비교 화면: 코칭 체크포인트(coachingCue) 없음 — 코칭은 CoachPanel 하나", async () => {
+  const mod = await import("../lib/compare.ts");
+  assert.equal("coachingCue" in mod, false);
+  const src = ["../components/CompareSections.tsx", "../components/TrialViewer.tsx", "../lib/compare.ts"]
+    .map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))
+    .join("\n");
+  for (const w of ["코칭 체크포인트", "coachingCue", "드릴", "블로킹이 약해질"]) assert.equal(src.includes(w), false, w);
 });
 
-test("coachingCue: 몸통 → 팔 역전", () => {
-  const cue = coachingCue(rowOf({ inOrder: false, tp: 10, at: -12, torso: -40, arm: -52 }), [], "95명", fmt);
-  assert.equal(cue.title, "몸통 → 팔 순서 역전");
-  assert.match(cue.fact, /^팔\(-52 ms\)이 몸통\(-40 ms\)보다 12 ms/);
+// ---------- Q2: 아래 비교 구역의 0 ms = 손 최고 속도(위 파형 · 칩은 릴리스 · 임팩트 = 0 ms) ----------
+
+test("Q2 zeroShiftNote: 두 기준의 차이를 이 기록 값으로 한 줄 안내", async () => {
+  const { zeroShiftNote } = (await import("../lib/compare.ts")) as unknown as { zeroShiftNote?: (o: number, z: "릴리스" | "임팩트") => string };
+  assert.equal(typeof zeroShiftNote, "function");
+  // pitch-1031_2 샘플: 손 최고 속도가 기록 시각 −19.5 ms(릴리스 전)
+  assert.equal(
+    zeroShiftNote!(-19.5, "릴리스"),
+    "위 파형 · 장면 칩은 릴리스 = 0 ms 기준이에요. 이 기록은 손 최고 속도가 릴리스보다 20 ms 먼저라서, 같은 순간이 여기서는 20 ms 크게 보여요.",
+  );
+  assert.equal(
+    zeroShiftNote!(12, "임팩트"),
+    "위 파형 · 장면 칩은 임팩트 = 0 ms 기준이에요. 이 기록은 손 최고 속도가 임팩트보다 12 ms 늦어서, 같은 순간이 여기서는 12 ms 작게 보여요.",
+  );
+  assert.match(zeroShiftNote!(0.3, "릴리스"), /거의 같은 순간이라 두 기준이 같아요\.$/);
 });
 
-test("coachingCue: 순서 정상이면 첫 범위 이탈 지표(하위 10% 앞무릎은 전용 권유)", () => {
-  const cue = coachingCue(rowOf({ inOrder: true }), [metricRow("sepMax", 50), metricRow("kneeFoot", 5)], "기록 40건", fmt);
-  assert.equal(cue.title, "착지 시 앞무릎 각도");
-  assert.equal(cue.fact, "5°로, 비교군(기록 40건) 하위 10%보다 낮아요.");
-  assert.match(cue.guide, /앞다리 버팀/);
-});
-
-test("coachingCue: 모두 범위 안이면 안정", () => {
-  const cue = coachingCue(rowOf({ inOrder: true }), [metricRow("sepMax", 50)], "95명", fmt);
-  assert.equal(cue.alert, false);
-  assert.match(cue.fact, /비교군\(95명\)/);
+test("Q2 축 · 표 · 용어 사전: 0 ms 기준을 손 최고 속도로 정확히 표기", async () => {
+  const track = readFileSync(new URL("../components/TimingTrack.tsx", import.meta.url), "utf8");
+  assert.match(track, /0 ms \(손 최고 속도\)/);
+  assert.ok(!/0 ms \(\{zeroLabel\}\)/.test(track));
+  const sections = readFileSync(new URL("../components/CompareSections.tsx", import.meta.url), "utf8");
+  assert.ok(!sections.includes("릴리스 무렵") && !sections.includes("{zeroLabel} 무렵"));
+  assert.match(sections, /zeroShiftNote\(/);
+  assert.match(sections, /손 최고 속도 = 0 ms/);
+  const { GLOSSARY } = (await import("../lib/glossary.ts")) as unknown as { GLOSSARY: { term: string; body: string }[] };
+  const rel = GLOSSARY.find((g) => g.term === "릴리스")!;
+  assert.match(rel.body, /재생 · 회전 속도 파형의 0 ms/);
+  assert.match(rel.body, /손 최고 속도/);
 });
 
 // ---------- 비교군 요약(실데이터) ----------
@@ -181,6 +185,30 @@ test("quickPicks: 열 수 있는 대표 기록만, 현재 기록이 없으면 �
   );
   const other = DATA.pitch[5].id;
   assert.equal(quickPicks(DATA, other, (id) => samples.has(id))[0].id, other);
+});
+
+// ---------- F3: 배트 지표 비교도 같은 선수 스윙을 뺌 ----------
+
+const BAT = read("bat-ref.json").swing as import("../lib/obp.ts").BatRow[];
+
+test("F3 batSummary: 같은 세션(선수를 모를 때) 스윙은 분포에서 빠지고, peers는 뺀 뒤 건수", () => {
+  const me = BAT.find((r) => BAT.filter((o) => o.id.split("_")[0] === r.id.split("_")[0]).length > 2 && r.level)!;
+  const sess = me.id.split("_")[0];
+  const s = batSummary(BAT, me.id)!;
+  const same = BAT.filter((r) => r.level === me.level && r.id.split("_")[0] === sess).length;
+  assert.equal(s.peers, BAT.filter((r) => r.level === me.level).length - same);
+  // 변이: 같은 세션 다른 스윙 값을 극단값으로 바꿔도 통계 불변
+  const mutated = BAT.map((r) => (r.id !== me.id && r.id.split("_")[0] === sess ? { ...r, exitKmh: 1e6, batSensorKmh: -1e6 } : r));
+  assert.deepEqual(batSummary(mutated, me.id)!.stats, s.stats);
+});
+
+test("F3 batSummary: 선수 정보가 있으면 세션 번호가 달라도 같은 선수 스윙을 뺌", () => {
+  const me = BAT.find((r) => r.level)!;
+  const other = BAT.find((r) => r.level === me.level && r.id.split("_")[0] !== me.id.split("_")[0])!;
+  const athleteOf = (id: string) => (id === me.id || id === other.id ? "A" : `x${id}`);
+  const base = batSummary(BAT, me.id, athleteOf)!;
+  const mutated = BAT.map((r) => (r.id === other.id ? { ...r, exitKmh: 1e6 } : r));
+  assert.deepEqual(batSummary(mutated, me.id, athleteOf)!.stats, base.stats);
 });
 
 // ---------- 표시 ----------

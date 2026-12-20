@@ -9,6 +9,7 @@ import type { Batted, CueItem } from "@/lib/coach";
 import type { MotionType, Trial } from "@/lib/trial";
 import { mphToKmh } from "@/lib/units";
 import { Speed } from "../Speed";
+import type { Evidence } from "@/lib/glossary";
 import { Badge, EmptyState, EvidenceBadge, TableRegion, buttonClass, cx } from "../ui";
 import { COPY, COURSE } from "./copy";
 import { fmtValue, viewFor, zoneRows } from "./model";
@@ -23,6 +24,9 @@ function PctBar({ p, label }: { p: number; label: string }) {
     </span>
   );
 }
+
+// 존 표 열별 근거: 타구 속도 · 발사각 = HitTrax 실측, 어택 앵글 = 배트 마커 계산(pipeline/coach/catalog.py evidence_of)
+const ZONE_EVIDENCE: (Evidence | null)[] = [null, null, "실측", "실측", "계산"];
 
 export const LowItems = memo(function LowItems({
   items,
@@ -84,14 +88,17 @@ export const LowItems = memo(function LowItems({
         </Link>
         {motion === "swing" && zones.length > 0 && (
           <div className="flex flex-col gap-2">
-            <SectionHead level={4} title={COURSE.zoneTitle} hint={COURSE.zoneHint} right={<EvidenceBadge kind="실측" />} />
+            <SectionHead level={4} title={COURSE.zoneTitle} hint={COURSE.zoneHint} />
             <TableRegion label={COURSE.zoneTitle} className="rounded-el border border-line">
               <table className="tbl tbl-responsive">
                 <thead>
                   <tr>
                     {COURSE.zoneCols.map((h, i) => (
                       <th key={h} scope="col" className={i > 0 ? "ra" : undefined}>
-                        {h}
+                        <span className="inline-flex items-center gap-1.5">
+                          {h}
+                          {ZONE_EVIDENCE[i] && <EvidenceBadge kind={ZONE_EVIDENCE[i]} />}
+                        </span>
                       </th>
                     ))}
                   </tr>

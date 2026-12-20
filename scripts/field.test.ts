@@ -3,8 +3,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { assertNoBannedWords } from "../lib/coach.ts";
+import { readdirSync, readFileSync } from "node:fs";
+import { assertNoBannedWords, BANNED_WORDS } from "../lib/coach.ts";
 import { COACH_COPY, COMMAND_MIN, cloudLines, commandSummary, nextCloudNote, noCueDetail, padCounts, politeReason, tempoVerdict, whiffCellView, type TempoInput } from "../lib/field.ts";
 import type { Stats } from "../lib/obp.ts";
 import type { SessionRecord } from "../lib/session.ts";
@@ -64,6 +64,37 @@ test("tempoVerdict: 골반 판정이 손보다 먼저, 방향 문구", () => {
   assert.match(tempoVerdict(base({ footToHand: 260 })).detail, /길어요/);
   assert.match(tempoVerdict(base({ footToHand: 60 })).detail, /짧아요/);
   assert.match(tempoVerdict(base({ motion: "pitch", footToHand: 300 })).title, /릴리스\(추정\)까지 300 ms/);
+});
+
+// F5: 영상 코칭은 타이밍 판정과 같은 신뢰 기준(한 곳: lib/field.ts)
+test("F5 영상 신뢰 기준: 투구 골반 45°는 판정 · 코칭 모두 제외, 두 화면이 같은 목록을 씀", async () => {
+  const field = await import("../lib/field.ts");
+  const { videoReliable, coachableVideoMetrics } = field as unknown as {
+    videoReliable: (code: string, motion: "pitch" | "swing") => boolean;
+    coachableVideoMetrics: (d: { video: { metrics: { code: string; assoc: { pass: boolean } }[] } }, motion: "pitch" | "swing") => { code: string }[];
+  };
+  assert.equal(typeof videoReliable, "function");
+  assert.equal(videoReliable("foot_to_pelvis45_ms", "pitch"), false);
+  assert.equal(videoReliable("foot_to_pelvis45_ms", "swing"), true);
+  assert.equal(videoReliable("foot_to_hand_ms", "pitch"), true);
+  // 실데이터: 투구 영상 지표 중 연관 통과는 골반 45°뿐 → 신뢰 기준을 못 넘어 코칭 지표 없음
+  const pitch = JSON.parse(readFileSync(new URL("../public/data/coach/pitch.json", import.meta.url), "utf8"));
+  assert.ok(pitch.video.metrics.some((m: { code: string; assoc: { pass: boolean } }) => m.code === "foot_to_pelvis45_ms" && m.assoc.pass));
+  assert.deepEqual(coachableVideoMetrics(pitch, "pitch"), []);
+  // 판정(tempoVerdict)도 같은 기준: 투구 골반 값은 판정에 안 씀
+  assert.equal(tempoVerdict(base({ motion: "pitch", footToPelvis: -500 })).status, "in");
+  // 화면은 자체 목록 대신 videoReliable · coachableVideoMetrics를 씀
+  const diag = readFileSync(new URL("../components/VideoDiagnosis.tsx", import.meta.url), "utf8");
+  const coach = readFileSync(new URL("../components/VideoCoach.tsx", import.meta.url), "utf8");
+  assert.ok(!/reliable: motion === "swing"/.test(diag), "VideoDiagnosis 자체 신뢰 목록");
+  assert.match(diag, /videoReliable\(/);
+  assert.match(coach, /coachableVideoMetrics\(/);
+  assert.match(coach, /videoReliable\(/);
+  // 빈 상태 설명: 통과했지만 신뢰 기준을 못 넘은 지표를 사실대로 밝힘
+  const d = noCueDetail("구속", ["앞발 착지 → 손 최고 속도 시간", "앞발 착지 → 골반 45° 회전 시간"], 100, ["앞발 착지 → 골반 45° 회전 시간"]);
+  assert.match(d, /골반 45° 회전 시간만 통과했지만, 영상으로 잰 값의 오차가 측정 선수 사이 차이보다 커서 코칭에 쓰지 않아요\.$/);
+  assertNoBannedWords(d);
+  assert.match(noCueDetail("구속", ["x"], 1), /검사했지만, 통과한 지표가 없어요\.$/);
 });
 
 test("noCueDetail: 받침에 맞는 조사, 금지어 없음", () => {
@@ -153,7 +184,41 @@ test("cloudLines: 설정 없음은 한 줄, 그 밖은 동기화 · 저장 사�
   for (const s of [a, b]) assert.ok(!/니다/.test(s));
 });
 
-test("현장 화면 소스: 인과 · 처방 낱말과 합니다체 화면 문구 없음", () => {
+// F9: 화면 문구가 있는 소스 전체(components/**/*.tsx · lib/*.ts · app/**/*.tsx)를 금지어로 정적 검사. 주석은 뺌
+// 예외: 금지어 정의 파일(lib/coach.ts BANNED_WORDS 목록 자체)
+const BANNED_SCAN_EXCEPT = new Set(["lib/coach.ts"]);
+const stripComments = (s: string) =>
+  s
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((l) => !l.trimStart().startsWith("//"))
+    .join("\n");
+
+test("F9 금지어 전체 스캔: components/**/*.tsx · lib/*.ts 화면 문구에 인과 · 처방 낱말 없음", () => {
+  const files = [
+    ...readdirSync(new URL("../components/", import.meta.url), { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".tsx"))
+      .map((f) => `components/${f}`),
+    ...readdirSync(new URL("../lib/", import.meta.url))
+      .filter((f) => f.endsWith(".ts"))
+      .map((f) => `lib/${f}`),
+    ...readdirSync(new URL("../app/", import.meta.url), { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".tsx"))
+      .map((f) => `app/${f}`),
+  ].filter((f) => !BANNED_SCAN_EXCEPT.has(f));
+  assert.ok(files.length > 50 && files.includes("components/Patterns.tsx") && files.includes("components/coach/PeerList.tsx"));
+  const hits: string[] = [];
+  for (const f of files) {
+    const code = stripComments(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
+    // "약점"은 코스 · 약점 지도 문구에 쓰므로 여기서는 BANNED_WORDS만(동작 지표 문구는 coachUi 시험이 METRIC_ONLY_BANNED까지 검사)
+    for (const w of BANNED_WORDS) if (code.includes(w)) hits.push(`${f}: ${w}`);
+  }
+  assert.deepEqual(hits, []);
+});
+
+test("현장 화면 소스: 합니다체 화면 문구 없음", () => {
   const files = [
     "components/VideoDiagnosis.tsx",
     "components/VideoCoach.tsx",
@@ -168,8 +233,7 @@ test("현장 화면 소스: 인과 · 처방 낱말과 합니다체 화면 문�
   ];
   for (const f of files) {
     const src = readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
-    // "약점"은 약점 지도 화면 이름이라 허용(lib/coach.ts METRIC_ONLY_BANNED는 동작 지표 문구에만 적용)
-    for (const w of ["원인", "때문", "오릅니다", "오를", "개선", "새어", "향상", "효과"]) assert.ok(!src.includes(w), `${f}: ${w}`);
+    // 금지어는 위 전체 스캔(F9)이 검사
     assert.ok(!/습니다|합니다|입니다/.test(src), `${f}: 합니다체`);
   }
 });

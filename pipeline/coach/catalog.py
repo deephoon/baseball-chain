@@ -36,6 +36,21 @@ NORM = {
     "N": ("bw", "N/BW"), "J": ("kg", "J/kg"), "N·m": ("bwh", "N·m/(BW·H)"), "s": ("ms", "ms"),
 }
 
+# 근거 규칙(REVIEW R-01, docs/DESIGN_V3_SPEC.md 근거 라벨): 장비가 직접 잰 값만 실측
+# - 실측: 구속 · 타구 속도 · 배트 센서(Blast) 속도 · 힘판 힘 최대값(원값, 체중 나눔 포함)
+# - 계산: 그 밖에 마커 좌표 · 힘판 값으로 구한 각도 · 각속도 · 시간 · 적분 · 에너지
+# 아래 표의 근거 칸은 초안이고 최종 근거는 evidence_of()가 정함
+MEASURED = {"pitch_speed_mph", "exit_velo_mph_x", "blast_bat_speed_mph_x", "lead_vert_peak"}
+MEASURED_RE = re.compile(r"^(lead|rear)_grf_(x|y|z|mag)_max$")
+
+
+def evidence_of(code: str, draft: str) -> str:
+    """지표 근거 라벨. 식별자(빈 값) · 추정은 그대로, 실측은 MEASURED 규칙만, 나머지는 계산."""
+    if draft in ("", "추정"):
+        return draft
+    return "실측" if code in MEASURED or MEASURED_RE.match(code) else "계산"
+
+
 # ── 투구: 열마다 (이름, 원 단위, 국면, 부위, 근거). 상태 규칙은 RULES_P
 P = {
     "session_pitch": ("시행 ID", "", "", "", ""), "session": ("세션 ID", "", "", "", ""),
@@ -44,12 +59,12 @@ P = {
     "max_shoulder_internal_rotational_velo": ("어깨 최고 내회전 속도", "deg/s", "릴리스 직후", "던지는 팔", "실측"),
     "max_elbow_extension_velo": ("팔꿈치 최고 펴는 속도", "deg/s", "릴리스 직전", "던지는 팔", "실측"),
     "max_torso_rotational_velo": ("몸통 최고 회전 속도", "deg/s", "착지→릴리스", "몸통", "실측"),
-    "max_rotation_hip_shoulder_separation": ("최대 골반-어깨 분리", "deg", "착지 전후", "골반·몸통", "실측"),
+    "max_rotation_hip_shoulder_separation": ("최대 골반-어깨 분리(POI)", "deg", "착지 전후", "골반·몸통", "실측"),
     "max_elbow_flexion": ("최대 팔꿈치 굽힘", "deg", "착지→릴리스", "던지는 팔", "실측"),
     "max_shoulder_external_rotation": ("최대 어깨 외회전(레이백)", "deg", "레이백", "던지는 팔", "실측"),
     "elbow_flexion_fp": ("착지 때 팔꿈치 굽힘", "deg", "착지", "던지는 팔", "실측"),
     "elbow_pronation_fp": ("착지 때 아래팔 회내", "deg", "착지", "던지는 팔", "실측"),
-    "rotation_hip_shoulder_separation_fp": ("착지 때 골반-어깨 분리", "deg", "착지", "골반·몸통", "실측"),
+    "rotation_hip_shoulder_separation_fp": ("착지 때 골반-어깨 분리(POI)", "deg", "착지", "골반·몸통", "실측"),
     "shoulder_horizontal_abduction_fp": ("착지 때 어깨 수평 벌림", "deg", "착지", "던지는 팔", "실측"),
     "shoulder_abduction_fp": ("착지 때 어깨 벌림", "deg", "착지", "던지는 팔", "실측"),
     "shoulder_external_rotation_fp": ("착지 때 어깨 외회전", "deg", "착지", "던지는 팔", "실측"),
@@ -293,7 +308,7 @@ def classify(motion: str, raw: Path) -> dict:
             name, unit, phase, body, evid = hitting_spec(col, desc.get(col, ""))
             rule = hitting_rule(col)
         e = {"code": col, "source": "poi", "name": name, "unit_raw": unit, "phase": phase, "body": body,
-             "evidence": evid, "definition": desc.get(col, "")}
+             "evidence": evidence_of(col, evid), "definition": desc.get(col, "")}
         if rule:
             e.update(status="exclude", reason=rule)
         entries[col] = e
@@ -303,7 +318,8 @@ def classify(motion: str, raw: Path) -> dict:
         if f["motion"] not in ("both", motion):
             continue
         entries[col] = {"code": col, "source": "derived", "name": f["name"], "unit_raw": f["unit"], "unit": f["unit"],
-                        "phase": f["phase"], "body": f["body"], "evidence": f["evidence"], "definition": f["definition"]}
+                        "phase": f["phase"], "body": f["body"], "evidence": evidence_of(col, f["evidence"]),
+                        "definition": f["definition"]}
         if col in RULES_D:
             entries[col].update(status="exclude", reason=RULES_D[col])
         values[col] = feat[col].reindex(poi.index)

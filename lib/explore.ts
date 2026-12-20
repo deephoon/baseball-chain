@@ -103,12 +103,22 @@ export function parseExploreState(p: Params): ExploreState {
     bucket: b && SPEED_BUCKETS[mode].some((x) => x.id === b) ? b : null,
     broken: p.get("br") === "1",
     unique: p.get("u") !== "0",
-    q: (p.get("q") ?? "").trim().slice(0, MAX_Q),
+    q: normalizeQuery(p.get("q") ?? ""),
     sort,
     dir: d === "asc" || d === "desc" ? d : defaultDir(sort),
     page: Number.isInteger(page) && page > 1 ? page : 1,
     sel: cleanSelection(p.getAll("sel")),
   };
+}
+
+// 검색어 정규화(앞뒤 공백 제거 + 40자). 주소 읽기 · 쓰기 · 입력 비교 · 거르기가 모두 이 함수를 씀
+export const normalizeQuery = (v: string) => v.trim().slice(0, MAX_Q);
+
+// 입력 중 검색어(draft)를 반영한 화면 상태. 정규화한 값이 주소 값과 다를 때만 1쪽부터
+// 같으면 주소의 쪽을 유지하고 입력창 글자(끝 공백 등)만 draft로 둠
+export function effectiveState(url: ExploreState, draft: string | null): ExploreState {
+  if (draft == null) return url;
+  return normalizeQuery(draft) !== url.q ? { ...url, q: draft, page: 1 } : { ...url, q: draft };
 }
 
 // 선택 목록 정리: 투구 · 타격 id만, 중복 제거, 동작마다 최대 2건(앞쪽 우선)
@@ -134,7 +144,7 @@ export function serializeExploreState(s: ExploreState): string {
   if (s.bucket) q.set("b", s.bucket);
   if (s.broken) q.set("br", "1");
   if (!s.unique) q.set("u", "0");
-  if (s.q.trim()) q.set("q", s.q.trim().slice(0, MAX_Q));
+  if (normalizeQuery(s.q)) q.set("q", normalizeQuery(s.q));
   if (s.sort !== DEFAULT_STATE.sort || s.dir !== DEFAULT_STATE.dir) {
     q.set("s", s.sort);
     q.set("d", s.dir);
@@ -171,7 +181,7 @@ export function withSort(s: ExploreState, key: SortKey): ExploreState {
   return { ...s, sort: key, dir, page: 1 };
 }
 
-export const hasFilter = (s: ExploreState) => !!(s.level || s.hand || s.bucket || s.broken || s.q.trim() || !s.unique);
+export const hasFilter = (s: ExploreState) => !!(s.level || s.hand || s.bucket || s.broken || normalizeQuery(s.q) || !s.unique);
 
 // 조건 모두 초기화. 정렬은 그대로, 선택은 clearSelection일 때만 지금 동작 것을 비움
 export function resetFilters(s: ExploreState, clearSelection = false): ExploreState {
@@ -209,7 +219,7 @@ export const selectedIn = (s: ExploreState, ids: ReadonlySet<string>) => s.sel.f
 // athletesKnown이 거짓(선수 번호 없음)이면 대표 1건 묶음을 하지 않음
 export function filterRows(rows: readonly ExploreRow[], s: ExploreState, athletesKnown: boolean): ExploreRow[] {
   const bucket = s.bucket ? SPEED_BUCKETS[s.mode].find((b) => b.id === s.bucket) : null;
-  const needle = s.q.trim().toLowerCase().replace(/^#/, "");
+  const needle = normalizeQuery(s.q).toLowerCase().replace(/^#/, "");
   let out = rows.filter(
     (r) =>
       r.mode === s.mode &&
@@ -342,6 +352,6 @@ export function filterSummary(s: ExploreState, unit: SpeedUnit): string {
   if (s.level) parts.push(levelLabel(s.level, true));
   if (s.bucket) parts.push(bucketWithUnit(s.mode, s.bucket, unit));
   if (s.broken) parts.push("순서 역전만");
-  if (s.q.trim()) parts.push(`‘${s.q.trim()}’ 검색`);
+  if (normalizeQuery(s.q)) parts.push(`‘${normalizeQuery(s.q)}’ 검색`);
   return parts.join(" · ");
 }

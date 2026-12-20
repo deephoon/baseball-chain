@@ -1,13 +1,14 @@
 "use client";
 
-// 비슷한 체격 · 동작에서 결과가 더 높은 선수(엔진 peersFor, 최대 3명)와 차이가 큰 통과 지표 3개
-// 엔진 diffs는 숫자 · 단위만. 문장은 여기서 만듦(속도는 단위 설정을 따름)
+// 비슷한 체격 · 동작에서 선수 평균 결과가 더 높은 선수(엔진 peersFor, 최대 3명)와 차이가 큰 통과 지표 3개
+// 결과는 선수 평균끼리(내 평균 → 상대 평균), 지표는 이 기록 · 상대 기록끼리 나란히 표시
+// 엔진 diffs는 숫자 · 단위 · 근거만. 문장은 여기서 만듦(속도는 단위 설정을 따름)
 
 import { memo } from "react";
 import type { CoachData, PeerItem } from "@/lib/coach";
 import { levelLabel } from "@/lib/obp";
-import { mphToKmh } from "@/lib/units";
-import { Speed } from "../Speed";
+import { formatSpeed, mphToKmh } from "@/lib/units";
+import { Speed, useSpeedUnit } from "../Speed";
 import { Badge, ButtonLink, EmptyState, EvidenceBadge } from "../ui";
 import { COPY } from "./copy";
 import { fmtValue } from "./model";
@@ -15,6 +16,8 @@ import { SectionHead } from "./parts";
 
 export const PeerList = memo(function PeerList({ peers, data }: { peers: PeerItem[]; data: CoachData }) {
   const o = data.outcome;
+  const unit = useSpeedUnit();
+  const speed = (mph: number) => formatSpeed(mphToKmh(mph), unit);
   return (
     <div className="flex flex-col gap-4">
       <SectionHead title={COPY.peersTitle(o.name)} hint={COPY.peersHint} />
@@ -29,20 +32,22 @@ export const PeerList = memo(function PeerList({ peers, data }: { peers: PeerIte
                 <div className="flex flex-col gap-1">
                   <p className="flex flex-wrap items-center gap-1.5 text-sup text-ink-3">
                     {COPY.peerHead(o.name)}
-                    <EvidenceBadge kind="실측" />
+                    <EvidenceBadge kind={data.outcome.evidence} />
                     {level && <Badge>{levelLabel(level)}</Badge>}
                   </p>
                   <p className="font-mono text-[22px] font-bold tabular-nums text-ink">
                     <Speed kmh={mphToKmh(p.outcome)} />
                   </p>
+                  <p className="font-mono text-[11px] tabular-nums text-ink-3">{COPY.peerOutcome(speed(p.mineOutcome), speed(p.outcome))}</p>
                   <p className="text-[11px] text-ink-3">{COPY.peerDist(p.dist)}</p>
                 </div>
                 <ul className="flex flex-col gap-2.5 border-t border-line pt-3">
                   {p.diffs.map((d) => (
                     <li key={d.code} className="flex flex-col gap-0.5">
                       <p className="text-[13px] leading-[1.55] text-ink-2">{COPY.peerDiff(d.name, fmtValue(Math.abs(d.diff), d.unit), d.diff > 0)}</p>
-                      <p className="font-mono text-[11px] tabular-nums text-ink-3">
-                        {fmtValue(d.mine, d.unit)} → {fmtValue(d.theirs, d.unit)}
+                      <p className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums text-ink-3">
+                        {COPY.peerPair(fmtValue(d.mine, d.unit), fmtValue(d.theirs, d.unit))}
+                        <EvidenceBadge kind={d.evidence} />
                       </p>
                     </li>
                   ))}

@@ -177,6 +177,23 @@ test("정렬: 값 없는 기록은 방향과 상관없이 맨 뒤, 같은 값은
   assert.deepEqual(sortRows(lv, "level", "asc").map((r) => r.level), ["high_school", "independent", "milb"]);
 });
 
+// F4: 입력 중 검색어와 주소 값은 같은 정규화(normalizeQuery)로 비교 · 저장
+test("F4 검색어 정규화: 끝 공백 · 40자 초과 입력 뒤에도 주소의 쪽(page=2) 유지", async () => {
+  const { effectiveState, normalizeQuery } = await import("../lib/explore.ts");
+  for (const typed of ["대학 ", " 대학", "가".repeat(45)]) {
+    // 입력 → 주소 반영(직렬화 · 파싱) → 사용자가 2쪽으로 이동
+    const url = { ...parseExploreState(new URLSearchParams(serializeExploreState({ ...DEFAULT_STATE, q: typed }))), page: 2 };
+    const s = effectiveState(url, typed);
+    assert.equal(s.page, 2, JSON.stringify(typed));
+    assert.equal(url.q, normalizeQuery(typed));
+  }
+  // 정규화 결과가 다르면(새 검색어) 1쪽부터
+  const url = { ...DEFAULT_STATE, q: "대학", page: 2 };
+  assert.equal(effectiveState(url, "대학 1").page, 1);
+  assert.equal(normalizeQuery("  ab  "), "ab");
+  assert.equal(normalizeQuery("가".repeat(45)).length, 40);
+});
+
 test("쪽 나누기: 쪽당 12줄, 범위 밖 쪽은 끝 쪽으로", () => {
   const xs = Array.from({ length: 30 }, (_, i) => i);
   assert.deepEqual(paginate(xs, 1).items, xs.slice(0, 12));

@@ -99,7 +99,8 @@ export const COPY = {
   fastRulePitch: (n: number, speed: string) => `빠른 투수 = 선수 평균 구속 상위 1/3 (${n}명, ${speed} 이상)`,
   percentile: (p: number) => `백분위 ${Math.round(p)}`,
   percentileLegend: "백분위 = 측정 선수 값 중 이 값보다 작은 비율이에요(이 선수의 다른 시행 제외).",
-  cueBadge: "점검 대상",
+  cueBadge: "점검해 볼 부분",
+  energyAssoc: "연관 지표",
   explainBadge: "설명용",
   explainNote: "설명용 관절은 구속 바로 앞 단계이거나 빠른 투수와 차이가 뚜렷하지 않아 점검 순위에 넣지 않아요.",
   jointTable: (n: number) => `관절 ${n}개 값 표로 보기`,
@@ -108,7 +109,7 @@ export const COPY = {
   stageNoValue: "값 없음",
 
   // 점검해 볼 부분
-  cuesTitle: "점검해 볼 부분 Top 3",
+  cuesTitle: (n: number) => (n > 0 ? `점검해 볼 부분 ${n}개` : "점검해 볼 부분"),
   cuesHint: (outcome: string) => `${subj(outcome)} 빠른 선수들의 경향과 거리가 큰 통과 지표 순서예요.`,
   refLine: (target: string) => `참고 기준 · 빠른 쪽 상위 25% 선 ${target}`,
   fastSide: "빠른 쪽",
@@ -144,11 +145,14 @@ export const COPY = {
   tipAll: "전체",
 
   // 비슷한 선수
-  peersTitle: (outcome: string) => `비슷한 체격 · 동작에서 ${subj(outcome)} 더 빠른 선수`,
-  peersHint: "체격과 동작이 가까운 선수 중 결과가 더 높은 선수예요. 차이가 큰 통과 지표 3개를 보여 줘요.",
+  peersTitle: (outcome: string) => `비슷한 체격 · 동작에서 선수 평균 ${subj(outcome)} 더 빠른 선수`,
+  peersHint: "체격과 동작이 가까운 선수 중 선수 평균 결과가 더 높은 선수예요. 아래 지표는 이 기록과 그 선수의 최고 기록을 견준 값이고, 차이가 큰 통과 지표 3개를 보여 줘요.",
   peerHead: (outcome: string) => `선수 평균 ${outcome}`,
+  // 기준이 같은 숫자끼리: 결과는 선수 평균끼리, 지표는 기록끼리
+  peerOutcome: (mine: string, theirs: string) => `내 평균 ${mine} → 상대 평균 ${theirs}`,
+  peerPair: (mine: string, theirs: string) => `이 기록 ${mine} → 상대 기록 ${theirs}`,
   peerDist: (d: number) => `가까운 정도 ${d.toFixed(2)} · 작을수록 비슷`,
-  peerDiff: (name: string, abs: string, bigger: boolean) => `${subj(name)} 지금보다 ${abs} ${bigger ? "컸어요" : "작았어요"}`,
+  peerDiff: (name: string, abs: string, bigger: boolean) => `${subj(name)} 이 기록보다 ${abs} ${bigger ? "컸어요" : "작았어요"}`,
   peerOpen: "이 선수 기록 열기",
   peersEmpty: "견줄 만한 선수를 찾지 못했어요",
   peersEmptyDetail: "측정 선수 중 가장 빠른 쪽이면 더 빠른 비슷한 선수가 없을 수 있어요.",
@@ -174,7 +178,7 @@ export const COPY = {
   scoreFilter: { pass: "통과 지표만", all: "모든 지표" },
   scoreCols: ["지표", "지금 값", "측정 선수 중 위치", "백분위", "근거", "연관"] as const,
   scorePass: (t: string) => `통과 · 연관 ${t}`,
-  scoreFail: "기준 미달",
+  scoreFail: "연관 선별 미통과",
   scoreRef: "참고",
   scoreLegend: "막대는 측정 선수 10~90%(옅게) · 25~75%(짙게), 세로 눈금은 중앙값, 점은 이 기록이에요. 범위 밖이라고 나쁘다는 뜻은 아니에요.",
   scoreEmpty: "통과 지표 중 이 기록에 값이 있는 지표가 없어요",

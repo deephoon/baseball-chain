@@ -26,7 +26,7 @@ async function Viewer({ params, searchParams }: { params: Promise<{ id: string }
   // 빠른 선택은 지금 열 수 있는 기록만(카탈로그에 있거나 앱 내장 샘플)
   const samples = new Set(SAMPLE_TRIALS.map((s) => s.id));
   const picks = quickPicks(OBP, id, (pid) => samples.has(pid) || byId.has(pid));
-  const bat = mode === "swing" ? batSummary(BAT_ROWS, id) : null;
+  const bat = mode === "swing" ? batSummary(BAT_ROWS, id, athleteOf) : null;
   return <TrialViewer key={id} id={id} meta={meta} compare={compare} picks={picks} bat={bat} />;
 }
 

@@ -86,13 +86,13 @@ export default function Home() {
                 <Badge tone="brand">선수 · 투수 / 타자</Badge>
                 <span className="text-sup text-ink-3">불펜 · 타격 훈련 직후</span>
               </span>
-              <h3 className="text-h3 text-ink">내 구속대에서 먼저 고칠 한 가지 찾기</h3>
+              <h3 className="text-h3 text-ink">내 구속대 기준과 견줘 보기</h3>
               <p className="text-[13px] text-ink-2">
                 <Speed kmh={sample.kmh} />
-                라는 숫자만 보지 않고, 같은 구속대 비교군 기록 {cohort.peers.length}건의 기준 범위(10~90%)와 내 동작을 겹쳐 오늘 불펜 · 티배팅 체크포인트를 바로
+                라는 숫자만 보지 않고, 같은 구속대 비교군 기록 {cohort.peers.length}건의 기준 범위(10~90%)와 내 동작을 겹쳐 어디가 다른지 바로
                 확인해요.
               </p>
-              <Tags items={["기준 범위 비교", "코칭 체크포인트", "영상 진단"]} />
+              <Tags items={["기준 범위 비교", "코칭(선수 사이 연관)", "영상 진단"]} />
             </CardLink>
             <CardLink href="/explore" className="gap-3">
               <span className="flex items-center justify-between gap-2">

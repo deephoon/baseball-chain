@@ -26,6 +26,7 @@ import {
   type ExploreRow,
   type ExploreState,
   type SortKey,
+  effectiveState,
 } from "@/lib/explore";
 import { LEVEL_ORDER } from "@/lib/levels";
 import { handLabel, levelLabel, shortId, signedInt, SPEED_BUCKETS, bucketLabel, type Mode } from "@/lib/obp";
@@ -71,7 +72,7 @@ export default function Explore({
 
   // 주소가 입력값을 따라잡으면 입력 중 상태를 비움(이후 다른 화면에서 바뀐 주소 값이 그대로 보이게)
   if (draft != null && draft === url.q) setDraft(null);
-  const state: ExploreState = draft != null && draft !== url.q ? { ...url, q: draft, page: 1 } : url;
+  const state: ExploreState = effectiveState(url, draft);
   const { mode, level, hand, bucket, broken, q } = state;
   const pitch = mode === "pitch";
   const unique = state.unique && athletesKnown;
@@ -346,7 +347,7 @@ export default function Explore({
                       <td data-label={handName} className="text-ink-2">
                         {handLabel(r.hand, mode)}
                       </td>
-                      <td data-label={speedName} className="ra">
+                      <td data-label={`${speedName} (${u})`} className="ra">
                         <span className="inline-flex items-center justify-end gap-2">
                           <SpeedBar kmh={r.kmh} mode={mode} />
                           <span className="min-w-[46px] font-mono font-semibold tabular-nums text-ink">
@@ -355,7 +356,7 @@ export default function Explore({
                         </span>
                       </td>
                       {!pitch && (
-                        <td data-label="배트 속도" className="ra font-mono tabular-nums text-ink-2">
+                        <td data-label={`배트 속도 (${u})`} className="ra font-mono tabular-nums text-ink-2">
                           <Speed kmh={r.batSpeedKmh} withUnit={false} />
                         </td>
                       )}

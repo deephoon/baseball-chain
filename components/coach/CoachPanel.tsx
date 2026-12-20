@@ -78,7 +78,7 @@ function Body({ data, trial, motion, currentMs, onSeek }: { data: CoachData; tri
       {motion === "pitch" ? (
         <EnergyFlow items={m.energy} fast={data.energy ?? data.curves} />
       ) : (
-        <BattedBall result={m.batted} parts={m.parts} batSpeedMph={Number.isFinite(entry.outcome) ? entry.outcome : null} machineMph={data.batted?.machine_mph ?? null} />
+        <BattedBall result={m.batted} parts={m.parts} batSpeedMph={Number.isFinite(entry.outcome) ? entry.outcome : null} batSpeedEvidence={data.outcome.evidence} machineMph={data.batted?.machine_mph ?? null} />
       )}
       <CueList
         cues={m.top3}

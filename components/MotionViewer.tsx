@@ -394,7 +394,7 @@ export function WaveLegend({ wave, ghost }: { wave: Wave; ghost: WaveGhost | nul
         <span key={k} className="inline-flex items-center gap-1.5 text-sup text-ink-3">
           <span className="dot" style={{ background: CHAIN4[k] }} aria-hidden="true" />
           {CHAIN4_LABEL[k]}
-          <strong className="font-mono font-semibold tabular-nums text-ink">{signedInt(wave.peaks[k])}ms</strong>
+          <strong className="font-mono font-semibold tabular-nums text-ink">{signedInt(wave.peaks[k])} ms</strong>
         </span>
       ))}
       <span className="text-sup text-ink-3">· 부위별 최고값 = 100%</span>

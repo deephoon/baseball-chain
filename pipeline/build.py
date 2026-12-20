@@ -141,7 +141,7 @@ JOINT_LABELS = {
 
 
 GROUP_UNITS = {"joint_angle": "deg", "joint_velo": "deg/s", "bat_angle": "deg"}
-GROUP_EVIDENCE = {"joint_angle": "measured", "joint_velo": "measured", "bat_angle": "computed"}
+GROUP_EVIDENCE = {"joint_angle": "computed", "joint_velo": "computed", "bat_angle": "computed"}
 
 
 def bat_angles(g: pd.DataFrame, side: str) -> dict[str, np.ndarray]:

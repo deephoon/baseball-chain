@@ -1,13 +1,13 @@
 // 동작 비교 화면 계산(순수 함수). 근거: docs/DESIGN_V3_SPEC.md 4.3 · 5.3
 // - 서버(app/trial/[id]/page.tsx): 비교군 요약 · 지표 통계 · 1:1 후보(buildCompare, quickPicks)
-// - 브라우저: 국면 이름 · 최고 활성 부위 · 파형 범위 · 지면 반력 · 코칭 체크포인트
+// - 브라우저: 국면 이름 · 최고 활성 부위 · 파형 범위 · 지면 반력
 // 시각 기준 두 가지: chain-ref 값(pelvis · footMs 등)은 손 최고 속도 = 0 ms,
 // 기록 파일 시각(t_ms · events_ms)은 릴리스 · 임팩트 = 0 ms. 둘 사이 차이 = 기록의 손 최고 속도 시각
 
 import { quantile, type ChainResult } from "./chain";
 import { nearestIndex } from "./clock";
 import type { Evidence, TermKey } from "./glossary";
-import { calcStats, cohortLabel, getPeerCohort, signedInt, type BatRow, type Mode, type ObpData, type ObpRow, type RangeStatus, type Stats } from "./obp";
+import { calcStats, cohortLabel, getPeerCohort, sameAthlete, signedInt, type BatRow, type Mode, type ObpData, type ObpRow, type RangeStatus, type Stats } from "./obp";
 import { series, type MotionType, type Trial } from "./trial";
 import { speedIn, unitLabel, type SpeedUnit } from "./units";
 
@@ -21,10 +21,10 @@ export type MetricDef = { key: MetricKey; label: string; unit: "ms" | "deg" | "s
 // 앞발 착지 시점은 chain-ref 검출기 값이라 계산(사양서 4.3 ⚠). 배트 속도만 센서 실측
 export const METRICS: Record<Mode, MetricDef[]> = {
   pitch: [
-    { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms)보다 얼마나 먼저 앞발이 땅에 닿았는지" },
+    { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms)보다 얼마나 먼저 앞발이 땅에 닿았는지. 착지 검출기 값이라 위 장면 칩의 앞발 착지와 다를 수 있어요" },
     { key: "kneeFoot", label: "착지 시 앞무릎 각도", unit: "deg", evidence: "계산", term: "knee", desc: "180°에 가까울수록 앞다리가 단단히 버팀(블로킹)" },
     { key: "sepFoot", label: "착지 시 상·하체 분리각", unit: "deg", evidence: "계산", term: "sep", desc: "앞발 착지 순간 골반과 어깨의 회전 각도 차이" },
-    { key: "sepMax", label: "최대 상·하체 분리각", unit: "deg", evidence: "계산", term: "sep", desc: "투구 동작 전체에서 가장 크게 벌어진 분리각" },
+    { key: "sepMax", label: "최대 상·하체 분리각 (체인 계산)", unit: "deg", evidence: "계산", term: "sep", desc: "고관절선과 어깨선의 수평 각도 차가 앞발 착지 150 ms 전 ~ 손 최고 속도 사이에서 가장 컸을 때. 코칭의 '골반-어깨 분리(POI)'와 정의가 달라요" },
     { key: "tp", label: "골반 → 몸통 간격", unit: "ms", evidence: "계산", term: "tp", desc: "골반 피크 뒤 몸통 피크까지 걸린 시간" },
     { key: "at", label: "몸통 → 팔 간격", unit: "ms", evidence: "계산", term: "chain", desc: "몸통 피크 뒤 팔 피크까지 걸린 시간" },
     { key: "ha", label: "팔 → 손 간격", unit: "ms", evidence: "계산", term: "chain", desc: "0 ms에 가까우면 팔과 손이 거의 동시에 최고 속도" },
@@ -33,8 +33,8 @@ export const METRICS: Record<Mode, MetricDef[]> = {
     { key: "batSpeedKmh", label: "배트 속도 (Blast 센서)", unit: "speed", evidence: "실측", desc: "센서로 직접 잰 스위트 스폿 속도" },
     { key: "attackDeg", label: "어택 앵글 (배트 진입각)", unit: "deg", evidence: "계산", term: "attack", desc: "임팩트 직전 배트가 공으로 들어가는 수직 각도" },
     { key: "kneeFoot", label: "착지 시 앞무릎 각도", unit: "deg", evidence: "계산", term: "knee", desc: "임팩트 전 앞다리가 체중을 버티는 각도" },
-    { key: "sepMax", label: "최대 상·하체 분리각", unit: "deg", evidence: "계산", term: "sep", desc: "스윙 중 골반과 몸통의 최대 회전 각도 차이" },
-    { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms) 기준 앞발 착지 시각" },
+    { key: "sepMax", label: "최대 상·하체 분리각 (체인 계산)", unit: "deg", evidence: "계산", term: "sep", desc: "고관절선과 어깨선의 수평 각도 차가 앞발 착지 150 ms 전 ~ 손 최고 속도 사이에서 가장 컸을 때. 코칭 지표와 정의가 달라요" },
+    { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms) 기준 앞발 착지 시각. 착지 검출기 값이라 위 장면 칩의 앞발 착지와 다를 수 있어요" },
     { key: "tp", label: "골반 → 몸통 간격", unit: "ms", evidence: "계산", term: "tp", desc: "골반 피크 뒤 몸통 피크까지의 시간" },
     { key: "at", label: "몸통 → 팔 간격", unit: "ms", evidence: "계산", term: "chain", desc: "몸통 피크 뒤 팔 피크까지의 시간" },
   ],
@@ -142,54 +142,22 @@ export function quickPicks(data: ObpData, currentId: string, canOpen: (id: strin
   return out;
 }
 
-// ---------- 지표 판정 · 코칭 체크포인트 ----------
+// ---------- 지표 판정 ----------
 
 export type MetricRow = { def: MetricDef; val: number | null; valB: number | null; st: Stats | null; status: RangeStatus | null };
 
-export type Cue = { alert: boolean; title: string; fact: string; guide: string };
+// ---------- 0 ms 기준 안내 ----------
 
-// 사양서 4.3 buildCoachingCue 규칙. 위에서 처음 맞는 것: 순서 역전 → 첫 범위 이탈 지표 → 모두 범위 안
-// fmt: 지표 값 표시(단위 포함), who: 비교군 크기 표기("95명" · "기록 95건")
-export function coachingCue(row: ObpRow, metrics: MetricRow[], who: string, fmt: (m: MetricRow, v: number) => string): Cue {
-  const r = (v: number) => Math.round(v);
-  if (!row.inOrder) {
-    const pelvisFirst = row.tp >= 0;
-    return {
-      alert: true,
-      title: `${pelvisFirst ? "몸통 → 팔" : "골반 → 몸통"} 순서 역전`,
-      fact: pelvisFirst
-        ? `팔(${r(row.arm)} ms)이 몸통(${r(row.torso)} ms)보다 ${Math.abs(r(row.at))} ms 먼저 최고 속도에 도달했어요.`
-        : `몸통(${r(row.torso)} ms)이 골반(${r(row.pelvis)} ms)보다 ${Math.abs(r(row.tp))} ms 먼저 최고 속도에 도달했어요.`,
-      guide:
-        row.mode === "pitch"
-          ? "착지 직후 상체가 먼저 열리지 않도록 글러브 쪽 어깨를 잠깐 닫아두고 골반 회전을 리드하는 드릴을 점검해 보세요."
-          : "하체가 회전하기 전 상체나 팔이 먼저 끌려 나오는지 확인해 보세요. (타격은 배트 밀착 회전 특성도 함께 고려해요.)",
-    };
-  }
-  const out = metrics.find((m) => m.status === "out" && m.val != null && m.st);
-  if (out && out.val != null && out.st) {
-    const low = out.val < out.st.p10;
-    let guide = "비교군 10~90% 범위와 차이가 커서 영상에서 해당 구간의 자세를 함께 확인해 볼 만해요.";
-    if (low && out.def.key === "kneeFoot") {
-      guide = "착지 시 앞무릎이 깊게 굽혀져 하체 반력을 받쳐 주는 앞다리 버팀(블로킹)이 약해질 수 있어요. 앞발 착지 후 무릎 신전 타이밍을 점검해 보세요.";
-    } else if (low && out.def.key === "sepMax") {
-      guide = "상·하체 분리각이 비교군보다 작아 탄성 축적이 덜 될 수 있어요. 골반이 열릴 때 상체를 한 박자 더 남겨두는 느낌을 확인해 보세요.";
-    } else if (low && out.def.key === "attackDeg") {
-      guide = "배트 진입각이 평탄하거나 내려 치는 쪽에 가까워요. 공의 입사각과 스윙 궤적이 일치하는지 티배팅에서 점검해 보세요.";
-    }
-    return {
-      alert: true,
-      title: out.def.label,
-      fact: `${fmt(out, out.val)}로, 비교군(${who}) ${low ? "하위 10%보다 낮아요" : "상위 10%보다 높아요"}.`,
-      guide,
-    };
-  }
-  return {
-    alert: false,
-    title: "핵심 지표 모두 기준 범위",
-    fact: `힘 전달 순서와 분리각·무릎 버팀이 비교군(${who}) 10~90% 안에 고르게 들어와 있어요.`,
-    guide: "현재 회전 리듬의 일관성을 유지하면서 구속·타구 속도 변화에 따른 미세 타이밍만 추적하면 좋아요.",
-  };
+// 아래 비교 구역(chain-ref, 손 최고 속도 = 0 ms)과 위 파형 · 장면 칩(기록 시각, 릴리스 · 임팩트 = 0 ms)의 차이 안내
+// offset = 이 기록에서 손 최고 속도의 기록 시각(ms). 같은 순간의 chain-ref 값 = 기록 시각 − offset
+export function zeroShiftNote(offset: number, zero: "릴리스" | "임팩트"): string {
+  const head = `위 파형 · 장면 칩은 ${zero} = 0 ms 기준이에요.`;
+  // 크기를 반올림(−19.5 → 20)
+  const n = Math.round(Math.abs(offset));
+  if (n === 0) return `${head} 이 기록은 손 최고 속도와 ${zero}가 거의 같은 순간이라 두 기준이 같아요.`;
+  return offset < 0
+    ? `${head} 이 기록은 손 최고 속도가 ${zero}보다 ${n} ms 먼저라서, 같은 순간이 여기서는 ${n} ms 크게 보여요.`
+    : `${head} 이 기록은 손 최고 속도가 ${zero}보다 ${n} ms 늦어서, 같은 순간이 여기서는 ${n} ms 작게 보여요.`;
 }
 
 // ---------- 브라우저: 재생 화면 ----------
@@ -280,11 +248,12 @@ export function metricParts(unit: MetricDef["unit"], v: number, speedUnit: Speed
 export type BatKey = "batSensorKmh" | "batContactKmh" | "attackDeg" | "exitKmh";
 export type BatSummary = { row: BatRow; level: string | null; peers: number; stats: Partial<Record<BatKey, Stats>> };
 
-// 같은 리그 스윙과 비교(리그 정보가 없으면 전체)
-export function batSummary(rows: readonly BatRow[], id: string): BatSummary | null {
+// 같은 리그 스윙과 비교(리그 정보가 없으면 전체). 같은 선수 스윙은 뺌(선수를 모르면 같은 세션 번호)
+export function batSummary(rows: readonly BatRow[], id: string, athleteOf?: (id: string) => string | null | undefined): BatSummary | null {
   const row = rows.find((r) => r.id === id);
   if (!row) return null;
-  const peers = row.level ? rows.filter((r) => r.level === row.level) : rows;
+  const mine = sameAthlete(id, athleteOf);
+  const peers = rows.filter((r) => (!row.level || r.level === row.level) && !mine(r.id));
   const stats: BatSummary["stats"] = {};
   for (const k of ["batSensorKmh", "batContactKmh", "attackDeg", "exitKmh"] as const) {
     const st = calcStats(peers.map((p) => p[k]));

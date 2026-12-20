@@ -13,7 +13,7 @@ export const TERMS = {
   sep: {
     title: "상·하체 분리각 (꼬임)",
     en: "Hip-Shoulder Separation",
-    body: "앞발이 닿을 때 골반이 먼저 홈 쪽으로 열리고 상체(어깨)가 뒤에서 버티며 만들어지는 회전 각도 차이예요. 탄성 에너지를 모으는 핵심 구간이에요.",
+    body: "앞발이 닿을 때 골반이 먼저 홈 쪽으로 열리고 상체(어깨)가 뒤에서 버티며 만들어지는 회전 각도 차이예요. 핵심 지표 표의 값은 고관절선 · 어깨선으로 구한 체인 계산 값이고, 코칭의 '골반-어깨 분리(POI)'는 OBP가 계산한 값이라 정의와 크기가 달라요.",
   },
   knee: {
     title: "착지 시 앞무릎 각도 (앞다리 버팀)",
@@ -62,7 +62,7 @@ export const GLOSSARY: { group: GlossaryGroup; term: string; avoid: string; body
   { group: "공통", term: "지면 반력", avoid: "GRF", body: "발이 땅을 밀고 버티는 반작용 힘. 선수 체중 배수(BW)로 표기", evidence: "실측" },
   { group: "투구", term: "우투 · 좌투", avoid: "오른손 · 왼손 (투구)", body: "공을 던지는 손 기준 분류. 타격에서는 우타 · 좌타로 구분", evidence: "실측" },
   { group: "투구", term: "최대 레이백", avoid: "MER, 최대 외회전", body: "던지는 팔의 어깨가 가장 뒤로 젖혀져 탄성이 최대로 쌓인 순간", evidence: "계산" },
-  { group: "투구", term: "릴리스", avoid: "볼 릴리스 포인트, BRP", body: "공이 투수의 손끝을 떠나는 순간 (타임라인 기준 0 ms)", evidence: "실측" },
+  { group: "투구", term: "릴리스", avoid: "볼 릴리스 포인트, BRP", body: "공이 투수의 손끝을 떠나는 순간. 재생 · 회전 속도 파형의 0 ms예요. 부위별 최고 속도 비교와 핵심 지표 표는 손 최고 속도를 0 ms로 둬요", evidence: "실측" },
   { group: "타격", term: "타구 속도 · 배트 속도", avoid: "엑시트 벨로, EV, 배트 스피드", body: "임팩트 직후 공이 뻗어 나가는 속도와 스위트 스폿 회전 속도", evidence: "실측" },
   { group: "타격", term: "어택 앵글", avoid: "스윙 진입 각도(임의 번역)", body: "임팩트 시 배트가 공을 맞히며 올라가는 수직 각도 (°)", evidence: "계산" },
   { group: "지표", term: "동일 구속대 비교군", avoid: "같은 집단, 코호트", body: "같은 리그 · 비슷한 구속(또는 타구 속도) 구간의 측정 선수 모음", evidence: "계산" },

@@ -54,7 +54,7 @@ def test_build_adds_joint_columns_without_changing_old_ones(tmp_path: Path) -> N
     added = build.JOINT_COLUMNS["hitting"]
     assert h1["column_groups"]["joint_angle"] == added["joint_angles"]
     assert h1["column_groups"]["joint_velo"] == added["joint_velos"]
-    assert h1["units"]["joint_angle"] == "deg" and h1["evidence"]["joint_velo"] == "measured"
+    assert h1["units"]["joint_angle"] == "deg" and h1["evidence"]["joint_velo"] == "computed"
     assert h1["evidence"]["bat_angle"] == "computed"
     assert set(h1["column_labels"]) == {c for v in h1["column_groups"].values() for c in v}
     # 값: 열 순번 × 원본 시각(s). t_ms는 contact 기준이므로 원본 시각 = t_ms/1000 + 1.5
@@ -254,3 +254,41 @@ def test_export_consistency_sem_mdc95() -> None:
     c = export.consistency_block(F, ["a", "b"])
     assert c["a"] == {"icc": 0.941, "within_cv": 0.0152, "sem": 21.5, "mdc95": 59.6}
     assert c["b"] == {"icc": 0.43, "within_cv": None, "sem": 0.0587, "mdc95": 0.163}
+
+
+def test_evidence_rule_measured_only_for_device_values() -> None:
+    """F6 · Q3: 실측은 구속 · 타구 속도 · 배트 센서 · 힘판 힘 최대값만. 마커 기반 값은 계산."""
+    ev = catalog.evidence_of
+    for code in ("pitch_speed_mph", "exit_velo_mph_x", "blast_bat_speed_mph_x", "lead_grf_z_max", "rear_grf_mag_max", "lead_vert_peak"):
+        assert ev(code, "실측") == "실측", code
+    for code in ("bat_speed_mph_contact_x", "attack_angle_contact_x", "max_torso_rotational_velo", "max_shoulder_external_rotation",
+                 "stride_angle", "torso_rotation_min", "head_dx", "lead_brake_impulse", "lead_grf_angle_at_max", "peak_rfd_lead"):
+        assert ev(code, "실측") == "계산", code
+    assert ev("session", "") == "" and ev("x", "추정") == "추정"
+
+
+def test_exported_evidence_follows_rule() -> None:
+    """F6 · Q3: 앱 자료(public/data/coach)와 catalog.json의 근거가 규칙과 같음. 결과 변수 근거도 자료에 실림."""
+    cat = json.loads((common.RESULTS / "catalog.json").read_text())
+    for motion, app in (("pitching", "pitch"), ("hitting", "swing")):
+        cols = cat[motion]["columns"]
+        for e in cols.values() if isinstance(cols, dict) else cols:
+            assert e["evidence"] == catalog.evidence_of(e["code"], e["evidence"] or ""), e["code"]
+        doc = json.loads((common.ROOT / "public" / "data" / "coach" / f"{app}.json").read_text())
+        for m in doc["metrics"]:
+            assert m["evidence"] == catalog.evidence_of(m["code"], "계산"), m["code"]
+        want = "실측" if app == "pitch" else "계산"
+        assert doc["outcome"].get("evidence") == want
+        # F8: 엔진이 안 읽는 peers[].diffs 없음
+        assert all("diffs" not in p for ps in doc["peers"].values() for p in ps)
+
+
+def test_build_joint_groups_are_calculated() -> None:
+    """Q3: 관절 각도 · 각속도 열은 마커로 구한 값이라 계산(computed)."""
+    assert build.GROUP_EVIDENCE["joint_angle"] == "computed"
+    assert build.GROUP_EVIDENCE["joint_velo"] == "computed"
+    for p in (common.ROOT / "public" / "samples").glob("*/*.json"):
+        ev = json.loads(p.read_text())["evidence"]
+        for k in ("joint_angle", "joint_velo"):
+            if k in ev:
+                assert ev[k] == "computed", f"{p.name} {k}"

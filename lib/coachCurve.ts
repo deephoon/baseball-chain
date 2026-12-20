@@ -63,8 +63,8 @@ function interp(ts: number[], ys: number[], x: number): number {
   return t1 === t0 ? ys[i] : ys[i] + ((ys[i + 1] - ys[i]) * (x - t0)) / (t1 - t0);
 }
 
-// 시행 곡선 (국면 수 × 101점). 이벤트 없음 · 국면이 기록 밖 · 열 없음이면 null
-// 국면 창 안 유효 값이 90% 미만인 국면은 NaN (curves.py와 같음)
+// 시행 곡선 (국면 수 × 101점). 이벤트 없음 · 열 없음이면 null
+// 기록 밖 국면과 국면 창 안 유효 값이 90% 미만인 국면은 그 국면만 NaN (curves.py와 같음)
 export function trialCurve(
   trial: Trial,
   channel: string,
@@ -77,7 +77,6 @@ export function trialCurve(
   const y = series(trial, channel);
   const k = columnScale(trial, channel);
   if (!spans || !t || !y || k === null || t.length < 2) return null;
-  if (spans[0][0] < t[0] || spans[spans.length - 1][1] > t[t.length - 1]) return null;
 
   const ts: number[] = [], ys: number[] = [];
   for (let i = 0; i < t.length; i++) {
@@ -89,6 +88,8 @@ export function trialCurve(
   const out = new Float64Array(spans.length * CURVE_POINTS).fill(NaN);
   if (ts.length < 2) return out;
   spans.forEach(([a, b], p) => {
+    // 기록 밖으로 걸친 국면은 늘려 그리지 않고 그 국면만 NaN (curves.py resample과 같음)
+    if (a < t[0] || b > t[t.length - 1] || b <= a) return;
     let inWin = 0, ok = 0;
     for (let i = 0; i < t.length; i++) {
       if (t[i] >= a && t[i] <= b) {

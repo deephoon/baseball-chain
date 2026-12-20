@@ -164,7 +164,7 @@ function FunnelCard({ mode, S }: { mode: Mode; S: ModeSummary }) {
         })}
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-        <p className="text-sup text-ink-3">순서가 역전된 동작을 바로 탐색해 원인을 비교해 볼 수 있어요.</p>
+        <p className="text-sup text-ink-3">순서가 역전된 동작만 골라 탐색 화면에서 견줘 볼 수 있어요.</p>
         {broken > 0 && (
           <ButtonLink
             size="sm"
@@ -229,7 +229,7 @@ function InsightCard({ mode, S, other, unit }: { mode: Mode; S: ModeSummary; oth
         {total} 중 몸통 다음 팔이 최고 속도에 닿은 기록은 {f.stage3.toLocaleString("ko-KR")}건({pct(f.stage3, f.total)}%)이에요. 같은 기준으로 투구는{" "}
         {pct(other.funnel.stage3, other.funnel.total)}%예요.
       </>,
-      <>배트를 몸에 붙여 도는 타격 동작의 특성 때문인지, 팔 속도를 정의한 방식 때문인지는 더 확인해야 해요.</>,
+      <>이 차이가 배트를 몸에 붙여 도는 타격 동작의 특성과 관련 있는지, 팔 속도를 정의한 방식과 관련 있는지는 이 자료만으로 가릴 수 없어요.</>,
     );
   }
 
@@ -247,9 +247,12 @@ function InsightCard({ mode, S, other, unit }: { mode: Mode; S: ModeSummary; oth
         </p>
       ))}
       <div className="h-px bg-line" />
-      <p className="text-lab text-ink-2">
-        {pitch ? "리그별 3단계 최종 통과율" : `리그별 3단계 통과율${falls ? " (상위 리그일수록 낮아요)" : ""}`}
-      </p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-lab text-ink-2">
+          {pitch ? "리그별 3단계 최종 통과율" : `리그별 3단계 통과율${falls ? " (상위 리그일수록 낮아요)" : ""}`}
+        </p>
+        <EvidenceBadge kind="계산" />
+      </div>
       <ul className="flex flex-col gap-2">
         {S.levels.map((l) => {
           const p = l.n ? pct(l.pass, l.n) : null;
@@ -291,6 +294,7 @@ function CompareStrip({ data, mode, onFlip }: { data: PatternsSummary; mode: Mod
     <section className="card card-sm flex flex-wrap items-center justify-between gap-3" aria-label="투구와 타격 정상 연쇄 비율 비교">
       <div className="flex flex-wrap items-center gap-3">
         <Badge>투구 vs 타격 요약</Badge>
+        <EvidenceBadge kind="계산" />
         <span className="text-[13px] text-ink-2">
           {part("pitch")} · {part("swing")}
         </span>
@@ -344,6 +348,7 @@ function HeatmapCard({
         ramp={heatRampIndex(c.value, grid.min!, grid.max!)}
         warn={c.warn}
         title={`${lv} ${bk} · ${c.n}건. 누르면 이 구간 동작 목록으로 이동해요`}
+        ariaLabel={`${lv} ${bk} ${HEAT_METRICS[metric].name} ${f.num}${f.unit} · ${c.n}건${c.warn ? " · 주의 구간" : ""}. 누르면 이 구간 동작 목록으로 이동해요`}
         href={exploreHref({ mode, level: c.level, bucket: c.bucket, unique: false })}
         onClick={() => toast(`${lv} · ${bk} 구간으로 이동했어요.`)}
       />
@@ -354,9 +359,13 @@ function HeatmapCard({
     <section className="card card-p flex flex-col gap-4" aria-labelledby={titleId}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={titleId} className="text-h3 text-ink">
-            {noun.name} · 리그 × {noun.band}별 {HEAT_METRICS[metric].name}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id={titleId} className="text-h3 text-ink">
+              {noun.name} · 리그 × {noun.band}별 {HEAT_METRICS[metric].name}
+            </h2>
+            {/* 칸 값 전체(비율 · 간격 · 각도)가 기록 값으로 계산한 집계 */}
+            <EvidenceBadge kind="계산" />
+          </div>
           <p className="mt-1 text-sup text-ink-3">5건 미만 구간은 신뢰도를 위해 수치를 숨겼어요. 칸을 누르면 해당 선수군 목록으로 바로 이동해요.</p>
         </div>
         <Segmented

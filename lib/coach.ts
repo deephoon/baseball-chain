@@ -74,8 +74,8 @@ export type Curves = {
   channels: CurveChannel[];
 };
 
-// diffs = 상대 선수 평균 − 이 선수 평균(B 통과 지표, 분석 G). 화면 비교는 peersFor가 시행 값으로 다시 계산
-export type Peer = { trial: string; athlete: string; outcome: number; dist: number; diffs?: Record<string, number> };
+// outcome = 상대 선수 평균 결과, trial = 그 선수의 최고 결과 시행(분석 G). 지표 차이는 peersFor가 시행 값으로 계산
+export type Peer = { trial: string; athlete: string; outcome: number; dist: number };
 
 export type VideoMetric = { code: string; name: string; unit: string; assoc: Assoc };
 export type Video = { metrics: VideoMetric[] };
@@ -137,7 +137,8 @@ export type CoachData = {
   version: 1;
   built: string;
   license: string;
-  outcome: { code: string; name: string; unit: string };
+  // evidence: 결과 변수 근거(구속 = 실측, 마커 배트 속도 = 계산). pipeline/coach/catalog.py evidence_of
+  outcome: { code: string; name: string; unit: string; evidence: MetricDef["evidence"] };
   n_athletes: number;
   n_trials: number;
   metrics: MetricDef[];
@@ -499,19 +500,25 @@ export type PeerDiff = {
   diff: number;
   // 차이 / 시행 분포 SD. 크기 비교용
   z: number;
+  evidence: MetricDef["evidence"];
 };
 
-export type PeerItem = Omit<Peer, "diffs"> & { diffs: PeerDiff[] };
+// outcome = 상대 선수 평균 결과, mineOutcome = 이 선수 평균 결과(기준이 같은 숫자끼리 비교)
+// diffs의 mine · theirs = 이 기록 · 상대 대표 기록(시행 값끼리)
+export type PeerItem = Peer & { mineOutcome: number; diffs: PeerDiff[] };
 
-// 비슷한 체격 · 동작이면서 결과가 더 좋은 선수(최대 3명)와 B 통과 지표 차이 상위 3개
+// 비슷한 체격 · 동작이면서 선수 평균 결과가 더 높은 선수(최대 3명)와 통과 지표 차이 상위 3개
+// 차이 크기(z)의 SD는 이 선수 시행을 뺀 분포(R-11). 설명용 지표(EXPLAIN_ONLY 등)는 점검 대상이 아니라 뺌
 // 숫자 · 단위만 돌려줌. 문장은 화면(속도 단위 설정 따름)에서 만듦
 export function peersFor(data: CoachData, trialId: string): PeerItem[] {
   const me = data.trials[trialId];
   if (!me) return [];
-  const pass = data.metrics.filter((m) => m.assoc?.pass);
-  const sd = new Map(pass.map((m) => [m.code, sampleSd(trialValues(data, m.code))]));
+  const mineAll = Object.values(data.trials).filter((t) => t.athlete === me.athlete);
+  const mineOutcome = mineAll.reduce((a, t) => a + t.outcome, 0) / mineAll.length;
+  const pass = data.metrics.filter((m) => m.assoc?.pass && !explainOnly(data, m.code));
+  const sd = new Map(pass.map((m) => [m.code, sampleSd(trialValues(data, m.code, me.athlete))]));
   return (data.peers[trialId] ?? [])
-    .filter((p) => p.athlete !== me.athlete)
+    .filter((p) => p.athlete !== me.athlete && p.outcome > mineOutcome)
     .slice(0, 3)
     .map((p) => {
       const them = data.trials[p.trial];
@@ -521,10 +528,10 @@ export function peersFor(data: CoachData, trialId: string): PeerItem[] {
         const s = sd.get(m.code)!;
         if (!Number.isFinite(a) || b === undefined || !Number.isFinite(b) || !(s > 0) || a === b) continue;
         const d = b - a;
-        diffs.push({ code: m.code, name: m.name, unit: m.unit, mine: a, theirs: b, diff: d, z: d / s });
+        diffs.push({ code: m.code, name: m.name, unit: m.unit, mine: a, theirs: b, diff: d, z: d / s, evidence: m.evidence });
       }
       diffs.sort((x, y) => Math.abs(y.z) - Math.abs(x.z));
-      return { ...p, diffs: diffs.slice(0, 3) };
+      return { trial: p.trial, athlete: p.athlete, outcome: p.outcome, dist: p.dist, mineOutcome, diffs: diffs.slice(0, 3) };
     });
 }
 

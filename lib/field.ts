@@ -36,9 +36,30 @@ const band = (s: Stats) => `${Math.round(s.p10)}~${Math.round(s.p90)} ms`;
 const RANK: Record<RangeStatus, number> = { in: 0, edge: 1, out: 2 };
 const worst = (a: RangeStatus, b: RangeStatus | null) => (b !== null && RANK[b] > RANK[a] ? b : a);
 
+// ---------- 영상 지표 신뢰 기준(판정 · 코칭 공용) ----------
+
+// 검증 영상에서 모션캡처와 오차가 작았던 영상 지표만(components/Lift3D.tsx 검증 값)
+// - 앞발 착지 → 손 최고 속도: 투구 · 타격 모두 약 20 ms 안
+// - 앞발 착지 → 골반 45°: 타격만 약 10 ms 안. 투구는 던지는 팔에 가려 +51 ms 어긋나 측정 선수 분포 SD(36.6 ms)보다 큼
+// 코드는 코칭 자료 video.metrics 코드와 같음
+const VIDEO_RELIABLE: Record<"pitch" | "swing", readonly string[]> = {
+  pitch: ["foot_to_hand_ms"],
+  swing: ["foot_to_hand_ms", "foot_to_pelvis45_ms"],
+};
+
+export const videoReliable = (code: string, motion: "pitch" | "swing") => VIDEO_RELIABLE[motion].includes(code);
+
+// 영상 코칭에 쓸 지표: 연관 검사 통과 + 신뢰 기준 통과
+export function coachableVideoMetrics<M extends { code: string; assoc: { pass: boolean } }>(
+  data: { video: { metrics: readonly M[] } },
+  motion: "pitch" | "swing",
+): M[] {
+  return data.video.metrics.filter((m) => m.assoc.pass && videoReliable(m.code, motion));
+}
+
 export function tempoVerdict(t: TempoInput): TempoVerdict {
-  // 투구 골반 회전은 던지는 팔에 가려 오차가 커 판정에서 뺌(검증: 렌더링 영상, components/Lift3D.tsx 검증 값)
-  const usePelvis = t.motion === "swing";
+  // 신뢰 기준을 못 넘는 골반 값(투구)은 판정에서 뺌
+  const usePelvis = videoReliable("foot_to_pelvis45_ms", t.motion);
   if (t.footToHand === null || (usePelvis && t.footToPelvis === null)) {
     return {
       status: "missing",
@@ -113,15 +134,16 @@ export const COACH_COPY = {
   missingDetail: "장면 확인에서 앞발 착지를 지정하면 바로 다시 계산해요.",
   noneTitle: "영상으로 확인된 코칭 지표가 아직 없어요",
   exploreHint: "모션캡처로 잰 측정 선수 기록에서는 더 많은 지표를 비교할 수 있어요.",
-  // 투구 골반 45° 회전 시각의 영상 오차(components/Lift3D.tsx 검증 값: 렌더링 영상 2개)
-  pitchPelvisLimit: "투구는 던지는 팔이 골반을 가려 골반 45° 회전 시각 오차가 커요. 검증 영상에서 기본 분석은 +51 ms, 3D 보정은 −15 ms 어긋났어요.",
   phoneLimit: "실제 휴대폰 촬영 영상의 오차는 아직 검증 전이에요.",
   jumpGuide: "장면 확인에서 앞발 착지와 골반 45° 장면을 넘겨 보며 확인해 보세요.",
 } as const;
 
-// 통과 지표가 없는 동작의 설명. 검사한 지표 이름과 결과 이름은 코칭 자료(video.metrics, outcome)에서 가져옴
-export function noCueDetail(outcomeName: string, metricNames: readonly string[], athletes: number): string {
-  return `측정 선수 ${athletes}명 기록에서 영상 지표 ${metricNames.length}개(${metricNames.join(", ")})가 ${outcomeName}${hasBatchim(outcomeName) ? "과" : "와"} 함께 움직이는지 검사했지만, 통과한 지표가 없어요.`;
+// 코칭 지표가 없는 동작의 설명. 검사한 지표 이름과 결과 이름은 코칭 자료(video.metrics, outcome)에서 가져옴
+// unreliable: 연관 검사는 통과했지만 영상 신뢰 기준을 못 넘은 지표 이름
+export function noCueDetail(outcomeName: string, metricNames: readonly string[], athletes: number, unreliable: readonly string[] = []): string {
+  const head = `측정 선수 ${athletes}명 기록에서 영상 지표 ${metricNames.length}개(${metricNames.join(", ")})가 ${outcomeName}${hasBatchim(outcomeName) ? "과" : "와"} 함께 움직이는지 검사했어요.`;
+  if (!unreliable.length) return `${head.replace(/했어요\.$/, "했지만")}, 통과한 지표가 없어요.`;
+  return `${head} ${unreliable.join(", ")}만 통과했지만, 영상으로 잰 값의 오차가 측정 선수 사이 차이보다 커서 코칭에 쓰지 않아요.`;
 }
 
 // ---------- 빠른 기록 패드 ----------

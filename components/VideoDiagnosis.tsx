@@ -19,7 +19,7 @@ import {
   type ChainResult,
   type RefRow,
 } from "@/lib/chain";
-import { tempoVerdict } from "@/lib/field";
+import { tempoVerdict, videoReliable } from "@/lib/field";
 import { DEFAULT_TRIAL } from "@/lib/nav";
 import { calcStats, judgeRange, levelLabel, shortId, type Stats } from "@/lib/obp";
 import { mphToKmh } from "@/lib/units";
@@ -726,15 +726,15 @@ function Verdict({ res, rows, motion, nearId }: { res: ChainResult; rows: RefRow
       label: motion === "pitch" ? "앞발 착지 → 릴리스(추정)" : "앞발 착지 → 손 최고 속도",
       value: footToHand,
       st: handSt,
-      reliable: true,
+      reliable: videoReliable("foot_to_hand_ms", motion),
       note: "검증 영상에서 모션캡처와 약 20 ms 안",
     },
     {
       label: "앞발 착지 → 골반 45° 회전",
       value: footToPelvis,
       st: pelvisSt,
-      reliable: motion === "swing",
-      note: motion === "swing" ? "검증 영상에서 모션캡처와 약 10 ms 안" : "던지는 팔에 가려 오차가 커서 판정하지 않아요",
+      reliable: videoReliable("foot_to_pelvis45_ms", motion),
+      note: videoReliable("foot_to_pelvis45_ms", motion) ? "검증 영상에서 모션캡처와 약 10 ms 안" : "던지는 팔에 가려 오차가 커서 판정하지 않아요",
     },
     {
       label: "골반 → 몸통 간격",
@@ -921,8 +921,8 @@ function MetricTable({ res, rows, motion }: { res: ChainResult; rows: RefRow[]; 
   const L = KEY_LABEL[motion];
   const { footToHand, footToPelvis } = tempoOf(res);
   const metrics: Metric[] = [
-    { key: "fh", label: "앞발 착지 → 손 최고 속도 시점", unit: "ms", mine: footToHand, pro: proFootToHand, reliable: true, hint: "앞발이 닿은 뒤 손이 가장 빨라지기까지 걸린 시간이에요." },
-    { key: "fp", label: "앞발 착지 → 골반 45° 회전", unit: "ms", mine: footToPelvis, pro: proFootToPelvis, reliable: motion === "swing", hint: "음수면 앞발이 닿기 전에 골반이 이미 돌았다는 뜻이에요." },
+    { key: "fh", label: "앞발 착지 → 손 최고 속도 시점", unit: "ms", mine: footToHand, pro: proFootToHand, reliable: videoReliable("foot_to_hand_ms", motion), hint: "앞발이 닿은 뒤 손이 가장 빨라지기까지 걸린 시간이에요." },
+    { key: "fp", label: "앞발 착지 → 골반 45° 회전", unit: "ms", mine: footToPelvis, pro: proFootToPelvis, reliable: videoReliable("foot_to_pelvis45_ms", motion), hint: "음수면 앞발이 닿기 전에 골반이 이미 돌았다는 뜻이에요." },
     { key: "tp", label: `${L.pelvis} → ${L.torso} 순서`, unit: "ms", mine: res.gaps.torsoPelvis, pro: (r) => r.tp, reliable: false, hint: "영상 1개로는 어깨가 골반을 따라가는 것처럼 보여 순서가 흔들려요." },
     { key: "sepMax", label: "골반–어깨 최대 분리각", unit: "°", mine: res.sepMaxDeg, pro: (r) => r.sepMax, reliable: false, hint: "스마트폰 영상 1개로 추정하면 분리각이 실제보다 작게 나올 수 있어요." },
     {
