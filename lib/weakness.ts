@@ -9,6 +9,9 @@ export const KAPPA = 20;
 export const FLAG_P = 0.8;
 // 표시 최소 스윙 수. 코스 50(약점 정밀도 82%, 강점 81%), 구종 100(약점 87%). 구종 강점도 보수적으로 100
 export const MIN_SWINGS = { zone: 50, pitch: 100 } as const;
+// 헛스윙 · 맞힌 스윙(스윙 − 헛스윙) 각각 최소 개수. 한쪽이 이보다 적으면 평균이 0·1 근처라 칸 차이를 말하지 않음
+// 앱 정책(record.py 검증 범위 밖): 헛스윙 0개 · 전부인 경우만 막던 것을 5개 미만까지 넓힘
+export const MIN_EACH = 5;
 
 export const ZONE_KEYS = ["in-1", "in-2", "in-3", "in-4", "in-5", "in-6", "in-7", "in-8", "in-9"] as const;
 export const PITCH_KEYS = ["fastball", "breaking", "offspeed"] as const;
@@ -34,7 +37,7 @@ export type WhiffMap = {
   whiffs: number;
   mean: number | null;
   need: number;
-  // 최소 스윙 수를 넘었고 평균이 0·1이 아니어서 표시 가능한지
+  // 최소 스윙 수를 넘었고 헛스윙 · 맞힌 스윙이 각각 MIN_EACH개 이상이라 표시 가능한지
   ready: boolean;
   cells: MapCell[];
 };
@@ -103,8 +106,8 @@ export function estimateCells(keys: readonly string[], n: number[], w: number[],
   const W = w.reduce((s, v) => s + v, 0);
   const need = MIN_SWINGS[dim];
   const mean = N > 0 ? W / N : null;
-  // 헛스윙이 전혀 없거나 전부면 칸 사이 차이를 말할 수 없음
-  const ready = N >= need && W > 0 && W < N;
+  // 헛스윙이나 맞힌 스윙이 MIN_EACH개 미만이면 칸 사이 차이를 말할 수 없음
+  const ready = N >= need && W >= MIN_EACH && N - W >= MIN_EACH;
   const m = mean ?? 0;
   const prior = Math.min(0.99, Math.max(0.01, m));
   const cells = keys.map((key, i) => {

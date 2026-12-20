@@ -1,0 +1,151 @@
+// lib/sync.ts 시험. 기기 기록 · 클라우드 동기화 경합(D1 · D2 · D3 · D7)을 가짜 저장소로 재현
+// 실행: node --test --experimental-strip-types --no-warnings scripts/sync.test.ts
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { SessionRecord } from "../lib/session.ts";
+import { mergePulled, pushInBatches, savedCopy, serialQueue, singleFlight } from "../lib/sync.ts";
+
+function rec(id: string, patch: Partial<SessionRecord> = {}): SessionRecord {
+  return {
+    id,
+    createdAt: "2026-12-20T00:00:00.000Z",
+    recordedOn: "2026-12-20",
+    label: null,
+    source: "manual",
+    captureId: null,
+    repIndex: null,
+    motion: "swing",
+    side: "R",
+    swingKind: "ball",
+    realHz: null,
+    fileFps: null,
+    frameCount: null,
+    detectRate: null,
+    poseModel: null,
+    algoVersion: null,
+    metrics: null,
+    pitchSpeedKmh: null,
+    exitVeloKmh: null,
+    batSpeedKmh: null,
+    outcomeSource: null,
+    note: null,
+    cloud: "local",
+    ...patch,
+  };
+}
+
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+
+test("D1 저장 완료 표시: 클라우드 응답 전에 지운 기록은 되살리지 않음", () => {
+  const sent = rec("a", { rev: "2026-12-20T00:00:01.000Z" });
+  assert.equal(savedCopy(undefined, sent.rev), null);
+});
+
+test("D1 저장 완료 표시: 저장 요청 뒤 기기에서 고친 기록(rev 다름)은 local 유지", () => {
+  const sent = rec("a", { rev: "2026-12-20T00:00:01.000Z", note: "old" });
+  const now = rec("a", { rev: "2026-12-20T00:00:02.000Z", note: "new" });
+  assert.equal(savedCopy(now, sent.rev), null);
+});
+
+test("D1 저장 완료 표시: rev가 같으면 현재 기기 기록을 saved로", () => {
+  const sent = rec("a", { rev: "r1" });
+  const out = savedCopy(rec("a", { rev: "r1" }), sent.rev);
+  assert.equal(out?.cloud, "saved");
+  assert.equal(out?.rev, "r1");
+});
+
+test("D1 되돌리기: 진행 중 클라우드 저장이 끝난 뒤 클라우드 삭제 실행", async () => {
+  const cloud = new Set<string>();
+  const run = serialQueue();
+  // 저장 요청이 서버에 늦게 닿는 상황
+  const save = run(async () => {
+    await tick(20);
+    cloud.add("a");
+  });
+  const del = run(async () => {
+    cloud.delete("a");
+  });
+  await Promise.all([save, del]);
+  assert.equal(cloud.has("a"), false, "삭제 뒤 늦은 저장이 클라우드 행을 남김");
+});
+
+test("D1 순서 큐: 앞 작업이 실패해도 다음 작업 실행", async () => {
+  const run = serialQueue();
+  const first = run(async () => {
+    throw new Error("x");
+  });
+  await assert.rejects(first);
+  assert.equal(await run(async () => 7), 7);
+});
+
+test("D2a 받아 오기 병합: 기기의 미업로드 수정본(cloud local)을 클라우드 구버전으로 덮지 않음", () => {
+  const local = new Map([["a", rec("a", { cloud: "local", note: "기기에서 고침" })]]);
+  const pulled = [rec("a", { cloud: "saved", note: "클라우드 구버전" })];
+  const out = mergePulled(local, pulled, new Set());
+  assert.equal(out.find((r) => r.id === "a"), undefined);
+});
+
+test("D2a 받아 오기 병합: 올라간 기록과 기기에 없는 기록은 클라우드 값으로 채움", () => {
+  const local = new Map([["a", rec("a", { cloud: "saved", note: "x" })]]);
+  const pulled = [rec("a", { cloud: "saved", note: "y" }), rec("b", { cloud: "saved" })];
+  const out = mergePulled(local, pulled, new Set());
+  assert.deepEqual(out.map((r) => [r.id, r.note, r.cloud]), [["a", "y", "saved"], ["b", null, "saved"]]);
+});
+
+test("D2c 받아 오기 병합: 지운 기록(tombstone)은 되살리지 않음", () => {
+  const out = mergePulled(new Map(), [rec("gone", { cloud: "saved" }), rec("b", { cloud: "saved" })], new Set(["gone"]));
+  assert.deepEqual(out.map((r) => r.id), ["b"]);
+});
+
+test("D2b 묶음 업로드: 뒤 묶음이 실패해도 앞 묶음은 saved 표시", async () => {
+  const items = Array.from({ length: 5 }, (_, i) => i);
+  const saved: number[] = [];
+  let call = 0;
+  const res = await pushInBatches(
+    items,
+    2,
+    async () => (++call === 2 ? "fail" : null),
+    async (part) => {
+      saved.push(...part);
+    },
+  );
+  assert.deepEqual(res, { pushed: 2, error: "fail" });
+  assert.deepEqual(saved, [0, 1]);
+});
+
+test("D3 single-flight: 세션 없는 상태에서 동시 호출해도 익명 로그인 1회", async () => {
+  let session: string | null = null;
+  let signIns = 0;
+  const auth = {
+    getSession: async () => session,
+    signIn: async () => {
+      signIns += 1;
+      await tick(10);
+      session = `user-${signIns}`;
+    },
+  };
+  const ensure = singleFlight(async () => {
+    if (await auth.getSession()) return session;
+    await auth.signIn();
+    return session;
+  });
+  const [a, b] = await Promise.all([ensure(), ensure()]);
+  assert.equal(signIns, 1);
+  assert.equal(a, b);
+  // 끝난 뒤 호출은 새로 실행(세션 재확인)
+  await ensure();
+  assert.equal(signIns, 1);
+});
+
+test("D7 single-flight 잠금: 저장 중 연타해도 한 번만 저장", async () => {
+  const saved: string[] = [];
+  const save = singleFlight(async (zone: string) => {
+    await tick(10);
+    saved.push(zone);
+  });
+  await Promise.all([save("in-1"), save("in-1"), save("in-2")]);
+  assert.deepEqual(saved, ["in-1"]);
+  await save("in-3");
+  assert.deepEqual(saved, ["in-1", "in-3"]);
+});

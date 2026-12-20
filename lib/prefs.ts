@@ -52,9 +52,14 @@ export function setPrefs(patch: Partial<LogPrefs>) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
-    // 저장 불가(사생활 보호 모드 등)면 이번 화면에서만 유지
-    raw = null;
+    // 저장 불가(사생활 보호 모드 · 용량 초과)면 이번 화면에서만 유지
+    // raw를 지금 저장된 문자열로 맞춰 둠. 다음 prefsSnapshot이 예전 값을 다시 읽어 덮지 않게 함
     cached = next;
+    try {
+      raw = window.localStorage.getItem(KEY);
+    } catch {
+      // 읽기도 막혔으면 prefsSnapshot이 cached를 그대로 돌려줌
+    }
   }
   for (const l of listeners) l();
 }

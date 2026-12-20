@@ -8,9 +8,10 @@
 hand_speed_mag_max_x는 README 단위가 deg/sec로 적혀 있어 의미가 불분명하므로 싣지 않음.
 
 확인: sweet_spot 궤적(360 Hz)으로 접촉 순간 어택 앵글을 다시 계산해 POI 값과 비교(중앙 절대 오차 ≤ 3°면 통과).
-- 접촉 프레임 앞뒤 중앙 차분은 중앙 오차 6.9°로 미통과. 접촉 순간 공에 맞아 궤적이 꺾이기 때문으로 봄(추론)
-- 접촉 표시 프레임보다 2프레임 앞 1프레임 구간(idx-3 → idx-2) 진행 방향이 POI와 중앙 오차 0.9°로 일치
-  (시점 -12~+4프레임 × 구간 1·3프레임, 18개 조합 중 선택. 시험 기록: check_attack_angle)
+- 접촉 프레임 앞뒤 중앙 차분(idx-2 → idx+2)은 미통과. 접촉 순간 공에 맞아 궤적이 꺾이기 때문으로 봄(추론)
+- 대조 시점은 같은 데이터로 고르고 판정하지 않음: 선수(session) 단위로 A · B 반을 나눠
+  A 반에서 격자(구간 끝 -12~+4프레임, 2프레임 간격 × 구간 길이 1·3프레임 = 18개) 중 중앙 오차가 가장 작은 시점을 고르고,
+  B 반 중앙 절대 오차로 통과 여부를 판정(select_window, split_players). 결과: bat-ref.json check_attack_angle
 - 각도가 접촉 근처에서 프레임당 약 3.5° 바뀜 → 영상 추정에서 임팩트 프레임 1개 오차가 수 도 오차가 됨
 좌표: +x = 홈 → 마운드, +y = 우타석 쪽, +z = 위 (README "Global Coordinate System").
 
@@ -28,6 +29,11 @@ import pandas as pd
 
 MPH_TO_KMH = 1.609344
 GATE_MAE_DEG = 3.0
+# 대조 시점 격자: (구간 끝 프레임 − 접촉 idx, 구간 길이). 끝 -12..+4(2칸 간격) 9개 × 길이 1·3
+WINDOW_GRID = [(end, span) for end in range(-12, 5, 2) for span in (1, 3)]
+
+# 궤적 1개 = (sweet spot xyz 배열, 접촉 시각에 가장 가까운 프레임 번호)
+Track = tuple[np.ndarray, int]
 
 
 def attack_angle(xyz: np.ndarray, start: int, end: int) -> float:
@@ -41,37 +47,102 @@ def attack_angle(xyz: np.ndarray, start: int, end: int) -> float:
     return float(np.degrees(np.arctan2(d[2], np.hypot(d[0], d[1]))))
 
 
-def recompute(raw: Path, ids: set[str]) -> pd.DataFrame:
-    """landmarks.csv에서 sweet spot 궤적만 읽어 접촉 순간 어택 앵글 재계산."""
+def player_of(session_swing: str) -> str:
+    """session_swing("103_1")의 앞부분 = 선수(session)."""
+    return str(session_swing).split("_")[0]
+
+
+def split_players(ids) -> tuple[set[str], set[str]]:
+    """선수 단위 A · B 반. 선수 id를 정렬해 번갈아 나눔(같은 선수 스윙은 한쪽에만)."""
+    players = sorted({player_of(s) for s in ids})
+    a_players = set(players[0::2])
+    a = {str(s) for s in ids if player_of(s) in a_players}
+    return a, {str(s) for s in ids} - a
+
+
+def window_errors(tracks: dict[str, Track], poi: dict[str, float], ids, end: int, span: int) -> np.ndarray:
+    """ids 스윙마다 |구간(idx+end-span → idx+end) 각도 − POI|. 계산 불가(NaN)는 뺌."""
+    err = []
+    for sid in ids:
+        if sid not in tracks or sid not in poi or pd.isna(poi[sid]):
+            continue
+        xyz, idx = tracks[sid]
+        e = abs(attack_angle(xyz, idx + end - span, idx + end) - poi[sid])
+        if not np.isnan(e):
+            err.append(e)
+    return np.array(err)
+
+
+def select_window(tracks: dict[str, Track], poi: dict[str, float], ids) -> dict:
+    """WINDOW_GRID 중 ids 스윙의 중앙 절대 오차가 가장 작은 시점. 같으면 격자 앞쪽."""
+    best = None
+    for end, span in WINDOW_GRID:
+        err = window_errors(tracks, poi, ids, end, span)
+        if not len(err):
+            continue
+        med = float(np.median(err))
+        if best is None or med < best["median_abs_err_deg"]:
+            best = {"end": end, "span": span, "median_abs_err_deg": med, "n": int(len(err))}
+    if best is None:
+        raise ValueError("대조할 스윙이 없음")
+    return best
+
+
+def load_tracks(raw: Path, ids: set[str]) -> dict[str, Track]:
+    """landmarks.csv에서 sweet spot 궤적과 접촉 프레임만 읽음."""
     cols = ["session_swing", "time", "sweet_spot_x", "sweet_spot_y", "sweet_spot_z", "contact_time"]
     lm = pd.read_csv(raw / "landmarks.csv", usecols=cols)
-    out = []
+    out: dict[str, Track] = {}
     for sid, g in lm.groupby("session_swing"):
         if str(sid) not in ids:
             continue
         g = g.sort_values("time")
-        t = g["time"].to_numpy()
         ct = g["contact_time"].iloc[0]
         if pd.isna(ct):
             continue
-        idx = int(np.argmin(np.abs(t - ct)))
-        xyz = g[["sweet_spot_x", "sweet_spot_y", "sweet_spot_z"]].to_numpy()
-        out.append({
-            "session_swing": str(sid),
-            # 접촉 프레임 앞뒤 2프레임 중앙 차분(처음 시도)
-            "aa_central": attack_angle(xyz, idx - 2, idx + 2),
-            # 접촉 2프레임 전 1프레임 구간(POI와 맞춘 시점)
-            "aa_aligned": attack_angle(xyz, idx - 3, idx - 2),
-        })
-    return pd.DataFrame(out)
+        idx = int(np.argmin(np.abs(g["time"].to_numpy() - ct)))
+        out[str(sid)] = (g[["sweet_spot_x", "sweet_spot_y", "sweet_spot_z"]].to_numpy(), idx)
+    return out
 
 
 def kmh(v) -> float | None:
-    return None if pd.isna(v) else round(float(v) * MPH_TO_KMH, 1)
+    # + 0.0: 반올림한 -0.0을 0.0으로(JSON에 -0.0이 나오지 않게)
+    return None if pd.isna(v) else round(float(v) * MPH_TO_KMH, 1) + 0.0
 
 
 def r1(v) -> float | None:
-    return None if pd.isna(v) else round(float(v), 1)
+    return None if pd.isna(v) else round(float(v), 1) + 0.0
+
+
+def r2(v: float) -> float:
+    return round(float(v), 2) + 0.0
+
+
+def check_attack_angle(tracks: dict[str, Track], poi: dict[str, float]) -> dict:
+    """A 반에서 시점을 고르고 B 반에서 판정. 접촉 중앙 차분(처음 시도)도 함께 기록."""
+    ids = sorted(set(tracks) & set(poi))
+    a, b = split_players(ids)
+    sel = select_window(tracks, poi, a)
+    hold = window_errors(tracks, poi, b, sel["end"], sel["span"])
+    central = window_errors(tracks, poi, ids, 2, 4)
+    every = window_errors(tracks, poi, ids, sel["end"], sel["span"])
+    check = {
+        "n": len(every),
+        "median_abs_err_deg_central_at_contact": r2(np.median(central)),
+        "selection": "players split by sorted session id (alternating) into A/B; window picked on A from "
+                     "end offset -12..+4 step 2 x span 1,3 (18 combos); judged on B",
+        "aligned_window": f"frames idx{sel['end'] - sel['span']:+d} -> idx{sel['end']:+d} (idx = frame nearest contact_time)",
+        "players_a": len({player_of(s) for s in a}),
+        "players_b": len({player_of(s) for s in b}),
+        "n_a": sel["n"],
+        "n_b": len(hold),
+        "median_abs_err_deg_a_selected": r2(sel["median_abs_err_deg"]),
+        "median_abs_err_deg_b_holdout": r2(np.median(hold)),
+        "median_abs_err_deg_aligned": r2(np.median(every)),
+        "gate_deg": GATE_MAE_DEG,
+    }
+    check["pass"] = check["median_abs_err_deg_b_holdout"] <= GATE_MAE_DEG
+    return check
 
 
 def main(raw: Path, trials_csv: Path, out: Path) -> None:
@@ -81,21 +152,12 @@ def main(raw: Path, trials_csv: Path, out: Path) -> None:
     trials["session_swing"] = trials["id"].str.removeprefix("swing-")
     df = trials.merge(poi, on="session_swing", how="inner")
 
-    re = recompute(raw, set(df["session_swing"]))
-    chk = df.merge(re, on="session_swing")
-    err_c = (chk["aa_central"] - chk["attack_angle_contact_x"]).abs().dropna()
-    err_a = (chk["aa_aligned"] - chk["attack_angle_contact_x"]).abs().dropna()
-    check = {
-        "n": int(len(err_a)),
-        "median_abs_err_deg_central_at_contact": round(float(err_c.median()), 2),
-        "median_abs_err_deg_aligned": round(float(err_a.median()), 2),
-        "aligned_window": "frames idx-3 -> idx-2 (idx = frame nearest contact_time)",
-        "aligned_selected_from": "offset -12..+4 frames x span 1,3 frames (18 combos)",
-        "gate_deg": GATE_MAE_DEG,
-    }
-    check["pass"] = check["median_abs_err_deg_aligned"] <= GATE_MAE_DEG
-    print(f"attack angle recompute: n={check['n']} median |err| central={check['median_abs_err_deg_central_at_contact']}° "
-          f"aligned={check['median_abs_err_deg_aligned']}° gate≤{GATE_MAE_DEG}° pass={check['pass']}")
+    tracks = load_tracks(raw, set(df["session_swing"]))
+    poi_aa = dict(zip(df["session_swing"], df["attack_angle_contact_x"]))
+    check = check_attack_angle(tracks, poi_aa)
+    print(f"attack angle recompute: n={check['n']} central={check['median_abs_err_deg_central_at_contact']}° "
+          f"window {check['aligned_window']} A={check['median_abs_err_deg_a_selected']}° "
+          f"B(holdout)={check['median_abs_err_deg_b_holdout']}° gate≤{GATE_MAE_DEG}° pass={check['pass']}")
 
     rows = [
         {

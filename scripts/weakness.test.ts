@@ -114,3 +114,56 @@ test("commandMap: 맞힘, 존 밖, 평균 빗나감(칸)", () => {
   assert.equal(c[8].pitches, 0);
   assert.equal(c[8].meanMiss, null);
 });
+
+// 사전값 자르기(0.01 ~ 0.99) 경계. 기준값: record.py estimate()(offset 0) 식, scipy 1.13.1 Beta.sf
+const CLIP = {
+  low600: {
+    n: [67, 67, 67, 67, 66, 66, 66, 67, 67],
+    w: [3, 0, 0, 1, 0, 0, 1, 0, 0],
+    rel: [0.028448275862068967, -0.00603448275862069, -0.00603448275862069, 0.005459770114942529, -0.006007751937984496, -0.006007751937984496, 0.00562015503875969, -0.00603448275862069, -0.00603448275862069],
+    pAbove: [0.9746441766792335, 0.08154761599764568, 0.08154761599764568, 0.5789671513386212, 0.08270440561471773, 0.08270440561471773, 0.5831374265127712, 0.08154761599764568, 0.08154761599764568],
+  },
+  high600: {
+    n: [67, 67, 67, 67, 66, 66, 66, 67, 67],
+    w: [67, 66, 67, 67, 64, 66, 65, 67, 66],
+    rel: [0.0060344827586206184, -0.005459770114942586, 0.0060344827586206184, 0.0060344827586206184, -0.017248062015503884, 0.006007751937984418, -0.005620155038759789, 0.0060344827586206184, -0.005459770114942586],
+    pAbove: [0.918452384002354, 0.4210328486613777, 0.918452384002354, 0.918452384002354, 0.11968666191751538, 0.917295594385282, 0.41686257348722744, 0.918452384002354, 0.4210328486613777],
+  },
+  all60: {
+    n: [8, 7, 6, 7, 8, 6, 6, 6, 6],
+    w: [8, 7, 6, 7, 8, 6, 6, 6, 6],
+    rel: [-0.0071428571428571175, -0.007407407407407418, -0.007692307692307665, -0.007407407407407418, -0.0071428571428571175, -0.007692307692307665, -0.007692307692307665, -0.007692307692307665, -0.007692307692307665],
+    pAbove: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
+};
+
+test("사전값 자르기: m < 0.01, m > 0.99, 헛스윙 = 스윙 경계가 record.py 식과 같음", () => {
+  for (const [name, c] of Object.entries(CLIP)) {
+    const map = estimateCells(ZONE_KEYS, c.n, c.w, "zone");
+    map.cells.forEach((cell, i) => {
+      close(cell.rel, c.rel[i], 1e-6, `${name} rel[${i}]`);
+      close(cell.pAbove, c.pAbove[i], 1e-4, `${name} pAbove[${i}]`);
+    });
+  }
+  const low = estimateCells(ZONE_KEYS, CLIP.low600.n, CLIP.low600.w, "zone");
+  assert.ok(low.mean! < 0.01);
+  assert.equal(low.ready, true);
+  assert.deepEqual(low.cells.filter((c) => c.flag === "weak").map((c) => c.key), ["in-1"]);
+  const high = estimateCells(ZONE_KEYS, CLIP.high600.n, CLIP.high600.w, "zone");
+  assert.ok(high.mean! > 0.99);
+  assert.equal(high.ready, true);
+  assert.deepEqual(high.cells.filter((c) => c.flag === "strong").map((c) => c.key), ["in-5"]);
+  const all = estimateCells(ZONE_KEYS, CLIP.all60.n, CLIP.all60.w, "zone");
+  assert.equal(all.ready, false);
+});
+
+test("헛스윙 5개 미만 또는 맞힌 스윙(스윙 − 헛스윙) 5개 미만이면 지도 표시 안 함", () => {
+  const n50 = [6, 6, 5, 6, 5, 6, 5, 6, 5];
+  const at = (w: number[]) => estimateCells(ZONE_KEYS, n50, w, "zone");
+  assert.equal(at([1, 1, 1, 1, 0, 0, 0, 0, 0]).ready, false, "헛스윙 4개");
+  assert.equal(at([1, 1, 1, 1, 1, 0, 0, 0, 0]).ready, true, "헛스윙 5개");
+  // 맞힌 스윙 4개 / 5개
+  assert.equal(at([5, 5, 5, 5, 4, 6, 5, 6, 5]).ready, false, "맞힌 스윙 4개");
+  assert.equal(at([5, 5, 5, 5, 4, 6, 5, 5, 5]).ready, true, "맞힌 스윙 5개");
+  assert.ok(at([1, 1, 1, 1, 0, 0, 0, 0, 0]).cells.every((c) => c.flag === null));
+});

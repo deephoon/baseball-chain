@@ -7,11 +7,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { prefsServerSnapshot, prefsSnapshot, setPrefs, subscribePrefs, type LogPrefs } from "@/lib/prefs";
 import {
-  deleteCloud,
   newId,
+  recordsError,
   recordsServerSnapshot,
   recordsSnapshot,
-  removeLocal,
+  removeRecord,
   saveCloud,
   subscribeRecords,
   syncCloud,
@@ -21,6 +21,7 @@ import {
   type SessionRecord,
   type Zone,
 } from "@/lib/session";
+import { singleFlight } from "@/lib/sync";
 import ZonePad, { zoneName } from "./ZonePad";
 import { Button, Card, CardHeader, Segmented, cx } from "./ui";
 
@@ -56,6 +57,19 @@ export default function QuickLog() {
   const [intended, setIntended] = useState<Zone | null>(null);
   const [last, setLast] = useState<SessionRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const storeError = useSyncExternalStore(subscribeRecords, recordsError, () => null);
+  // 저장 · 되돌리기 잠금. 진행 중 연타는 새로 실행하지 않음(같은 공 2건 저장 막기)
+  const lock = useRef(singleFlight((job: () => Promise<void>) => job()));
+  const [busy, setBusy] = useState(false);
+  const exclusive = (job: () => Promise<void>) =>
+    void lock.current(async () => {
+      setBusy(true);
+      try {
+        await job();
+      } finally {
+        setBusy(false);
+      }
+    });
 
   // 화면을 열 때 한 번 클라우드와 맞춤(지난번에 못 올린 기록 올리기). 실패해도 기기 기록은 그대로
   useEffect(() => {
@@ -95,36 +109,41 @@ export default function QuickLog() {
       note: null,
       cloud: "local",
     };
+    let stored: SessionRecord;
     try {
-      await upsertLocal(rec);
+      stored = await upsertLocal(rec);
     } catch {
       setError("이 기기에 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.");
       return;
     }
     setError(null);
-    setLast(rec);
+    setLast(stored);
     setRep((n) => n + 1);
     setZone(null);
     setIntended(null);
-    // 클라우드는 뒤에서. 실패한 기록은 다음에 이 화면이나 '내 기록'을 열 때 다시 올림
-    void saveCloud(rec).then((c) => (c.ok ? upsertLocal({ ...rec, cloud: "saved" }) : undefined)).catch(() => {});
+    // 클라우드는 뒤에서(완료 표시는 saveCloud가 기기 기록이 그대로일 때만 함). 실패한 기록은 다음 동기화 때 다시 올림
+    void saveCloud(stored);
   };
 
   const undo = async () => {
     if (!last) return;
-    const saved = recordsSnapshot().find((r) => r.id === last.id);
-    if (saved?.cloud === "saved" && !(await deleteCloud(last.id))) {
-      setError("클라우드 기록을 지우지 못했습니다. 네트워크 확인 후 다시 시도하세요.");
+    try {
+      // 기기에서 먼저 지움. 클라우드는 진행 중 저장이 끝난 뒤 차례로 지움(실패하면 다음 동기화가 다시 지움)
+      await removeRecord(last.id);
+    } catch {
+      setError("이 기기에서 지우지 못했습니다. 브라우저 저장 공간을 확인한 뒤 다시 되돌리기를 누르세요.");
       return;
     }
-    await removeLocal(last.id).catch(() => {});
+    setError(null);
     setLast(null);
     setRep((n) => Math.max(0, n - 1));
   };
 
   const pickPitcher = (z: Zone) => {
-    if (!intended) setIntended(z);
-    else void save({ intendedZone: intended, zone: z, swingResult: null, contactQuality: null });
+    // 노린 칸은 존 안만(존 밖 버튼은 비활성). 제구 지도가 존 안 칸별로만 셈
+    if (!intended) {
+      if (z !== "out") setIntended(z);
+    } else exclusive(() => save({ intendedZone: intended, zone: z, swingResult: null, contactQuality: null }));
   };
 
   return (
@@ -174,10 +193,11 @@ export default function QuickLog() {
                 {last.context?.zone ? zoneName(last.context.zone) : "—"}
                 {last.context?.swingResult ? ` · ${RESULTS.find((r) => r.swing === last.context?.swingResult && r.quality === (last.context?.contactQuality ?? null))?.label ?? ""}` : ""}
               </span>
-              <Button size="sm" onClick={undo}>되돌리기</Button>
+              <Button size="sm" disabled={busy} onClick={() => exclusive(undo)}>되돌리기</Button>
             </div>
           )}
           {error && <p role="alert" className="font-medium text-ink">{error}</p>}
+          {storeError && <p role="alert" className="font-medium text-ink">{storeError}</p>}
         </div>
 
         <div className="flex flex-col gap-3">
@@ -189,11 +209,11 @@ export default function QuickLog() {
                   <button
                     key={r.key}
                     type="button"
-                    disabled={!zone}
-                    onClick={() => zone && void save({ zone, swingResult: r.swing, contactQuality: r.quality, intendedZone: null })}
+                    disabled={!zone || busy}
+                    onClick={() => zone && exclusive(() => save({ zone, swingResult: r.swing, contactQuality: r.quality, intendedZone: null }))}
                     className={cx(
                       "h-12 rounded-lg text-sm font-medium ring-1 ring-inset transition-[background-color,color,transform] duration-150 active:scale-[0.97]",
-                      zone ? "bg-raised text-ink ring-line-strong hover:bg-ink hover:text-canvas" : "cursor-not-allowed bg-canvas/40 text-ink-3 ring-line",
+                      zone && !busy ? "bg-raised text-ink ring-line-strong hover:bg-ink hover:text-canvas" : "cursor-not-allowed bg-canvas/40 text-ink-3 ring-line",
                     )}
                   >
                     {r.label}
@@ -208,6 +228,7 @@ export default function QuickLog() {
                 label={intended ? "실제로 들어간 칸" : "노린 칸"}
                 value={null}
                 onPick={pickPitcher}
+                outDisabled={!intended}
                 mark={(z) => (z === intended ? <span className="text-[11px]">노림</span> : null)}
               />
               <p className="text-[11px] text-ink-3">

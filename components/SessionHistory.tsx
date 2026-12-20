@@ -5,16 +5,16 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
-  deleteCloud,
   recordsError,
   recordsServerSnapshot,
   recordsSnapshot,
-  removeLocal,
+  removeRecord,
   subscribeRecords,
   syncCloud,
   toCsv,
   type SessionRecord,
 } from "@/lib/session";
+import { zoneName } from "./ZonePad";
 import { Badge, Button, Card, CardHeader, EvidenceBadge, Segmented } from "./ui";
 
 type XKey = "pelvisTurn" | "gapTorsoPelvis" | "gapArmTorso" | "footMs" | "sepMaxDeg" | "kneeEventDeg";
@@ -49,6 +49,17 @@ function pearson(xs: number[], ys: number[]): number {
 
 const MOTION_LABEL = { swing: "타격", pitch: "투구" } as const;
 const KIND_LABEL = { ball: "실제 타격", tee: "티 배팅", empty: "빈 스윙" } as const;
+const SWING_LABEL = { take: "지켜봄", whiff: "헛스윙", foul: "파울", in_play: "인플레이" } as const;
+const QUALITY_LABEL = { weak: "약한 타구", medium: "보통 타구", hard: "강한 타구" } as const;
+
+// 칸 · 결과 한 줄. 투수는 "노림 칸 → 들어간 칸"
+function zoneOf(r: SessionRecord): string {
+  const c = r.context;
+  if (!c?.zone) return "—";
+  const where = c.intendedZone ? `노림 ${zoneName(c.intendedZone)} → ${zoneName(c.zone)}` : zoneName(c.zone);
+  const what = c.contactQuality ? QUALITY_LABEL[c.contactQuality] : c.swingResult ? SWING_LABEL[c.swingResult] : null;
+  return what ? `${where} · ${what}` : where;
+}
 
 export default function SessionHistory() {
   const list = useSyncExternalStore(subscribeRecords, recordsSnapshot, recordsServerSnapshot);
@@ -57,8 +68,9 @@ export default function SessionHistory() {
   const [xKey, setXKey] = useState<XKey>("pelvisTurn");
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [syncNote, setSyncNote] = useState<string | null>(null);
-  // 영상 지표 점그림·표는 영상 기록만. 손 기록은 존 지도에서 씀
-  const rows = useMemo(() => list.filter((r) => r.motion === motion && r.metrics !== null), [list, motion]);
+  // 표는 영상 기록 · 손 기록 모두(보고 지울 수 있게). 점그림은 영상 지표가 있는 기록만
+  const rows = useMemo(() => list.filter((r) => r.motion === motion), [list, motion]);
+  const videoRows = useMemo(() => rows.filter((r) => r.metrics !== null), [rows]);
 
   // 화면을 열 때 한 번 클라우드와 맞춤(못 올린 기록 올리기 + 같은 기기 계정의 기록 받아 오기)
   useEffect(() => {
@@ -89,20 +101,17 @@ export default function SessionHistory() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
+  // 기기에서 먼저 지움. 클라우드는 뒤에서 지우고, 실패하면 다음 동기화 때 다시 지움
   const remove = async (r: SessionRecord) => {
-    if (r.cloud === "saved" && !(await deleteCloud(r.id))) {
-      setDeleteError(`${r.recordedOn} 기록을 클라우드에서 지우지 못함 · 네트워크 확인 후 다시 시도`);
-      return;
-    }
     setDeleteError(null);
-    await removeLocal(r.id).catch(() => setDeleteError(`${r.recordedOn} 기록을 이 기기에서 지우지 못함`));
+    await removeRecord(r.id).catch(() => setDeleteError(`${r.recordedOn} 기록을 이 기기에서 지우지 못했습니다. 다시 시도하세요.`));
   };
 
   return (
     <Card as="section">
       <CardHeader
         title="내 기록"
-        hint="이 기기에 저장한 진단 기록입니다. CSV로 내려받아 다른 기록과 합칠 수 있습니다."
+        hint="이 기기에 저장한 진단 기록과 빠른 기록(손 기록)입니다. 점그림은 영상 기록만 씁니다. CSV로 내려받아 다른 기록과 합칠 수 있습니다."
         right={
           <div className="flex items-center gap-2">
             <Segmented label="동작" value={motion} onChange={setMotion} options={[{ value: "swing", label: "타격" }, { value: "pitch", label: "투구" }]} />
@@ -117,13 +126,14 @@ export default function SessionHistory() {
       )}
       {syncNote && <p className="mx-4 mt-3 text-xs text-ink-3 md:mx-5">클라우드와 맞추지 못함 · {syncNote} 기기 기록은 그대로 남아 있습니다.</p>}
       <div className="grid gap-5 px-4 pb-4 pt-4 md:px-5 md:pb-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Relation rows={rows} xKey={xKey} setXKey={setXKey} />
+        <Relation rows={videoRows} xKey={xKey} setXKey={setXKey} />
         <div className="max-h-80 overflow-auto rounded-lg ring-1 ring-inset ring-line">
           <table className="w-full text-left text-xs">
             <thead className="sticky top-0 bg-surface text-ink-3">
               <tr>
                 <th className="px-3 py-2 font-medium">날짜</th>
                 <th className="px-3 py-2 font-medium">이름</th>
+                <th className="px-3 py-2 font-medium">칸 · 결과</th>
                 <th className="px-3 py-2 text-right font-medium">착지→손</th>
                 <th className="px-3 py-2 text-right font-medium">결과(km/h)</th>
                 <th className="px-3 py-2" />
@@ -132,7 +142,7 @@ export default function SessionHistory() {
             <tbody>
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-3 py-4 text-ink-3">{MOTION_LABEL[motion]} 기록이 없습니다.</td>
+                  <td colSpan={6} className="px-3 py-4 text-ink-3">{MOTION_LABEL[motion]} 기록이 없습니다.</td>
                 </tr>
               )}
               {rows.map((r) => {
@@ -141,10 +151,11 @@ export default function SessionHistory() {
                   <tr key={r.id} className="border-t border-line text-ink-2">
                     <td className="whitespace-nowrap px-3 py-2 tabular-nums">{r.recordedOn}</td>
                     <td className="px-3 py-2">
-                      {r.label ?? "—"}
-                      {r.swingKind && <span className="ml-1 text-ink-3">· {KIND_LABEL[r.swingKind]}</span>}
+                      {r.source === "manual" ? <span className="text-ink-3">손 기록</span> : (r.label ?? "—")}
+                      {r.source !== "manual" && r.swingKind && <span className="ml-1 text-ink-3">· {KIND_LABEL[r.swingKind]}</span>}
                       {r.poseModel?.includes("motionbert") && <Badge tone="violet" className="ml-1">3D 보정</Badge>}
                     </td>
+                    <td className="px-3 py-2">{zoneOf(r)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{r.metrics?.footMs == null ? "—" : `${Math.round(-r.metrics.footMs)} ms`}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{o ? `${o.label} ${o.v}` : "—"}</td>
                     <td className="px-3 py-2 text-right">

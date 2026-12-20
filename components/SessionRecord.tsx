@@ -142,14 +142,15 @@ export default function SessionRecord({
       cloud: "local",
     };
     // 기기 저장이 실패하면 클라우드로만 보내지 않음(기기 기록이 기준)
+    let stored: Rec;
     try {
-      await upsertLocal(rec);
+      stored = await upsertLocal(rec);
     } catch {
       setStatus({ kind: "failed" });
       return;
     }
-    const c = await saveCloud(rec);
-    if (c.ok) await upsertLocal({ ...rec, cloud: "saved" }).catch(() => {});
+    // 완료 표시(saved)는 saveCloud가 기기 기록이 그대로일 때만 함. 저장 중 '내 기록'에서 지우면 되살리지 않음
+    const c = await saveCloud(stored);
     setStatus(c.ok ? { kind: "saved", cloud: true } : { kind: "saved", cloud: false, reason: c.reason });
   };
 

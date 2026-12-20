@@ -6,6 +6,7 @@
 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { pathSpeedRatios, type PathSample } from "@/lib/swingpath";
 import { frameAtTime, jointAt, series, type Trial } from "@/lib/trial";
 
 const BEFORE_MS = -250;
@@ -25,26 +26,22 @@ type Path = { tube: THREE.TubeGeometry; contact: THREE.Vector3 | null };
 function buildPath(trial: Trial): Path | null {
   const t = series(trial, "t_ms");
   if (!t || !trial.header.joints.bat_sweet_spot) return null;
-  const pts: THREE.Vector3[] = [];
+  const samples: PathSample[] = [];
   for (let f = 0; f < t.length; f++) {
     if (t[f] < BEFORE_MS || t[f] > AFTER_MS) continue;
     const p = jointAt(trial, f, "bat_sweet_spot");
     // 가려진 프레임은 건너뜀(짧은 결측은 곡선이 이어 줌)
-    if (p) pts.push(new THREE.Vector3(...p));
+    if (p) samples.push({ frame: f, p: [p[0], p[1], p[2]] });
   }
-  if (pts.length < 4) return null;
-  const hz = trial.header.sample_hz;
-  const speed = pts.map((p, i) => (i === 0 ? 0 : p.distanceTo(pts[i - 1]) * hz));
-  speed[0] = speed[1];
-  const max = Math.max(...speed) || 1;
-  const curve = new THREE.CatmullRomCurve3(pts);
-  const segs = pts.length - 1;
+  const path = pathSpeedRatios(samples, trial.header.sample_hz);
+  if (!path) return null;
+  const { curve, segs, ratio } = path;
   const tube = new THREE.TubeGeometry(curve, segs, RADIUS, RADIAL, false);
-  // 관 꼭짓점은 고리(segs + 1개) × 둘레(RADIAL + 1개) 순서
+  // 관 꼭짓점은 고리(segs + 1개) × 둘레(RADIAL + 1개) 순서. 고리 색은 그 자리 속력(lib/swingpath.ts)
   const colors = new Float32Array((segs + 1) * (RADIAL + 1) * 3);
   const c = new THREE.Color();
   for (let i = 0; i <= segs; i++) {
-    speedColor(speed[Math.min(i, speed.length - 1)] / max, c);
+    speedColor(ratio[i], c);
     for (let j = 0; j <= RADIAL; j++) c.toArray(colors, (i * (RADIAL + 1) + j) * 3);
   }
   tube.setAttribute("color", new THREE.BufferAttribute(colors, 3));
