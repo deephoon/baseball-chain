@@ -21,7 +21,7 @@ import {
   type SessionRecord,
   type Zone,
 } from "@/lib/session";
-import { afterSave, afterUndo, withRole, type Run } from "@/lib/quicklog";
+import { afterSave, afterUndo, choose, withRole, type Run } from "@/lib/quicklog";
 import { singleFlight } from "@/lib/sync";
 import ZonePad, { zoneName } from "./ZonePad";
 import { Button, Card, CardHeader, Segmented, cx } from "./ui";
@@ -51,15 +51,13 @@ const SETTING_OPTS: { value: LogPrefs["setting"]; label: string }[] = [
 export default function QuickLog() {
   const prefs = useSyncExternalStore(subscribePrefs, prefsSnapshot, prefsServerSnapshot);
   const records = useSyncExternalStore(subscribeRecords, recordsSnapshot, recordsServerSnapshot);
-  // 묶음 상태(lib/quicklog.ts). 역할이 바뀌면(이 화면 · 다른 탭) 새 묶음: 묶음 id · 순서 · 되돌리기 대상 새로 시작
-  const [run, setRun] = useState<Run<SessionRecord>>({ role: prefs.role, n: 0, count: 0, last: null });
-  const [zone, setZone] = useState<Zone | null>(null);
-  const [intended, setIntended] = useState<Zone | null>(null);
-  if (run.role !== prefs.role) {
-    setRun(withRole(run, prefs.role));
-    setZone(null);
-    setIntended(null);
-  }
+  // 묶음 상태(lib/quicklog.ts). 역할이 바뀌면(이 화면 · 다른 탭) 새 묶음: 묶음 id · 순서 · 되돌리기 대상 · 고른 칸 새로 시작
+  // 고른 칸(zone · intended)도 묶음 상태에 둠. 저장 완료는 묶음 번호 · 선택 횟수가 그대로일 때만 칸을 비움
+  const [run, setRun] = useState<Run<SessionRecord, Zone>>({ role: prefs.role, n: 0, count: 0, last: null, zone: null, intended: null, sel: 0 });
+  if (run.role !== prefs.role) setRun(withRole(run, prefs.role));
+  const { zone, intended } = run;
+  const setZone = (z: Zone) => setRun((r) => choose(r, { zone: z }));
+  const setIntended = (z: Zone | null) => setRun((r) => choose(r, { intended: z }));
   // 묶음 id는 첫 저장 때 만듦(렌더 중 난수 생성은 사전 렌더와 충돌). 묶음 번호가 바뀌면 새 id
   const captureRef = useRef<{ n: number; id: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,9 +75,16 @@ export default function QuickLog() {
       }
     });
 
-  // 화면을 열 때 한 번 클라우드와 맞춤(지난번에 못 올린 기록 올리기). 실패해도 기기 기록은 그대로
+  // 화면을 열 때 한 번 클라우드와 맞춤(지난번에 못 올린 기록 올리기). 실패해도 기기 기록은 그대로, 사유는 화면에 표시
+  const [syncNote, setSyncNote] = useState<string | null>(null);
   useEffect(() => {
-    void syncCloud();
+    let alive = true;
+    void syncCloud().then((s) => {
+      if (alive && !s.ok) setSyncNote(s.reason);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const batter = prefs.role === "batter";
@@ -88,7 +93,7 @@ export default function QuickLog() {
   const todayCount = records.filter((r) => r.source === "manual" && r.motion === motion && r.recordedOn === today()).length;
 
   const save = async (ctx: Omit<PitchContext, "setting" | "pitchType">) => {
-    const n = run.n;
+    const { n, sel } = run;
     if (captureRef.current?.n !== n) captureRef.current = { n, id: newId() };
     const captureId = captureRef.current.id;
     const rec: SessionRecord = {
@@ -125,9 +130,7 @@ export default function QuickLog() {
       return;
     }
     setError(null);
-    setRun((r) => afterSave(r, n, stored));
-    setZone(null);
-    setIntended(null);
+    setRun((r) => afterSave(r, n, stored, sel));
     // 클라우드는 뒤에서(완료 표시는 saveCloud가 기기 기록이 그대로일 때만 함). 실패한 기록은 다음 동기화 때 다시 올림
     void saveCloud(stored);
   };
@@ -201,6 +204,7 @@ export default function QuickLog() {
           )}
           {error && <p role="alert" className="font-medium text-ink">{error}</p>}
           {storeError && <p role="alert" className="font-medium text-ink">{storeError}</p>}
+          {syncNote && <p>클라우드와 맞추지 못함 · {syncNote} 기기 기록은 그대로 남아 있습니다.</p>}
         </div>
 
         <div className="flex flex-col gap-3">
