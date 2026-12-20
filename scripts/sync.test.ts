@@ -105,13 +105,20 @@ test("D2b 묶음 업로드: 뒤 묶음이 실패해도 앞 묶음은 saved 표�
   const res = await pushInBatches(
     items,
     2,
-    async () => (++call === 2 ? "fail" : null),
+    async (part) => (++call === 2 ? { error: "fail", sent: 0 } : { error: null, sent: part.length }),
     async (part) => {
       saved.push(...part);
     },
   );
   assert.deepEqual(res, { pushed: 2, error: "fail" });
   assert.deepEqual(saved, [0, 1]);
+});
+
+test("G4 묶음 업로드: pushed는 실제로 올린 개수(업로드 직전 지워 건너뛴 기록 제외)", async () => {
+  const items = Array.from({ length: 5 }, (_, i) => i);
+  // 묶음마다 1개씩 지워져 건너뜀(마지막 묶음 1개는 통째로 건너뜀)
+  const res = await pushInBatches(items, 2, async (part) => ({ error: null, sent: part.length - 1 }), async () => {});
+  assert.deepEqual(res, { pushed: 2, error: null });
 });
 
 test("D3 single-flight: 세션 없는 상태에서 동시 호출해도 익명 로그인 1회", async () => {

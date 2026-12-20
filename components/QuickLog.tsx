@@ -86,6 +86,15 @@ export default function QuickLog() {
       alive = false;
     };
   }, []);
+  // 마지막 클라우드 저장 실패 사유(성공 · 지운 기록 건너뜀이면 지움). 화면을 닫은 뒤 도착한 결과는 버림
+  const [cloudNote, setCloudNote] = useState<string | null>(null);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const batter = prefs.role === "batter";
   const last = run.last;
@@ -132,7 +141,10 @@ export default function QuickLog() {
     setError(null);
     setRun((r) => afterSave(r, n, stored, sel));
     // 클라우드는 뒤에서(완료 표시는 saveCloud가 기기 기록이 그대로일 때만 함). 실패한 기록은 다음 동기화 때 다시 올림
-    void saveCloud(stored);
+    // 저장은 차례로 끝나므로 마지막에 도착한 결과가 마지막 저장의 결과
+    void saveCloud(stored).then((c) => {
+      if (mounted.current) setCloudNote(c.ok ? null : c.reason);
+    });
   };
 
   const undo = async () => {
@@ -205,6 +217,7 @@ export default function QuickLog() {
           {error && <p role="alert" className="font-medium text-ink">{error}</p>}
           {storeError && <p role="alert" className="font-medium text-ink">{storeError}</p>}
           {syncNote && <p>클라우드와 맞추지 못함 · {syncNote} 기기 기록은 그대로 남아 있습니다.</p>}
+          {cloudNote && <p>클라우드에 올리지 못함 · {cloudNote} 기기 기록은 그대로 남아 있고, 다음 동기화 때 다시 올립니다.</p>}
         </div>
 
         <div className="flex flex-col gap-3">

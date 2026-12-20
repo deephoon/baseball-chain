@@ -40,7 +40,7 @@ type Unit = "kmh" | "mph";
 type Status =
   | { kind: "idle" }
   | { kind: "saving" }
-  | { kind: "saved"; cloud: boolean; reason?: string }
+  | { kind: "saved"; cloud: boolean; reason?: string; deleted?: boolean }
   | { kind: "failed" };
 
 const SOURCE_LABEL: Record<OutcomeSource, string> = {
@@ -149,9 +149,11 @@ export default function SessionRecord({
       setStatus({ kind: "failed" });
       return;
     }
-    // 완료 표시(saved)는 saveCloud가 기기 기록이 그대로일 때만 함. 저장 중 '내 기록'에서 지우면 되살리지 않음
+    // 완료 표시(saved)는 saveCloud가 기기 기록이 그대로일 때만 함. 저장 중 '내 기록'에서 지우면 되살리지 않고 건너뜀(skipped)
     const c = await saveCloud(stored);
-    setStatus(c.ok ? { kind: "saved", cloud: true } : { kind: "saved", cloud: false, reason: c.reason });
+    setStatus(
+      !c.ok ? { kind: "saved", cloud: false, reason: c.reason } : c.skipped ? { kind: "saved", cloud: false, deleted: true } : { kind: "saved", cloud: true },
+    );
   };
 
   const unitLabel = unit === "kmh" ? "km/h" : "mph";
@@ -241,6 +243,8 @@ export default function SessionRecord({
           {status.kind === "saved" &&
             (status.cloud ? (
               <span className="text-ink">저장 완료 · 이 기기와 클라우드</span>
+            ) : status.deleted ? (
+              <span>저장하는 동안 지운 기록이라 클라우드에 올리지 않았습니다.</span>
             ) : (
               <span>
                 <span className="font-medium text-ink">이 기기에만 저장</span> {status.reason}
