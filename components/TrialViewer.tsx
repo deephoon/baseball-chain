@@ -59,6 +59,11 @@ const TrialScene = dynamic(() => import("./TrialScene"), {
   ssr: false,
   loading: () => <StageSkeleton />,
 });
+// 코칭 패널: 무대 아래라 따로 나눠 불러옴(첫 화면 번들에서 뺌). 자료는 패널이 직접 읽음
+const CoachPanel = dynamic(() => import("./coach/CoachPanel"), {
+  ssr: false,
+  loading: () => <Skeleton className="h-64 w-full rounded-card" />,
+});
 // 재생 중 Player가 다시 그려져도 3D 장면은 props가 같으면 그대로 둠
 const Scene = memo(TrialScene);
 const Bat = memo(BatPanel);
@@ -718,7 +723,8 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
         />
       )}
 
-      {/* COACH_SLOT */}
+      <CoachPanel trial={trial} motion={motion} currentMs={nowMs} onSeek={onSeek} />
+
 
       {row && <TimingSection row={row} unit={unit} zeroLabel={zero} peerMedian={compare.peerMedian} cohortLabel={cohortText} bRow={bRow} />}
       {row && <MetricTable rows={metrics} unit={unit} aId={row.id} bId={bRow?.id ?? null} />}
