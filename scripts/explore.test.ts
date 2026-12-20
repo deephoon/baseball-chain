@@ -283,3 +283,49 @@ test("H3 Explore: draft가 살아 있지 않으면 검색 타이머를 취소함
   const view = readFileSync(new URL("../components/Explore.tsx", import.meta.url), "utf8");
   assert.match(view, /if \(!searchTimerAlive\(draft, url\.q, addr\)\) window\.clearTimeout\(timer\.current\)/);
 });
+
+// ---------- 되살린 시험(e94347e에서 실수로 빠짐) ----------
+
+test("쪽 나누기: 쪽당 12줄, 범위 밖 쪽은 끝 쪽으로", () => {
+  const xs = Array.from({ length: 30 }, (_, i) => i);
+  assert.deepEqual(paginate(xs, 1).items, xs.slice(0, 12));
+  const last = paginate(xs, 99);
+  assert.equal(last.page, 3);
+  assert.deepEqual(last.items, [24, 25, 26, 27, 28, 29]);
+  assert.equal(paginate([], 4).pages, 1);
+});
+
+test("실데이터: 투구 411구 KPI(정상 연쇄 351건 = 85%), 순서 역전만 = 60건", () => {
+  const pitch = filterRows(ROWS, { ...DEFAULT_STATE }, false);
+  const k = exploreKpis(pitch);
+  assert.equal(k.n, 411);
+  assert.equal(k.inOrder.count, 351);
+  assert.equal(k.inOrder.pct, 85);
+  assert.equal(k.levelCounts.reduce((a, b) => a + b, 0), 411);
+  assert.equal(k.speed!.bins.reduce((a, b) => a + b, 0), 411);
+  assert.equal(filterRows(ROWS, { ...DEFAULT_STATE, broken: true }, false).length, 60);
+  assert.equal(filterRows(ROWS, { ...DEFAULT_STATE, mode: "swing", broken: true }, false).length, 677 - 122);
+});
+
+test("빈 결과 안내: 지금 조건을 현장 어휘로 요약", () => {
+  const s: ExploreState = { ...DEFAULT_STATE, hand: "L", level: "milb", bucket: "0", broken: true };
+  assert.equal(filterSummary(s, "kmh"), "좌투 · 마이너 · 130 km/h 미만 · 순서 역전만");
+  assert.equal(filterSummary({ ...s, mode: "swing", bucket: "4", broken: false }, "mph"), "좌타 · 마이너 · 99+ mph");
+});
+
+test("Q 3D 열기 판별: Storage 없으면(샘플 전용) 앱 내장 샘플만 열림. /explore · 비슷한 선수 · 영상 진단 링크가 같은 함수", async () => {
+  const trial = (await import("../lib/trial.ts")) as unknown as { canOpenTrial?: (id: string, storage?: boolean) => boolean; SAMPLE_TRIALS: { id: string }[] };
+  assert.equal(typeof trial.canOpenTrial, "function");
+  const can = trial.canOpenTrial!;
+  assert.equal(can("pitch-1031_2", false), true);
+  assert.equal(can("pitch-2935_2", false), false);
+  assert.equal(can("pitch-2935_2", true), true);
+  const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  // 화면 연결: 열 수 없으면 링크 대신 "3D 없음" 글자
+  for (const f of ["components/Explore.tsx", "components/coach/PeerList.tsx", "components/VideoDiagnosis.tsx"]) {
+    const s = src(f);
+    assert.match(s, /canOpenTrial\(/, f);
+    assert.match(s, /3D 없음/, f);
+  }
+  assert.ok(!src("app/explore/page.tsx").includes("openable="), "판별 목록을 페이지에서 따로 만들지 않음");
+});
