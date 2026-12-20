@@ -105,6 +105,9 @@ export function rangeBarLayout(val: number, st: Stats, width = 230, valB: number
 
 // ---------- 열지도 6단 램프(딥 크림슨 → 레드 → 엠버 골드) ----------
 
+// 열지도 칸 최소 표본. 이보다 적으면 값을 숨기고 "표본 부족"으로 비활성
+export const MIN_HEAT_SAMPLE = 5;
+
 export const HM_RAMP = [
   { bg: "#230d12", fg: "#f0f0f5" },
   { bg: "#4b121c", fg: "#f0f0f5" },

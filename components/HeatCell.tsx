@@ -1,11 +1,12 @@
 // 열지도 칸: 값 + 표본 수. 표본 5건 미만은 빗금 · 비활성("표본 부족"), 주의 구간은 코랄 테두리
-// 누르면 해당 리그 · 구간 목록으로 이동(href)
+// 누르면 해당 리그 · 구간 목록으로 이동(href). onClick은 이동 전 알림 등에 씀
 
 import Link from "next/link";
-import { HM_RAMP } from "@/lib/viz";
+import type { MouseEventHandler, ReactNode } from "react";
+import { HM_RAMP, MIN_HEAT_SAMPLE } from "@/lib/viz";
 import { cx } from "./ui";
 
-export const MIN_HEAT_SAMPLE = 5;
+export { MIN_HEAT_SAMPLE };
 
 export default function HeatCell({
   value,
@@ -14,13 +15,15 @@ export default function HeatCell({
   warn = false,
   title,
   href,
+  onClick,
 }: {
-  value: string; // 단위 포함 표시값(예 "85%")
+  value: ReactNode; // 단위 포함 표시값(예 "85%")
   n: number;
   ramp: number; // heatRampIndex 결과 0~5
   warn?: boolean;
   title: string;
   href: string;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
 }) {
   if (n < MIN_HEAT_SAMPLE) {
     return (
@@ -32,8 +35,8 @@ export default function HeatCell({
   }
   const c = HM_RAMP[ramp];
   return (
-    <Link href={href} className={cx("hm-cell", warn && "hm-warn")} style={{ background: c.bg, color: c.fg }} title={title}>
-      <span className="font-mono text-base font-bold tabular-nums">{value}</span>
+    <Link href={href} onClick={onClick} className={cx("hm-cell", warn && "hm-warn")} style={{ background: c.bg, color: c.fg }} title={title}>
+      <span className="hm-value font-mono font-bold tabular-nums">{value}</span>
       <span className="font-mono text-[11px] tabular-nums opacity-[0.84]">{n}건</span>
     </Link>
   );

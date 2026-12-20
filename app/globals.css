@@ -912,6 +912,48 @@ body {
   .hm-cell.hm-warn {
     box-shadow: inset 0 0 0 2px var(--range-out);
   }
+  .hm-value {
+    font-size: 16px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  /* 열지도 표: 첫 열 리그 이름 108px + 구간 5칸. 칸 사이 6px(시안 .hm-grid와 같은 배치)
+     바깥 여백(border-spacing)만큼 감싸개를 넓혀 칸 끝이 카드 내용 끝과 맞게 함 */
+  .hm-wrap {
+    margin: -6px;
+    overflow-x: auto;
+  }
+  .hm-table {
+    width: 100%;
+    min-width: 520px;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 6px;
+  }
+  .hm-table th {
+    font-weight: 400;
+  }
+  .hm-table col.hm-head {
+    width: 108px;
+  }
+
+  /* ---------- 연쇄 단계(퍼널) 행 ---------- */
+  .funnel-row {
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr) 128px;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+  }
+  .funnel-row + .funnel-row {
+    border-top: 1px solid var(--border-subtle);
+  }
+  .funnel-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 6px;
+    transition: width 320ms var(--ease-out);
+  }
 
   /* ---------- 부위별 최고 속도 시점 행 ---------- */
   .timing-row {
@@ -1119,6 +1161,28 @@ body {
     }
     .hm-cell {
       height: 52px;
+    }
+    .hm-value {
+      font-size: 13px;
+      line-height: 16px;
+    }
+    .hm-wrap {
+      margin: -4px;
+    }
+    .hm-table {
+      min-width: 0;
+      border-spacing: 4px;
+    }
+    .hm-table col.hm-head {
+      width: 74px;
+    }
+    .funnel-row {
+      grid-template-columns: minmax(0, 1fr) 88px;
+      gap: 8px 12px;
+    }
+    .funnel-row .funnel-bar-cell {
+      grid-column: 1 / -1;
+      order: 3;
     }
     .timing-row {
       grid-template-columns: minmax(0, 1fr);

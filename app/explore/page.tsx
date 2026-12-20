@@ -1,55 +1,58 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import Explore from "@/components/Explore";
-import { Badge, ButtonLink, Card, Container, Eyebrow } from "@/components/ui";
+import { Container, LoadingState, Skeleton } from "@/components/ui";
 import { getCatalog } from "@/lib/catalog";
+import { toExploreRows } from "@/lib/explore";
+import { OBP } from "@/lib/obp-data";
 import { SAMPLE_TRIALS } from "@/lib/trial";
 
-export const metadata: Metadata = { title: "기록 찾기 · Baseball Chain" };
+export const metadata: Metadata = { title: "동작 탐색 · Baseball Chain" };
 
-async function Catalog() {
+// 목록 = OBP 기준표(chain-ref + bat-ref) + Supabase 카탈로그 선수 번호
+// 카탈로그를 못 읽으면 기준표만으로 목록을 보이고, 3D는 앱에 든 샘플(또는 Storage 연결 시 전부)만 열림
+async function ExploreData() {
+  // 화면 상태가 주소(useSearchParams)에 있으므로 요청 때 그 주소로 서버 렌더(빌드 때는 아래 대기 화면만)
+  await connection();
   const c = await getCatalog();
-  if (!c.ok) {
-    return (
-      <Card className="flex flex-col items-start gap-4 border-amber-500/30 bg-amber-500/[0.04] p-5 md:p-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="amber">연결 안내</Badge>
-          <p className="text-base font-semibold text-ink">기록 목록을 불러오지 못했습니다.</p>
-        </div>
-        <p className="text-sm leading-relaxed text-ink-2">
-          {c.reason} 아래 내장 샘플 기록은 바로 열어 볼 수 있습니다.
-        </p>
-        <div className="flex flex-wrap gap-2.5 pt-1">
-          {SAMPLE_TRIALS.map((s, i) => (
-            <ButtonLink
-              key={s.id}
-              href={`/trial/${s.id}`}
-              variant={i === 0 ? "primary" : "secondary"}
-              size="sm"
-            >
-              {s.label} →
-            </ButtonLink>
-          ))}
-        </div>
-      </Card>
-    );
-  }
-  return <Explore rows={c.rows} />;
+  const rows = toExploreRows(OBP, c.ok ? c.rows : null);
+  const storage = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
+  return (
+    <Explore
+      rows={rows}
+      athletesKnown={c.ok}
+      openable={c.ok || storage ? null : SAMPLE_TRIALS.map((s) => s.id)}
+      fallback={c.ok ? null : { reason: c.reason, samples: SAMPLE_TRIALS.map((s) => ({ id: s.id, label: s.label })) }}
+    />
+  );
 }
 
-function Skeleton() {
+// 대기 화면: 머리 글은 그대로, 나머지는 같은 자리 스켈레톤(내용이 들어와도 화면이 덜 흔들리게)
+function ExploreSkeleton() {
   return (
-    <div className="flex flex-col gap-5" aria-busy="true" aria-label="목록을 불러오는 중">
-      <div className="flex gap-2">
-        {[0, 1].map((i) => (
-          <div key={i} className="h-10 w-32 animate-pulse rounded-full bg-raised sm:h-9" />
+    <div className="flex flex-col gap-5" aria-busy="true">
+      <div>
+        <p className="text-eyebrow text-ink-3">01 · 실측 모션캡처 데이터베이스</p>
+        <h1 className="mt-3 text-h1 text-ink">동작 탐색</h1>
+        <p className="mt-1 text-ink-2">리그와 투구 손으로 좁혀 보고, 궁금한 투구를 골라 동일 구속대나 다른 선수와 비교해 보세요.</p>
+      </div>
+      <div className="card flex flex-wrap gap-2 px-3.5 py-3">
+        {[64, 52, 52, 72, 64, 96, 88].map((w, i) => (
+          <Skeleton key={i} className="h-7 rounded-full" style={{ width: w }} />
         ))}
       </div>
-      <div className="h-16 animate-pulse rounded-card bg-raised" />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="h-36 animate-pulse rounded-card bg-raised" />
+      <div className="grid grid-cols-4 gap-4 max-desktop:grid-cols-2 max-tablet:grid-cols-1">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="card card-p flex h-[136px] flex-col gap-3">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-8 w-20" />
+            <Skeleton className="h-3 w-40" />
+          </div>
         ))}
+      </div>
+      <div className="card p-4">
+        <LoadingState />
       </div>
     </div>
   );
@@ -58,16 +61,9 @@ function Skeleton() {
 export default function ExplorePage() {
   return (
     <main>
-      <Container className="flex flex-col gap-8 py-10 md:py-14">
-        <div>
-          <Eyebrow>탐색</Eyebrow>
-          <h1 className="mt-3 text-title font-semibold text-ink md:text-[2.25rem]">기록 찾기</h1>
-          <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-2">
-            투구와 타격 기록을 고릅니다. 카드를 누르면 3D로 힘의 흐름을 봅니다.
-          </p>
-        </div>
-        <Suspense fallback={<Skeleton />}>
-          <Catalog />
+      <Container className="flex flex-col gap-5 pt-7 pb-20">
+        <Suspense fallback={<ExploreSkeleton />}>
+          <ExploreData />
         </Suspense>
       </Container>
     </main>
