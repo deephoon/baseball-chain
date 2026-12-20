@@ -95,8 +95,9 @@ export function TimingAxis({ motion }: { motion: ChainMotion }) {
     <div className="timing-row" aria-hidden="true">
       <span className="hide-mobile" />
       <div className="relative h-4 font-mono text-sup tabular-nums text-ink-3">
+        {/* 760px 아래: 가운데 눈금 숨김(좁은 폭에서 눈금끼리 · "0 ms" 라벨과 겹침). 첫 눈금 · 0 ms만 남김 */}
         {ticks.map((t, i) => (
-          <span key={t} className={i === 0 ? "absolute" : "absolute -translate-x-1/2"} style={{ left: pct(timingX(t, motion)) }}>
+          <span key={t} className={i === 0 ? "absolute" : "absolute -translate-x-1/2 max-tablet:hidden"} style={{ left: pct(timingX(t, motion)) }}>
             {t} ms
           </span>
         ))}
