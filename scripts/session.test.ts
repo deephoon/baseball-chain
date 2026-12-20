@@ -887,16 +887,16 @@ test("A1 가드: 옮기기(IndexedDB 쓰기)가 실패하면 예전 키를 지�
 
 const CHECK_REASON = "클라우드가 받지 않는 값이 있어 그 기록은 올리지 못했습니다(값 확인 필요).";
 
-test("A2 재현: check · RLS 위반 행이 있어도 같은 묶음 · 뒤 묶음의 정상 기록은 올라가고, 거부된 행만 기기에 local로 남음(사유 = 첫 거부)", { timeout: 60_000 }, async () => {
+test("A2 재현: 값 위반(check · not null) 행이 있어도 같은 묶음 · 뒤 묶음의 정상 기록은 올라가고, 거부된 행만 기기에 local로 남음(사유 = 첫 거부)", { timeout: 60_000 }, async () => {
   device();
   const c = fakeCloud();
   const m = await open(null);
   for (let i = 0; i < 250; i++) await m.upsertLocal(rec(`b-${String(i).padStart(3, "0")}`));
   m.setCloudClientForTest(c.sb as never);
-  // 첫 묶음(0~199)에 check 위반 1행, 둘째 묶음(200~249)에 RLS 위반 1행
+  // 첫 묶음(0~199)에 check 위반 1행, 둘째 묶음(200~249)에 not null 위반 1행
   const check = { message: 'new row for relation "video_sessions" violates check constraint "video_sessions_rep_index_check"', code: "23514" };
-  const rls = { message: 'new row violates row-level security policy for table "video_sessions"', code: "42501" };
-  c.hooks.upsert = async (list) => (list.some((r) => r.id === "b-005") ? check : list.some((r) => r.id === "b-210") ? rls : null);
+  const notNull = { message: 'null value in column "motion_type" of relation "video_sessions" violates not-null constraint', code: "23502" };
+  c.hooks.upsert = async (list) => (list.some((r) => r.id === "b-005") ? check : list.some((r) => r.id === "b-210") ? notNull : null);
   const s = await m.syncCloud();
   const after = await state(c);
   const local = after.local.filter((r) => r.cloud === "local").map((r) => r.id).sort();
@@ -909,6 +909,21 @@ test("A2 재현: check · RLS 위반 행이 있어도 같은 묶음 · 뒤 묶�
   const before = c.calls.upsert;
   await after.m.syncCloud();
   assert.equal(c.calls.upsert - before, 3, "거부 행 2개가 든 묶음 1번 + 한 행씩 2번");
+});
+
+test("R1: 모든 행이 권한(42501 · RLS)으로 거부되면 한 행씩 재시도를 바로 멈춤(upsert 호출 ≤ 묶음 수 + 1), 기록은 모두 local", { timeout: 60_000 }, async () => {
+  device();
+  const c = fakeCloud();
+  const m = await open(null);
+  for (let i = 0; i < 450; i++) await m.upsertLocal(rec(`r-${String(i).padStart(3, "0")}`));
+  m.setCloudClientForTest(c.sb as never);
+  c.hooks.upsert = async () => ({ message: 'new row violates row-level security policy for table "video_sessions"', code: "42501" });
+  const s = await m.syncCloud();
+  const after = await state(c);
+  console.log("R1", JSON.stringify(s), "upsert calls", c.calls.upsert);
+  assert.ok(c.calls.upsert <= 3 + 1, `upsert ${c.calls.upsert}번(묶음 3개)`);
+  assert.deepEqual(s, { ok: false, reason: "클라우드 권한이 없어 올리지 못했습니다(로그인 상태 확인)." });
+  assert.equal(after.local.filter((r) => r.cloud === "local").length, 450);
 });
 
 test("A2 가드: 행 거부가 아닌 실패(네트워크 · 서버)는 한 행씩 다시 보내지 않고 거기서 멈춤", async () => {

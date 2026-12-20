@@ -25,7 +25,7 @@ export default function ReportPage() {
           }
         />
         <div className="grid items-start gap-4 desktop:grid-cols-2">
-          {/* 투수 제구 지도가 비었을 때 "빠른 기록으로 가기" 링크 도착점 */}
+          {/* 투수 제구 지도가 비었을 때 "빠른 기록으로 가기" 버튼 도착점(components/ZoneReport.tsx goQuickLog) */}
           <div id="quicklog" className="scroll-mt-28">
             <QuickLog />
           </div>

@@ -13,7 +13,7 @@ import { recordsError, recordsServerSnapshot, recordsSnapshot, subscribeRecords 
 import { HM_RAMP, heatRampIndex } from "@/lib/viz";
 import { MIN_EACH, commandMap, progressOf, whiffMap, type CommandCell, type MapCell, type MapDim, type WhiffMap } from "@/lib/weakness";
 import { COLS, ROWS, ZONE_GRID, zoneName } from "./ZonePad";
-import { Badge, ButtonLink, Card, EmptyState, ErrorState, EvidenceBadge, Segmented, cx } from "./ui";
+import { Badge, Button, Card, EmptyState, ErrorState, EvidenceBadge, Segmented, cx } from "./ui";
 
 const PITCH_LABEL: Record<string, string> = { fastball: "직구", breaking: "변화구", offspeed: "체인지업·포크" };
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -257,6 +257,16 @@ function Progress({ map }: { map: WhiffMap }) {
 
 // ---------- 투수: 제구 지도 ----------
 
+// 같은 화면(app/report/page.tsx)의 빠른 기록 카드로 이동. #quicklog 링크는 카드가 이미 보이면(넓은 화면 옆 칸) 바뀌는 게 없고 초점도 그대로라 버튼으로 처리
+// 카드 머리로 스크롤 + 첫 단계(노린 칸) 패드 첫 칸에 초점(초점 이동으로 생기는 두 번째 스크롤은 막음)
+function goQuickLog() {
+  const box = document.getElementById("quicklog");
+  if (!box) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  box.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+  box.querySelector<HTMLElement>('[role="group"][aria-label="노린 칸"] button:not(:disabled)')?.focus({ preventScroll: true });
+}
+
 function CommandView({ cells, aimedOut }: { cells: CommandCell[]; aimedOut: number }) {
   const s = commandSummary(cells);
   const aimedOutNote = aimedOut > 0 && <p className="text-[11px] text-ink-3">노린 칸을 존 밖으로 적은 예전 기록 {aimedOut}개는 이 지도에서 뺐어요.</p>;
@@ -271,9 +281,9 @@ function CommandView({ cells, aimedOut }: { cells: CommandCell[]; aimedOut: numb
             : "빠른 기록에서 노린 칸과 실제로 들어간 칸을 남기면 칸별 제구 지도가 쌓여요."
         }
         action={
-          <ButtonLink href="#quicklog" size="sm">
+          <Button size="sm" onClick={goQuickLog}>
             빠른 기록으로 가기
-          </ButtonLink>
+          </Button>
         }
       />
     );

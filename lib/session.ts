@@ -599,24 +599,27 @@ function cloudReason(e: { code?: string; message: string }, fallback: string): s
   return fallback;
 }
 
-// DB가 그 행만 거부한 오류(값 · 권한). 같은 묶음의 다른 행은 올라갈 수 있음
-function rowRejected(e: { code?: string }): boolean {
+// DB가 행을 거부한 오류 종류. value = 그 행 값 문제(22xxx · 23xxx), session = 권한(42501 · RLS)
+// 둘 다 같은 묶음의 다른 행은 올라갈 수 있음. 한 행씩 다시 올릴 때 session이 나오면 세션 전체 문제로 보고 멈춤(lib/sync.ts pushInBatches)
+type Rejected = "value" | "session" | undefined;
+function rowRejected(e: { code?: string }): Rejected {
   const code = e.code ?? "";
-  return code.startsWith("22") || code.startsWith("23") || code === "42501";
+  if (code.startsWith("22") || code.startsWith("23")) return "value";
+  return code === "42501" ? "session" : undefined;
 }
 
 // 업로드(클라우드 행을 만드는 유일한 경로, 불변 조건 1). cloudQueue 안에서만 부름
 // ids 기록을 네트워크 호출 직전에 기기에서 다시 읽어 올림. 지웠거나 tombstone이 있는 id는 건너뜀
 // 성공하면 보낸 rev 기준 saved 표시(표시 실패는 무시: local로 남아 다음 동기화가 다시 올림)
-// 반환: 실패 이유(error), 행 거부 여부(rejected), 실제로 보낸 개수(sent, 건너뛴 id 제외), 응답 대기 중 기기에서 지워진 개수(gone)
+// 반환: 실패 이유(error), 행 거부 종류(rejected), 실제로 보낸 개수(sent, 건너뛴 id 제외), 응답 대기 중 기기에서 지워진 개수(gone)
 // 시간 초과는 CloudTimeout throw
-async function upload(sb: Cloud, ids: string[], fallback: string): Promise<{ error: string | null; rejected: boolean; sent: number; gone: number }> {
+async function upload(sb: Cloud, ids: string[], fallback: string): Promise<{ error: string | null; rejected: Rejected; sent: number; gone: number }> {
   const recs = await readUploadable(ids);
-  if (!recs.length) return { error: null, rejected: false, sent: 0, gone: 0 };
+  if (!recs.length) return { error: null, rejected: undefined, sent: 0, gone: 0 };
   const { error } = await timed((signal) => sb.from("video_sessions").upsert(recs.map(toRow)).abortSignal(signal));
   if (error) return { error: cloudReason(error, fallback), rejected: rowRejected(error), sent: 0, gone: 0 };
   const gone = await markSaved(recs).catch(() => 0);
-  return { error: null, rejected: false, sent: recs.length, gone };
+  return { error: null, rejected: undefined, sent: recs.length, gone };
 }
 
 // 클라우드에 올림(앞선 클라우드 작업 뒤 차례로). target은 id만 씀: 올리는 값은 차례가 왔을 때의 기기 기록

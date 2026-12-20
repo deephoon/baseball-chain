@@ -37,14 +37,15 @@ export function mergePulled(current: Map<string, SessionRecord>, pulled: Session
 }
 
 // size개씩 올림. 성공한 묶음마다 onSaved
-// 행 거부(push가 rejected: true로 알림 = 값 · 권한 문제로 DB가 받지 않은 행)로 묶음이 실패하면 그 묶음만 한 행씩 다시 올림
-// → 정상 행은 저장, 거부 행은 건너뛰고 다음 묶음 계속. rejected = 첫 거부 사유(거부가 없으면 칸 없음)
+// 행 거부(push가 rejected로 알림: value = 그 행 값 문제, session = 권한 문제)로 묶음이 실패하면 그 묶음만 한 행씩 다시 올림
+// → 정상 행은 저장, 값 거부 행은 건너뛰고 다음 묶음 계속. rejected = 첫 값 거부 사유(값 거부가 없으면 칸 없음)
+// 한 행에서도 권한 거부(session)면 세션 전체 문제로 보고 거기서 멈춤(행마다 요청이 쏟아지지 않게, 호출 ≤ 묶음 수 + 1)
 // 행 거부가 아닌 실패(네트워크 · 서버)는 거기서 멈추고 error 반환(앞 묶음 표시는 남음)
 // pushed는 push가 알린 실제로 보낸 개수의 합(올리기 직전 지워 건너뛴 항목 제외)
 export async function pushInBatches<R>(
   items: R[],
   size: number,
-  push: (part: R[]) => Promise<{ error: string | null; sent: number; rejected?: boolean }>,
+  push: (part: R[]) => Promise<{ error: string | null; sent: number; rejected?: "value" | "session" }>,
   onSaved: (part: R[]) => Promise<void>,
 ): Promise<{ pushed: number; error: string | null; rejected?: string }> {
   let pushed = 0;
@@ -60,14 +61,17 @@ export async function pushInBatches<R>(
     }
     if (!r.rejected) return done(r.error);
     // 한 행만 든 묶음은 다시 보내도 같은 결과
-    const singles = part.length > 1 ? part : [];
-    if (!singles.length) rejected ??= r.error;
-    for (const item of singles) {
+    if (part.length === 1) {
+      if (r.rejected === "session") return done(r.error);
+      rejected ??= r.error;
+      continue;
+    }
+    for (const item of part) {
       const one = await push([item]);
       if (!one.error) {
         await onSaved([item]);
         pushed += one.sent;
-      } else if (one.rejected) {
+      } else if (one.rejected === "value") {
         rejected ??= one.error;
       } else {
         return done(one.error);

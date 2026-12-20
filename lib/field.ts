@@ -214,12 +214,17 @@ export function nextCloudNote(prev: string | null, r: CloudOutcome): string | nu
 
 // 저장 · 동기화 안내 줄. 클라우드 설정이 아예 없으면 실패 대신 "이 기기에만 저장" 한 줄(같은 줄은 한 번만)
 export function cloudLines(syncNote: string | null, saveNote: string | null): string[] {
+  // 값 거부(lib/session.ts cloudReason "값 확인 필요")는 다시 올려도 같은 결과라 다시 올림 안내 대신 사실만
+  const valueRejected = (reason: string) => /값 확인 필요/.test(reason);
+  const head = (kind: "sync" | "save") => (kind === "sync" ? "클라우드와 맞추지 못했어요" : "클라우드에 올리지 못했어요");
   const line = (reason: string, kind: "sync" | "save") =>
     /설정이 없/.test(reason)
       ? "클라우드 설정이 없어 이 기기에만 저장해요."
-      : kind === "sync"
-        ? `클라우드와 맞추지 못했어요 · ${politeReason(reason)} 기기 기록은 그대로 있어요.`
-        : `클라우드에 올리지 못했어요 · ${politeReason(reason)} 기기 기록은 그대로 있고, 다음 동기화 때 다시 올려요.`;
+      : valueRejected(reason)
+        ? `${head(kind)} · ${politeReason(reason)} 이 기록은 값을 고치지 않으면 클라우드에 올라가지 않아요. 기기에는 남아 있어요.`
+        : kind === "sync"
+          ? `${head(kind)} · ${politeReason(reason)} 기기 기록은 그대로 있어요.`
+          : `${head(kind)} · ${politeReason(reason)} 기기 기록은 그대로 있고, 다음 동기화 때 다시 올려요.`;
   const out: string[] = [];
   if (syncNote) out.push(line(syncNote, "sync"));
   if (saveNote) out.push(line(saveNote, "save"));

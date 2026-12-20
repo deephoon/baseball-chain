@@ -118,11 +118,11 @@ test("A2 묶음 업로드: 행 거부로 실패한 묶음만 한 행씩 다시 �
   const items = Array.from({ length: 6 }, (_, i) => i);
   const saved: number[] = [];
   const calls: number[][] = [];
-  // 1 · 4는 DB가 거부하는 행. 5가 혼자 올라가면 네트워크 실패(거부 아님)
+  // 1 · 4는 DB가 값 때문에 거부하는 행
   const push = async (part: number[]) => {
     calls.push(part);
     const bad = part.find((x) => x === 1 || x === 4);
-    if (bad !== undefined) return { error: `bad-${bad}`, sent: 0, rejected: true };
+    if (bad !== undefined) return { error: `bad-${bad}`, sent: 0, rejected: "value" as const };
     return { error: null, sent: part.length };
   };
   const res = await pushInBatches(items, 3, push, async (part) => void saved.push(...part));
@@ -132,6 +132,23 @@ test("A2 묶음 업로드: 행 거부로 실패한 묶음만 한 행씩 다시 �
 
   const stop = await pushInBatches(items, 3, async (part) => (part.includes(1) ? { error: "net", sent: 0 } : { error: null, sent: part.length }), async () => {});
   assert.deepEqual(stop, { pushed: 0, error: "net" });
+});
+
+test("R1 묶음 업로드: 한 행씩 재시도 중 권한 거부(session)가 나오면 그 묶음 · 남은 묶음 모두 멈춤(호출 ≤ 묶음 수 + 1)", async () => {
+  const items = Array.from({ length: 9 }, (_, i) => i);
+  const calls: number[][] = [];
+  const res = await pushInBatches(
+    items,
+    3,
+    async (part) => {
+      calls.push(part);
+      return { error: "auth", sent: 0, rejected: "session" as const };
+    },
+    async () => {},
+  );
+  assert.deepEqual(res, { pushed: 0, error: "auth" });
+  assert.ok(calls.length <= 3 + 1, `호출 ${calls.length}번`);
+  assert.deepEqual(calls, [[0, 1, 2], [0]]);
 });
 
 test("G4 묶음 업로드: pushed는 실제로 올린 개수(업로드 직전 지워 건너뛴 기록 제외)", async () => {

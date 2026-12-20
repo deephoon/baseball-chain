@@ -174,6 +174,21 @@ test("현장 화면 소스: 인과 · 처방 낱말과 합니다체 화면 문�
   }
 });
 
+test("R2 cloudLines: 값 거부(값 확인 필요)는 '다음 동기화 때 다시 올려요' 대신 값을 고쳐야 올라간다고 사실대로", () => {
+  const reason = "클라우드가 받지 않는 값이 있어 그 기록은 올리지 못했습니다(값 확인 필요).";
+  const tail = "이 기록은 값을 고치지 않으면 클라우드에 올라가지 않아요. 기기에는 남아 있어요.";
+  const [sync, save] = cloudLines(reason, null).concat(cloudLines(null, reason));
+  for (const l of [sync, save]) {
+    assert.ok(!/다음 동기화 때 다시 올려요/.test(l), l);
+    assert.ok(l.endsWith(tail), l);
+    assert.ok(!/니다/.test(l), l);
+  }
+  assert.match(sync, /^클라우드와 맞추지 못했어요 · /);
+  assert.match(save, /^클라우드에 올리지 못했어요 · /);
+  // 값 거부가 아닌 저장 실패는 그대로 다시 올림 안내
+  assert.match(cloudLines(null, "클라우드 저장에 실패했습니다.")[0], /다음 동기화 때 다시 올려요\.$/);
+});
+
 test("A5 whiffCellView: 지도가 열려도 스윙 0칸은 비율 없음(—) · 많음/적음 표시 없음, 열리기 전에는 모든 칸 비율 없음", () => {
   const n = [0, 7, 6, 7, 8, 6, 6, 6, 6];
   const w = [0, 6, 0, 1, 1, 0, 1, 1, 1];
