@@ -4,7 +4,8 @@
 // 클라우드 저장은 Supabase 익명 로그인 사용. 익명 로그인이 꺼져 있거나 표가 없으면 기기에만 남음.
 // 익명 계정은 기기마다 따로라서, 클라우드 읽기는 같은 기기의 기록 복구·누락 업로드용.
 // 경합 막기: 클라우드 작업(저장 · 삭제 · 동기화)은 한 줄로 차례 실행. 저장 완료 표시는 rev가 같을 때만,
-// 지운 기록은 tombstone으로 남겨 클라우드 삭제가 끝날 때까지 받아 오기에서 되살리지 않음
+// 지운 기록은 tombstone으로 남겨 클라우드 삭제가 끝날 때까지 받아 오기에서 되살리지 않음.
+// 클라우드 삭제 완료는 시작 때 읽은 tombstone과 같을 때만 tombstone을 지움(그 뒤 재저장 · 재삭제 보존)
 
 import type { ChainKey, ChainResult } from "./chain";
 import type { MotionKind, Side } from "./pose";
@@ -76,7 +77,7 @@ export type SessionRecord = {
   context?: PitchContext;
   note: string | null;
   cloud: "saved" | "local"; // 클라우드에 올라갔는지
-  // 이 기기에서 마지막으로 저장한 시각(ISO). 기기 전용(클라우드로 안 보냄). 저장 완료 표시 판단에 씀
+  // 이 기기에서 마지막으로 저장한 표시(시각 ISO + 임의 꼬리, stamp). 기기 전용(클라우드로 안 보냄). 저장 완료 표시 판단에 씀
   rev?: string;
 };
 
@@ -122,12 +123,19 @@ export const OUTCOME_RANGE = {
 
 const DB_NAME = "bc";
 const STORE = "reps";
-// 지운 기록 id(키 = id). 클라우드에서도 지워질 때까지 남김
+// 지운 기록 표시(키 = id, at = 지운 때 stamp). 클라우드에서도 지워질 때까지 남김
 const TOMBS = "tombstones";
-// 1 → 2: tombstones 추가. 기존 reps 데이터는 그대로 둠
-const DB_VERSION = 2;
-// 예전 localStorage 기록(500개 상한). 처음 열 때 한 번 옮기고 성공하면 지움
+type Tomb = { id: string; at?: string };
+// 기기 전용 표시(키 = 이름). 예전 기록 이전 완료 여부
+const META = "meta";
+const LEGACY_DONE = "legacyMigrated";
+// 1 → 2: tombstones 추가. 2 → 3: meta 추가. 기존 데이터는 그대로 둠
+const DB_VERSION = 3;
+// 예전 localStorage 기록(500개 상한). 한 번만 옮기고(완료 표시는 meta) localStorage는 지우기 시도
 const LEGACY_KEY = "bc.videoSessions.v1";
+
+// rev · tombstone 표시값. 시각(ISO) + 임의 꼬리라서 같은 밀리초에 두 번 써도 서로 다름(같음 비교로 판단)
+const stamp = () => `${new Date().toISOString()}~${crypto.randomUUID()}`;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 function openDb(): Promise<IDBDatabase> {
@@ -138,6 +146,7 @@ function openDb(): Promise<IDBDatabase> {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "id" });
       if (!db.objectStoreNames.contains(TOMBS)) db.createObjectStore(TOMBS, { keyPath: "id" });
+      if (!db.objectStoreNames.contains(META)) db.createObjectStore(META);
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -170,13 +179,15 @@ async function write(stores: string[], fn: (t: IDBTransaction) => void): Promise
   });
 }
 
-async function readTombIds(): Promise<string[]> {
+// tombstone 읽기. ids가 있으면 그 id만
+async function readTombs(ids?: string[]): Promise<Tomb[]> {
   const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const req = db.transaction(TOMBS).objectStore(TOMBS).getAllKeys();
-    req.onsuccess = () => resolve(req.result as string[]);
+  const all = await new Promise<Tomb[]>((resolve, reject) => {
+    const req = db.transaction(TOMBS).objectStore(TOMBS).getAll();
+    req.onsuccess = () => resolve(req.result as Tomb[]);
     req.onerror = () => reject(req.error);
   });
+  return ids ? all.filter((t) => ids.includes(t.id)) : all;
 }
 
 async function readAll(): Promise<SessionRecord[]> {
@@ -193,6 +204,14 @@ function normalize(r: SessionRecord): SessionRecord {
   return { ...r, source: r.source ?? "video", captureId: r.captureId ?? null, repIndex: r.repIndex ?? null };
 }
 
+// 예전 배열 항목 검사. id · createdAt이 글자가 아니면 손상 항목으로 건너뜀(IndexedDB 키 오류 막기)
+function isLegacyRecord(v: unknown): v is SessionRecord {
+  const r = v as Partial<SessionRecord> | null;
+  return typeof r === "object" && r !== null && typeof r.id === "string" && r.id !== "" && typeof r.createdAt === "string";
+}
+
+// 예전 기록 이전. 완료 표시 확인 · 옮기기 · 완료 표시를 한 트랜잭션에서 처리 → 한 번만 실행
+// 이미 있는 id는 덮지 않음(그 뒤 고친 기록 보존). localStorage 지우기 실패는 무시(완료 표시가 재실행 막음)
 async function migrateLegacy(): Promise<void> {
   let raw: string | null = null;
   try {
@@ -201,16 +220,36 @@ async function migrateLegacy(): Promise<void> {
     return;
   }
   if (!raw) return;
-  let list: SessionRecord[] = [];
+  let parsed: unknown = null;
   try {
-    const parsed = JSON.parse(raw);
-    list = Array.isArray(parsed) ? parsed : [];
+    parsed = JSON.parse(raw);
   } catch {
-    list = [];
+    parsed = null;
   }
-  if (list.length) await write([STORE], (t) => list.forEach((r) => t.objectStore(STORE).put(normalize(r))));
-  // 옮기기가 끝난 뒤에만 지움. 실패하면 다음에 다시 옮김
-  window.localStorage.removeItem(LEGACY_KEY);
+  const list = (Array.isArray(parsed) ? parsed : []).filter(isLegacyRecord);
+  await write([STORE, META], (t) => {
+    const meta = t.objectStore(META);
+    const done = meta.get(LEGACY_DONE);
+    done.onsuccess = () => {
+      if (done.result) return;
+      const s = t.objectStore(STORE);
+      const keys = s.getAllKeys();
+      keys.onsuccess = () => {
+        const have = new Set(keys.result as string[]);
+        for (const r of list) {
+          if (have.has(r.id)) continue;
+          have.add(r.id);
+          s.put(normalize(r));
+        }
+        meta.put(true, LEGACY_DONE);
+      };
+    };
+  });
+  try {
+    window.localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    // 지우기 막힌 브라우저. 완료 표시가 있어 다시 옮기지 않음
+  }
 }
 
 let cache: SessionRecord[] | null = null;
@@ -233,8 +272,10 @@ async function refresh(): Promise<void> {
   emit();
 }
 
+// 이전 실패는 읽기를 막지 않음(완료 표시가 없으므로 다음 로드에서 다시 시도)
 function ensureLoaded(): Promise<void> {
   loading ??= migrateLegacy()
+    .catch(() => {})
     .then(refresh)
     .catch(() => {
       loading = null;
@@ -280,7 +321,7 @@ async function afterWrite() {
 // 사용자가 만든 · 고친 기록 저장. 새 rev와 cloud local을 붙여 저장하고 저장한 값을 돌려줌
 // 같은 id를 다시 저장하면 그 id의 tombstone은 지움(지운 뒤 다시 저장한 기록)
 export async function upsertLocal(rec: SessionRecord): Promise<SessionRecord> {
-  const next: SessionRecord = { ...rec, cloud: "local", rev: new Date().toISOString() };
+  const next: SessionRecord = { ...rec, cloud: "local", rev: stamp() };
   await ensureLoaded();
   await write([STORE, TOMBS], (t) => {
     t.objectStore(STORE).put(next);
@@ -326,7 +367,7 @@ async function mergeRemote(pulled: SessionRecord[]): Promise<void> {
 async function removeLocal(id: string): Promise<void> {
   await write([STORE, TOMBS], (t) => {
     t.objectStore(STORE).delete(id);
-    t.objectStore(TOMBS).put({ id, at: new Date().toISOString() });
+    t.objectStore(TOMBS).put({ id, at: stamp() } satisfies Tomb);
   });
   await afterWrite();
 }
@@ -413,7 +454,15 @@ function fromRow(w: Row): SessionRecord {
   };
 }
 
-async function client() {
+type Cloud = (typeof import("./supabase/client"))["supabase"];
+// 시험 전용 클라이언트(scripts/session.test.ts가 가짜 Supabase를 끼움). undefined면 운영 경로 그대로
+let testCloud: Cloud | null | undefined;
+export function setCloudClientForTest(c: Cloud | null | undefined): void {
+  testCloud = c;
+}
+
+async function client(): Promise<Cloud | null> {
+  if (testCloud !== undefined) return testCloud;
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return null;
   const { supabase } = await import("./supabase/client");
   return supabase;
@@ -460,20 +509,32 @@ export function saveCloud(rec: SessionRecord): Promise<CloudResult> {
 const PAGE = 1000; // PostgREST 한 번 응답 최대 행 수(Supabase 기본값)
 const PUSH_BATCH = 200;
 
-// tombstone id를 클라우드에서 지우고, 지운 묶음의 tombstone도 지움. 성공 여부 반환
+// tombstone 기록을 클라우드에서 지우고, 지운 묶음의 tombstone도 지움(ids 없으면 tombstone 전체). 성공 여부 반환
+// 대상은 시작할 때 읽은 tombstone. 그 사이 다시 저장한 id(tombstone 없음)는 지우지 않음
+// tombstone 지우기는 compare-and-delete: 같은 트랜잭션에서 다시 읽어 at이 시작 때와 같을 때만 지움
+// → 삭제 시작 뒤 생긴 새 tombstone(재저장 뒤 재삭제)은 이전 삭제 완료로 사라지지 않음
 // 로그인 세션이 없으면 이 기기 계정의 클라우드 행도 없으므로 시도하지 않음(tombstone 유지)
 // 0행 삭제(이미 지움 · 올린 적 없음)도 성공으로 봄. 본인 행만 보이므로(RLS) 받아 오기에서 되살아날 행이 없음
-async function deleteCloud(ids: string[]): Promise<boolean> {
+async function deleteCloud(ids?: string[]): Promise<boolean> {
   try {
     const sb = await client();
     if (!sb) return false;
     const { data } = await sb.auth.getSession();
     if (!data.session) return false;
-    for (let i = 0; i < ids.length; i += PUSH_BATCH) {
-      const part = ids.slice(i, i + PUSH_BATCH);
-      const { error } = await sb.from("video_sessions").delete().in("id", part);
+    const tombs = await readTombs(ids);
+    for (let i = 0; i < tombs.length; i += PUSH_BATCH) {
+      const part = tombs.slice(i, i + PUSH_BATCH);
+      const { error } = await sb.from("video_sessions").delete().in("id", part.map((t) => t.id));
       if (error) return false;
-      await write([TOMBS], (t) => part.forEach((id) => t.objectStore(TOMBS).delete(id)));
+      await write([TOMBS], (t) => {
+        const s = t.objectStore(TOMBS);
+        for (const read of part) {
+          const req = s.get(read.id);
+          req.onsuccess = () => {
+            if ((req.result as Tomb | undefined)?.at === read.at) s.delete(read.id);
+          };
+        }
+      });
     }
     return true;
   } catch {
@@ -495,13 +556,12 @@ async function syncOnce(): Promise<SyncResult> {
     // 로그인 세션이 없으면 받아 올 본인 기록도 없음. 올릴 기록이 있을 때만 익명 로그인
     await ensureLoaded();
     const pending = recordsSnapshot().filter((r) => r.cloud === "local");
-    const tombs = await readTombIds();
     const { data } = await sb.auth.getSession();
     if (!data.session && pending.length === 0) return { ok: true, pushed: 0, pulled: 0 };
     const { sb: user, error } = await ensureUser();
     if (!user) return { ok: false, reason: error ?? "클라우드에 연결하지 못했습니다." };
 
-    if (tombs.length && !(await deleteCloud(tombs))) return { ok: false, reason: "지운 기록을 클라우드에서 지우지 못했습니다." };
+    if (!(await deleteCloud())) return { ok: false, reason: "지운 기록을 클라우드에서 지우지 못했습니다." };
 
     const { pushed, error: pushError } = await pushInBatches(
       pending,
