@@ -561,3 +561,27 @@ test("F8 비슷한 선수 문구: 결과는 선수 평균끼리, 지표는 기�
   assert.match(peer, /COPY\.peerOutcome\(/);
   assert.match(peer, /p\.mineOutcome/);
 });
+
+// ---------- Q4: 에너지 흐름도 라벨은 이 기록의 위치로, 성적표 미통과 문구 ----------
+
+test("Q4 energyTag: 점검 대상이라도 빠른 쪽 중앙값 아래일 때만 '점검해 볼 부분', 그 밖은 '연관 지표', 설명용은 그대로", async () => {
+  const model = (await import("../components/coach/model.ts")) as unknown as {
+    energyTag?: (it: { cue: boolean; value: number | null; fastMedian: number | null }) => "focus" | "assoc" | "explain";
+  };
+  assert.equal(typeof model.energyTag, "function");
+  const tag = model.energyTag!;
+  assert.equal(tag({ cue: true, value: 1, fastMedian: 2 }), "focus");
+  assert.equal(tag({ cue: true, value: 3, fastMedian: 2 }), "assoc");
+  assert.equal(tag({ cue: true, value: 2, fastMedian: 2 }), "assoc");
+  assert.equal(tag({ cue: true, value: null, fastMedian: 2 }), "assoc");
+  assert.equal(tag({ cue: false, value: 0, fastMedian: 2 }), "explain");
+  // 실데이터: 백분위 95 같은 상위 값에는 '점검해 볼 부분'이 붙지 않음
+  const items = energyPath(DATA.pitch, "pitch-1031_2")!;
+  for (const it of items) if (it.value !== null && it.fastMedian !== null && it.value >= it.fastMedian) assert.notEqual(tag(it), "focus", it.code);
+  assert.equal(COPY.cueBadge, "점검해 볼 부분");
+  assert.equal(COPY.energyAssoc, "연관 지표");
+  const flow = src("components/coach/EnergyFlow.tsx");
+  assert.ok(!/it\.cue \?/.test(flow) && !/it\.cue &&/.test(flow), "흐름도는 cue 여부로 라벨을 정하지 않음");
+  assert.match(flow, /energyTag\(/);
+  assert.equal(COPY.scoreFail, "연관 선별 미통과");
+});

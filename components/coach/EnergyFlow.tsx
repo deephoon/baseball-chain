@@ -9,7 +9,7 @@ import { formatSpeed, mphToKmh } from "@/lib/units";
 import { useSpeedUnit } from "../Speed";
 import { Badge, EvidenceBadge, TableRegion, cx } from "../ui";
 import { COPY, jointShort } from "./copy";
-import { energyStages, topGenerator, type StageKey } from "./model";
+import { energyStages, energyTag, topGenerator, type StageKey } from "./model";
 import { BulletBar, SectionHead } from "./parts";
 
 const STAGE_COLOR: Record<StageKey | "hand", string> = {
@@ -26,6 +26,14 @@ const NEXT: Record<StageKey, StageKey | "hand"> = { leg: "pelvis", pelvis: "tors
 const phaseIn = (name: string) => /\(([^)]*)\)/.exec(name)?.[1] ?? null;
 const num = (v: number | null) => (v === null ? COPY.stageNoValue : v.toFixed(2));
 
+// 칸 라벨: 이 기록의 위치로 정함(model.ts energyTag). 설명용은 showExplain일 때만
+function TagBadge({ it, showExplain = true }: { it: EnergyItem; showExplain?: boolean }) {
+  const tag = energyTag(it);
+  if (tag === "focus") return <Badge tone="brand">{COPY.cueBadge}</Badge>;
+  if (tag === "assoc") return <Badge>{COPY.energyAssoc}</Badge>;
+  return showExplain ? <Badge>{COPY.explainBadge}</Badge> : null;
+}
+
 function Cell({ it }: { it: EnergyItem | undefined }) {
   if (!it) return <span className="text-sup text-ink-3">—</span>;
   const max = Math.max(it.value ?? 0, it.fastMedian ?? 0) * 1.25;
@@ -33,7 +41,7 @@ function Cell({ it }: { it: EnergyItem | undefined }) {
     <div className="flex min-w-0 flex-col gap-1">
       <span className="flex flex-wrap items-center gap-1.5">
         <span className="font-mono text-[13px] font-semibold tabular-nums text-ink">{num(it.value)}</span>
-        {it.cue && <Badge tone="brand">{COPY.cueBadge}</Badge>}
+        <TagBadge it={it} showExplain={false} />
       </span>
       <BulletBar
         value={it.value}
@@ -56,7 +64,7 @@ function LinkRow({ it, label, color }: { it: EnergyItem; label: string; color: s
           {num(it.value)}
           <span className="ml-1 text-sup font-normal text-ink-3">J/kg</span>
         </span>
-        {it.cue ? <Badge tone="brand">{COPY.cueBadge}</Badge> : <Badge>{COPY.explainBadge}</Badge>}
+        <TagBadge it={it} />
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="w-full max-w-60 min-w-28 flex-1">
@@ -222,7 +230,9 @@ export const EnergyFlow = memo(function EnergyFlow({ items, fast }: { items: Ene
                       <td data-label={COPY.jointCols[4]} className="ra font-mono tabular-nums text-ink-2">
                         {it.percentile === null ? "—" : Math.round(it.percentile)}
                       </td>
-                      <td data-label={COPY.jointCols[5]}>{it.cue ? <Badge tone="brand">{COPY.cueBadge}</Badge> : <Badge>{COPY.explainBadge}</Badge>}</td>
+                      <td data-label={COPY.jointCols[5]}>
+                        <TagBadge it={it} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -224,6 +224,13 @@ export function energyStages(items: EnergyItem[]): { stages: EnergyStage[]; othe
 }
 
 // 에너지를 가장 많이 만든 관절(생성 값 최대). 값이 없으면 null
+// 에너지 관절 칸 라벨. 점검 대상(cue) 관절도 이 기록이 빠른 투수 중앙값 아래일 때만 "점검해 볼 부분"
+// 중앙값 이상 · 값 없음은 "연관 지표", 설명용(cue false)은 "설명용"
+export function energyTag(it: { cue: boolean; value: number | null; fastMedian: number | null }): "focus" | "assoc" | "explain" {
+  if (!it.cue) return "explain";
+  return it.value !== null && it.fastMedian !== null && it.value < it.fastMedian ? "focus" : "assoc";
+}
+
 export function topGenerator(items: EnergyItem[]): EnergyItem | null {
   let best: EnergyItem | null = null;
   for (const it of items) {
