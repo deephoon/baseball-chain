@@ -14,6 +14,10 @@ import { COPY } from "./copy";
 import type { LaunchInputs } from "./model";
 import { SectionHead } from "./parts";
 
+// 발사각 카드 방향 문장. 사유가 있으면 사유(모델 미통과 · 이 스윙 입력 없음), 고른 모델 계수가 0이면 방향 없음
+const laLine = (i: LaunchInputs) =>
+  i.reason === "input" ? COPY.laNoInput : i.reason === "model" ? COPY.laDir(0) : i.dir === 0 ? COPY.laFlat : COPY.laDir(i.dir);
+
 export const BattedBall = memo(function BattedBall({
   result,
   inputs,
@@ -40,10 +44,13 @@ export const BattedBall = memo(function BattedBall({
         <div className="card-inset flex flex-col gap-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-lab text-ink-2">{COPY.slopeTitle}</p>
-            <span className="flex gap-1.5">
-              <EvidenceBadge kind="계산" />
-              <Badge>{COPY.explainBadge}</Badge>
-            </span>
+            {/* 설명용 배지는 표본 문구(아래)와 함께만 */}
+            {result && (
+              <span className="flex gap-1.5">
+                <EvidenceBadge kind="계산" />
+                <Badge>{COPY.explainBadge}</Badge>
+              </span>
+            )}
           </div>
           {batSpeedMph !== null && (
             <div>
@@ -69,7 +76,7 @@ export const BattedBall = memo(function BattedBall({
         <div className="card-inset flex flex-col gap-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-lab text-ink-2">{COPY.laTitle}</p>
-            <Badge>{COPY.explainBadge}</Badge>
+            {inputs && <Badge>{COPY.explainBadge}</Badge>}
           </div>
           {inputs ? (
             <>
@@ -88,7 +95,9 @@ export const BattedBall = memo(function BattedBall({
                   </li>
                 )}
               </ul>
-              <p className="text-[13px] leading-[1.6] text-ink-2">{COPY.laDir(inputs.dir)}</p>
+              <p className="text-[13px] leading-[1.6] text-ink-2">{laLine(inputs)}</p>
+              {/* 표본 = 이 카드가 쓰는 발사각 모델의 측정 선수 수 · 스윙 수 */}
+              <p className="text-sup text-ink-3">{COPY.slopeSample(inputs.sample.n_athletes, inputs.sample.n)}</p>
             </>
           ) : (
             <p className="text-sup text-ink-3">{COPY.laMissing}</p>

@@ -5,10 +5,11 @@
 // - 통과 지표는 있는데 이 영상에서 값을 못 구하면(앞발 착지 없음) 장면 확인으로 안내
 // - 문구는 선수 사이 연관만. 인과 · 처방 낱말 없음(lib/coach.ts 금지어 검사, lib/field.ts COACH_COPY)
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ChainResult, RefRow } from "@/lib/chain";
 import { formatValue, loadCoach, videoCues, type CoachData, type VideoCue } from "@/lib/coach";
 import { COACH_COPY, coachableVideoMetrics, noCueDetail, videoReliable } from "@/lib/field";
+import { loadedFor, startLoad, type Loaded } from "@/lib/load";
 import { metricsFromResult } from "@/lib/session";
 import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, EvidenceBadge, LoadingState } from "./ui";
 
@@ -30,13 +31,12 @@ export default function VideoCoach({
   // 장면 확인으로 이동(앞발 착지 장면)
   onShowFoot: () => void;
 }) {
-  const [state, setState] = useState<State>({ kind: "loading" });
-  const load = useCallback(() => {
-    loadCoach(motion)
-      .then((data) => setState({ kind: "ok", data }))
-      .catch(() => setState({ kind: "error" }));
-  }, [motion]);
-  useEffect(load, [load]);
+  const [loaded, setLoaded] = useState<Loaded<"pitch" | "swing", CoachData> | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  // CoachPanel과 같은 방식: 정리 뒤 늦은 응답은 버리고, 동작이 바뀌면 이전 동작 자료 대신 불러오는 중
+  useEffect(() => startLoad(motion, loadCoach, setLoaded), [motion, attempt]);
+  const cur = loadedFor(loaded, motion);
+  const state: State = !cur ? { kind: "loading" } : cur.ok ? { kind: "ok", data: cur.value } : { kind: "error" };
 
   const data = state.kind === "ok" ? state.data : null;
   // 타이밍 판정과 같은 신뢰 기준(lib/field.ts videoReliable)을 넘는 지표만 코칭
@@ -68,8 +68,8 @@ export default function VideoCoach({
             <Button
               size="sm"
               onClick={() => {
-                setState({ kind: "loading" });
-                load();
+                setLoaded(null);
+                setAttempt((n) => n + 1);
               }}
             >
               다시 시도

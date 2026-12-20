@@ -26,15 +26,17 @@ import {
   type BatSummary,
   type ChainKey4,
   type CompareData,
+  type MetricKey,
   type MetricRow,
 } from "@/lib/compare";
 import { inputModality, shouldIgnoreShortcut, trackInputModality } from "@/lib/keys";
+import { loadedFor, startLoad, type Loaded } from "@/lib/load";
 import { POST_EVENT_MS, computeChain, inputFromTrial } from "@/lib/chain";
 import type { Evidence } from "@/lib/glossary";
 import { handLabel, judgeRange, levelLabel, shortId, signedInt, type ObpRow } from "@/lib/obp";
 import { EVENT_LABELS, frameAtTime, jointAt, kmh, loadTrial, motionOf, relTime, segmentLabel, series, zeroLabel, type Trial } from "@/lib/trial";
 import type { TrialRow } from "@/lib/levels";
-import { formatSpeed, speedIn, unitLabel, type SpeedUnit } from "@/lib/units";
+import { fixedNum, formatSpeed, speedIn, unitLabel, type SpeedUnit } from "@/lib/units";
 import BatPanel from "./BatPanel";
 import { MetricTable, SummaryCards, TimingSection } from "./CompareSections";
 import {
@@ -77,27 +79,22 @@ const COARSE_MS = 66;
 export type TrialMeta = Pick<TrialRow, "mph" | "level"> | null;
 
 type Props = { id: string; meta: TrialMeta; compare: CompareData; picks: ObpRow[]; bat: BatSummary | null };
-type State = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; trial: Trial };
+// 타격 머리 배지 근거. 지표 정의(METRICS.swing)의 근거 그대로(배트 속도 = 화면 값이 Blast 센서 값이라 실측, 어택 앵글 = 계산)
+const swingEvidence = (k: MetricKey): Evidence => METRICS.swing.find((d) => d.key === k)?.evidence ?? "계산";
 
 export default function TrialViewer({ id, meta, compare, picks, bat }: Props) {
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const [loaded, setLoaded] = useState<Loaded<string, Trial> | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    let alive = true;
-    loadTrial(id)
-      .then((trial) => alive && setState({ kind: "ready", trial }))
-      .catch((e: Error) => alive && setState({ kind: "error", message: e.message }));
-    return () => {
-      alive = false;
-    };
-  }, [id, attempt]);
+  useEffect(() => startLoad(id, loadTrial, setLoaded), [id, attempt]);
+  // 기록 id가 바뀐 직후에는 이전 기록을 그리지 않음(불러오는 중)
+  const state = loadedFor(loaded, id);
 
   return (
     <div className="flex flex-col gap-5">
       <TopBar id={id} picks={picks} />
-      {state.kind === "loading" && <ViewerSkeleton withTop={false} />}
-      {state.kind === "error" && (
+      {!state && <ViewerSkeleton withTop={false} />}
+      {state && !state.ok && (
         <Card className="flex flex-col items-center gap-3 px-6 py-20 text-center">
           <p className="text-h3 text-ink">이 기록의 동작 파일을 불러오지 못했어요</p>
           <p className="max-w-md text-[13px] leading-relaxed text-ink-2">{state.message} 잠시 후 다시 시도하거나 다른 기록을 골라 보세요.</p>
@@ -106,7 +103,7 @@ export default function TrialViewer({ id, meta, compare, picks, bat }: Props) {
               variant="primary"
               size="md"
               onClick={() => {
-                setState({ kind: "loading" });
+                setLoaded(null);
                 setAttempt((a) => a + 1);
               }}
             >
@@ -121,7 +118,7 @@ export default function TrialViewer({ id, meta, compare, picks, bat }: Props) {
           </div>
         </Card>
       )}
-      {state.kind === "ready" && <Player trial={state.trial} meta={meta} compare={compare} bat={bat} />}
+      {state?.ok && <Player trial={state.value} meta={meta} compare={compare} bat={bat} />}
     </div>
   );
 }
@@ -356,18 +353,11 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   };
 
   // B 기록 파일(3D 자세 겹쳐 보기 · 파형 점선). 없으면 지표만 비교
-  const [other, setOther] = useState<{ id: string; trial: Trial | null } | null>(null);
-  useEffect(() => {
-    if (!bId) return;
-    let alive = true;
-    loadTrial(bId)
-      .then((tr) => alive && setOther({ id: bId, trial: tr }))
-      .catch(() => alive && setOther({ id: bId, trial: null }));
-    return () => {
-      alive = false;
-    };
-  }, [bId]);
-  const bLoaded = other && other.id === bId ? other : null;
+  const [other, setOther] = useState<Loaded<string, Trial> | null>(null);
+  useEffect(() => (bId ? startLoad(bId, loadTrial, setOther) : undefined), [bId]);
+  // 실패면 trial null(지표만 비교)
+  const bCur = bId ? loadedFor(other, bId) : null;
+  const bLoaded = bCur ? { id: bCur.key, trial: bCur.ok ? bCur.value : null } : null;
   const bTrial = bLoaded?.trial ?? null;
   // 두 기록 모두 관절이 있는 기준 이벤트(투구 릴리스 · 앞발 착지, 타격 임팩트 · 앞발 착지)만 맞춤 기준으로 씀
   const bAnchors = useMemo(() => {
@@ -498,7 +488,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
               <span className="sr-only">{isPitch ? "구속" : "타구 속도"} </span>
               {speedKmh != null ? (
                 <>
-                  {speedIn(speedKmh, unit).toFixed(1)}
+                  {fixedNum(speedIn(speedKmh, unit), 1)}
                   <span className="ml-1 text-[16px] font-normal text-ink-3">{unitLabel(unit)}</span>
                 </>
               ) : (
@@ -510,8 +500,18 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
             <span className="font-mono text-h3 text-ink-2">#{shortId(h.id)}</span>
             {level && <Badge>{levelLabel(level)}</Badge>}
             {hand && <Badge>{handLabel(hand, motion)}</Badge>}
-            {!isPitch && row?.batSpeedKmh != null && <Badge tone="measured">배트 속도 {formatSpeed(row.batSpeedKmh, unit)}</Badge>}
-            {!isPitch && row?.attackDeg != null && <Badge tone="calculated">어택 앵글 {row.attackDeg.toFixed(1)}°</Badge>}
+            {!isPitch && row?.batSpeedKmh != null && (
+              <span className="inline-flex items-center gap-1">
+                <Badge>배트 속도 {formatSpeed(row.batSpeedKmh, unit)}</Badge>
+                <EvidenceBadge kind={swingEvidence("batSpeedKmh")} />
+              </span>
+            )}
+            {!isPitch && row?.attackDeg != null && (
+              <span className="inline-flex items-center gap-1">
+                <Badge>어택 앵글 {fixedNum(row.attackDeg, 1)}°</Badge>
+                <EvidenceBadge kind={swingEvidence("attackDeg")} />
+              </span>
+            )}
             {trial.source === "sample" && <Badge title="Storage 연결 없이 앱에 포함된 기록 파일">앱 내장 샘플</Badge>}
           </div>
           <p className="text-[13px] text-ink-2">{desc}</p>
@@ -739,7 +739,7 @@ function EvidenceDetails({ trial, isPitch, hasForce, hasEnergyFlow, cohortText }
       </summary>
       <div className="grid grid-cols-[1.4fr_1fr] gap-6 border-t border-line px-5 py-4 max-desktop:grid-cols-1">
         <ul className="flex flex-col gap-2.5 text-[13px] leading-relaxed text-ink-2">
-          <EvidenceRow kind="실측">관절 위치{hasForce ? " · 지면 반력" : ""} · {h.sample_hz.toFixed(0)} Hz 측정</EvidenceRow>
+          <EvidenceRow kind="실측">관절 위치{hasForce ? " · 지면 반력" : ""} · {fixedNum(h.sample_hz, 0)} Hz 측정</EvidenceRow>
           {(h.markers?.length ?? 0) > 0 ? (
             <>
               <EvidenceRow kind="실측">머리·가슴·골반·손·발 마커 위치 · 총 {h.markers!.length}개</EvidenceRow>
@@ -759,9 +759,9 @@ function EvidenceDetails({ trial, isPitch, hasForce, hasEnergyFlow, cohortText }
         <dl className="grid grid-cols-2 content-start gap-x-4 gap-y-3 text-[13px]">
           <Info k="종목" v={isPitch ? "투구" : "타격"} />
           <Info k="기록 번호" v={`#${h.source_id}`} />
-          <Info k="체중" v={`${h.body_mass_kg.toFixed(1)} kg`} />
-          <Info k="측정 속도" v={`${h.sample_hz.toFixed(0)} Hz`} />
-          <Info k="기록 길이" v={`${h.frames}프레임 · ${((h.frames / h.sample_hz) * 1000).toFixed(0)} ms`} />
+          <Info k="체중" v={`${fixedNum(h.body_mass_kg, 1)} kg`} />
+          <Info k="측정 속도" v={`${fixedNum(h.sample_hz, 0)} Hz`} />
+          <Info k="기록 길이" v={`${h.frames}프레임 · ${fixedNum((h.frames / h.sample_hz) * 1000, 0)} ms`} />
           <Info k="0 ms 기준" v={zeroLabel(trial.motionType)} />
           <p className="col-span-2 border-t border-line pt-3 text-sup leading-relaxed text-ink-3">{h.license}</p>
         </dl>

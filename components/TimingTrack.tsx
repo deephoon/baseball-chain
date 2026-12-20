@@ -56,27 +56,32 @@ export function TimingRow({
           return (
             <span key={d.key}>
               <span className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.2px]" style={dot} title={d.clamped ? `${CHAIN4_LABEL[d.key]} ${out(d.t)}` : undefined} />
+              {/* 같은 끝에 여럿이면 끝에서 안쪽으로 9px씩(ChainStrip과 같은 방식) */}
               {d.clamped && (
                 <span
                   data-clamped={d.clamped}
                   className="absolute top-[24px] -translate-y-1/2 font-mono text-[11px] leading-none"
-                  style={{ [d.clamped === "high" ? "right" : "left"]: 0, color: CHAIN4[d.key] }}
+                  style={{ [d.clamped === "high" ? "right" : "left"]: d.arrow * 9, color: CHAIN4[d.key] }}
                   title={`${CHAIN4_LABEL[d.key]} ${out(d.t)}`}
                   aria-hidden="true"
                 >
                   {d.clamped === "high" ? "▶" : "◀"}
                 </span>
               )}
-              <span
-                className="absolute -translate-x-1/2 -translate-y-[80%] font-mono text-[10.5px] leading-none tabular-nums text-ink-2"
-                style={{ left: pct(d.x), top: d.labelY }}
-                aria-hidden="true"
-              >
-                {d.key === "hand" ? "0" : signedInt(d.t)}
-              </span>
             </span>
           );
         })}
+        {/* 숫자 라벨: 겹치면 줄을 바꾸고, 줄이 모자라면 한 라벨로 합침(lib/viz.ts timingLayout) */}
+        {l.labels.map((lb) => (
+          <span
+            key={lb.keys.join("-")}
+            className="absolute -translate-x-1/2 -translate-y-[80%] font-mono text-[10.5px] leading-none whitespace-nowrap tabular-nums text-ink-2"
+            style={{ left: pct(lb.x), top: lb.y }}
+            aria-hidden="true"
+          >
+            {lb.text}
+          </span>
+        ))}
       </div>
     </div>
   );

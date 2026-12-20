@@ -452,6 +452,46 @@ test("N4 금지어 줄기 규칙: 금지 예문 전부 잡고, 허용 예문 전
   assert.deepEqual(falsePos, []);
 });
 
+// Q7: 사동 줄기(높여 · 키워 · 올려 · 늘려 · 빠르게 해)와 한자어(증가 · 감소 · 손실 · 향상 계열)도 금지. 화면 소스의 조작 · 업로드 · 궤적 문구만 허용
+const BANNED_Q7 = [
+  "구속을 높여줘요",
+  "구속을 높여 줘요",
+  "분리각을 키워요",
+  "골반 회전을 키워 보세요",
+  "타구 속도를 올려요",
+  "구속을 올려 줘요",
+  "배트 속도를 늘려요",
+  "팔 스윙을 빠르게 해요",
+  "골반을 빠르게 하면",
+  "구속이 증가해요",
+  "타구 속도 증가",
+  "회전이 감소해요",
+  "에너지 손실이 커요",
+  "구속 향상",
+  "구속이 상승해요",
+  "배트 속도가 저하돼요",
+  "비거리 증대",
+];
+const ALLOWED_Q7 = [
+  // 화면 소스에 실제로 있는 문구(조작 · 업로드 · 궤적 설명)
+  "중앙값을 세로 눈금으로 깔고 내 값을 점으로 올려요.",
+  "기기 기록은 그대로 있고, 다음 동기화 때 다시 올려요.",
+  "양수(+)는 살짝 올려 치는 궤적, 음수(-)는 내려 치는 궤적을 뜻해요.",
+  "불펜 투구 측면 영상 올리기 (MP4 · MOV)",
+  "점에 마우스를 올리면 정확한 시점(ms)이 보여요",
+  "허리 높이에서 찍어요",
+  "앞다리를 가장 높이 든 순간",
+  "팔로스루 · 감속",
+  "몸통 → 팔 가속 전달",
+];
+
+test("Q7 금지어 사동 · 한자어: 금지 예문 전부 잡고, 화면 소스의 허용 문구는 통과", () => {
+  const missed = BANNED_Q7.filter((s) => findBannedWords(s, { metric: false }).length === 0);
+  assert.deepEqual(missed, []);
+  const falsePos = ALLOWED_Q7.filter((s) => findBannedWords(s, { metric: false }).length > 0).map((s) => `${s}: ${findBannedWords(s, { metric: false })}`);
+  assert.deepEqual(falsePos, []);
+});
+
 test("문구: 해요체 · 예시 형식", () => {
   const [c] = rankCues(DATA.pitch, { max_torso_rotational_velo: 500 });
   assert.equal(c.copy.title, "몸통 최고 회전 속도");

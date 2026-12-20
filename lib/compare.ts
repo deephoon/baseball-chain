@@ -9,7 +9,7 @@ import { nearestIndex } from "./clock";
 import type { Evidence, TermKey } from "./glossary";
 import { calcStats, cohortLabel, getPeerCohort, sameAthlete, sessionOf, signedInt, type BatRow, type Mode, type ObpData, type ObpRow, type RangeStatus, type Stats } from "./obp";
 import { series, type MotionType, type Trial } from "./trial";
-import { speedIn, unitLabel, type SpeedUnit } from "./units";
+import { fixedNum, speedIn, unitLabel, type SpeedUnit } from "./units";
 
 // ---------- 핵심 지표 7개 ----------
 
@@ -238,8 +238,8 @@ export function statsIn(st: Stats, unit: SpeedUnit): Stats {
 // 지표 값 → 숫자 글자 + 단위. ms는 정수(양수 +), 각도 · 속도는 소수 1
 export function metricParts(unit: MetricDef["unit"], v: number, speedUnit: SpeedUnit): { num: string; unit: string } {
   if (unit === "ms") return { num: signedInt(v), unit: " ms" };
-  if (unit === "deg") return { num: v.toFixed(1), unit: "°" };
-  return { num: v.toFixed(1), unit: ` ${unitLabel(speedUnit)}` };
+  if (unit === "deg") return { num: fixedNum(v, 1), unit: "°" };
+  return { num: fixedNum(v, 1), unit: ` ${unitLabel(speedUnit)}` };
 }
 
 // ---------- 배트 지표 ----------

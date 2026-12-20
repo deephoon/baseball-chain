@@ -3,7 +3,8 @@
 // 속도 값은 호출 쪽에서 단위 설정대로 바꾼 글자(formatSpeed)로 넘김
 
 import type { MotionType } from "../../lib/trial";
-import { hasBatchim, subjectParticle, topicParticle } from "../../lib/coach";
+import { formatValue, hasBatchim, subjectParticle, topicParticle } from "../../lib/coach";
+import { fixedNum } from "../../lib/units";
 import { rankText } from "./model";
 
 const subj = (w: string) => `${w}${subjectParticle(w)}`;
@@ -84,14 +85,17 @@ export const COPY = {
     dir === 0
       ? "발사각 모델이 사전 기준을 넘지 못해 어택 앵글과 발사각의 관계는 말하지 않아요."
       : `어택 앵글이 큰 스윙일수록 발사각${dir > 0 ? "도 컸어요" : "은 작았어요"}. 설명용이고 발사각 차이 중 작은 부분만 설명해요.`,
+  // 통과 모델은 있는데 이 스윙에 그 모델의 접촉 깊이 값이 없을 때(모델 미통과와 구분)
+  laNoInput: "이 스윙에는 발사각 모델에 쓰는 접촉 깊이 값이 없어 어택 앵글과 발사각의 관계는 말하지 않아요.",
+  laFlat: "어택 앵글과 발사각 사이에 뚜렷한 방향이 없었어요.",
   laMissing: "이 스윙에는 어택 앵글 값이 없어요.",
 
   // 결과가 만들어지는 과정 · 투구
   pitchProcessTitle: "구속이 만들어지는 과정",
   pitchProcessHint: "다리에서 만든 에너지가 골반 → 몸통 → 어깨 → 팔꿈치로 넘어가는 흐름이에요. 값은 체중 1 kg당 에너지(J/kg)예요.",
   energyHeadline: (gen: { name: string; value: number } | null, link: number | null) => {
-    const a = gen ? `에너지를 가장 많이 만든 관절은 ${copula(jointShort(gen.name))}(${gen.value.toFixed(2)} J/kg).` : "";
-    const b = link !== null ? ` 몸통에서 던지는 어깨로는 ${link.toFixed(2)} J/kg이 넘어갔어요.` : "";
+    const a = gen ? `에너지를 가장 많이 만든 관절은 ${copula(jointShort(gen.name))}(${formatValue(gen.value, "J/kg")}).` : "";
+    const b = link !== null ? ` 몸통에서 던지는 어깨로는 ${formatValue(link, "J/kg")}이 넘어갔어요.` : "";
     return (a + b).trim() || "이 기록에는 에너지 경로 값이 없어요.";
   },
   kind: { generation: "생성", transfer: "전달", absorption: "흡수" } as const,
@@ -105,6 +109,9 @@ export const COPY = {
   cueBadge: "점검해 볼 부분",
   energyAssoc: "연관 지표",
   explainBadge: "설명용",
+  // 설명용 카드 · 표 행 표본(R-10: 연관 등급 대신 성격 · 표본만)
+  energySample: (nAthletes: number, n: number) => `설명용 · 측정 선수 ${nAthletes}명 · 투구 ${n}개`,
+  rowSample: (motion: MotionType, nAthletes: number, n: number) => `측정 선수 ${nAthletes}명 · ${motion === "pitch" ? "투구" : "스윙"} ${n}개`,
   explainNote: "설명용 관절은 구속 바로 앞 단계이거나 빠른 투수와 차이가 뚜렷하지 않아 점검 순위에 넣지 않아요.",
   jointTable: (n: number) => `관절 ${n}개 값 표로 보기`,
   jointCols: ["관절", "종류", "이 투구", "빠른 투수 중앙값", "백분위", "구분"] as const,
@@ -154,7 +161,7 @@ export const COPY = {
   // 기준이 같은 숫자끼리: 결과는 선수 평균끼리, 지표는 기록끼리
   peerOutcome: (mine: string, theirs: string) => `내 평균 ${mine} → 상대 평균 ${theirs}`,
   peerPair: (mine: string, theirs: string) => `이 기록 ${mine} → 상대 기록 ${theirs}`,
-  peerDist: (d: number) => `가까운 정도 ${d.toFixed(2)} · 작을수록 비슷`,
+  peerDist: (d: number) => `가까운 정도 ${fixedNum(d, 2)} · 작을수록 비슷`,
   peerDiff: (name: string, abs: string, bigger: boolean) => `${subj(name)} 이 기록보다 ${abs} ${bigger ? "컸어요" : "작았어요"}`,
   peerOpen: "이 선수 기록 열기",
   peerNo3d: "3D 없음",

@@ -227,6 +227,11 @@ function stubTrial(id: string, motion: "pitch" | "swing") {
 
 // 코칭 패널의 모든 부품을 이 시행으로 그림: 본문(요약 · 과정 · 점검 · 탭 머리 · 구간 곡선) + 탭 4개 + 근거와 한계
 async function renderPanel(d: CoachData, id: string, motion: "pitch" | "swing"): Promise<string> {
+  return (await renderPanelHtml(d, id, motion)).map(text).join(" ");
+}
+
+// 부품별 HTML. 전체 성적표는 화면처럼 탭 카드(section.card) 안에 그림
+async function renderPanelHtml(d: CoachData, id: string, motion: "pitch" | "swing"): Promise<string[]> {
   const { Body } = await import("../components/coach/CoachPanel.tsx");
   const { PeerList } = await import("../components/coach/PeerList.tsx");
   const { LowItems } = await import("../components/coach/LowItems.tsx");
@@ -241,10 +246,10 @@ async function renderPanel(d: CoachData, id: string, motion: "pitch" | "swing"):
     createElement(PeerList, { peers: peersFor(d, id), data: d }),
     createElement(LowItems, { items: rankCues(d, id, { limit: 99 }), nPass: positions.length, trial, motion, batted: d.batted, onSeek: noop } as never),
     createElement(Repeatability, { positions, data: d }),
-    createElement(Scorecard, { groups: scorecard(d, id, motion) }),
+    createElement("section", { className: "card" }, createElement(Scorecard, { groups: scorecard(d, id, motion) })),
     createElement(Limits, { data: d, motion }),
   ];
-  return parts.map((p) => text(renderToStaticMarkup(p))).join(" ");
+  return parts.map((p) => renderToStaticMarkup(p));
 }
 
 test("P1 전수: 계수 · 절편 · 기울기 자리에 표지 값을 넣고 모든 부품 · 모든 시행을 그려도 그 숫자(toFixed 0 · 1 · 2)가 안 보임", async () => {
@@ -336,4 +341,144 @@ test("P1 문구 소스: 분해 문구(기본값 · 몫 · 추정 발사각)와 �
     .filter((l) => !l.trimStart().startsWith("//"))
     .join("\n");
   for (const w of ["몫", "기본값", "추정 발사각", "laParts", "intercept"]) assert.ok(!code.includes(w), w);
+});
+
+// ---------- Q1(R-10): '설명용' 배지가 붙는 모든 카드 · 표 행 옆에 표본 문구(측정 선수 N명 · 투구/스윙 M개) ----------
+
+const VOID = new Set(["br", "img", "input", "col", "hr", "meta", "link", "source", "wbr", "area", "base", "embed", "param", "track"]);
+const SAMPLE = /측정 선수 \d+명 · (?:투구|스윙) \d+개/;
+// '설명용' 배지(<span class="badge …">설명용</span>)마다 가장 가까운 카드(class card · card-inset) 또는 표 행(tr)의 글자
+// 그 안에 든 다른 카드 · 표 행의 글자는 뺌(안쪽 행의 표본 문구로 바깥 카드 배지를 통과시키지 않게)
+function explainContainers(html: string): (string | null)[] {
+  type El = { tag: string; container: boolean; start: number; badges: number[]; inner: [number, number][] };
+  const stack: El[] = [];
+  const out: (string | null)[] = [];
+  const own = (el: El, end: number) => {
+    let s = "";
+    let at = el.start;
+    for (const [a, b] of el.inner) {
+      s += html.slice(at, a);
+      at = b;
+    }
+    return text(s + html.slice(at, end));
+  };
+  for (const m of html.matchAll(/<(\/?)([a-zA-Z0-9]+)((?:[^>"']|"[^"]*"|'[^']*')*)>/g)) {
+    const [whole, close, tag, attrs] = m;
+    const end = m.index! + whole.length;
+    if (close) {
+      while (stack.length) {
+        const el = stack.pop()!;
+        if (el.container) {
+          for (const b of el.badges) out[b] = own(el, end);
+          [...stack].reverse().find((e) => e.container)?.inner.push([el.start, end]);
+        }
+        if (el.tag === tag) break;
+      }
+      continue;
+    }
+    if (VOID.has(tag) || attrs.trimEnd().endsWith("/")) continue;
+    const cls = (/class="([^"]*)"/.exec(attrs)?.[1] ?? "").split(/\s+/);
+    if (tag === "span" && cls.includes("badge") && html.startsWith("설명용</span>", end)) {
+      const host = [...stack].reverse().find((e) => e.container);
+      out.push(null);
+      host?.badges.push(out.length - 1);
+    }
+    stack.push({ tag, container: tag === "tr" || cls.includes("card") || cls.includes("card-inset"), start: m.index!, badges: [], inner: [] });
+  }
+  return out;
+}
+
+test("Q1 전수: 코칭 패널 모든 부품 · 투구 · 타격 모든 시행에서 '설명용' 배지가 붙은 카드 · 표 행마다 표본 문구(측정 선수 N명 · 투구/스윙 M개)", async () => {
+  const seen = { pitch: 0, swing: 0 };
+  for (const motion of ["pitch", "swing"] as const) {
+    const d = DATA[motion];
+    const bad: string[] = [];
+    for (const id of Object.keys(d.trials)) {
+      for (const html of await renderPanelHtml(d, id, motion)) {
+        for (const c of explainContainers(html)) {
+          seen[motion]++;
+          if (c === null || !SAMPLE.test(c)) bad.push(`${id}: ${c === null ? "카드 · 행 밖" : c.slice(0, 80)}`);
+        }
+      }
+    }
+    assert.deepEqual(bad.slice(0, 5), [], `${motion} ${bad.length}건`);
+  }
+  // 투구: 에너지 카드 · 에너지 표 설명용 관절 행 · 전체 성적표 설명용 행, 타격: 타구 카드 2개 · 전체 성적표 설명용 행
+  assert.ok(seen.pitch > Object.keys(DATA.pitch.trials).length * 3, JSON.stringify(seen));
+  assert.ok(seen.swing >= Object.keys(DATA.swing.trials).length * 2, JSON.stringify(seen));
+});
+
+test("Q1 타구 '어택 앵글과 발사각' 카드: 설명용 · 측정 선수 N명 · 스윙 M개 = 카드가 쓰는 발사각 모델의 표본(n_athletes · n)", () => {
+  const d = DATA.swing;
+  let checked = 0;
+  for (const id of Object.keys(d.trials)) {
+    const html = renderBatted(id);
+    const inputs = launchInputs(d.batted, d.trials[id].v);
+    const cards = html.split('<div class="card-inset').slice(1);
+    assert.equal(cards.length, 2, id);
+    const la = text(cards[1]);
+    if (!inputs) continue;
+    checked++;
+    assert.ok(la.includes(`설명용 · 측정 선수 ${inputs.sample.n_athletes}명 · 스윙 ${inputs.sample.n}개`), `${id}: ${la}`);
+  }
+  assert.ok(checked > 500);
+  // 실제 자료: 시행 값엔 HitTrax 인치가 없어 모션캡처 모델 표본(85명 · 490스윙)
+  const id = Object.keys(d.trials).find((k) => Number.isFinite(d.trials[k].v.contact_depth))!;
+  assert.match(text(renderBatted(id)), /어택 앵글과 발사각.*설명용 · 측정 선수 85명 · 스윙 490개/);
+});
+
+// ---------- Q3: 투구 · 타격 모든 시행 코칭 패널에서 자료상 0이 아닌 값이 "0.00" · "0.0"으로 안 보임 ----------
+
+test("Q3 전수: 코칭 패널 모든 부품 · 투구 · 타격 모든 시행 렌더에 '0.0' · '0.00'(0으로 반올림된 0 아닌 값) 없음", async () => {
+  const zero = /(?<![\d.])-?0\.0+(?![\d])/;
+  const hits: string[] = [];
+  let zeros = 0;
+  for (const motion of ["pitch", "swing"] as const) {
+    // 자료 값이 정확히 0이면 "0.00"이 맞는 표시. 그 값만 아주 작은 0 아닌 값(1e-9)으로 바꿔 모든 시행을 그림(0 아닌 값은 그대로)
+    const d = structuredClone(DATA[motion]);
+    for (const t of Object.values(d.trials))
+      for (const k of Object.keys(t.v))
+        if (t.v[k] === 0) {
+          t.v[k] = 1e-9;
+          zeros++;
+        }
+    for (const id of Object.keys(d.trials)) {
+      const t = await renderPanel(d, id, motion);
+      const m = t.match(new RegExp(`.{0,40}${zero.source}.{0,10}`));
+      if (m) hits.push(`${id}: ${m[0]}`);
+    }
+  }
+  assert.deepEqual(hits.slice(0, 5), [], `${hits.length}건`);
+  assert.ok(zeros > 0, String(zeros));
+  // 리뷰 예시: pitch-1717_1 lead_hip_generation_fp_br 0.000363 J/kg
+  const v = DATA.pitch.trials["pitch-1717_1"].v.lead_hip_generation_fp_br;
+  assert.ok(v > 0 && v < 0.005, String(v));
+  assert.match(await renderPanel(DATA.pitch, "pitch-1717_1", "pitch"), /0\.00036/);
+});
+
+// ---------- Q5: 발사각 카드 사유 문구(모델 미통과 / 이 스윙 입력 없음), 방향 · 깊이는 같은 모델 ----------
+
+test("Q5 BattedBall: 통과 모델은 있는데 접촉 깊이가 없으면 '모델이 사전 기준을 넘지 못해' 대신 입력 없음 안내, la_model 실패 · mocap 통과면 깊이도 mocap 값", () => {
+  const d = structuredClone(DATA.swing);
+  const id = Object.keys(d.trials).find((k) => Number.isFinite(d.trials[k].v.attack_angle_contact_x))!;
+  const render = (v: Record<string, number>) =>
+    text(
+      renderToStaticMarkup(
+        createElement(BattedBall, { result: battedBall(d), inputs: launchInputs(d.batted, v), batSpeedMph: 70, batSpeedEvidence: "계산", machineMph: 59 }),
+      ),
+    );
+  // 통과 모델 있음 · 깊이 입력 없음
+  const noDepth = render({ attack_angle_contact_x: 8 });
+  assert.ok(!noDepth.includes("사전 기준을 넘지 못해"), noDepth);
+  assert.ok(noDepth.includes(COPY.laNoInput), noDepth);
+  // la_model 실패 · mocap 통과 · 두 입력 모두 있음: 깊이 글자는 키 대비 비율(인치 아님), 방향 문장 있음
+  d.batted!.la_model.pass = false;
+  const both = render({ attack_angle_contact_x: 8, poi_z_in: 2.5, contact_depth: 0.05 });
+  assert.ok(both.includes(`접촉 깊이 ${formatValue(0.05, "fraction")}`), both);
+  assert.ok(!both.includes(formatValue(2.5, "in")), both);
+  assert.ok(both.includes("어택 앵글이 큰 스윙일수록 발사각도 컸어요."), both);
+  // 두 모델 모두 실패: 모델 미통과 문구
+  d.batted!.la_model_mocap!.pass = false;
+  assert.ok(render({ attack_angle_contact_x: 8, poi_z_in: 2.5, contact_depth: 0.05 }).includes("사전 기준을 넘지 못해"));
+  assert.ok(d.trials[id]);
 });

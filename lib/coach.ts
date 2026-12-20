@@ -5,6 +5,7 @@ import type { MotionType } from "./trial";
 import type { RefRow } from "./chain";
 import type { SessionMetrics } from "./session";
 import { percentileOf, quantile } from "./chain";
+import { fixedNum } from "./units";
 
 export { trialCurve, curveIndexToMs, curveMsToIndex, curveSpans, CURVE_POINTS } from "./coachCurve";
 
@@ -124,6 +125,9 @@ export type Batted = {
     cv_r2: number;
     ci: [number, number];
     coef: { intercept: number; attack_angle: number; contact_depth: number };
+    // 모델 표본: 스윙 수 · 측정 선수 수(화면 "설명용 · 측정 선수 N명 · 스윙 M개")
+    n: number;
+    n_athletes: number;
   };
   // 같은 모델을 모션캡처 접촉 깊이(시행 v의 contact_depth, 키 대비 비율)로 적합한 것. 시행 값만으로 추정할 때 씀
   la_model_mocap?: {
@@ -131,6 +135,8 @@ export type Batted = {
     cv_r2: number;
     ci: [number, number];
     coef: { intercept: number; attack_angle: number; contact_depth: number };
+    n: number;
+    n_athletes: number;
     depth: string;
   };
   distance: {
@@ -285,7 +291,8 @@ export function topicParticle(word: string): string {
 // ---------- 금지어 ----------
 
 // 인과 · 처방 · 평가로 읽히는 낱말. 선수 사이 연관만 말하기 위함(REPORT 「한계」)
-export const BANNED_WORDS = ["원인", "때문", "오릅니다", "오를", "개선", "새어 나갑니다", "새어", "향상", "효과"];
+// 한자어 증감 낱말(증가 · 감소 · 손실 · 향상 · 상승 · 저하 · 증대)도 결과 지표와 함께 쓰면 처방으로 읽혀 금지. 동작 국면 이름(감속 · 가속)은 허용
+export const BANNED_WORDS = ["원인", "때문", "오릅니다", "오를", "개선", "새어 나갑니다", "새어", "향상", "효과", "증가", "감소", "손실", "상승", "저하", "증대"];
 // 동작 지표 문구에서만 금지. 약점 지도(lib/weakness.ts)의 "약점"과 구분
 export const METRIC_ONLY_BANNED = ["약점"];
 
@@ -299,8 +306,11 @@ export const METRIC_ONLY_BANNED = ["약점"];
 //   "새기"는 예외 아님(새기 쉬워요 · 새기도 해요 = 새다 명사형)
 // - 상승 · 증가 동사 줄기: 빨라지 · 높아지 · 커지 · 좋아지(지 · 져 · 졌 · 진 · 질), 늘어나 · 늘었(늘어나요 · 늘어난 · 늘었어요)
 //   결과 지표와 함께 쓰면 처방으로 읽힘. 예외(허용): 손이 가장 빨라지는 시점(몸 움직임 정의), 운동 에너지가 늘어나는 속도(측정 정의)
+// - 사동(남이 키우게 함) 줄기: 높여 · 키워 · 올려 · 늘려 · 빠르게 해/하. 처방으로 읽힘
+//   예외(허용): 점으로 올려요(그림 설명) · 동기화 때 다시 올려요(업로드) · 올려 치는 궤적(어택 앵글 정의)
 // 낱말 첫머리만 봄(앞 글자가 한글이 아님). 냄새 · 틈새 같은 합성어 제외
 export const BANNED_PATTERNS: RegExp[] = [
+  /(?<![가-힣])(?:높여|키워|(?<!점으로 |동기화 때 다시 )올려(?! 치)|늘려|빠르게 (?:해|하))/g,
   /(?<![가-힣])(?:오르(?!막|간)|오른(?!쪽|손|발|편|팔|무릎|엉덩이|["'`])|(?<!클라우드에 )올라(?!가는(?:\(\+\)|(?: 수직)? 각도)|간 배트)|올랐|오릅|오를)/g,
   /(?<![가-힣])(?:새(?=[가-힣])(?!로|벽|길|겨|김|롭|해|것)|샌(?!드|디)|샐(?!러)|샜|샙)/g,
   /(?<![가-힣])(?:(?<!손이 가장 )빨라[지져졌진질]|높아[지져졌진질]|커[지져졌진질]|좋아[지져졌진질]|(?<!운동 에너지가 )늘어[나난났날]|늘었)/g,
@@ -333,15 +343,15 @@ const UNIT_DIGITS: Record<string, number> = { deg: 1, "deg/s": 0, ms: 0, in: 1, 
 // 고정 자리로 반올림해 0이 되는 0 아닌 값은 유효숫자 2자리("0.00" 대신 "0.0025"). 0이 아닌 차이를 0으로 보이지 않게
 // fraction도 같은 규칙(백분율로 바꾼 뒤 소수 1자리, 0이 되면 유효숫자 2자리 "키의 0.040%")
 export function formatValue(v: number, unit: string): string {
-  const fixedOrPrecise = (x: number, digits: number) => {
-    const fixed = x.toFixed(digits);
-    return x !== 0 && Number(fixed) === 0 ? x.toPrecision(2) : fixed;
-  };
-  if (unit === "fraction") return `키의 ${fixedOrPrecise(v * 100, 1)}%`;
-  const a = Math.abs(v);
-  const digits = UNIT_DIGITS[unit] ?? (a >= 100 ? 0 : a >= 10 ? 1 : 2);
+  if (unit === "fraction") return `키의 ${fixedNum(v * 100, 1)}%`;
   const suffix = unit in UNIT_SUFFIX ? UNIT_SUFFIX[unit] : ` ${unit}`;
-  return `${fixedOrPrecise(v, digits)}${suffix}`;
+  return `${formatNumber(v, unit)}${suffix}`;
+}
+
+// formatValue의 숫자 부분만(단위 글자 없이). 표 칸처럼 단위를 따로 적는 자리용
+export function formatNumber(v: number, unit: string): string {
+  const a = Math.abs(v);
+  return fixedNum(v, UNIT_DIGITS[unit] ?? (a >= 100 ? 0 : a >= 10 ? 1 : 2));
 }
 
 // ---------- 점검 순위 ----------

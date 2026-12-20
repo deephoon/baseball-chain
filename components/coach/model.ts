@@ -152,6 +152,9 @@ export type ScoreRow = {
   // B 통과 · 후보
   pass: boolean;
   explainOnly: boolean;
+  // 표본(이 지표 값이 있는 시행 수 · 선수 수). 설명용 행 표시용
+  sample: Sample;
+  motion: MotionType;
 };
 
 export type ScoreGroup = { phase: string; rows: ScoreRow[] };
@@ -171,6 +174,8 @@ export function scorecard(data: CoachData, trialId: string, motion: MotionType):
       stats: distStats(data, m.code, t.athlete),
       pass: m.candidate && m.assoc?.pass === true,
       explainOnly: isExplainOnly(data, m.code),
+      sample: explainSample(data, [m.code]),
+      motion,
     };
     const list = groups.get(m.phase);
     if (list) list.push(row);
@@ -254,17 +259,22 @@ export function topGenerator(items: EnergyItem[]): EnergyItem | null {
 
 // ---------- 발사각 (타격) ----------
 
-// 발사각 카드 자료: 이 스윙 입력값(어택 앵글 · 접촉 깊이)과 모델 방향만. 계수 · 절편 · 예측 발사각은 화면에 안 냄(R-10, REPORT.md에만)
+// 발사각 카드 자료: 이 스윙 입력값(어택 앵글 · 접촉 깊이)과 모델 방향 · 표본만. 계수 · 절편 · 예측 발사각은 화면에 안 냄(R-10, REPORT.md에만)
 export type LaunchInputs = {
   // 어택 앵글(°, attack_angle_contact_x)
   attack: number;
-  // 접촉 깊이. HitTrax poi_z_in(인치) 또는 모션캡처 contact_depth(키 대비 비율). 둘 다 없으면 null
+  // 고른 모델의 접촉 깊이 입력. HitTrax 모델 = poi_z_in(인치), 모션캡처 모델 = contact_depth(키 대비 비율). 고른 모델이 없으면 null
   depth: { x: number; unit: "in" | "fraction" } | null;
-  // 어택 앵글과 발사각 관계 방향(통과 모델의 어택 앵글 계수 부호). 통과 모델 없음 · 계수 0이면 0
+  // 어택 앵글과 발사각 관계 방향(고른 모델의 어택 앵글 계수 부호). 고른 모델 없음 · 계수 0이면 0
   dir: -1 | 0 | 1;
+  // 방향을 말하지 않는 사유. model = 통과 모델 없음, input = 통과 모델은 있는데 이 스윙에 그 모델의 접촉 깊이 값 없음
+  reason: "model" | "input" | null;
+  // 카드 표본(측정 선수 수 · 스윙 수). 고른 모델, 없으면 통과 모델, 그것도 없으면 HitTrax 모델
+  sample: { n: number; n_athletes: number };
 };
 
-// 모델 고르는 규칙: poi_z_in이 있고 la_model 통과면 HitTrax 모델, 아니면 contact_depth · la_model_mocap 통과일 때. 어택 앵글이 없으면 null
+// 모델 고르는 규칙: la_model 통과 · poi_z_in 있음이면 HitTrax 모델, 아니면 la_model_mocap 통과 · contact_depth 있음일 때 모션캡처 모델
+// 방향 · 깊이 · 표본은 고른 모델 하나에서(실패 모델 입력을 섞지 않음). 어택 앵글이 없으면 null
 export function launchInputs(
   batted: Batted | undefined,
   v: { attack_angle_contact_x?: number | null; poi_z_in?: number | null; contact_depth?: number | null },
@@ -273,11 +283,46 @@ export function launchInputs(
   const fin = (x: number | null | undefined): x is number => x != null && Number.isFinite(x);
   const aa = v.attack_angle_contact_x;
   if (!fin(aa)) return null;
-  const hit = fin(v.poi_z_in) && batted.la_model.pass;
-  const mo = !hit && fin(v.contact_depth) && batted.la_model_mocap?.pass === true;
-  const m = hit ? batted.la_model : mo ? batted.la_model_mocap : null;
-  const depth = fin(v.poi_z_in) ? { x: v.poi_z_in, unit: "in" as const } : fin(v.contact_depth) ? { x: v.contact_depth, unit: "fraction" as const } : null;
-  return { attack: aa, depth, dir: m ? (Math.sign(m.coef.attack_angle) as -1 | 0 | 1) : 0 };
+  const hitM = batted.la_model.pass ? batted.la_model : null;
+  const moM = batted.la_model_mocap?.pass ? batted.la_model_mocap : null;
+  const pick =
+    hitM && fin(v.poi_z_in)
+      ? { m: hitM, depth: { x: v.poi_z_in, unit: "in" as const } }
+      : moM && fin(v.contact_depth)
+        ? { m: moM, depth: { x: v.contact_depth, unit: "fraction" as const } }
+        : null;
+  const s = pick?.m ?? hitM ?? moM ?? batted.la_model;
+  return {
+    attack: aa,
+    depth: pick?.depth ?? null,
+    dir: pick ? (Math.sign(pick.m.coef.attack_angle) as -1 | 0 | 1) : 0,
+    reason: pick ? null : hitM || moM ? "input" : "model",
+    sample: { n: s.n, n_athletes: s.n_athletes },
+  };
+}
+
+// ---------- 설명용 표본 ----------
+
+export type Sample = { nAthletes: number; n: number };
+const sampleCache = new WeakMap<CoachData, Map<string, Sample>>();
+
+// 설명용 카드 · 표 행 표본: 이 지표들 중 하나라도 값이 있는 시행 수와 그 선수 수
+export function explainSample(data: CoachData, codes: readonly string[]): Sample {
+  const key = codes.join("|");
+  let byKey = sampleCache.get(data);
+  if (!byKey) sampleCache.set(data, (byKey = new Map()));
+  const hit = byKey.get(key);
+  if (hit) return hit;
+  const athletes = new Set<string>();
+  let n = 0;
+  for (const t of Object.values(data.trials)) {
+    if (!codes.some((c) => Number.isFinite(t.v[c]))) continue;
+    n++;
+    athletes.add(t.athlete);
+  }
+  const out = { nAthletes: athletes.size, n };
+  byKey.set(key, out);
+  return out;
 }
 
 // 존별 집단 요약 행. 5건 미만 = 표본 부족(값 숨김, components/HeatCell MIN_HEAT_SAMPLE과 같은 문턱), 20건 미만 = 적음(REPORT D 존별 요약)

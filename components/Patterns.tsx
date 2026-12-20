@@ -24,7 +24,7 @@ import {
   type ModeSummary,
   type PatternsSummary,
 } from "@/lib/patterns";
-import { unitLabel, type SpeedUnit } from "@/lib/units";
+import { fixedNum, unitLabel, type SpeedUnit } from "@/lib/units";
 import { heatRampIndex } from "@/lib/viz";
 import HeatCell, { HeatLegend } from "./HeatCell";
 import { toast } from "./overlays";
@@ -42,7 +42,7 @@ const STAGE_COLOR = ["#787890", "#d7192f", "#f47b2a"];
 function formatValue(v: number, metric: HeatMetric): { num: string; unit: string } {
   if (metric === "inOrder") return { num: String(v), unit: "%" };
   if (metric === "tp") return { num: signedInt(v), unit: " ms" };
-  return { num: v.toFixed(1), unit: "°" };
+  return { num: fixedNum(v, 1), unit: "°" };
 }
 const formatText = (v: number, metric: HeatMetric) => {
   const f = formatValue(v, metric);

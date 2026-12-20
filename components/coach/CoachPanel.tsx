@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { battedBall, energyPath, loadCoach, peersFor, rankCues, type CoachData } from "@/lib/coach";
+import { loadedFor, startLoad, type Loaded } from "@/lib/load";
 import type { Trial } from "@/lib/trial";
 import type { CameraView } from "../TrialScene";
 import { Badge, ErrorState, LoadingState } from "../ui";
@@ -16,7 +17,7 @@ import { CurveChart } from "./CurveChart";
 import { EnergyFlow } from "./EnergyFlow";
 import { Limits, MissingTrial } from "./Limits";
 import { LowItems } from "./LowItems";
-import { cuePositions, distStats, launchInputs, scorecard, strengths } from "./model";
+import { cuePositions, distStats, explainSample, launchInputs, scorecard, strengths } from "./model";
 import { Tabs, type SeekFn } from "./parts";
 import { PeerList } from "./PeerList";
 import { Repeatability } from "./Repeatability";
@@ -29,8 +30,6 @@ export type CoachPanelProps = {
   currentMs: number;
   onSeek: (ms: number, opts?: { pause?: boolean; view?: CameraView }) => void;
 };
-
-type Load = { state: "loading" } | { state: "error"; motion: string; message: string } | { state: "ready"; motion: string; data: CoachData };
 
 type TabKey = keyof typeof COPY.tabs;
 const TAB_KEYS = Object.keys(COPY.tabs) as TabKey[];
@@ -61,6 +60,7 @@ export function Body({ data, trial, motion, currentMs, onSeek }: { data: CoachDa
       batted: motion === "swing" ? battedBall(data) : null,
       inputs: motion === "swing" ? launchInputs(data.batted, entry.v) : null,
       score: scorecard(data, id, motion),
+      sampleOf: (codes: readonly string[]) => explainSample(data, codes),
       phaseOf: (code: string) => phase.get(code) ?? "",
       statsOf: (code: string) => stats.get(code) ?? null,
     };
@@ -79,7 +79,7 @@ export function Body({ data, trial, motion, currentMs, onSeek }: { data: CoachDa
     <>
       <SummaryCard outcomeName={data.outcome.name} cue={m.top3[0] ?? null} strength={m.strength} positions={m.positions} trial={trial} onSeek={onSeek} />
       {motion === "pitch" ? (
-        <EnergyFlow items={m.energy} focus={m.focus} fast={data.energy ?? data.curves} />
+        <EnergyFlow items={m.energy} focus={m.focus} fast={data.energy ?? data.curves} sampleOf={m.sampleOf} />
       ) : (
         <BattedBall result={m.batted} inputs={m.inputs} batSpeedMph={Number.isFinite(entry.outcome) ? entry.outcome : null} batSpeedEvidence={data.outcome.evidence} machineMph={data.batted?.machine_mph ?? null} />
       )}
@@ -137,19 +137,11 @@ export function Body({ data, trial, motion, currentMs, onSeek }: { data: CoachDa
 }
 
 export default function CoachPanel({ trial, motion, currentMs, onSeek }: CoachPanelProps) {
-  const [load, setLoad] = useState<Load>({ state: "loading" });
+  const [load, setLoad] = useState<Loaded<"pitch" | "swing", CoachData> | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    let alive = true;
-    loadCoach(motion).then(
-      (data) => alive && setLoad({ state: "ready", motion, data }),
-      (e: unknown) => alive && setLoad({ state: "error", motion, message: e instanceof Error ? e.message : String(e) }),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [motion, attempt]);
+  // 정리 뒤 늦은 응답은 버림(lib/load.ts)
+  useEffect(() => startLoad(motion, loadCoach, setLoad), [motion, attempt]);
 
   // 부모가 매번 새 onSeek를 넘겨도 아래 부품이 다시 그려지지 않게 고정된 함수로 감쌈
   const seekRef = useRef(onSeek);
@@ -159,7 +151,7 @@ export default function CoachPanel({ trial, motion, currentMs, onSeek }: CoachPa
   const seek = useCallback<SeekFn>((ms, opts) => seekRef.current(ms, opts), []);
 
   // 동작이 바뀐 직후에는 이전 동작 자료를 쓰지 않음
-  const current = load.state !== "loading" && load.motion === motion ? load : null;
+  const current = loadedFor(load, motion);
 
   return (
     <section aria-labelledby="coach-panel-title" className="@container flex flex-col gap-4">
@@ -168,13 +160,13 @@ export default function CoachPanel({ trial, motion, currentMs, onSeek }: CoachPa
           <h2 id="coach-panel-title" className="text-h2 text-ink">
             {COPY.panelTitle}
           </h2>
-          {current?.state === "ready" && <p className="mt-0.5 text-sup text-ink-3">{COPY.panelHint(current.data.n_athletes)}</p>}
+          {current?.ok && <p className="mt-0.5 text-sup text-ink-3">{COPY.panelHint(current.value.n_athletes)}</p>}
         </div>
         <Badge tone="neutral">{COPY.assocBadge}</Badge>
       </header>
 
       {!current && <LoadingState label={COPY.loading} />}
-      {current?.state === "error" && (
+      {current && !current.ok && (
         <ErrorState
           title={COPY.errorTitle}
           detail={COPY.errorDetail(current.message)}
@@ -183,7 +175,7 @@ export default function CoachPanel({ trial, motion, currentMs, onSeek }: CoachPa
               type="button"
               className="btn btn-s btn-sm"
               onClick={() => {
-                setLoad({ state: "loading" });
+                setLoad(null);
                 setAttempt((n) => n + 1);
               }}
             >
@@ -192,10 +184,10 @@ export default function CoachPanel({ trial, motion, currentMs, onSeek }: CoachPa
           }
         />
       )}
-      {current?.state === "ready" && (
+      {current?.ok && (
         <>
-          <Body data={current.data} trial={trial} motion={motion} currentMs={currentMs} onSeek={seek} />
-          <Limits data={current.data} motion={motion} />
+          <Body data={current.value} trial={trial} motion={motion} currentMs={currentMs} onSeek={seek} />
+          <Limits data={current.value} motion={motion} />
         </>
       )}
     </section>

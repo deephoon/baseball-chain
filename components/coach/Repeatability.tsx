@@ -5,6 +5,7 @@
 
 import { memo } from "react";
 import type { CoachData } from "@/lib/coach";
+import { fixedNum } from "@/lib/units";
 import { EmptyState, EvidenceBadge, cx } from "../ui";
 import { COPY } from "./copy";
 import { fmtPlusMinus, fmtValue, repeatability, type Position } from "./model";
@@ -47,7 +48,7 @@ export const Repeatability = memo(function Repeatability({ positions, data }: { 
                       <>
                         <Meter level={r.level} />
                         <span className="font-semibold text-ink">{COPY.repeatLevels[r.level]}</span>
-                        {r.icc !== null && <span className="font-mono text-[11px] text-ink-3">ICC {r.icc.toFixed(2)}</span>}
+                        {r.icc !== null && <span className="font-mono text-[11px] text-ink-3">ICC {fixedNum(r.icc, 2)}</span>}
                       </>
                     )}
                     <EvidenceBadge kind="계산" />

@@ -2,7 +2,7 @@
 // 그리기는 components/RangeBar.tsx · ChainStrip.tsx · TimingTrack.tsx · HeatCell.tsx
 // 색 값은 시안 JS(docs/DESIGN_V3_SPEC.md 2.2)와 같음. SVG · 캔버스 · three.js가 같이 쓰도록 hex로 둠
 
-import type { RangeStatus, Stats } from "./obp";
+import { signedInt, type RangeStatus, type Stats } from "./obp";
 
 // 분절 열 스펙트럼. app/globals.css --seg-*와 같은 값
 export const SEG = {
@@ -25,7 +25,8 @@ export type ChainTimes = { pelvis: number; torso: number; arm: number; tp: numbe
 
 // 축 밖 판정. 축 밖 값은 끝에 고정하고 그 쪽(low · high)을 돌려줌(그리는 쪽이 끝 화살표 · "축 밖 값(실제 N ms)")
 export type Clamped = "low" | "high" | null;
-export type ChainDot = { key: Chain4Key; t: number; x: number; y: number; clamped: Clamped };
+// group: 겹쳐 합쳐 보이는 점 묶음 번호(같으면 한 묶음). arrow: 같은 끝 축 밖 점 순번(화살표를 끝에서 안쪽으로 띄움)
+export type ChainDot = { key: Chain4Key; t: number; x: number; y: number; clamped: Clamped; group: number; arrow: number };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const sideOf = (v: number, lo: number, hi: number): Clamped => (v < lo ? "low" : v > hi ? "high" : null);
@@ -40,10 +41,49 @@ export const CHAIN_AXIS: Record<ChainMotion, { min: number; max: number }> = {
   swing: { min: -200, max: 60 },
 };
 
+// ---------- 줄 배정(체인 스트립 · 타이밍 트랙 공용) ----------
+
+// 모든 점 쌍을 봄. 점 순서(골반 · 몸통 · 팔 · 손)대로 겹치는 점이 없는 첫 줄(0 = 위, 1 = 아래)에 둠
+// 이웃이 하나도 없는 점은 가운데 줄(-1). 줄 상한을 넘으면 가장 가까운 점과 한 묶음(group)으로 합침
+function assignLanes(xs: number[], near: (i: number, j: number) => boolean, lanes: number) {
+  const lane = xs.map(() => -1);
+  const group = xs.map((_, i) => i);
+  const placed: number[] = [];
+  xs.forEach((xi, i) => {
+    if (!xs.some((_, j) => j !== i && near(i, j))) return;
+    const free = [...Array(lanes).keys()].find((L) => placed.every((j) => lane[j] !== L || !near(i, j)));
+    if (free !== undefined) lane[i] = free;
+    else {
+      const j = placed.reduce((b, k) => (Math.abs(xs[k] - xi) < Math.abs(xs[b] - xi) ? k : b));
+      lane[i] = lane[j];
+      group[i] = group[j];
+    }
+    placed.push(i);
+  });
+  // 합친 점이 같은 줄의 다른 점과도 가까우면 그 묶음까지 합침(세 점 이상 몰린 경우)
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const i of placed)
+      for (const j of placed)
+        if (group[i] !== group[j] && lane[i] === lane[j] && near(i, j)) {
+          const g = group[j];
+          for (let k = 0; k < group.length; k++) if (group[k] === g) group[k] = group[i];
+          changed = true;
+        }
+  }
+  return { lane, group };
+}
+
+// 같은 끝(low · high)에 고정된 점의 순번(점 순서대로 0, 1, 2…). 화살표를 끝에서 안쪽으로 차례로 띄우기용
+function arrowOrder(clamped: Clamped[]): number[] {
+  const seen = { low: 0, high: 0 };
+  return clamped.map((c) => (c ? seen[c]++ : 0));
+}
+
 // ---------- 체인 스트립(손 = 0 ms) ----------
 
-// 시간 축은 동작별(CHAIN_AXIS). 축 밖 값은 끝에 고정하고 점마다 clamped로 알림
-// 가까운 두 점(가로 8.5px · 세로 5px 안)은 위아래로 4.2px씩 갈라 겹침 해소
+// 시간 축은 동작별(CHAIN_AXIS). 축 밖 값은 끝에 고정하고 점마다 clamped · arrow(같은 끝 순번)로 알림
+// 가까운 점(가로 8.5px 안)은 모든 쌍을 보고 위 · 아래 줄(가운데 ±4.2px)로 가름. 세 점 이상 몰려 두 줄이 모자라면 가장 가까운 점과 묶음(group, 툴팁에 함께 표시)
 // 역전 연결선: tp < 0이면 골반 → 몸통, at < 0이면 몸통 → 팔
 export function chainStripLayout(c: ChainTimes, motion: ChainMotion, width = 168, height = 24) {
   const { min: minT, max: maxT } = CHAIN_AXIS[motion];
@@ -51,16 +91,18 @@ export function chainStripLayout(c: ChainTimes, motion: ChainMotion, width = 168
   const mid = height / 2;
   const times = [c.pelvis, c.torso, c.arm, 0];
   const xs = times.map(x);
-  const ys = times.map(() => mid);
-  for (let i = 1; i < xs.length; i++) {
-    for (let j = 0; j < i; j++) {
-      if (Math.abs(xs[i] - xs[j]) < 8.5 && Math.abs(ys[i] - ys[j]) < 5) {
-        ys[j] = mid - 4.2;
-        ys[i] = mid + 4.2;
-      }
-    }
-  }
-  const dots: ChainDot[] = KEYS.map((key, i) => ({ key, t: times[i], x: xs[i], y: ys[i], clamped: sideOf(times[i], minT, maxT) }));
+  const { lane, group } = assignLanes(xs, (i, j) => Math.abs(xs[i] - xs[j]) < 8.5, 2);
+  const clamped = times.map((t) => sideOf(t, minT, maxT));
+  const arrow = arrowOrder(clamped);
+  const dots: ChainDot[] = KEYS.map((key, i) => ({
+    key,
+    t: times[i],
+    x: xs[i],
+    y: lane[i] < 0 ? mid : lane[i] === 0 ? mid - 4.2 : mid + 4.2,
+    clamped: clamped[i],
+    group: group[i],
+    arrow: arrow[i],
+  }));
   const reversals: [ChainDot, ChainDot][] = [];
   if (c.tp < 0) reversals.push([dots[0], dots[1]]);
   if (c.at < 0) reversals.push([dots[1], dots[2]]);
@@ -79,24 +121,71 @@ export const timingX = (t: number, motion: ChainMotion) => {
 // 축 눈금: 축 왼끝부터 60 ms 간격 3개(0 ms는 따로 금색)
 export const timingTicks = (motion: ChainMotion) => [0, 60, 120].map((d) => CHAIN_AXIS[motion].min + d);
 
-// 이웃 점이 34px보다 가까우면 앞 점은 위(점 y 21 · 숫자 y 11), 뒤 점은 아래(점 y 27 · 숫자 y 44)
-// 축 밖 값은 끝에 고정하고 점마다 clamped로 알림
+// 라벨 반폭 추정(10.5px 고정폭 글꼴: 한글 1em, 그 외 0.6em). 같은 줄 라벨 중심 간격 = 최소 34px, 긴(합친) 라벨은 반폭 합 + 2px
+const labelHalf = (s: string) => [...s].reduce((a, ch) => a + (/[가-힣]/.test(ch) ? 10.5 : 6.3), 0) / 2;
+const labelGap = (a: string, b: string) => Math.max(34, labelHalf(a) + labelHalf(b) + 2);
+// 줄별 점 y · 숫자 y: 위 줄 21 · 11, 아래 줄 27 · 44, 이웃 없는 점 24 · 43(아래 줄과 같은 높이)
+const TIMING_DOT_Y = { up: 21, down: 27, solo: 24 } as const;
+const TIMING_LABEL_Y = { up: 11, down: 44, solo: 43 } as const;
+
+export type TimingLabel = { keys: Chain4Key[]; x: number; y: number; text: string };
+
+// 숫자 라벨 줄 배정: 모든 점 쌍을 보고 34px(긴 라벨은 폭만큼)보다 가까우면 다음 줄(위 → 아래)
+// 두 줄이 모자라거나 합친 라벨이 같은 줄 라벨과 겹치면 라벨을 묶어 한 줄로 합침("골반 · 팔 +14" · "골반 -45 · 팔 -43")
+// 축 밖 값은 끝에 고정하고 점마다 clamped · arrow(같은 끝 순번)로 알림
 export function timingLayout(c: Omit<ChainTimes, "tp" | "at">, motion: ChainMotion) {
   const { min, max } = CHAIN_AXIS[motion];
   const times = [c.pelvis, c.torso, c.arm, 0];
   const xs = times.map((t) => timingX(t, motion));
-  const ys = times.map(() => 24);
-  const labelYs = times.map(() => 43);
-  for (let i = 1; i < xs.length; i++) {
-    if (Math.abs(xs[i] - xs[i - 1]) < 34) {
-      labelYs[i - 1] = 11;
-      ys[i - 1] = 21;
-      ys[i] = 27;
-      labelYs[i] = 44;
+  const num = (i: number) => (KEYS[i] === "hand" ? "0" : signedInt(times[i]));
+  const { lane, group } = assignLanes(xs, (i, j) => Math.abs(xs[i] - xs[j]) < labelGap(num(i), num(j)), 2);
+  const row = (L: number) => (L === 0 ? "up" : "down");
+  const build = () => {
+    const ids = [...new Set(group)];
+    return ids.map((g) => {
+      const m = KEYS.map((_, i) => i).filter((i) => group[i] === g);
+      const vals = m.map(num);
+      const text =
+        m.length === 1
+          ? vals[0]
+          : vals.every((v) => v === vals[0])
+            ? `${m.map((i) => CHAIN4_LABEL[KEYS[i]]).join(" · ")} ${vals[0]}`
+            : m.map((i) => `${CHAIN4_LABEL[KEYS[i]]} ${num(i)}`).join(" · ");
+      return { g, m, text, x: m.reduce((a, i) => a + xs[i], 0) / m.length, row: row(lane[m[0]]) };
+    });
+  };
+  // 합친 라벨이 넓어져 같은 줄(아래 줄 = 이웃 없는 점 줄과 같은 높이) 라벨과 겹치면 그 둘도 합침. 점 4개라 많아야 세 번
+  for (let changed = true; changed; ) {
+    changed = false;
+    const ls = build();
+    for (const a of ls) {
+      const b = ls.find((o) => o.g !== a.g && o.row === a.row && Math.abs(o.x - a.x) < labelGap(o.text, a.text));
+      if (!b) continue;
+      const L = Math.max(lane[a.m[0]], lane[b.m[0]]);
+      for (const i of [...a.m, ...b.m]) {
+        group[i] = a.g;
+        lane[i] = L;
+      }
+      changed = true;
+      break;
     }
   }
+  const kind = (L: number) => (L < 0 ? "solo" : L === 0 ? "up" : "down");
+  const labels: TimingLabel[] = build().map((l) => ({ keys: l.m.map((i) => KEYS[i]), x: l.x, y: TIMING_LABEL_Y[kind(lane[l.m[0]])], text: l.text }));
+  const clamped = times.map((t) => sideOf(t, min, max));
+  const arrow = arrowOrder(clamped);
   return {
-    dots: KEYS.map((key, i) => ({ key, t: times[i], x: xs[i], y: ys[i], labelY: labelYs[i], clamped: sideOf(times[i], min, max) })),
+    dots: KEYS.map((key, i) => ({
+      key,
+      t: times[i],
+      x: xs[i],
+      y: TIMING_DOT_Y[kind(lane[i])],
+      labelY: TIMING_LABEL_Y[kind(lane[i])],
+      clamped: clamped[i],
+      group: group[i],
+      arrow: arrow[i],
+    })),
+    labels,
     xZero: timingX(0, motion),
     spanX1: Math.min(...xs),
     spanX2: Math.max(...xs),

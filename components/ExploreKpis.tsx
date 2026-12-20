@@ -6,7 +6,7 @@
 import { LEVEL_ORDER } from "@/lib/levels";
 import { HIST_BINS, type ExploreKpis as Kpis } from "@/lib/explore";
 import { levelLabel, type Mode } from "@/lib/obp";
-import { formatSpeed, unitLabel } from "@/lib/units";
+import { fixedNum, formatSpeed, unitLabel } from "@/lib/units";
 import { TermTip } from "./overlays";
 import RangeBar from "./RangeBar";
 import { useSpeedUnit } from "./Speed";
@@ -59,10 +59,10 @@ export default function ExploreKpis({ k, mode, unique, total }: { k: Kpis; mode:
       <KpiTile
         label={<TermTip term="sep">최대 분리각 중앙값</TermTip>}
         badge={<EvidenceBadge kind="계산" />}
-        value={k.sep ? k.sep.med.toFixed(1) : "—"}
+        value={k.sep ? fixedNum(k.sep.med, 1) : "—"}
         unit={k.sep ? "°" : undefined}
-        chart={k.sep ? <RangeBar value={k.sep.med} stats={k.sep} width={118} format={(v) => `${v.toFixed(1)}°`} /> : null}
-        foot={k.sep ? `기준 범위(10~90%) ${k.sep.p10.toFixed(1)}~${k.sep.p90.toFixed(1)}°` : "데이터 없음"}
+        chart={k.sep ? <RangeBar value={k.sep.med} stats={k.sep} width={118} format={(v) => `${fixedNum(v, 1)}°`} /> : null}
+        foot={k.sep ? `기준 범위(10~90%) ${fixedNum(k.sep.p10, 1)}~${fixedNum(k.sep.p90, 1)}°` : "데이터 없음"}
       />
     </section>
   );

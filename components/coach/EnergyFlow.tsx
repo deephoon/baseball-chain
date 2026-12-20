@@ -5,12 +5,12 @@
 // 중앙값 눈금은 본인 포함 집단 값이라 참고 표시만. 칸 라벨은 점검 순위(focus)로 정함
 
 import { memo } from "react";
-import type { EnergyItem, FastCut } from "@/lib/coach";
+import { formatNumber, type EnergyItem, type FastCut } from "@/lib/coach";
 import { formatSpeed, mphToKmh } from "@/lib/units";
 import { useSpeedUnit } from "../Speed";
 import { Badge, EvidenceBadge, TableRegion, cx } from "../ui";
 import { COPY, jointShort } from "./copy";
-import { energyStages, energyTag, topGenerator, type StageKey } from "./model";
+import { energyStages, energyTag, topGenerator, type Sample, type StageKey } from "./model";
 import { BulletBar, SectionHead } from "./parts";
 
 const STAGE_COLOR: Record<StageKey | "hand", string> = {
@@ -25,14 +25,21 @@ const NEXT: Record<StageKey, StageKey | "hand"> = { leg: "pelvis", pelvis: "tors
 
 // 관절 이름 괄호 속 국면: "앞 고관절 에너지 전달(착지→릴리스)" → "착지→릴리스"
 const phaseIn = (name: string) => /\(([^)]*)\)/.exec(name)?.[1] ?? null;
-const num = (v: number | null) => (v === null ? COPY.stageNoValue : v.toFixed(2));
+const num = (v: number | null) => (v === null ? COPY.stageNoValue : formatNumber(v, "J/kg"));
 
 // 칸 라벨: 이 기록의 점검 순위로 정함(model.ts energyTag). 설명용은 showExplain일 때만
-function TagBadge({ it, focus, showExplain = true }: { it: EnergyItem; focus: ReadonlySet<string>; showExplain?: boolean }) {
+// sample: 표 행처럼 카드 표본 문구와 떨어진 자리면 설명용 배지 옆에 그 관절 표본(측정 선수 수 · 투구 수)
+function TagBadge({ it, focus, showExplain = true, sample }: { it: EnergyItem; focus: ReadonlySet<string>; showExplain?: boolean; sample?: Sample }) {
   const tag = energyTag(it, focus);
   if (tag === "focus") return <Badge tone="brand">{COPY.cueBadge}</Badge>;
   if (tag === "assoc") return <Badge>{COPY.energyAssoc}</Badge>;
-  return showExplain ? <Badge>{COPY.explainBadge}</Badge> : null;
+  if (!showExplain) return null;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-1.5">
+      <Badge>{COPY.explainBadge}</Badge>
+      {sample && <span className="text-[11px] text-ink-3">{COPY.rowSample("pitch", sample.nAthletes, sample.n)}</span>}
+    </span>
+  );
 }
 
 // 중앙값 눈금 설명(화면 읽기 · 툴팁). 본인 포함 집단 값임을 밝힘
@@ -82,11 +89,14 @@ export const EnergyFlow = memo(function EnergyFlow({
   items,
   focus,
   fast,
+  sampleOf,
 }: {
   items: EnergyItem[] | null;
   // 화면 점검 목록(rankCues 상위 3개, CueList와 같은 집합) 지표 코드
   focus: ReadonlySet<string>;
   fast: { n_fast: number; fast_cut: FastCut };
+  // 설명용 표본(이 지표들 중 하나라도 값이 있는 시행 수 · 선수 수, model.ts explainSample)
+  sampleOf: (codes: readonly string[]) => Sample;
 }) {
   const unit = useSpeedUnit();
   if (!items || !items.some((i) => i.value !== null)) {
@@ -98,6 +108,7 @@ export const EnergyFlow = memo(function EnergyFlow({
     );
   }
   const { stages } = energyStages(items);
+  const all = sampleOf(items.map((i) => i.code));
   const gen = topGenerator(items);
   const link = items.find((i) => i.code === "thorax_distal_transfer_fp_br")?.value ?? null;
   // 띠 굵기 축: 전달 값 · 빠른 쪽 중앙값 중 최대 = 16px
@@ -117,6 +128,7 @@ export const EnergyFlow = memo(function EnergyFlow({
           </>
         }
       />
+      <p className="-mt-2 text-sup text-ink-3">{COPY.energySample(all.nAthletes, all.n)}</p>
       <p className="max-w-[60ch] text-[15px] leading-[1.6] font-semibold text-ink">
         {COPY.energyHeadline(gen && gen.value !== null ? { name: gen.name, value: gen.value } : null, link)}
       </p>
@@ -240,7 +252,7 @@ export const EnergyFlow = memo(function EnergyFlow({
                         {it.percentile === null ? "—" : Math.round(it.percentile)}
                       </td>
                       <td data-label={COPY.jointCols[5]}>
-                        <TagBadge it={it} focus={focus} />
+                        <TagBadge it={it} focus={focus} sample={sampleOf([it.code])} />
                       </td>
                     </tr>
                   ))}

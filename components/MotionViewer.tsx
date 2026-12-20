@@ -11,6 +11,7 @@ import type { ChainResult } from "@/lib/chain";
 import { THERMAL_CSS } from "@/lib/flow";
 import type { Evidence } from "@/lib/glossary";
 import { signedInt } from "@/lib/obp";
+import { fixedNum } from "@/lib/units";
 import { EVENT_HINTS, relTime, segmentLabel, value, type MotionType, type Trial } from "@/lib/trial";
 import { CHAIN4, CHAIN4_LABEL } from "@/lib/viz";
 import { Button, Chip, EvidenceBadge, Segmented } from "./ui";
@@ -74,7 +75,7 @@ export const StageHud = memo(function StageHud({
   let right: ReactNode = null;
   if (mode === "grf") {
     const g = grfAt(trial, f);
-    const bw = (v: number | null) => (v == null ? "—" : `${v.toFixed(2)} BW`);
+    const bw = (v: number | null) => (v == null ? "—" : `${fixedNum(v, 2)} BW`);
     right = (
       <>
         앞발 <b className="font-mono font-semibold text-[#86efac]">{bw(g.lead)}</b> · 뒷발 <b className="font-mono font-semibold text-[#86efac]">{bw(g.rear)}</b>
@@ -151,10 +152,10 @@ export function PartReadout({
     <div className="absolute bottom-3 right-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-[10px] border border-line-strong bg-raised/90 px-3 py-2 text-sup text-ink-2 shadow-pop backdrop-blur-sm" role="status">
       <span className="text-h4 text-ink">{segmentLabel(part, trial.header.handedness)}</span>
       <EvidenceBadge kind="추정" />
-      <span className="font-mono tabular-nums text-ink">{Number.isFinite(v) ? `${v.toFixed(1)} J` : "값 없음"}</span>
+      <span className="font-mono tabular-nums text-ink">{Number.isFinite(v) ? `${fixedNum(v, 1)} J` : "값 없음"}</span>
       {peak >= 0 && (
         <Button size="sm" variant="secondary" onClick={() => onJump(peak)}>
-          최고점 {value(trial, peak, col).toFixed(1)} J · {relTime(value(trial, peak, t), trial.motionType)}로 이동
+          최고점 {fixedNum(value(trial, peak, col), 1)} J · {relTime(value(trial, peak, t), trial.motionType)}로 이동
         </Button>
       )}
       <Button size="sm" variant="ghost" aria-label="부위 에너지 닫기" onClick={onClose}>

@@ -35,7 +35,7 @@ import {
 import { LEVEL_ORDER } from "@/lib/levels";
 import { handLabel, levelLabel, shortId, signedInt, SPEED_BUCKETS, bucketLabel, type Mode } from "@/lib/obp";
 import { canOpenTrial } from "@/lib/trial";
-import { unitLabel } from "@/lib/units";
+import { fixedNum, unitLabel } from "@/lib/units";
 import ChainStrip, { ChainLegend } from "./ChainStrip";
 import ExploreKpis from "./ExploreKpis";
 import { ConfirmDialog, toast } from "./overlays";
@@ -398,14 +398,14 @@ export default function Explore({
                       <td data-label="최대 분리각" className="ra font-mono tabular-nums text-ink">
                         <span className="inline-flex items-center gap-2">
                           <CardEvidence kind={COL_EVIDENCE.sepMax} />
-                          {r.sepMax.toFixed(1)}°
+                          {fixedNum(r.sepMax, 1)}°
                         </span>
                       </td>
                       {!pitch && (
                         <td data-label="어택 앵글" className="ra font-mono tabular-nums text-ink-2">
                           <span className="inline-flex items-center gap-2">
                             <CardEvidence kind={COL_EVIDENCE.attackDeg} />
-                            {r.attackDeg != null ? `${r.attackDeg.toFixed(1)}°` : "—"}
+                            {r.attackDeg != null ? `${fixedNum(r.attackDeg, 1)}°` : "—"}
                           </span>
                         </td>
                       )}

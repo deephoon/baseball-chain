@@ -249,3 +249,106 @@ test("P2 렌더: ChainStrip · TimingRow가 축 밖 점에 끝 화살표 + '축 
   assert.match(renderToStaticMarkup(createElement(TimingAxis, { motion: "swing" })), /-200 ms/);
   assert.match(renderToStaticMarkup(createElement(TimingAxis, { motion: "pitch" })), /-150 ms/);
 });
+
+// ---------- Q4: 세 점 이상이 몰려도 라벨 · 점이 겹치지 않음(모든 점 쌍), 같은 끝 축 밖 화살표는 차례로 안쪽 ----------
+
+// 라벨 글자 폭 추정(10.5px 고정폭 글꼴: 한글 1em, 그 외 0.6em). 구현과 따로 둔 시험 쪽 기준
+const glyphW = (ch: string) => (/[가-힣]/.test(ch) ? 10.5 : 6.3);
+const halfW = (s: string) => [...s].reduce((a, ch) => a + glyphW(ch), 0) / 2;
+// 같은 줄 라벨 중심 사이 최소 간격: 기존 34px, 긴(합친) 라벨은 두 라벨 반폭 합 + 2px
+const LABEL_MIN_GAP = 34;
+const needGap = (a: string, b: string) => Math.max(LABEL_MIN_GAP, halfW(a) + halfW(b) + 2);
+type TLabel = { keys: string[]; x: number; y: number; text: string };
+type TDot = { key: string; t: number; x: number; y: number; labelY?: number; clamped: "low" | "high" | null; group?: number; arrow?: number };
+// 새 레이아웃은 labels(합친 라벨 포함) · 점 group · arrow(같은 끝 순번)를 줌
+// 예전 레이아웃(점마다 labelY)이면 점마다 라벨 하나 · group 없음 · 화살표 순번 모두 0(left:0 · right:0)으로 읽음
+function timingLabels(l: { dots: TDot[]; labels?: TLabel[] }): TLabel[] {
+  if (l.labels) return l.labels;
+  return l.dots.map((d) => ({ keys: [d.key], x: d.x, y: d.labelY!, text: d.key === "hand" ? "0" : `${Math.round(d.t)}` }));
+}
+const groupOf = (d: TDot, i: number) => d.group ?? -1 - i;
+
+test("Q4 전수: chain-ref 투구 · 타격 모든 행 타이밍 트랙에서 같은 줄 라벨 쌍 |dx| ≥ 최소 간격, 겹치는 점 쌍은 줄이 다르거나 합쳐 표시, 같은 끝 화살표 순번 모두 다름", () => {
+  const bad = { label: [] as string[], dot: [] as string[], arrow: [] as string[], cover: [] as string[] };
+  for (const motion of ["pitch", "swing"] as const) {
+    for (const r of CHAIN_REF[motion]) {
+      const l = timingLayout(r, motion) as unknown as { dots: TDot[]; labels?: TLabel[] };
+      const labels = timingLabels(l);
+      // 모든 점이 라벨 하나에 꼭 한 번 들어감(합친 라벨 포함)
+      const covered = labels.flatMap((x) => x.keys).sort();
+      if (covered.join() !== ["arm", "hand", "pelvis", "torso"].join()) bad.cover.push(`${r.id} ${covered}`);
+      for (let i = 0; i < labels.length; i++)
+        for (let j = i + 1; j < labels.length; j++) {
+          const a = labels[i];
+          const b = labels[j];
+          if (Math.abs(a.y - b.y) < 8 && Math.abs(a.x - b.x) < needGap(a.text, b.text)) bad.label.push(`${motion} ${r.id} ${a.text}|${b.text} dx ${Math.abs(a.x - b.x).toFixed(1)}`);
+        }
+      l.dots.forEach((a, i) =>
+        l.dots.forEach((b, j) => {
+          if (j <= i || groupOf(a, i) === groupOf(b, j)) return;
+          if (Math.abs(a.x - b.x) < 12.4 && Math.abs(a.y - b.y) < 6) bad.dot.push(`${motion} ${r.id} ${a.key}·${b.key}`);
+        }),
+      );
+      for (const side of ["low", "high"] as const) {
+        const ks = l.dots.filter((d) => d.clamped === side).map((d) => d.arrow ?? 0);
+        if (new Set(ks).size !== ks.length) bad.arrow.push(`${motion} ${r.id} ${side} ${ks}`);
+      }
+    }
+  }
+  assert.deepEqual(
+    { label: bad.label.length, dot: bad.dot.length, arrow: bad.arrow.length, cover: bad.cover.length },
+    { label: 0, dot: 0, arrow: 0, cover: 0 },
+    JSON.stringify({ label: bad.label.slice(0, 3), dot: bad.dot.slice(0, 3), arrow: bad.arrow.slice(0, 3), cover: bad.cover.slice(0, 3) }),
+  );
+});
+
+test("Q4 전수: chain-ref 투구 · 타격 모든 행 체인 스트립에서 가까운 점 쌍(가로 8.5px 안)은 세로 5px 이상 떨어지거나 합쳐 표시, 같은 끝 화살표 순번 모두 다름", () => {
+  const bad = { dot: [] as string[], arrow: [] as string[] };
+  for (const motion of ["pitch", "swing"] as const) {
+    for (const r of CHAIN_REF[motion]) {
+      const l = chainStripLayout(r, motion) as unknown as { dots: TDot[] };
+      l.dots.forEach((a, i) =>
+        l.dots.forEach((b, j) => {
+          if (j <= i || groupOf(a, i) === groupOf(b, j)) return;
+          if (Math.abs(a.x - b.x) < 8.5 && Math.abs(a.y - b.y) < 5) bad.dot.push(`${motion} ${r.id} ${a.key}·${b.key}`);
+        }),
+      );
+      for (const side of ["low", "high"] as const) {
+        const ks = l.dots.filter((d) => d.clamped === side).map((d) => d.arrow ?? 0);
+        if (new Set(ks).size !== ks.length) bad.arrow.push(`${motion} ${r.id} ${side} ${ks}`);
+      }
+    }
+  }
+  assert.deepEqual({ dot: bad.dot.length, arrow: bad.arrow.length }, { dot: 0, arrow: 0 }, JSON.stringify({ dot: bad.dot.slice(0, 3), arrow: bad.arrow.slice(0, 3) }));
+});
+
+test("Q4 모든 점 쌍: 바로 앞 점이 아니라 더 앞의 점과 가까워도 다른 줄(묶지 않고 가를 수 있으면 가름)", () => {
+  // 골반 -64 · 팔 -60은 가깝고, 그 사이 순서의 몸통(0 ms)은 손(0 ms)과 가까움. 팔은 바로 앞 몸통이 아니라 골반과 겹침
+  const l = chainStripLayout({ pelvis: -64, torso: 0, arm: -60, tp: 64, at: -60 }, "pitch");
+  const [p, , a, h] = l.dots;
+  assert.ok(Math.abs(p.x - a.x) < 8.5);
+  assert.notEqual(p.y, a.y);
+  assert.notEqual(p.group, a.group);
+  assert.notEqual(h.y, l.dots[1].y);
+});
+
+test("Q4 리뷰 예시: swing-111_6 골반 = 팔 같은 좌표는 줄이 다르거나 한 라벨('골반 · 팔 N'), swing-25_2 같은 끝 화살표는 렌더에서 서로 다른 자리", async () => {
+  const r = CHAIN_REF.swing.find((x) => x.id === "swing-111_6")!;
+  const l = timingLayout(r, "swing") as unknown as { dots: TDot[]; labels?: TLabel[] };
+  const labels = timingLabels(l);
+  const [p, a] = [l.dots[0], l.dots[2]];
+  assert.equal(p.x, a.x);
+  const merged = labels.find((x) => x.keys.includes("pelvis") && x.keys.includes("arm"));
+  assert.ok(merged || Math.abs(p.y - a.y) >= 6, JSON.stringify({ p, a, labels }));
+  if (merged) assert.match(merged.text, /^골반 · 팔 [+-]?\d+$|^골반 [+-]?\d+ · 팔 [+-]?\d+$/);
+  // 같은 끝 화살표: TimingRow 렌더에서 위치(style)가 모두 다름
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { TimingRow } = await import("../components/TimingTrack.tsx");
+  const s = CHAIN_REF.swing.find((x) => x.id === "swing-25_2")!;
+  const html = renderToStaticMarkup(createElement(TimingRow, { title: "A", chain: s, motion: "swing" }));
+  // 위치(left · right)만 봄(색은 점마다 달라 비교에서 뺌)
+  const arrows = [...html.matchAll(/data-clamped="(low|high)"[^>]*style="([^"]*)"/g)].map((m) => `${m[1]} ${/(?:left|right):[^;]*/.exec(m[2])?.[0]}`);
+  assert.ok(arrows.length >= 2, html);
+  assert.equal(new Set(arrows).size, arrows.length, arrows.join(" | "));
+});

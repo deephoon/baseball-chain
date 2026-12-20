@@ -7,7 +7,7 @@
 import { judgeRange, type Stats } from "@/lib/obp";
 import { statsIn, type BatKey, type BatSummary } from "@/lib/compare";
 import { levelLabel } from "@/lib/obp";
-import { speedIn, unitLabel } from "@/lib/units";
+import { fixedNum, speedIn, unitLabel } from "@/lib/units";
 import type { Evidence } from "@/lib/glossary";
 import RangeBar from "./RangeBar";
 import { useSpeedUnit } from "./Speed";
@@ -51,13 +51,13 @@ export default function BatPanel({ bat }: { bat: BatSummary | null }) {
                   <EvidenceBadge kind={m.kind} />
                 </div>
                 <p className="font-mono text-h2 tabular-nums text-ink">
-                  {v == null ? "—" : v.toFixed(1)}
+                  {v == null ? "—" : fixedNum(v, 1)}
                   {v != null && <span className="ml-1 text-sup font-normal text-ink-3">{u.trim()}</span>}
                 </p>
-                <RangeBar value={v} stats={st} width={200} format={(x) => `${x.toFixed(1)}${u}`} />
+                <RangeBar value={v} stats={st} width={200} format={(x) => `${fixedNum(x, 1)}${u}`} />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {status ? <StatusMark status={status} /> : <span className="text-sup text-ink-3">값 없음</span>}
-                  {st && <span className="font-mono text-sup tabular-nums text-ink-3">중앙값 {st.med.toFixed(1)}{u.trim() === "°" ? "°" : ""}</span>}
+                  {st && <span className="font-mono text-sup tabular-nums text-ink-3">중앙값 {fixedNum(st.med, 1)}{u.trim() === "°" ? "°" : ""}</span>}
                 </div>
                 <p className="text-sup text-ink-3">{m.hint}</p>
               </div>

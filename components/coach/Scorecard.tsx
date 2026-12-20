@@ -11,7 +11,14 @@ import { fmtValue, type ScoreGroup, type ScoreRow } from "./model";
 import { SectionHead } from "./parts";
 
 function Assoc({ r }: { r: ScoreRow }) {
-  if (r.explainOnly && r.pass) return <Badge>{COPY.explainBadge}</Badge>;
+  // 설명용은 그 지표 표본(측정 선수 수 · 시행 수)과 함께
+  if (r.explainOnly && r.pass)
+    return (
+      <span className="inline-flex flex-wrap items-center gap-x-1.5">
+        <Badge>{COPY.explainBadge}</Badge>
+        <span className="text-[11px] text-ink-3">{COPY.rowSample(r.motion, r.sample.nAthletes, r.sample.n)}</span>
+      </span>
+    );
   if (r.pass) return <Badge tone="brand">{COPY.scorePass(r.m.assoc!.tier)}</Badge>;
   if (r.m.candidate) return <span className="text-sup text-ink-3">{COPY.scoreFail}</span>;
   return <span className="text-sup text-ink-3">{COPY.scoreRef}</span>;

@@ -20,6 +20,7 @@ import {
   type RefRow,
 } from "@/lib/chain";
 import { tempoVerdict, videoReliable } from "@/lib/field";
+import { startLoad, type Loaded } from "@/lib/load";
 import { DEFAULT_TRIAL } from "@/lib/nav";
 import { calcStats, judgeRange, levelLabel, shortId, type Stats } from "@/lib/obp";
 import { mphToKmh } from "@/lib/units";
@@ -100,17 +101,14 @@ export default function VideoDiagnosis() {
   const [duration, setDuration] = useState(0);
   const [range, setRange] = useState<[number, number]>([0, 0]);
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
-  const [refState, setRefState] = useState<RefState>({ kind: "loading" });
+  const [refLoad, setRefLoad] = useState<Loaded<"ref", ChainRef> | null>(null);
+  const [refAttempt, setRefAttempt] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  // 측정 선수 기준표. 실패하면 결과 화면에서 다시 시도
-  const loadRef = useCallback(() => {
-    loadChainRef()
-      .then((ref) => setRefState({ kind: "ok", ref }))
-      .catch(() => setRefState({ kind: "error" }));
-  }, []);
-  useEffect(loadRef, [loadRef]);
+  // 측정 선수 기준표. 실패하면 결과 화면에서 다시 시도. 화면이 닫힌 뒤 늦은 응답은 버림(lib/load.ts)
+  useEffect(() => startLoad("ref", () => loadChainRef(), setRefLoad), [refAttempt]);
+  const refState: RefState = !refLoad ? { kind: "loading" } : refLoad.ok ? { kind: "ok", ref: refLoad.value } : { kind: "error" };
 
   useEffect(
     () => () => {
@@ -198,8 +196,8 @@ export default function VideoDiagnosis() {
         url={url}
         refState={refState}
         onRetryRef={() => {
-          setRefState({ kind: "loading" });
-          loadRef();
+          setRefLoad(null);
+          setRefAttempt((n) => n + 1);
         }}
         onBack={() => setStage({ kind: "ready" })}
         onNew={reset}

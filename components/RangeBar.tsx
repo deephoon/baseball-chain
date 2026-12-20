@@ -3,6 +3,7 @@
 // 판정 글자는 옆 칸에 StatusMark로 따로 둠(색만으로 전달하지 않음)
 
 import { judgeRange, type Stats } from "@/lib/obp";
+import { fixedNum } from "@/lib/units";
 import { rangeBarLayout, STATUS_COLOR } from "@/lib/viz";
 
 export default function RangeBar({
@@ -10,7 +11,7 @@ export default function RangeBar({
   stats,
   width = 230,
   valueB = null,
-  format = (v) => v.toFixed(1),
+  format = (v) => fixedNum(v, 1),
 }: {
   value: number | null | undefined;
   stats: Stats | null;

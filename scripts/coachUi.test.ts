@@ -221,13 +221,15 @@ test("launchInputs: 이 스윙 입력값 · 방향(통과 모델 어택 앵글 �
       assert.deepEqual(p!.depth, { x: t.v.contact_depth, unit: "fraction" });
       assert.equal(p!.dir, Math.sign(d.batted!.la_model_mocap!.coef.attack_angle));
     }
-    // 계수 · 절편 · 예측값 칸 없음
-    assert.deepEqual(Object.keys(p!).sort(), ["attack", "depth", "dir"]);
+    // 계수 · 절편 · 예측값 칸 없음. Q5: 방향을 말하지 않는 사유(reason) · 카드 표본(sample, 모델 n · n_athletes)만 더함
+    assert.deepEqual(Object.keys(p!).sort(), ["attack", "depth", "dir", "reason", "sample"]);
   }
   assert.ok(n > 500);
   const h = launchInputs(d.batted, { attack_angle_contact_x: 10, poi_z_in: 5, contact_depth: 0.1 })!;
-  assert.deepEqual(h, { attack: 10, depth: { x: 5, unit: "in" }, dir: 1 });
-  assert.deepEqual(launchInputs(d.batted, { attack_angle_contact_x: 10 }), { attack: 10, depth: null, dir: 0 });
+  const la = d.batted!.la_model;
+  assert.deepEqual(h, { attack: 10, depth: { x: 5, unit: "in" }, dir: 1, reason: null, sample: { n: la.n, n_athletes: la.n_athletes } });
+  // Q5: 통과 모델은 있는데 이 스윙에 접촉 깊이가 없으면 사유 = 입력 없음(모델 미통과 아님)
+  assert.deepEqual(launchInputs(d.batted, { attack_angle_contact_x: 10 }), { attack: 10, depth: null, dir: 0, reason: "input", sample: { n: la.n, n_athletes: la.n_athletes } });
   assert.equal(launchInputs(d.batted, { poi_z_in: 5 }), null);
   assert.equal(launchInputs(undefined, { attack_angle_contact_x: 10, poi_z_in: 5 }), null);
   const off = structuredClone(d);
@@ -237,6 +239,44 @@ test("launchInputs: 이 스윙 입력값 · 방향(통과 모델 어택 앵글 �
   const neg = structuredClone(d);
   neg.batted!.la_model_mocap!.coef.attack_angle = -0.5;
   assert.equal(launchInputs(neg.batted, { attack_angle_contact_x: 10, contact_depth: 0.1 })!.dir, -1);
+});
+
+// Q5: 사유를 둘로(모델 미통과 / 이 스윙 입력 없음), 방향 · 깊이 · 표본은 같은 모델에서
+test("Q5 launchInputs: 방향 · 접촉 깊이 · 표본은 고른 모델 하나에서, 사유는 모델 미통과(model)와 입력 없음(input)으로 나눔", () => {
+  const base = DATA.swing;
+  const v = { attack_angle_contact_x: 10, poi_z_in: 5, contact_depth: 0.1 };
+  // la_model 실패 · la_model_mocap 통과: 방향은 mocap, 깊이도 mocap 입력(contact_depth, 키 대비 비율). poi_z_in(인치)을 쓰지 않음
+  const mo = structuredClone(base);
+  mo.batted!.la_model.pass = false;
+  mo.batted!.la_model.coef.attack_angle = -1;
+  mo.batted!.la_model.n = 111;
+  mo.batted!.la_model_mocap!.n = 222;
+  mo.batted!.la_model_mocap!.n_athletes = 33;
+  const a = launchInputs(mo.batted, v)!;
+  assert.deepEqual(a.depth, { x: 0.1, unit: "fraction" });
+  assert.equal(a.dir, 1);
+  assert.equal(a.reason, null);
+  assert.deepEqual(a.sample, { n: 222, n_athletes: 33 });
+  // 같은 경우 contact_depth가 없으면: 통과 모델(mocap)은 있지만 입력 없음. 실패 모델 깊이(인치)도 안 보임
+  const b = launchInputs(mo.batted, { attack_angle_contact_x: 10, poi_z_in: 5 })!;
+  assert.deepEqual([b.depth, b.dir, b.reason], [null, 0, "input"]);
+  assert.deepEqual(b.sample, { n: 222, n_athletes: 33 });
+  // 두 모델 모두 실패: 사유 = 모델 미통과, 깊이 없음
+  const off = structuredClone(mo);
+  off.batted!.la_model_mocap!.pass = false;
+  const c = launchInputs(off.batted, v)!;
+  assert.deepEqual([c.depth, c.dir, c.reason], [null, 0, "model"]);
+  // HitTrax 모델 통과 · 인치 입력: 방향 · 깊이 · 표본 모두 la_model
+  const hit = structuredClone(base);
+  hit.batted!.la_model.n = 444;
+  hit.batted!.la_model.n_athletes = 55;
+  const h = launchInputs(hit.batted, v)!;
+  assert.deepEqual([h.depth, h.reason, h.sample], [{ x: 5, unit: "in" }, null, { n: 444, n_athletes: 55 }]);
+  // 자료 표본: D_batted_ball.json la_model · la_model_mocap_depth의 n · n_athletes와 같음
+  const D = readJson("pipeline/coach/results/D_batted_ball.json");
+  assert.deepEqual([base.batted!.la_model.n, base.batted!.la_model.n_athletes], [D.la_model.n, D.la_model.n_athletes]);
+  assert.deepEqual([base.batted!.la_model_mocap!.n, base.batted!.la_model_mocap!.n_athletes], [D.la_model_mocap_depth.n, D.la_model_mocap_depth.n_athletes]);
+  assert.deepEqual([D.la_model.n, D.la_model.n_athletes], [490, 85]);
 });
 
 test("zoneRows · parseFastRule", () => {
@@ -439,6 +479,8 @@ function copyTexts(): string[] {
       COPY.energyHeadline(null, null),
     ],
     fastRulePitch: () => [COPY.fastRulePitch(34, "140.4 km/h")],
+    energySample: () => [COPY.energySample(P.n_athletes, P.n_trials)],
+    rowSample: () => [COPY.rowSample("pitch", P.n_athletes, P.n_trials), COPY.rowSample("swing", S.n_athletes, S.n_trials)],
     percentile: () => [COPY.percentile(62.4)],
     jointTable: () => [COPY.jointTable(20)],
     cuesTitle: () => [COPY.cuesTitle(0), COPY.cuesTitle(2), COPY.cuesTitle(3)],

@@ -209,12 +209,15 @@ def export(motion: str) -> Path:
             "ev_slope": {"slope": sig(D["ev_slope"]["slope"]), "ci": sig(D["ev_slope"]["ci"]),
                          "within_slope": sig(D["ev_slope"]["within_slope"]), "within_ci": sig(D["ev_slope"]["within_ci"]),
                          "n": D["ev_slope"]["n"], "n_athletes": D["ev_slope"]["n_athletes"]},
+            # n · n_athletes = 모델 표본(스윙 수 · 측정 선수 수). 화면 "설명용 · 측정 선수 N명 · 스윙 M개"(R-10)
             "la_model": {"pass": la["pass"], "cv_r2": sig(la["cv_r2"], 3), "ci": sig(la["ci"], 3),
-                         "coef": {k: sig(v) for k, v in la["coef"].items()}},
+                         "coef": {k: sig(v) for k, v in la["coef"].items()},
+                         "n": int(la["n"]), "n_athletes": int(la["n_athletes"])},
             # 같은 모델을 모션캡처 접촉 깊이(시행 v의 contact_depth, 키 대비 비율)로 적합. 시행 값만으로 발사각 추정용
             "la_model_mocap": {"pass": D["la_model_mocap_depth"]["pass"], "cv_r2": sig(D["la_model_mocap_depth"]["cv_r2"], 3),
                                "ci": sig(D["la_model_mocap_depth"]["ci"], 3),
                                "coef": {k: sig(v) for k, v in D["la_model_mocap_depth"]["coef"].items()},
+                               "n": int(D["la_model_mocap_depth"]["n"]), "n_athletes": int(D["la_model_mocap_depth"]["n_athletes"]),
                                "depth": "contact_depth (키 대비 비율)"},
             "distance": {"coef": {k: sig(v) for k, v in D["distance"]["coef"].items()}, "r2": sig(D["distance"]["r2"], 3),
                          "n": D["distance"]["n"], "note": "설명용. 비거리(ft) ≈ 절편 + 타구 속도(mph)·계수 + 발사각(°)·계수 + 발사각²·계수"},

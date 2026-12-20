@@ -56,9 +56,16 @@ export const kmhToMph = (kmh: number) => kmh * KMH_TO_MPH;
 export const speedIn = (kmh: number, unit: SpeedUnit) => (unit === "kmh" ? kmh : kmhToMph(kmh));
 export const unitLabel = (unit: SpeedUnit) => (unit === "kmh" ? "km/h" : "mph");
 
+// 값 표시용 고정 소수 자리. 반올림해 0이 되는 0 아닌 값은 유효숫자 2자리("0.00" 대신 "0.00036"). 0이 아닌 값을 0으로 보이지 않게
+// 화면 값 표시는 이 함수(또는 이걸 쓰는 lib/coach.ts formatValue)만 씀. toFixed 직접 사용은 SVG 좌표 · 축 눈금만(scripts/screens.test.ts)
+export function fixedNum(v: number, digits: number): string {
+  const s = v.toFixed(digits);
+  return v !== 0 && Number(s) === 0 ? v.toPrecision(2) : s;
+}
+
 // 속도 표시: 소수 1자리 + 단위(앞 한 칸). 값 없으면 "—"
 export function formatSpeed(kmh: number | null | undefined, unit: SpeedUnit, withUnit = true): string {
   if (kmh == null || !Number.isFinite(kmh)) return "—";
-  const v = speedIn(kmh, unit).toFixed(1);
+  const v = fixedNum(speedIn(kmh, unit), 1);
   return withUnit ? `${v} ${unitLabel(unit)}` : v;
 }
