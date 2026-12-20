@@ -51,8 +51,8 @@ export default function FieldHeader({
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0 max-w-[760px] flex-1 basis-[420px]">
         <p className="text-eyebrow text-ink-3">04 · 불펜 · 타격 케이지 현장</p>
-        <h1 className="mt-1 text-h1 text-ink">{title}</h1>
-        <p className="mt-1.5 text-[15px] leading-[1.65] text-ink-2">{lead}</p>
+        <h1 className="mt-3 text-h1 text-ink">{title}</h1>
+        <p className="mt-1 text-ink-2">{lead}</p>
       </div>
       <div className="flex flex-col items-start gap-2 tablet:items-end">
         <FieldTabs current={current} />

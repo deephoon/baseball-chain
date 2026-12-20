@@ -31,7 +31,7 @@ export default function HeatCell({
   if (n < MIN_HEAT_SAMPLE) {
     return (
       <span className="hm-cell hm-low-sample" aria-disabled="true" title={title}>
-        <span className="text-[11px]">표본 부족</span>
+        <span className="text-center text-[11px] leading-[14px]">표본 부족</span>
         <span className="font-mono text-[11px] tabular-nums">{n}건</span>
       </span>
     );

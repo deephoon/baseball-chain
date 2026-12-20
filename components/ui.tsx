@@ -290,7 +290,7 @@ export function KpiTile({
       <div className="flex items-end justify-between gap-2.5">
         <p className="text-d3 tabular-nums text-ink">
           {value}
-          {unit && <span className="ml-1 text-[13px] font-normal text-ink-3">{unit}</span>}
+          {unit && <span className="ml-1 text-[13px] leading-[18px] font-normal text-ink-3">{unit}</span>}
         </p>
         {chart}
       </div>

@@ -489,7 +489,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
               {speedKmh != null ? (
                 <>
                   {fixedNum(speedIn(speedKmh, unit), 1)}
-                  <span className="ml-1 text-[16px] font-normal text-ink-3">{unitLabel(unit)}</span>
+                  <span className="ml-1 text-[16px] leading-[18px] font-normal text-ink-3">{unitLabel(unit)}</span>
                 </>
               ) : (
                 `${isPitch ? "투구" : "타격"} 기록`
@@ -497,7 +497,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
             </h1>
             {speedKmh != null && <span className="font-mono text-sup text-ink-3">({formatSpeed(speedKmh, otherUnit)})</span>}
             {speedKmh != null && <EvidenceBadge kind="실측" />}
-            <span className="font-mono text-h3 text-ink-2">#{shortId(h.id)}</span>
+            <span className="font-mono text-h3 text-ink">#{shortId(h.id)}</span>
             {level && <Badge>{levelLabel(level)}</Badge>}
             {hand && <Badge>{handLabel(hand, motion)}</Badge>}
             {!isPitch && row?.batSpeedKmh != null && (
