@@ -184,7 +184,7 @@ test("cloudLines: 설정 없음은 한 줄, 그 밖은 동기화 · 저장 사�
   for (const s of [a, b]) assert.ok(!/니다/.test(s));
 });
 
-// F9: 화면 문구가 있는 소스 전체(components/**/*.tsx · lib/*.ts)를 금지어로 정적 검사. 주석은 뺌
+// F9: 화면 문구가 있는 소스 전체(components/**/*.tsx · lib/*.ts · app/**/*.tsx)를 금지어로 정적 검사. 주석은 뺌
 // 예외: 금지어 정의 파일(lib/coach.ts BANNED_WORDS 목록 자체)
 const BANNED_SCAN_EXCEPT = new Set(["lib/coach.ts"]);
 const stripComments = (s: string) =>
@@ -203,6 +203,10 @@ test("F9 금지어 전체 스캔: components/**/*.tsx · lib/*.ts 화면 문구�
     ...readdirSync(new URL("../lib/", import.meta.url))
       .filter((f) => f.endsWith(".ts"))
       .map((f) => `lib/${f}`),
+    ...readdirSync(new URL("../app/", import.meta.url), { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".tsx"))
+      .map((f) => `app/${f}`),
   ].filter((f) => !BANNED_SCAN_EXCEPT.has(f));
   assert.ok(files.length > 50 && files.includes("components/Patterns.tsx") && files.includes("components/coach/PeerList.tsx"));
   const hits: string[] = [];
