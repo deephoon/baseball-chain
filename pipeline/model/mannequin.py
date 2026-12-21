@@ -15,21 +15,23 @@ for obj in list(scene.objects):
 
 # Axial position, half width, half depth, anterior offset. Unit axes match rig.ts.
 profiles = {
-    "head": [(0,.28,.34,.35),(.055,.58,.65,.29),(.22,.84,.86,.16),
-             (.38,.97,.98,.05),(.51,1,1.02,.02),(.63,1,1.04,-.02),
-             (.79,.92,.96,-.06),(.93,.66,.68,-.07),(1,.32,.34,-.07)],
-    "neck": [(-.1,.88),(.1,1.08),(.52,.84),(.9,.84),(1.14,.72)],
+    "head": [(0,.28,.28,.57),(.04,.5,.47,.43),(.16,.73,.72,.23),
+             (.29,.86,.88,.11),(.39,.9,.96,.04),(.52,.93,1,.01),
+             (.67,.96,1.02,-.02),(.82,.87,.91,-.05),(.95,.51,.58,-.06),(1,.22,.26,-.06)],
+    "cap": [(.53,.98,1.05,-.01),(.55,1.04,1.1,-.01),(.61,1.05,1.11,-.01),
+            (.81,1.02,1.06),(.94,.8,.83),(1.02,.46,.45),(1.04,.11,.12)],
+    "neck": [(-.22,1.46),(.09,1.26),(.52,.9),(.9,.92),(1.16,.84)],
     "chest": [(-.05,.52,.64),(.04,.73,.85),(.26,.85,.98),(.52,.98,1.12,.05),
               (.69,1.06,1.15,.04),(.83,1.08,1),(.94,.89,.79),(1.04,.43,.54)],
     "abdomen": [(-.12,.79),(.12,1.04),(.48,.98),(.73,1.07),(1.1,1.02)],
     "pelvis": [(-.08,.45,.53,-.17),(.06,.85,.92,-.14),(.3,1.03,1.04,-.08),
                (.62,1,.96),(.89,.9,.84),(1.06,.66,.68)],
-    "clavicle": [(-.06,.72),(.22,1.1),(.67,1.32),(.92,1.25),(1.09,.67)],
-    "upper_arm": [(-.09,.65),(.02,1.15),(.18,1.2),(.37,1),(.55,1.06),(.83,.81),(1.04,.66)],
+    "clavicle": [(-.12,.91),(.2,1.16),(.62,1.21),(.88,1.25),(1.13,.81)],
+    "upper_arm": [(-.09,.65),(.015,1.19),(.15,1.24),(.34,1.02),(.56,1.06),(.8,.83),(.97,.75),(1.04,.55)],
     "forearm": [(-.03,.72),(.11,1.04),(.29,1.12),(.53,.91),(.83,.66),(1.05,.61)],
     "hand": [(-.08,.49,.63),(.14,.77,.96),(.39,1.06,1.03),(.68,1.04,.92),(.94,.76,.64),(1,.34,.4)],
-    "thigh": [(-.08,.68),(.05,1.06),(.28,1.08),(.55,.93),(.81,.72),(1.02,.6)],
-    "shank": [(-.04,.78),(.09,.9),(.27,1.04),(.43,.94),(.69,.61),(.88,.53),(1.04,.57)],
+    "thigh": [(-.135,.44),(-.065,.91),(.08,1.12),(.31,1.04),(.56,.9),(.84,.69),(.97,.69),(1.04,.48)],
+    "shank": [(-.055,.65),(.03,.93),(.13,.9),(.3,1.02),(.43,.91),(.69,.62),(.88,.54),(1.04,.62)],
     "foot": [(0,.54,.92,.34),(.07,.86,1.38,.52),(.22,.94,1.56,.64),
              (.41,.86,1.25,.34),(.63,1.09,.95,.01),(.85,1.04,.75,-.16),
              (.97,.8,.58,-.11),(1,.4,.38,-.02)],
@@ -55,6 +57,21 @@ def surface(name, rings):
                 k, l = i*n+j, i*n+(j+1)%n
                 faces.append((k-n, k, l, l-n))
     faces.extend([tuple(range(n)), tuple(reversed(range(len(verts)-n, len(verts))))])
+    if name == "cap":
+        # Thin curved visor. The underside follows the crown across the temples.
+        start = len(verts)
+        steps = 14
+        for i in range(steps + 1):
+            x = 2*i/steps - 1
+            h = .58 - .066*x*x
+            for z, dy in [(.54,0),(1.67-.48*x*x,-.043),(1.67-.48*x*x,-.072),(.54,-.029)]:
+                verts.append((.87*x, -z, h+dy))
+            if i:
+                for j in range(4):
+                    a = start + 4*i + j
+                    b = start + 4*i + (j+1)%4
+                    faces.append((a-4,b-4,b,a))
+        faces.extend([tuple(reversed(range(start,start+4))),tuple(range(len(verts)-4,len(verts)))])
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
     mesh.update()
@@ -72,7 +89,7 @@ for name, rings in profiles.items():
     sources[name] = obj
 
 bpy.ops.export_scene.gltf(filepath=str(HERE.parents[1] / "public/models/mannequin.glb"),
-                          export_format="GLB", export_apply=True, export_materials="NONE",
+                          export_format="GLB", use_active_scene=True, export_apply=True, export_materials="NONE",
                           export_animations=False, export_yup=True)
 bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16)
 sources["joint"] = bpy.context.object
@@ -97,7 +114,7 @@ for sample in samples:
         collection.objects.link(obj)
         obj.rotation_mode = "QUATERNION"
         orange = key == "bat" or (pitch and key.endswith("_R") and key.split("_")[0] in ("upper", "forearm", "hand"))
-        obj.color = (1,.32,.07,1) if orange else ((.23,.32,.46,1) if part["shape"] in ("joint","pelvis","neck","foot","abdomen","clavicle") else (.78,.84,.92,1))
+        obj.color = (1,.32,.07,1) if orange else ((.23,.32,.46,1) if part["shape"] in ("cap","foot") else (.78,.84,.92,1))
         for f, poses in enumerate(sample["frames"], 1):
             p = poses[i]
             if not p["visible"]:
