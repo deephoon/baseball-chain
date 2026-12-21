@@ -5,7 +5,7 @@
 
 import { surfaceFinish } from "@/lib/playerFinish";
 import { fitRatio, poseSurface, prepareSurface, type BodyFit, type PoseWeights, type Surface } from "@/lib/playerShape";
-import { cleatLaces, fieldGlove, headwear } from "@/lib/playerGear";
+import { cleatLaces, fieldGlove, headwear, jerseyCollar } from "@/lib/playerGear";
 import { useGLTF } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
@@ -15,7 +15,7 @@ import { add, avg, batPose, cross, dot, len, mid, mul, norm, ortho, sides, sub, 
 import { GRF_BODY, heatColor, type ColorMode } from "./TrialScene";
 import { thermal, type FlowField } from "@/lib/flow";
 
-const URL = "/models/player.glb";
+const URL = "/models/player.glb?v=aed25791";
 
 type Spec = { dir: V3; ref: V3; restBasis?: THREE.Quaternion } | null;
 
@@ -307,6 +307,11 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
   const crown = skinnedMeshes.map(m => m.material as THREE.MeshStandardMaterial).find(m => m.name === "mat_cap")!;
   const cap = headwear(false), helmet = headwear(true), glove = fieldGlove();
   bones[boneIndex.get("head")!].add(cap, helmet);
+  const collar = jerseyCollar();
+  const neck = bones[boneIndex.get("neck_01")!];
+  collar.quaternion.copy(neck.getWorldQuaternion(new THREE.Quaternion())).invert();
+  neck.add(collar);
+  allMeshes.push(collar);
   const lace = cleatLaces();
   const laces = [lace, lace.clone()];
   bones[boneIndex.get("foot_l")!].add(laces[0]);
@@ -381,8 +386,8 @@ function fingerCurlAmount(
 
   // 투구 글러브 손: 글러브 내부 곡면에 맞춰 자연스럽게 오므림 (추정)
   if (armSide === "glove") {
-    if (isThumb) return phalanx === 1 ? 0.30 : 0.25;
-    return phalanx === 1 ? 0.36 : phalanx === 2 ? 0.42 : 0.28;
+    if (isThumb) return phalanx === 1 ? 0.14 : 0.12;
+    return phalanx === 1 ? 0.16 : phalanx === 2 ? 0.24 : 0.18;
   }
 
   // 투구 던지는 손: 릴리스 직전 공 감싸기 -> 릴리스 후 자연 이완 (추정)
@@ -460,7 +465,13 @@ function solve(ctx: Ctx, f: number, S: number, fit: BodyFit, outQ: Float32Array,
     const up = cross(hr, sub(mid(lf, rf), mid(lb, rb)));
     // 마커 부착 각도가 선수마다 달라 목→머리 중심 축과 절반씩 섞어 추정한다.
     const headUp = len(up) > 1e-5 ? add(norm(up), norm(nh)) : nh;
-    target.head = { dir: headUp, ref: mul(hr, -1) };
+    // 마커 평면의 위쪽 경사를 그대로 시선에 적용하면 투구 때 턱이 들린다.
+    // 좌우 방향과 옆 기울기는 유지하고 위쪽 경사만 완만하게 감쇠한다.
+    const forward = norm(cross(headUp, hr));
+    const lift = Math.asin(THREE.MathUtils.clamp(forward[1], 0, 1));
+    const correction = 0.85 * (lift - 0.08 * Math.tanh(lift / 0.08));
+    const adjusted = add(mul(norm(headUp), Math.cos(correction)), mul(forward, Math.sin(correction)));
+    target.head = { dir: adjusted, ref: mul(hr, -1) };
   }
 
   const bh = trial.motionType === "swing" ? J("bat_handle") : null;
@@ -566,6 +577,10 @@ function solve(ctx: Ctx, f: number, S: number, fit: BodyFit, outQ: Float32Array,
       const off = rest.head.get("pelvis")!.clone().sub(restHipMid).multiplyScalar(S);
       const q = target.pelvis ? basisQuat(target.pelvis.dir, target.pelvis.ref).multiply(rest.basisInv.get("pelvis")!) : pq;
       P = v3(hipMid).add(off.applyQuaternion(q));
+    } else if (n === "head" && hcen && target.head) {
+      // 머리뼈 원점은 마커 중심보다 아래에 있다. 목 길이 보정은 3 cm 이내로 제한한다.
+      const anchor = v3(hcen).addScaledVector(v3(norm(target.head.dir)), -0.065 * S);
+      P.add(anchor.sub(P).multiplyScalar(0.55).clampLength(0, 0.03 * S));
     } else if (pos[n]) {
       P = v3(pos[n]!);
     }
@@ -865,8 +880,8 @@ function precompute(ctx: Ctx): Motion {
   const width = (bone: string) => rest.head.get(bone+"_l")!.distanceTo(rest.head.get(bone+"_r")!) * S;
   const hipCenter = rest.head.get("thigh_l")!.clone().lerp(rest.head.get("thigh_r")!, 0.5);
   const fit: BodyFit = {
-    chest: fitRatio(chest, width("upperarm"), 0.4, 0.09),
-    hips: fitRatio(hips, width("thigh"), 0.24, 0.07),
+    chest: fitRatio(chest, width("upperarm"), 0.16, 0.045),
+    hips: fitRatio(hips, width("thigh"), 0.08, 0.025),
     trunk: fitRatio(trunk, hipCenter.distanceTo(rest.head.get("neck_01")!) * S, 0.7, 0.08),
   };
   const rawQ = new Float32Array(n * nb * 4);

@@ -48,56 +48,92 @@ class Parts {
 // 손목 원점. +x 엄지 쪽, +y 손끝, +z 손바닥. 좌우 반전은 손 좌표계가 담당한다.
 export function fieldGlove() {
   const p = new Parts();
-  const hide = 0x84431f, welting = 0xd49354, lace = 0x42220f;
-  p.oval([1, 78, 1], [85, 93, 38], hide);
-  // 손등에 손가락별 가죽 덧댐과 두 줄의 파이핑을 연결한다.
-  for (const x of [-54,-24,6,36]) {
-    const z = -37 + x*x*0.003;
-    p.oval([x,107,z+6],[21,67,13],0x74371d,-x*0.003);
-    for (const side of [-1,1]) {
-      p.cord([[x+11*side,53,z-1],[x+13*side,105,z-6],[x*1.2+10*side,150,z]],1.6,welting);
+  const leather = 0x713820, binding = 0xa65e32, lace = 0x301b14;
+  // 가로 단면을 손목부터 손끝까지 이어 포켓과 막힌 웹을 한 장으로 만든다.
+  // u=0 새끼, 4 검지 끝, 5~6 엄지. t=0 손목, 1 글러브 상단.
+  const point = (u: number, t: number, side: number, lift = 0): Point => {
+    const w = u/3 - 1;
+    const width = 49 + 75*Math.sin(t*2.38);
+    const thumb = T.MathUtils.smoothstep(u, 3.6, 5.7);
+    const ridge = Math.sin(Math.PI*u)**2;
+    const seam = T.MathUtils.smoothstep(t, 0.25, 0.85);
+    const web = T.MathUtils.smoothstep(u,3.9,4.2)*(1-T.MathUtils.smoothstep(u,4.8,5.1));
+    const top = 245 - 6*(u-2.45)**2 - 26*thumb + (5-4*web)*ridge;
+    const x = width*w - 12*t + 13*thumb*t;
+    const y = -5 + (top+5)*t;
+    const bowl = 100*w*w*t + 78*t**3 + 5*t + 32*thumb*t;
+    const section = Math.sqrt(Math.max(0,1-w*w));
+    const depth = (42 - 27*t**4 + 8*ridge*seam - 18*web*seam)*section;
+    const pad = 42*Math.exp(-(((u-4.65)/0.74)**2 + ((t-0.44)/0.24)**2));
+    return [x,y,bowl+side*(depth+lift)+(side>0 ? pad*section : 0)];
+  };
+  const rows = 32, cols = 96;
+  const vertices: number[] = [], indices: number[] = [];
+  for (let j=0; j<=rows; j++) {
+    for (let i=0; i<cols; i++) {
+      const a = i*2*Math.PI/cols;
+      vertices.push(...point(3-3*Math.cos(a),j/rows,i<cols/2 ? 1 : -1));
+      const k = j*cols+i, next = j*cols+(i+1)%cols;
+      if (j<rows) indices.push(k,next,k+cols,next,next+cols,k+cols);
+      if (j===rows && i>0 && i<cols/2) {
+        const other = j*cols+cols-i;
+        indices.push(k,next,other);
+        indices.push(k,other,i===1 ? j*cols : other+1);
+      }
     }
   }
-  p.oval([0, 124, 2], [70, 59, 36], hide);
-  p.oval([2, 83, 29], [66, 72, 13], 0x783b20);
-  // 손가락별 길이, 벌어짐, 두께와 바깥쪽 웰팅
-  const fingers: [number, number, number, number][] = [
-    [-81, 204, 24, 0.29], [-48, 232, 23, 0.17], [-12, 246, 23, 0.06],
-    [25, 240, 25, -0.08], [108, 172, 32, -0.48],
-  ];
-  const tips: Point[] = [];
-  for (const [x, y, width, tilt] of fingers) {
-    const length = y * 0.34;
-    const cx = x + Math.sin(tilt) * length;
-    const cy = y - Math.cos(tilt) * length;
-    const dz = Math.abs(x) * 0.25;
-    p.oval([cx, cy, 12 + dz], [width, length, 34], hide, tilt);
-    p.oval([x, y - 21, 30 + dz], [width - 2, 24, 29], hide, tilt);
-    p.cord([[cx + Math.sin(tilt)*40, cy - 40, dz - 15], [cx, cy, dz - 22],
-      [x, y - 22, dz + 1], [x, y - 1, dz + 24]], 2.1, welting);
-    p.cord([[cx,cy,dz-22],[x,y-32,dz-9],[x,y-14,dz+1]], 4.5, lace);
-    p.cord([[cx,cy,dz-26],[x,y-32,dz-13],[x,y-14,dz-3]], 1.6, welting);
-    tips.push([x, y - 16, dz + 16]);
-    p.cord([[x - 9, y - 14, dz + 4], [x - 3, y + 1, dz + 24], [x + 8, y - 14, dz + 55]], 3, lace);
+  const shell = new T.BufferGeometry();
+  shell.setAttribute("position", new T.Float32BufferAttribute(vertices,3));
+  shell.setIndex(indices);
+  p.add(shell,leather);
+  const path = (fn: (s: number) => Point, r: number, color: number, n=20) =>
+    p.cord(Array.from({length:n+1},(_,i)=>fn(i/n)),r,color,n);
+  // 다섯 손가락의 솟은 가죽 심과 엄지 쪽 웹의 가죽 띠
+  for (const u of [1,2,3,4,5]) {
+    path(s=>point(u,0.17+s*0.83,-1),3.6,lace);
+    path(s=>point(u,0.17+s*0.83,-1,3),1.65,binding);
   }
-  p.cord(tips.slice(0, 4), 4, lace, 14);
-  // 엄지와 검지 사이의 H형 웹과 교차 끈
-  for (const t of [0, 1]) {
-    p.cord([[23, 143 + t * 66, 28], [61, 132 + t * 56, 47], [96, 110 + t * 46, 53]], 10, hide);
-    p.cord([[24, 146 + t * 66, 36], [62, 135 + t * 56, 56], [96, 113 + t * 46, 61]], 2, welting);
+  for (const t of [0.48,0.69,0.89]) {
+    path(s=>point(4+s,t,-1),6,leather,8);
+    path(s=>point(4+s,t,-1,5),1.6,binding,8);
   }
-  p.cord([[59, 125, 46], [60, 155, 46], [63, 197, 46]], 12, hide);
-  for (let i = 0; i < 4; i++) {
-    const y = 134 + i * 14;
-    p.cord([[50, y, 52], [60, y + 5, 59], [72, y + 11, 50]], 2.5, lace, 4);
+  for (const side of [-1,1]) {
+    path(s=>point(6*s,1,side),5,binding,64);
+    path(s=>point(6*s,0,side),4.5,binding);
+    path(s=>point(6*s,0.16,side),3,lace);
+    for (let i=0; i<12; i++) {
+      path(s=>point((i+0.10+s*0.8)/2,0.89+0.065*s,side,2),3.4,lace,5);
+    }
+    for (const u of [0.08,5.92]) path(s=>point(u,s,side),3.8,lace);
   }
-  // 엄지 바깥쪽 테두리
-  p.cord([[52,35,-19],[76,78,-13],[104,135,11],[111,165,37]],4,lace);
-  p.oval([0, 15, -10], [64, 32, 40], 0x6f341b);
-  for (const y of [3, 29]) p.cord([[-57,y,-27],[0,y,-50],[57,y,-27]], 2.5, welting);
-  p.oval([0, 16, -49], [24, 13, 3], navy);
-  p.cord([[-12,13,-52], [0,21,-53], [12,13,-52]], 2, thread);
-  return p.mesh("field_glove", 0.68);
+  // 포켓을 감싸는 엄지 패드와 교차 매듭
+  path(s=>point(4.08+0.57*s,0.19+0.72*s,1),3,binding);
+  for (let i=0; i<6; i++) {
+    path(s=>point(4.16+s*0.7,0.52+0.07*(i+s),-1,3),2.8,lace,6);
+    path(s=>point(4.16+s*0.7,0.52+0.07*(i+1-s),-1,3),2.8,lace,6);
+  }
+  // 포켓 양옆의 두툼한 가죽 테두리
+  for (const u of [0.25,5.68]) {
+    path(s=>point(u,0.11+0.79*s,1,-6),15,leather);
+    path(s=>point(u,0.11+0.79*s,1,9),2,binding);
+  }
+  // 손목 패치
+  p.oval([0,15,-42],[23,13,3],navy);
+  p.cord([[-12,14,-46],[0,22,-46],[12,14,-46]],2,thread);
+  return p.mesh("field_glove",0.55);
+}
+
+// 목 아래의 둥근 시보리. 기본 자세의 목뼈 원점을 기준으로 앞쪽을 낮춘다.
+export function jerseyCollar() {
+  const p = new Parts();
+  const rim = (r: number, y: number) => Array.from({length:49},(_,i): Point => {
+    const a = i*Math.PI/24;
+    return [r*Math.sin(a), y-21*Math.cos(a), (r+5)*Math.cos(a)+8];
+  });
+  p.cord(rim(72,5),12,navy,48);
+  p.cord(rim(78,-5),7,navy,48);
+
+  return p.mesh("jersey_collar",0.83);
 }
 
 // 머리 뼈를 기준으로 기존 챙과 크라운을 유지하고 투구·타격별 부품을 교체한다.

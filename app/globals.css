@@ -961,7 +961,7 @@ body {
   /* ---------- 모션 무대(3D 캔버스 바탕은 투명, 선수 뒤에 붉은 빛) ---------- */
   .stage-shell {
     background:
-      radial-gradient(ellipse 70% 55% at 50% 42%, rgba(215, 25, 47, 0.09), transparent 72%),
+      radial-gradient(ellipse 70% 55% at 50% 42%, rgba(106, 139, 184, 0.14), transparent 72%),
       linear-gradient(180deg, #0b0b11 0%, #07070b 100%);
   }
 

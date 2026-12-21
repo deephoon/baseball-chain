@@ -47,12 +47,12 @@ export function prepareSurface(mesh: T.SkinnedMesh, group: string): Surface | nu
     let d = 0;
     if (group === "body_skin") d = 0.004 * forearm;
     if (group === "jersey") {
-      d = 0.006 * shoulder + 0.004 * chest;
-      d += 0.003 * bell(y-0.25, 0.074) * Math.sin(128*y+21*ax+10*z) * smooth(ax,0.035,0.094);
+      d = 0.002 * shoulder + 0.003 * chest;
+      d += 0.0015 * bell(y-0.25, 0.074) * Math.sin(128*y+21*ax+10*z) * smooth(ax,0.035,0.094);
     }
-    if (group === "pants") d = 0.003 * bell(y+0.245,0.078) * Math.sin(129*y+29*x+8*z);
-    // 벨트·바지 상단·셔츠 밑단이 같은 골반 회전을 받도록 경계의 가중치를 점진적으로 통일한다.
-    const seam = group === "belt" ? 1 : group === "pants" || group === "jersey"
+    if (group === "pants") d = 0.0015 * bell(y+0.245,0.078) * Math.sin(129*y+29*x+8*z);
+    // 셔츠는 Blender에서 골반에 고정한다. 벨트와 바지 상단도 같은 회전을 따르게 한다.
+    const seam = group === "belt" ? 1 : group === "pants"
       ? smooth(y,0.005,0.122) * (1-smooth(y,0.18,0.302)) : 0;
     if (seam && pelvis >= 0) {
       let slot = 0;
@@ -73,9 +73,7 @@ export function prepareSurface(mesh: T.SkinnedMesh, group: string): Surface | nu
         skinWeight.setComponent(i,slot,Math.max(0,remaining));
       }
     }
-    // 허리 안쪽 빈 공간을 줄이고, 셔츠와 바지는 벨트 안쪽에 넣는다.
-    const taper = group === "jersey" ? 1 + 0.035*seam : group === "pants" ? 1 - 0.009*seam : 1;
-    pos.setXYZ(i, x*taper+n.x*d, y+n.y*d, (z-0.024)*taper+0.024+n.z*d);
+    pos.setXYZ(i, x+n.x*d, y+n.y*d, z+n.z*d);
     for (let j = 0; j < channels.length; j++) {
       const ch = channels[j], out = offsets[j], k = i*3;
       if (ch === "chest" || ch === "hips") {
@@ -84,11 +82,11 @@ export function prepareSurface(mesh: T.SkinnedMesh, group: string): Surface | nu
         out[k+2] = (z-0.025)*w*0.35;
       } else if (ch.endsWith(side)) {
         let amount = 0;
-        if (ch === `reach_${side}`) amount = shoulder * 0.012;
+        if (ch === `reach_${side}`) amount = shoulder * 0.004;
         if (ch === `arm_${side}`) amount = 0.009*elbow + 0.004*forearm;
         if (ch === `leg_${side}`) {
-          amount = knee * (0.013 + 0.004*Math.cos(126*y+11*z));
-          amount += 0.009 * bell(y-0.035, 0.088) * smooth(-z, 0, 0.09);
+          amount = knee * (0.006 + 0.002*Math.cos(126*y+11*z));
+          amount += 0.003 * bell(y-0.035, 0.088) * smooth(-z, 0, 0.09);
         }
         out[k] = n.x*amount;
         out[k+1] = n.y*amount;

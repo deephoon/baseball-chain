@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
 import { comparisonOptions, matchFrames, syncEvents } from "../lib/poseComparison.ts";
-import { cleatLaces, fieldGlove, headwear } from "../lib/playerGear.ts";
+import { cleatLaces, fieldGlove, headwear, jerseyCollar } from "../lib/playerGear.ts";
 import { fitRatio, poseSurface, prepareSurface } from "../lib/playerShape.ts";
 
 test("선수별 비율은 중앙값 기반으로 제한하며 결측 시 표준 모델을 유지한다", () => {
@@ -31,7 +31,7 @@ test("왼쪽 무릎이 굽혀져도 반대쪽 무릎과 허리 위치는 고정�
 });
 
 test("모든 장비가 유효한 인덱스, 노멀, 색을 가진 단일 메시다", () => {
-  for (const item of [headwear(true),headwear(false),cleatLaces(),fieldGlove()]) {
+  for (const item of [headwear(true),headwear(false),cleatLaces(),fieldGlove(),jerseyCollar()]) {
     const geo = item.geometry;
     const {position,normal,color} = geo.attributes;
     assert.equal(color.count,position.count);
@@ -59,4 +59,34 @@ test("비교 후보는 같은 동작과 방향, 다른 선수 한 명당 가장 
     {...base,id:"f",athlete:"four",motion:"swing" as const}];
   assert.deepEqual(comparisonOptions(rows,base).map(r=>r.id),["d"]);
   assert.deepEqual(comparisonOptions(rows,{...base,hand:null}),[]);
+});
+
+test("셔츠 밑단은 모든 프리미티브에서 골반과 함께 회전한다", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+  const bytes = readFileSync(new URL("../public/models/player.glb", import.meta.url));
+  // Node에는 브라우저 이미지 디코더가 없다. 뼈와 메시만 읽는다.
+  const loader = new GLTFLoader().register(parser => ({
+    name: "geometry-only",
+    beforeRoot: async () => {
+      parser.json.materials = parser.json.materials.map(() => ({}));
+    },
+  }));
+  const { scene } = await loader.parseAsync(Uint8Array.from(bytes).buffer, "");
+  const jersey = scene.getObjectByName("jersey");
+  assert.ok(jersey);
+  let count = 0;
+  jersey.traverse(mesh => {
+    if (!(mesh instanceof T.SkinnedMesh)) return;
+    const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+    const pelvis = mesh.skeleton.bones.findIndex(b => b.name === "pelvis");
+    assert.ok(pelvis >= 0);
+    for (let i = 0; i < position.count; i++) {
+      if (position.getY(i) > 0.165) continue;
+      assert.equal(skinIndex.getX(i), pelvis);
+      assert.ok(skinWeight.getX(i) > 0.999);
+      count++;
+    }
+  });
+  assert.ok(count > 100);
 });

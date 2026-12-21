@@ -181,6 +181,7 @@ export function buildRig(trial: Trial): Rig {
     const tUp = norm(sub(tp, td));
     const tRight = ortho(sub(shR, shL), tUp);
     const tFwd = cross(tUp, tRight);
+    // 선수의 오른쪽 × 위는 뒤쪽이다. 회전 행렬에는 왼쪽·위·앞을 써서 반사를 피한다.
     // 골반 좌표: 오른쪽(엉덩 선), 위(몸통 위 방향을 직교화), 앞.
     const pc = mid(hipR, hipL);
     const pRight = norm(sub(hipR, hipL));
@@ -199,15 +200,15 @@ export function buildRig(trial: Trial): Rig {
       const c = avg(asi, psi)!;
       set("pelvis", {
         visible: true,
-        origin: add(c, mul(up, -0.13 * scale)),
-        x: r, y: up, z: fw,
-        scale: [len(sub(rasi, lasi)) / 2 + 0.035, 0.21 * scale, len(sub(asi, psi)) / 2 + 0.015],
+        origin: add(c, mul(up, -0.155 * scale)),
+        x: mul(r, -1), y: up, z: fw,
+        scale: [len(sub(rasi, lasi)) / 2 + 0.035, 0.23 * scale, len(sub(asi, psi)) / 2 + 0.015],
       });
     } else {
       set("pelvis", {
         visible: true,
         origin: add(pc, mul(pUp, -0.07 * scale)),
-        x: pRight, y: pUp, z: pFwd,
+        x: mul(pRight, -1), y: pUp, z: pFwd,
         scale: [hipW / 2 + 0.06 * scale, 0.2 * scale, 0.1 * scale],
       });
     }
@@ -231,17 +232,17 @@ export function buildRig(trial: Trial): Rig {
     }
     // 어깨 폭: 견봉 마커(LSHO·RSHO)가 있으면 씁니다.
     const lsho = M(f, "LSHO"), rsho = M(f, "RSHO");
-    const chestHalfW = lsho && rsho ? len(sub(rsho, lsho)) * 0.42 : Math.max(0.15 * scale, shW * 0.5);
+    const chestHalfW = Math.max(0.16 * scale, (lsho && rsho ? len(sub(rsho, lsho)) : shW) * 0.48);
     set("chest", {
       visible: true,
       origin: chestBase,
-      x: cRight, y: cUp, z: cFwd,
+      x: mul(cRight, -1), y: cUp, z: cFwd,
       scale: [chestHalfW, len(sub(chestTop, chestBase)), depth],
     });
 
     // 허리: 골반 위 → 가슴 아래. 옆 방향은 골반과 가슴의 중간입니다.
     const absBase = add(pc, mul(pUp, 0.06 * scale));
-    limb("abdomen", absBase, add(chestBase, mul(cUp, 0.06 * scale)), 0.135, Math.min(0.11 * scale, depth * 0.95), add(pRight, cRight), 0.06);
+    limb("abdomen", absBase, add(chestBase, mul(cUp, 0.06 * scale)), 0.115, Math.min(0.095, depth / scale), add(pRight, cRight), 0.06);
 
     // 머리: 머리 마커 4점이 있으면 실제 위치와 방향(앞·옆·위)을 씁니다.
     const lf = M(f, "LFHD"), rf = M(f, "RFHD"), lb = M(f, "LBHD"), rb = M(f, "RBHD");
@@ -250,9 +251,9 @@ export function buildRig(trial: Trial): Rig {
       const hr = norm(sub(add(rf, rb), add(lf, lb)));
       const hf = ortho(sub(add(lf, rf), add(lb, rb)), hr);
       const hu = cross(hr, hf);
-      const halfW = len(sub(rf, lf)) / 2;
+      const halfW = 0.094 * scale;
       const chin = add(hc, add(mul(hu, -0.15 * scale), mul(hf, 0.01)));
-      set("head", { visible: true, origin: chin, x: hr, y: hu, z: hf, scale: [halfW * 0.95, 0.235 * scale, halfW * 1.2] });
+      set("head", { visible: true, origin: chin, x: mul(hr, -1), y: hu, z: hf, scale: [halfW * 0.95, 0.222 * scale, halfW * 1.1] });
       limb("neck", neckBase, add(chin, mul(hu, 0.04 * scale)), 0.05, 0.052, hr, 0.05);
     } else {
       const neckTop = add(neckBase, mul(cUp, 0.11 * scale));
@@ -260,17 +261,18 @@ export function buildRig(trial: Trial): Rig {
       set("head", {
         visible: true,
         origin: add(neckTop, mul(cFwd, 0.015 * scale)),
-        x: cRight, y: cUp, z: cFwd,
+        x: mul(cRight, -1), y: cUp, z: cFwd,
         scale: [0.078 * scale, 0.23 * scale, 0.1 * scale],
       });
     }
 
+    const bp = batPose(trial, f);
     // 팔: 쇄골(추정) → 위팔 → 아래팔 → 손.
     for (const [side, lr] of [[s.armR, "R"], [s.armL, "L"]] as const) {
       const sh = lr === "R" ? shR : shL;
       const el = J(f, `${side}_elbow`), wr = J(f, `${side}_wrist`), hd = J(f, `${side}_hand`);
       const clavStart = clav ? add(clav, mul(cFwd, -0.03 * scale)) : add(tp, mul(tUp, -0.03 * scale));
-      limb(`clavicle_${lr}`, clavStart, sh, 0.03, 0.025, tFwd);
+      limb(`clavicle_${lr}`, clavStart, sh, 0.048, 0.045, tFwd);
       ball(`joint_shoulder_${lr}`, sh, 0.05);
       if (!el) continue;
       limb(`upper_arm_${lr}`, sh, el, 0.05, 0.048, tFwd, 0.04);
@@ -278,6 +280,16 @@ export function buildRig(trial: Trial): Rig {
       if (!wr) continue;
       limb(`forearm_${lr}`, el, wr, 0.042, 0.036, sub(sh, el), 0.03);
       ball(`joint_wrist_${lr}`, wr, 0.028);
+      // 손목은 고정하고 손끝만 손잡이 축을 감싸도록 추정한다.
+      if (bp) {
+        const along = Math.max(0.035, Math.min(0.23, dot(sub(wr, bp.origin), bp.y)));
+        const grip = add(bp.origin, mul(bp.y, along));
+        const reach = sub(grip, wr);
+        if (len(reach) > 0.01 && len(reach) < 0.21) {
+          limb(`hand_${lr}`, wr, add(grip, mul(norm(reach), 0.038)), 0.044, 0.038, bp.y, 0.04);
+          continue;
+        }
+      }
       const P = lr === "R" ? "R" : "L";
       const wa = M(f, `${P}WRA`), wb = M(f, `${P}WRB`), fin = M(f, `${P}FIN`);
       if (wa && wb && fin) {
@@ -285,12 +297,12 @@ export function buildRig(trial: Trial): Rig {
         // 손가락은 마커보다 앞으로 0.85배 더 늘려 덮습니다(손가락 길이는 추정).
         const wc = mid(wa, wb);
         const tip = add(wc, mul(sub(fin, wc), 1.85));
-        limb(`hand_${lr}`, wc, tip, len(sub(wa, wb)) / 2 + 0.012, 0.017, sub(wa, wb));
+        limb(`hand_${lr}`, wc, tip, len(sub(wa, wb)) / 2 + 0.006, 0.03, sub(wa, wb));
       } else if (hd) {
         // 손: 손목 → 손 중심 방향으로 2.1배 늘려 손가락 끝까지 덮습니다.
         const tip = add(wr, mul(sub(hd, wr), 2.1));
         const palmSide = cross(sub(wr, el), sub(hd, wr));
-        limb(`hand_${lr}`, wr, tip, 0.042, 0.018, len(palmSide) > 1e-6 ? palmSide : undefined);
+        limb(`hand_${lr}`, wr, tip, 0.042, 0.03, len(palmSide) > 1e-6 ? palmSide : undefined);
       }
     }
 
@@ -314,9 +326,11 @@ export function buildRig(trial: Trial): Rig {
         // 발(마커 실측): 뒤꿈치 → 발가락 마커. 마커는 피부 위에 있으므로 발바닥 쪽으로 조금 내립니다.
         const fd = norm(sub(toeM, hee));
         const lat = M(f, `${LR}ANK`), med = M(f, `${LR}MANK`);
-        const side = lat && med ? sub(lat, med) : cross(fd, [0, 1, 0]);
-        const down = norm(cross(fd, ortho(side, fd)));
-        const sole = mul(down[1] < 0 ? down : mul(down, -1), 0.025);
+        // 신발의 로컬 +z는 발등. 발이 수직으로 들려도 발목 쪽으로 유지한다.
+        const up = sub(an, hee);
+        let side = lat && med ? sub(lat, med) : cross(fd, up);
+        if (dot(cross(side, fd), up) < 0) side = mul(side, -1);
+        const sole = mul(norm(cross(side, fd)), -0.025);
         limb(`foot_${lr}`, add(add(hee, mul(fd, -0.01)), sole), add(add(toeM, mul(fd, 0.06)), sole), 0.047, 0.035, side);
         continue;
       }
@@ -329,11 +343,10 @@ export function buildRig(trial: Trial): Rig {
       fwd = norm([fwd[0], 0, fwd[2]]);
       const heel = add(an, add(mul(fwd, -0.06 * scale), [0, -0.06 * scale, 0]));
       const toe = add(heel, add(mul(fwd, 0.26 * scale), [0, -0.01 * scale, 0]));
-      limb(`foot_${lr}`, heel, toe, 0.045, 0.035, [0, 1, 0]);
+      limb(`foot_${lr}`, heel, toe, 0.045, 0.035, cross(fwd, [0, 1, 0]));
     }
 
     // 실측 배트 위치 적용함
-    const bp = batPose(trial, f);
     if (bp) set("bat", bp);
   };
 

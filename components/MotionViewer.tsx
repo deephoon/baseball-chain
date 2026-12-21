@@ -16,7 +16,7 @@ import { EVENT_HINTS, relTime, segmentLabel, value, type MotionType, type Trial 
 import { CHAIN4, CHAIN4_LABEL } from "@/lib/viz";
 import { Button, Chip, EvidenceBadge, Segmented } from "./ui";
 
-export type VizMode = "flow" | "energy" | "grf";
+export type VizMode = "plain" | "flow" | "energy" | "grf";
 
 export function useClockFrame(clock: Clock): number {
   return useSyncExternalStore(clock.subscribe, clock.frame, clock.frame);
@@ -81,7 +81,7 @@ export const StageHud = memo(function StageHud({
         앞발 <b className="font-mono font-semibold text-[#86efac]">{bw(g.lead)}</b> · 뒷발 <b className="font-mono font-semibold text-[#86efac]">{bw(g.rear)}</b>
       </>
     );
-  } else {
+  } else if (mode !== "plain") {
     const a = activeSegment(curve, ms - offset);
     right = a ? (
       <>
@@ -102,13 +102,14 @@ export const StageHud = memo(function StageHud({
 
 // ---------- 무대 범례(모드별) ----------
 
-const LEGEND: Record<VizMode, { bar: string; width: number; name: string; note: string }> = {
+const LEGEND: Record<Exclude<VizMode, "plain">, { bar: string; width: number; name: string; note: string }> = {
   flow: { bar: THERMAL_CSS, width: 96, name: "힘 전달 열화상", note: "밝을수록 현재 시점 에너지 유입이 큼" },
   energy: { bar: "linear-gradient(90deg,#3b82f6,#f6c445,#ef4444)", width: 96, name: "운동 에너지", note: "파랑(낮음) → 노랑 → 빨강(최고)" },
   grf: { bar: "#22c55e", width: 20, name: "지면 반력 (체중 배수 · BW)", note: "화살표 35 cm = 체중 1배" },
 };
 
 export function StageLegend({ mode, jointLight }: { mode: VizMode; jointLight: Evidence | null }) {
+  if (mode === "plain") return null;
   const l = LEGEND[mode];
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] bg-[#07070b]/75 px-3 py-1.5 backdrop-blur-sm">

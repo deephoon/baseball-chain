@@ -1,7 +1,7 @@
 "use client";
 
 // 동작 비교 화면(/trial/[id]). 사양서 docs/DESIGN_V3_SPEC.md 4.3
-// 위치 · 기록 머리(비교 기준) → 힘 전달 모션 재생(3D 무대 + 분절별 회전 속도 파형 + 재생 막대)
+// 위치 · 기록 머리(비교 기준) → 동작 재생(3D 무대 + 분절별 회전 속도 파형 + 재생 막대)
 // → 요약 카드 → (코칭) → 부위별 최고 속도 시점 → 핵심 지표별 기준 위치 → 배트 지표 → 데이터 근거
 // 재생 위치는 lib/clock.ts 저장소: 3D는 ref를 매 프레임 직접 읽고, 시각 표시 부품만 구독해 다시 그림
 // 비교 기준은 URL(?cmp=h2h&vs=<id>)에 둠. 새로 고침 · 링크 공유 뒤에도 같은 비교
@@ -217,7 +217,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
 
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>("0.25");
-  const [mode, setMode] = useState<VizMode>("flow");
+  const [mode, setMode] = useState<VizMode>("plain");
   const [model, setModel] = useState<BodyModel>("human");
   const [view, setView] = useState<CameraView>("side");
   const [viewNonce, setViewNonce] = useState(0);
@@ -421,7 +421,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   // 모드별 근거: 기록 파일 header.evidence(force · ke · energy_flow)에서 고름
   const keEvidence = evidenceOf(h.evidence.ke) ?? "추정";
   const flowEvidence: Evidence = hasEnergyFlow ? (evidenceOf(h.evidence.energy_flow) ?? "계산") : keEvidence;
-  const modeEvidence: Evidence = mode === "grf" ? (evidenceOf(h.evidence.force) ?? "실측") : mode === "energy" ? keEvidence : flowEvidence;
+  const modeEvidence: Evidence = mode === "plain" ? (evidenceOf(h.evidence.position) ?? "실측") : mode === "grf" ? (evidenceOf(h.evidence.force) ?? "실측") : mode === "energy" ? keEvidence : flowEvidence;
   const chips = useMemo(() => sceneChips(h.events_ms, EVENT_LABELS, wave.peaks), [h.events_ms, wave.peaks]);
   const keParts = useMemo(() => h.columns.filter((c) => c.startsWith("ke_")).map((c) => c.slice(3)), [h.columns]);
 
@@ -553,18 +553,18 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
         )}
       </div>
 
-      {/* 힘 전달 모션 재생 */}
+      {/* 동작 재생 */}
       <section className="card card-p flex flex-col gap-4 max-tablet:p-3.5" aria-labelledby="motion-title">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 id="motion-title" className="text-h3 text-ink">
-                힘 전달 모션 재생
+                동작 재생
               </h2>
               <EvidenceBadge kind={modeEvidence} />
             </div>
             <p className="mt-1 text-sup text-ink-3">
-              골반에서 손끝까지 힘이 이어지는 순간을 프레임 단위로 확인해 보세요.
+              자세를 확인하고 부위를 눌러 운동 에너지를 살펴보세요.
               <span className="hide-mobile">
                 {" "}
                 (<Kbd>Space</Kbd> 재생 · <Kbd>←</Kbd>
@@ -577,6 +577,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
             value={mode}
             onChange={setMode}
             options={[
+              { value: "plain", label: "동작", title: "자세와 움직임만 보기" },
               { value: "flow", label: "힘 전달", title: "부위로 에너지가 들어오는 순간을 열화상 색으로 표시" },
               { value: "energy", label: "운동 에너지", title: "부위별 운동 에너지(최고치 대비)" },
               {
@@ -623,8 +624,8 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
                 value={model}
                 onChange={setModel}
                 options={[
-                  { value: "human", label: "사람" },
-                  { value: "mannequin", label: "뼈대" },
+                  { value: "mannequin", label: "심플" },
+                  { value: "human", label: "유니폼" },
                 ]}
               />
               <Chip pressed={follow} onClick={() => setFollow((v) => !v)}>

@@ -47,3 +47,5 @@ next-env.d.ts
 __pycache__/
 /public/mediapipe/wasm/
 /public/ort/
+/pipeline/model/poses.generated.json
+/pipeline/model/*.blend[0-9]*

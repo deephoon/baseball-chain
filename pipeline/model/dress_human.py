@@ -1002,19 +1002,18 @@ def build_pants(
 
     taubin_smooth_bmesh(bm, iterations=22, lam=0.52, mu=-0.50, pin_boundary=False)
 
-    # 부위별 바지 핏: 허리(+13 mm로 저지 밑단 완전히 수용) -> 넉넉한 허벅지/무릎 -> 무릎 아래 조임
+    # 부위별 바지 핏: 허리(+13 mm로 저지 밑단 완전히 수용) -> 허벅지/무릎(+13~15 mm) -> 무릎 아래 조임
     bm.normal_update()
     for v in bm.verts:
         z = v.co.z
         if z > 0.08:
-            t = smoothstep(0.08, z_top, z)
-            ease = 0.019 * (1.0 - t) + 0.013 * t
+            ease = 0.013
         elif z > -0.36:
-            ease = 0.019 + 0.003 * math.sin(smoothstep(-0.36, 0.08, z) * math.pi)
+            ease = 0.013 + 0.002 * math.sin(smoothstep(-0.36, 0.08, z) * math.pi)
         else:
             t = smoothstep(-0.36, z_bot, z)
             gather_puff = 0.006 * math.sin(t * math.pi) * (1.0 - t * 0.4)
-            ease = 0.019 * (1.0 - t) + 0.009 * t + gather_puff
+            ease = 0.013 * (1.0 - t) + 0.009 * t + gather_puff
         n = v.normal.copy()
         if z < -0.05 and abs(v.co.x) < 0.045:
             if (v.co.x > 0 and n.x < 0) or (v.co.x < 0 and n.x > 0):
@@ -1276,24 +1275,24 @@ def build_jersey(
             rad = v.co - axis_pt
             rlen = rad.length
             if rlen > 1e-4:
-                ease = 0.014 + 0.008 * smoothstep(0.10, 0.66, t_arm)
+                ease = 0.010 + 0.004 * smoothstep(0.10, 0.66, t_arm)
                 v.co += (rad / rlen) * ease
         else:
             z = v.co.z
             # 바지 안쪽(Z<0.168)은 바지(+13 mm) 안쪽으로 확실히 오므려(+2 mm) 벨트 앞 관통 원천 차단함
             waist_tuck = smoothstep(0.162, 0.225, z)
-            blouse = 0.008 * math.exp(-((z - 0.255) / 0.075) ** 2) * waist_tuck
-            chest_ease = 0.015 * smoothstep(0.19, 0.42, z) * (1.0 - 0.35 * smoothstep(0.56, 0.65, z))
-            ease = 0.002 + (0.012 + blouse + chest_ease) * waist_tuck
+            blouse = 0.003 * math.exp(-((z - 0.255) / 0.075) ** 2) * waist_tuck
+            chest_ease = 0.010 * smoothstep(0.19, 0.42, z) * (1.0 - 0.35 * smoothstep(0.56, 0.65, z))
+            ease = 0.002 + (0.008 + blouse + chest_ease) * waist_tuck
             if v.co.y < -0.04 and 0.24 < z < 0.56:
-                ease += 0.005 * smoothstep(0.24, 0.45, z)
+                ease += 0.003 * smoothstep(0.24, 0.45, z)
             v.co += v.normal * ease
 
     taubin_smooth_bmesh(bm, iterations=8, lam=0.45, mu=-0.46, pin_boundary=False)
     bm.normal_update()
     for v in bm.verts:
         co_near, _, dist = body_kd.find(v.co)
-        min_gap = 0.002 if v.co.z < 0.172 else 0.011
+        min_gap = 0.002 if v.co.z < 0.172 else 0.008
         if dist < min_gap:
             push = v.co - co_near
             if push.length > 1e-5:
@@ -2491,19 +2490,114 @@ def build_bat_obj(mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
 # 메인 파이프라인
 # ---------------------------------------------------------------------------
 
+def fit_uniform(jersey, pants, belt, socks, bone_names):
+    """공통 허리선을 만들고, 골반에서 흉곽까지 회전을 점진적으로 전달한다."""
+    # 옆선 리본이 바지와 별개로 접히면서 무릎과 허벅지를 뚫고 나오지 않게 한다.
+    bm = bmesh.new()
+    bm.from_mesh(pants.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == 1], context="FACES")
+    bm.to_mesh(pants.data)
+    bm.free()
+
+    weights = read_weights(jersey)
+    for obj in (jersey, pants, belt):
+        for v in obj.data.vertices:
+            x, y, z = v.co
+            core = smoothstep(-0.17, 0.10, z) * (1 - smoothstep(0.22, 0.48, z))
+            depth = 1 - 0.16 * core
+            if obj == pants:
+                depth -= 0.095 * math.exp(-((z + 0.075) / 0.18) ** 2)
+            v.co.x *= 1 - 0.085 * core
+            v.co.y = (y + 0.024) * depth - 0.024
+            if obj == jersey:
+                #  소매는 손대지 않고 목과 어깨 사이 경사만 완만하게 한다.
+                shoulder = math.exp(-((abs(x)-0.185)/0.085)**2)
+                v.co.z -= 0.016 * shoulder * smoothstep(0.50, 0.625, z)
+                if z < 0.36:
+                    t = smoothstep(0.17, 0.34, z)
+                    blend = smoothstep(0.27, 0.36, z)
+                    w = {k: a*blend for k, a in weights[v.index].items()}
+                    for bone, a in (("pelvis", (1-t)**2), ("spine_01", 2*t*(1-t)), ("spine_02", t*t)):
+                        w[bone] = w.get(bone, 0) + a*(1-blend)
+                    weights[v.index] = w
+        obj.data.update()
+    write_weights(jersey, weights, bone_names)
+
+    # 종아리에서 발목으로 부드럽게 좁아지는 윤곽. 양말의 띠도 동일하게 이동한다.
+    for v in socks.data.vertices:
+        x, y, z = v.co
+        full = 0.085 * math.exp(-((z + 0.525) / 0.095)**2)
+        v.co.x += (x - math.copysign(0.16, x)) * full
+        v.co.y += y * full
+    socks.data.update()
+
+
+def finish_uniform(jersey, skin, socks):
+    # 목 둘레의 피부가 소매 위로 솟지 않게 하고, 목선은 쇄골을 따라 올린다.
+    for v in skin.data.vertices:
+        x, y, z = v.co
+        if 0.54 < z < 0.685 and abs(x) < 0.19:
+            v.co.z -= 0.035 * smoothstep(0.047, 0.104, abs(x)) * (1 - smoothstep(0.65, 0.685, z))
+    for v in jersey.data.vertices:
+        x, y, z = v.co
+        collar = smoothstep(0.57, 0.643, z) * (1 - smoothstep(0.09, 0.176, abs(x)))
+        tuck = 1 - smoothstep(0.10, 0.155, z)
+        v.co.x *= 1 - 0.23*collar - 0.16*tuck
+        v.co.y *= 1 - 0.07*collar - 0.20*tuck
+        v.co.z += 0.014*collar
+    # 무릎 안쪽에서 양말이 바지보다 앞으로 튀어나오지 않도록 안쪽으로 접는다.
+    for v in socks.data.vertices:
+        x, y, z = v.co
+        w = 0.24 * smoothstep(-0.443, -0.385, z)
+        v.co.x -= (x - math.copysign(0.165, x))*w
+        v.co.y *= 1 - w
+    for obj in (jersey, skin, socks):
+        obj.data.update()
+
+
+def athlete_contours(jersey, pants, skin):
+    # 단면만 조정한다. 관절 중심과 뼈 길이는 원래대로 유지한다.
+    for v in pants.data.vertices:
+        x, y, z = v.co
+        leg = smoothstep(-0.40, -0.27, z) * (1 - smoothstep(-0.12, 0.06, z))
+        center = math.copysign(0.095 - 0.17*z, x)
+        v.co.x -= 0.09*leg*(x-center)
+        v.co.y -= 0.08*leg*(y+0.025)
+    for v in jersey.data.vertices:
+        x, y, z = v.co
+        front = smoothstep(0.04, 0.14, -y) * math.exp(-((z-0.26)/0.105)**2)
+        v.co.y += 0.016*front
+    for v in skin.data.vertices:
+        x, y, z = v.co
+        if abs(x) < 0.19:
+            neck = smoothstep(0.50, 0.55, z) * (1-smoothstep(0.615, 0.69, z))
+            v.co.x -= 0.42*neck*x
+            v.co.y -= 0.32*neck*(y+0.015)
+    for obj in (jersey, pants, skin):
+        obj.data.update()
+    for obj, color in ((jersey, (0.025, 0.062, 0.141)), (pants, (0.658, 0.694, 0.738))):
+        mat = obj.data.materials[0]
+        mat.diffuse_color = (*color, 1.0)
+        bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+
+
 def main(in_path: Path, out_path: Path) -> None:
     src_gltf = read_glb_json(in_path)
     orig_tails = src_gltf.get("extras", {}).get("bone_tails", {})
 
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if bpy.app.background:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+    elif bpy.context.scene.objects:
+        raise RuntimeError("빈 장면에서만 선수 모델을 생성할 수 있습니다.")
     bpy.ops.import_scene.gltf(filepath=str(in_path))
 
-    for o in list(bpy.data.objects):
+    for o in list(bpy.context.scene.objects):
         if o.type == "MESH" and o.name != "body":
             bpy.data.objects.remove(o, do_unlink=True)
 
-    arm_obj = next(o for o in bpy.data.objects if o.type == "ARMATURE")
-    src_obj = next(o for o in bpy.data.objects if o.type == "MESH" and o.name == "body")
+    arm_obj = next(o for o in bpy.context.scene.objects if o.type == "ARMATURE")
+    src_obj = next(o for o in bpy.context.scene.objects if o.type == "MESH" and o.name == "body")
 
     new_tails = add_twist_bones(arm_obj, orig_tails)
     bone_names = [b.name for b in arm_obj.data.bones]
@@ -2564,6 +2658,18 @@ def main(in_path: Path, out_path: Path) -> None:
     ball_obj = build_baseball_obj(mats)
     bat_obj = build_bat_obj(mats)
 
+    # 의상 외곽만 한 단계 세분화한다. 본 변형 전에 적용해 소매와 무릎이
+    # 접힐 때 각진 면을 줄이고, 단추와 테두리도 같은 곡면을 따라가게 한다.
+    for garment in (jersey_obj, pants_obj):
+        bpy.context.view_layer.objects.active = garment
+        mod = garment.modifiers.new("Cloth contours", "SUBSURF")
+        mod.levels = mod.render_levels = 1
+        bpy.ops.object.modifier_move_to_index(modifier=mod.name, index=0)
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+
+    fit_uniform(jersey_obj, pants_obj, belt_obj, socks_obj, bone_names)
+    finish_uniform(jersey_obj, skin_obj, socks_obj)
+    athlete_contours(jersey_obj, pants_obj, skin_obj)
     bpy.data.objects.remove(src_obj, do_unlink=True)
     bpy.data.meshes.remove(body_me, do_unlink=True)
 
@@ -2571,6 +2677,7 @@ def main(in_path: Path, out_path: Path) -> None:
     bpy.ops.export_scene.gltf(
         filepath=str(out_path),
         export_format="GLB",
+        use_active_scene=True,
         export_texcoords=True,
         export_normals=True,
         export_materials="EXPORT",

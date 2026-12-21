@@ -128,6 +128,33 @@ OBP 투구 411개 · 타격 677개의 모든 POI 지표, 관절 각도 · 각속
 
 ## 3D 선수 모델 다시 만들기
 
+### 심플 모델
+
+![투구와 타격의 기준 시점 140 ms 전, 기준 시점, 100 ms 후](docs/mannequin-preview.png)
+
+Blender 5.2에서 `pipeline/model/mannequin.blend`를 열면 투구와 타격 샘플을 나란히 볼 수 있습니다. 1~61프레임은 기준 시점 −400~+200 ms를 10 ms 간격으로 추출한 구간입니다. 41프레임이 릴리스와 임팩트입니다. 양쪽 모델은 부위별 메시를 공유합니다. 동작 데이터의 출처와 이용 조건은 [LICENSE-DATA.md](LICENSE-DATA.md)를 참고하세요.
+
+웹은 `public/models/mannequin.glb`의 13개 메시와 구형 관절을 사용합니다. `lib/rig.ts`가 각 기록의 원본 프레임으로 위치와 회전을 제어합니다. 기본 동작 보기에서는 투구 팔과 배트를 주황색으로 표시합니다.
+
+두 파일을 다시 만들려면 아래 명령을 실행합니다. 원본에 직접 수정한 내용은 재생성 전에 다른 이름으로 저장하세요.
+
+```bash
+node --import ./scripts/ts-resolve.mjs --experimental-strip-types pipeline/model/poses.mjs
+blender -b --factory-startup --python-exit-code 1 -P pipeline/model/mannequin.py
+```
+
+Blender 데스크톱에서는 새 General 장면의 텍스트 편집기에서 `mannequin.py`를 열어 실행할 수 있습니다.
+
+### 유니폼 모델 (기본)
+
+![투구와 타격의 기준 시점 140 ms 전, 기준 시점, 100 ms 후](docs/player-preview.png)
+
+[투구와 스윙 슬로모션](docs/player-motion.mp4) · [글러브와 유니폼 확대](docs/player-detail.png)
+
+미리보기는 샘플 동작을 별도 조명으로 렌더링했습니다. 투수용 글러브는 Blender 장면에서 선수 옆에 별도 메시로 두었습니다. 웹에서는 `lib/playerGear.ts`에서 생성한 글러브를 투구 방향에 따라 반대쪽 손에 부착합니다.
+
+체형과 의상은 `pipeline/model/player.blend`에서 편집할 수 있습니다. 웹에서 동작을 재생할 때는 `components/HumanBody.tsx`가 개별 기록에 맞춰 59개 뼈의 자세와 장비 위치를 계산합니다. 머리 방향과 손가락 굽힘은 시각화용 추정값입니다.
+
 `public/models/human.glb`를 기본 입력으로 삼아 Blender(5.2+)에서 유니폼·클리트·헤어·글러브·야구공·배트·비틀림 보조 뼈를 절차적으로 입혀 `public/models/player.glb`를 생성합니다(외부 에셋 불필요).
 
 ```bash
