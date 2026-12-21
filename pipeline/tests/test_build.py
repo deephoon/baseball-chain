@@ -98,3 +98,12 @@ def test_build_applies_force_signs(tmp_path: Path) -> None:
     a = np.fromfile(out / "trials" / "swing-1_1.bin", dtype="<f4").reshape(-1, len(h["columns"]))
     assert h["force_signs_fixed"] is True
     assert (a[:, h["columns"].index("lead_force_y_bw")] < 0).all()
+
+
+def test_marker_label_strips_model_prefix() -> None:
+    # 투구 1759 C3D 3개는 'Skeleton_001_' 접두어가 붙어 마커 28개가 모두 걸러졌음
+    assert build.marker_label("Skeleton_001_LSHO") == "LSHO"
+    assert build.marker_label(" Skeleton_001_C7 ") == "C7"
+    assert build.marker_label("LFHD") == "LFHD"
+    assert build.marker_label("RWRB") == "RWRB"
+    assert all(build.marker_label(m) == m for m in build.MARKERS)

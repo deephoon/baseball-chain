@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -190,12 +191,17 @@ def c3d_candidates(index: dict[str, Path], meta_row: pd.Series, result: float | 
     return same
 
 
+def marker_label(raw: str) -> str:
+    """C3D 마커 라벨 정규화. 일부 파일(예: 투구 1759)의 'Skeleton_001_' 같은 모델 접두어 제거"""
+    return re.sub(r"^[A-Za-z]+_\d+_", "", str(raw).strip())
+
+
 def read_markers(path: Path, n_frames: int) -> dict[str, np.ndarray] | None:
-    """C3D 마커 좌표(m)를 읽습니다. 프레임 수가 full-signal과 다르면 쓰지 않습니다."""
+    """C3D 마커 좌표(m)를 읽습니다. 프레임 수가 full-signal과 다르거나 맞는 마커가 하나도 없으면 쓰지 않습니다."""
     import ezc3d  # 선택 의존성: C3D가 있을 때만 필요합니다.
 
     c = ezc3d.c3d(str(path))
-    labels = c["parameters"]["POINT"]["LABELS"]["value"]
+    labels = [marker_label(lb) for lb in c["parameters"]["POINT"]["LABELS"]["value"]]
     unit = c["parameters"]["POINT"]["UNITS"]["value"][0].strip().lower()
     k = 0.001 if unit == "mm" else 1.0
     pts = c["data"]["points"]
@@ -208,7 +214,8 @@ def read_markers(path: Path, n_frames: int) -> dict[str, np.ndarray] | None:
         xyz = pts[:3, labels.index(m), :].T * k
         xyz[np.all(xyz == 0, axis=1)] = np.nan  # 0,0,0은 가려진 프레임입니다.
         out[m] = xyz
-    return out
+    # 맞는 라벨이 없으면 실패로 처리(다음 후보 시도, 누락 집계에 포함)
+    return out or None
 
 
 def mass_kg(meta_row: pd.Series) -> float:
@@ -454,7 +461,7 @@ def build(motion: str, raw: Path, out: Path, limit: int | None) -> None:
     athletes.to_csv(out / "athletes.csv", index=False)
     print(f"{motion}: {len(rows)} trials written, {skipped} skipped -> {out}")
     if c3ds:
-        print(f"{motion}: markers missing for {marker_miss} trials (no C3D or frame mismatch)")
+        print(f"{motion}: markers missing for {marker_miss} trials (no C3D, frame mismatch, or no label match)")
 
 
 if __name__ == "__main__":
