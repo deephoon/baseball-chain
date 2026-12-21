@@ -79,7 +79,7 @@ export default function Home() {
             <h2 id="persona-title" className="text-h2 text-ink">
               누가, 어떻게 쓰나요?
             </h2>
-            <p className="mt-0.5 text-sup text-ink-3">내 상황에 맞는 카드를 고르면 그 화면으로 바로 이동해요.</p>
+            <p className="mt-0.5 text-sup text-ink-3">내 상황에 맞는 카드를 골라 순서대로 따라 해 보세요. 카드를 누르면 첫 화면으로 바로 이동해요.</p>
           </div>
           <div className="grid grid-cols-3 gap-4 max-tablet:grid-cols-1">
             <CardLink href={`/trial/${sample.id}`} className="group gap-3">
@@ -88,10 +88,16 @@ export default function Home() {
                 <span className="text-sup text-ink-3">불펜 · 타격 훈련 직후</span>
               </span>
               <h3 className="text-h3 text-ink">내 구속대 기준과 견줘 보기</h3>
-              <p className="text-[13px] text-ink-2">
-                <Speed kmh={sample.kmh} />
-                라는 숫자만 보지 않고, 같은 구속대 비교군 기록 {cohort.peers.length}건의 기준 범위(10~90%)에 내 동작을 겹쳐 어디가 다른지 확인해요.
-              </p>
+              <Steps
+                items={[
+                  <>
+                    카드를 누르면 동작 비교 화면에서 대표 투구(<Speed kmh={sample.kmh} />)가 열려요.
+                  </>,
+                  "동작 재생에서 3D 동작을 돌려 보고, 부위별 회전 속도 파형을 함께 봐요.",
+                  `핵심 지표별 기준 위치에서 같은 구속대 비교군 ${cohort.peers.length}구의 기준 범위(10~90%)와 이 기록의 위치를 견줘 봐요.`,
+                  "코칭에서 측정 선수 기준값과 점검해 볼 부분을 확인해요.",
+                ]}
+              />
               <Tags items={["기준 범위 비교", "코칭(선수 사이 연관)", "영상 진단"]} />
               <Go>대표 투구로 시작하기</Go>
             </CardLink>
@@ -101,9 +107,14 @@ export default function Home() {
                 <span className="text-sup text-ink-3">선수 피드백 · 패턴 점검</span>
               </span>
               <h3 className="text-h3 text-ink">순서 역전 동작 골라 1:1 맞비교</h3>
-              <p className="text-[13px] text-ink-2">
-                리그 · 투타 · 구속대로 좁혀 순서가 뒤집힌 동작만 골라내고, 두 선수의 힘 전달 타임라인과 3D 모션을 나란히 놓고 피드백해요.
-              </p>
+              <Steps
+                items={[
+                  "동작 탐색에서 리그 · 투타 · 구속대 필터로 볼 기록을 좁혀요.",
+                  "‘순서 역전만’을 누르면 골반 · 몸통 · 팔 순서가 뒤집힌 동작만 남아요.",
+                  "목록에서 두 건을 체크하고 ‘1:1 맞비교 열기’를 눌러요.",
+                  "동작 비교 화면에서 두 동작의 부위별 최고 속도 시점과 지표를 나란히 보고, 3D 자세를 겹쳐 봐요.",
+                ]}
+              />
               <Tags items={["선수별 대표 1건", "1:1 맞비교", "열지도에서 바로 이동"]} />
               <Go>동작 탐색 열기</Go>
             </CardLink>
@@ -113,10 +124,14 @@ export default function Home() {
                 <span className="text-sup text-ink-3">경기 관전 · 취미 연습</span>
               </span>
               <h3 className="text-h3 text-ink">어려운 역학을 쉬운 야구 말로</h3>
-              <p className="text-[13px] text-ink-2">
-                ‘상·하체 분리각’, ‘앞다리 버팀’ 같은 용어는 눌러서 바로 뜻을 보고, 스마트폰 슬로모션 영상 1개로 하체 → 상체 → 팔로 이어지는 순서를 직접
-                확인해요.
-              </p>
+              <Steps
+                items={[
+                  "영상 진단에서 스마트폰 측면 영상 1개를 고르면 동작 순서 타임라인을 추정해 보여 줘요.",
+                  "동작 비교 화면에서 용어 옆 ? 표시를 누르면 ‘상·하체 분리각’ 같은 말의 뜻이 바로 나와요.",
+                  "화면 위쪽 km/h · mph 버튼으로 속도 단위를 바꿔요.",
+                  "빠른 기록 · 약점 지도에서 공이 들어온 칸과 결과를 눌러 9분할 존 기록을 쌓아요.",
+                ]}
+              />
               <Tags items={["용어 설명", "km/h ↔ mph 전환", "9분할 존 기록"]} />
               <Go>영상 진단 열기</Go>
             </CardLink>
@@ -286,6 +301,17 @@ export default function Home() {
         </nav>
       </Container>
     </main>
+  );
+}
+
+// 사용 순서 목록. 한 줄 = 한 동작, 번호로 순서 표시
+function Steps({ items }: { items: ReactNode[] }) {
+  return (
+    <ol className="flex list-decimal flex-col gap-1.5 pl-[18px] text-[13px] leading-[1.55] text-ink-2 marker:font-mono marker:text-ink-3">
+      {items.map((t, i) => (
+        <li key={i}>{t}</li>
+      ))}
+    </ol>
   );
 }
 
