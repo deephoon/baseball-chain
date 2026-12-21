@@ -1,6 +1,6 @@
 "use client";
 
-// 데이터와 화면 연결도: 상자 · 버튼 선택 시 이어진 경로만 강조. 다시 누르면 전체 보기
+// 데이터와 화면 연결도: 상자 · 버튼 선택 시 연결 경로 강조. 재선택 시 전체 표시
 
 import { useState } from "react";
 import type { Evidence } from "@/lib/glossary";
@@ -34,37 +34,37 @@ function buildDataNodes(totalText: string): DataNode[] {
     {
       k: "motion",
       t: "3D 몸 움직임",
-      d: "관절 위치, 초당 360번",
+      d: "관절 위치, 초당 360회",
       ev: "실측",
-      short: "몸의 움직임을 초당 360번 기록한 파일이에요. 3D 선수를 움직이고 회전 속도를 계산해요.",
-      full: "기록마다 몸의 관절과 마커 위치를 초당 360회 담은 파일이에요. 3D 사람 모델을 실제 선수처럼 움직여요. 회전 속도와 힘 전달 열화상 색도 이 파일로 계산해요.",
+      short: "초당 360회 측정한 관절 좌표 파일입니다. 3D 선수 구동과 회전 속도 계산에 사용합니다.",
+      full: "기록별 관절 · 마커 위치를 초당 360회 담은 파일입니다. 3D 선수 모델 구동, 회전 속도, 힘 전달 열화상 색 계산에 사용합니다.",
       size: `파일 ${totalText}개 · 건당 약 0.4 MB`,
     },
     {
       k: "force",
-      t: "발이 땅을 미는 힘",
+      t: "지면 반력",
       d: "바닥 힘판 측정 (체중 배수)",
       ev: "실측",
-      short: "앞발 · 뒷발이 땅을 미는 힘이에요. 3D ‘지면 반력’ 보기에서 발밑 초록 화살표로 나와요.",
-      full: "앞발 · 뒷발이 땅을 미는 힘(지면 반력)이에요. 동작 비교 화면의 ‘지면 반력’ 모드에서 발밑 초록 화살표로 보여요. 3D 몸 움직임 파일 안에 함께 들어 있어요.",
+      short: "앞발 · 뒷발이 지면을 미는 힘입니다. 3D ‘지면 반력’ 모드에서 발밑 초록 화살표로 표시합니다.",
+      full: "앞발 · 뒷발 지면 반력 데이터입니다. 동작 비교 화면 ‘지면 반력’ 모드에서 발밑 초록 화살표로 표시하며 3D 몸 움직임 파일에 포함됩니다.",
       size: "동작 파일 내부 포함",
     },
     {
       k: "summary",
-      t: "한 줄 요약",
+      t: "요약표",
       d: `기록 1건 = 1줄 (${totalText}줄)`,
       ev: "계산",
-      short: "기록마다 구속 · 회전 순서 · 각도를 한 줄로 줄였어요. 목록과 그래프를 빠르게 그려요.",
-      full: "기록마다 구속, 회전 순서, 부위 사이 간격, 상·하체 분리각, 착지 시 앞무릎 각도, 배트 속도를 한 줄로 줄인 요약표예요. 용량이 작아 서버가 바로 숫자와 그래프로 바꿔요.",
+      short: "기록별 구속 · 회전 순서 · 각도를 1행으로 정리한 표입니다. 목록과 통계 렌더링에 사용합니다.",
+      full: "기록별 구속, 회전 순서, 부위 간격, 상·하체 분리각, 착지 시 앞무릎 각도, 배트 속도를 1행으로 정리한 요약표입니다. 서버가 즉시 집계합니다.",
       size: "약 404 KB",
     },
     {
       k: "coach",
       t: "코칭 자료",
-      d: "빠른 선수와 함께 움직인 항목",
+      d: "구속 · 배트 속도 연관 지표",
       ev: "계산",
-      short: "구속 · 배트 속도와 관련 있는 항목만 미리 골랐어요. ‘강점 · 약점’ 탭과 비슷한 선수에 써요.",
-      full: "측정 선수 사이에서 구속이나 배트 속도와 함께 움직인 지표를 미리 선별한 자료예요. 투구 64개 중 15개, 타격 59개 중 6개가 통과했어요(결과 직전 지표 각 1개는 설명용). 강점 · 약점 탭, 비슷한 선수, 구간 곡선에 써요.",
+      short: "구속 · 배트 속도와 연관된 지표를 사전 선별한 자료입니다. ‘강점 · 약점’ 탭과 비슷한 선수에 사용합니다.",
+      full: "측정 선수 중 구속 · 배트 속도와 연관된 지표를 선별한 자료입니다. 투구 64개 중 15개, 타격 59개 중 6개가 통과했습니다(결과 직전 지표 각 1개는 설명용). 강점 · 약점 탭, 비슷한 선수, 구간 곡선에 사용합니다.",
       size: "약 3.1 MB",
     },
     {
@@ -73,17 +73,17 @@ function buildDataNodes(totalText: string): DataNode[] {
       d: "스마트폰 측면 영상 1개",
       ev: "추정",
       mine: true,
-      short: "영상 진단(개발 중)에 넣는 영상이에요. 이 기기 안에서만 분석하고 밖으로 보내지 않아요.",
-      full: "영상 진단(개발 중)에 선택하는 영상이에요. 브라우저 안에서 AI가 관절 위치를 추정하고, 측정 선수와 같은 계산식으로 회전 순서를 구해요. 영상 파일은 서버로 보내지 않고 저장하지도 않아요.",
-      size: "기기 안에서만 처리",
+      short: "영상 진단 입력 영상입니다. 브라우저 내부에서 AI 관절 추정을 수행합니다.",
+      full: "영상 진단 입력 파일입니다. 브라우저 내부에서 AI가 관절 위치를 추정하고 측정 선수와 동일 계산식으로 회전 순서를 산출합니다.",
+      size: "기기 내부 처리",
     },
     {
       k: "log",
       t: "내 기록",
-      d: "진단 숫자 · 9분할 존 기록",
+      d: "진단 수치 · 9분할 존 기록",
       mine: true,
-      short: "영상 진단 결과와 빠른 기록에서 남긴 공 기록이에요. 쌓이면 약점 지도와 내 추세가 열려요.",
-      full: "영상 진단 결과와 빠른 기록에서 공마다 남긴 칸 · 결과예요. 이 기기에 먼저 저장하고, 클라우드 설정이 켜져 있으면 익명 계정 공간에도 동기화해요. 기록이 쌓이면 약점 지도와 내 추세가 열려요.",
+      short: "영상 진단 결과와 빠른 기록 누적 데이터입니다. 약점 지도와 내 추세 산출에 사용합니다.",
+      full: "영상 진단 결과와 빠른 기록의 코스 · 결과 데이터입니다. 기기 우선 저장 후 클라우드 설정 활성 시 익명 계정 공간에 동기화합니다.",
       size: "공 1개 = 1줄",
     },
   ];
@@ -95,43 +95,43 @@ function buildPageNodes(totalText: string): PageNode[] {
       k: "home",
       t: "개요",
       d: "서비스 안내 · 시작 화면",
-      short: "전체 기록 수와 정상 연쇄 비율을 보여 줘요. 대표 투구의 실제 예시도 바로 볼 수 있어요.",
-      full: "요약표로 전체 기록 수, 정상 연쇄 비율, 대표 투구의 비교군 위치 예시를 바로 계산해 보여 줘요.",
+      short: "전체 기록 수, 정상 연쇄 비율, 대표 투구 비교 예시를 표시합니다.",
+      full: "요약표 기반 전체 기록 수, 정상 연쇄 비율, 대표 투구 비교군 위치 예시를 표시합니다.",
     },
     {
       k: "explore",
       t: "동작 탐색",
-      d: "기록 목록 · 골라 보기",
-      short: `기록 ${totalText}건을 조건별로 골라 보는 표예요. 선수마다 대표 1건만 볼 수도 있어요.`,
-      full: `요약표 ${totalText}줄을 조건별로 거르고 정렬하는 목록이에요. 기록 목록 DB에서 선수 번호를 붙여 ‘선수별 대표 1건’ 필터로 쓸 수 있어요.`,
+      d: "기록 목록 · 필터 · 정렬",
+      short: `기록 ${totalText}건을 조건별로 필터 · 정렬하는 목록입니다. 선수별 대표 1건 필터를 제공합니다.`,
+      full: `요약표 ${totalText}줄을 조건별로 필터 · 정렬하는 목록입니다. 기록 목록 DB의 선수 번호를 결합해 ‘선수별 대표 1건’ 필터를 제공합니다.`,
     },
     {
       k: "trial",
       t: "동작 비교 · 3D",
-      d: "한 기록 자세히 보기",
-      short: "가장 많은 데이터를 쓰는 화면이에요. 3D 동작, 비슷한 선수 비교, 코칭 탭을 한곳에서 봐요.",
-      full: "가장 많은 데이터를 쓰는 핵심 화면이에요. 몸 움직임과 지면 반력으로 3D를, 요약표로 비교군 위치를, 코칭 분석 결과로 강점 · 약점 탭과 전체 성적표를 그려요.",
+      d: "단일 기록 상세 분석",
+      short: "3D 동작, 비교군 위치, 코칭 탭을 통합 분석하는 핵심 화면입니다.",
+      full: "몸 움직임 · 지면 반력으로 3D를, 요약표로 비교군 위치를, 코칭 자료로 강점 · 약점 탭과 전체 성적표를 렌더링합니다.",
     },
     {
       k: "patterns",
       t: "연쇄 패턴 분석",
-      d: "순서 끊기는 구간 보기",
-      short: "전체 기록을 리그와 구속대별로 묶었어요. 어느 구간에서 순서가 많이 끊기는지 보여 줘요.",
-      full: "요약표 전체를 리그 · 구속대별로 묶어 힘 전달 순서가 어느 단계와 구간에서 많이 끊기는지 보여 줘요.",
+      d: "순서 이탈 분포 집계",
+      short: "전체 기록을 리그 · 구속대별로 묶어 순서 이탈 구간을 집계합니다.",
+      full: "요약표 전체를 리그 · 구속대별로 집계해 힘 전달 순서 이탈 단계와 구간을 표시합니다.",
     },
     {
       k: "analyze",
       t: "영상 진단 (개발 중)",
-      d: "내 영상 타이밍 참고",
-      short: "아직 개발 중인 화면이에요. 내 영상을 이 기기 안에서 분석해 측정 선수와 비교해요.",
-      full: "아직 개발 중인 화면이에요. 내 영상을 기기 안에서 분석해 요약표의 측정 선수 분포와 비교해요. 결과 숫자와 내 기록 표 · 내 추세도 함께 봐요.",
+      d: "영상 타이밍 추정",
+      short: "내 영상을 기기 내부에서 분석해 측정 선수 분포와 비교합니다.",
+      full: "내 영상을 기기 내부에서 분석해 요약표 측정 선수 분포와 비교합니다. 내 기록 표와 내 추세를 표시합니다.",
     },
     {
       k: "report",
       t: "빠른 기록 · 약점 지도",
-      d: "공마다 칸 · 결과 기록",
-      short: "다른 선수와 비교하지 않아요. 내가 쌓은 공 기록만으로 헛스윙 · 제구 지도를 그려요.",
-      full: "측정 선수 데이터와 비교하지 않아요. 내가 쌓은 기록만으로 헛스윙이 많은 칸 · 적은 칸과 투수 제구 지도를 계산해요.",
+      d: "코스 · 결과 기록",
+      short: "개인 누적 기록만으로 헛스윙 · 제구 지도를 산출합니다.",
+      full: "측정 선수 데이터와 비교하지 않고 개인 누적 기록만으로 헛스윙 분포와 투수 제구 지도를 산출합니다.",
     },
   ];
 }
@@ -141,15 +141,15 @@ const LINKS: [NodeKey, NodeKey, string][] = [
   ["force", "trial", "발밑 초록 화살표"],
   ["summary", "home", "전체 기록 수 · 대표 예시"],
   ["summary", "explore", "목록 표 · 요약 카드 4개"],
-  ["summary", "trial", "비슷한 선수 10~90% 범위"],
-  ["summary", "patterns", "단계 막대 · 리그별 색상 표"],
-  ["summary", "analyze", "측정 선수 범위 · 비슷한 선수 3명"],
+  ["summary", "trial", "비교군 10~90% 범위"],
+  ["summary", "patterns", "단계 퍼널 · 리그별 열지도"],
+  ["summary", "analyze", "측정 선수 분포 · 유사 선수 3명"],
   ["coach", "trial", "강점 · 약점 탭, 구간 곡선, 전체 성적표"],
-  ["coach", "analyze", "영상 코칭 기준 확인"],
+  ["coach", "analyze", "영상 코칭 신뢰 기준"],
   ["video", "analyze", "자세 추정 → 회전 순서 · 타이밍"],
   ["log", "analyze", "내 기록 표 · 내 추세"],
   ["log", "report", "내 약점 · 강점 지도 · 내 제구 지도"],
-  ["video", "log", "추정 결과 숫자 저장"],
+  ["video", "log", "추정 결과 수치 저장"],
 ];
 
 const EV_STROKE: Record<Evidence, string> = {
@@ -239,20 +239,20 @@ export default function DataScreenMap({ total }: { total: number }) {
         <div
           className="card-inset overflow-x-auto p-3"
           role="region"
-          aria-label="데이터 여섯 가지와 화면 여섯 개의 연결 그림"
+          aria-label="데이터 6종과 화면 6개의 연결 그림"
           tabIndex={0}
         >
           <svg
             viewBox="0 0 1000 600"
             className="block h-auto w-full min-w-[740px] select-none"
             role="img"
-            aria-label="왼쪽 데이터 여섯 가지와 오른쪽 화면 여섯 개의 연결 관계"
+            aria-label="왼쪽 데이터 6종과 오른쪽 화면 6개의 연결 관계"
           >
             <text x={L.x} y={32} fill="var(--text-tertiary)" fontSize={13} fontWeight={700}>
               데이터 (원재료)
             </text>
             <text x={R.x} y={32} fill="var(--text-tertiary)" fontSize={13} fontWeight={700}>
-              화면 (쓰는 곳)
+              화면 (사용 위치)
             </text>
 
             {/* 연결선 */}
@@ -373,7 +373,7 @@ export default function DataScreenMap({ total }: { total: number }) {
         {/* 선택 설명 */}
         <div className="card card-sm min-h-[64px] text-[13px] leading-relaxed text-ink-2" aria-live="polite">
           {selected === "all" ? (
-            <p>위 버튼이나 그림 속 상자를 눌러 보세요. 이어진 데이터와 화면 설명이 여기에 나와요.</p>
+            <p>버튼 또는 그림 내 상자 선택 시 해당 데이터와 화면의 연결 설명을 표시합니다.</p>
           ) : (
             <div className="flex flex-col gap-1.5">
               <p>
@@ -390,7 +390,7 @@ export default function DataScreenMap({ total }: { total: number }) {
       {/* 3층: 데이터 6종 상세 · 용량 */}
       <details className="card group">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-[13.5px] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
-          <span>자세히 보기 · 데이터 6종 설명과 파일 크기</span>
+          <span>데이터 6종 상세 · 파일 크기</span>
           <span className="inline-flex shrink-0 items-center gap-1.5 text-sup font-medium text-ink-3">
             <span className="group-open:hidden">펼치기</span>
             <span className="hidden group-open:inline">접기</span>
@@ -418,7 +418,7 @@ export default function DataScreenMap({ total }: { total: number }) {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-h4 text-ink">{d.t}</span>
-                  {d.ev ? <EvidenceBadge kind={d.ev} /> : <Badge>직접 입력 + 추정</Badge>}
+                  {d.ev ? <EvidenceBadge kind={d.ev} /> : <Badge>사용자 입력 + 추정</Badge>}
                 </div>
                 <p className="text-[13px] leading-relaxed text-ink-2">{d.full}</p>
                 <div className="mt-auto flex flex-wrap gap-1.5 pt-1">

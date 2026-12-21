@@ -1,6 +1,6 @@
 "use client";
 
-// 같은 3D, 다른 데이터: 3D 보기 모드 탭 전환 + 옆 패널 탭 카드 안내
+// 3D 보기 모드 탭 전환 + 옆 패널 탭 카드 안내
 
 import Image from "next/image";
 import { useState } from "react";
@@ -28,8 +28,8 @@ const MODES: ModeCard[] = [
     group: "plain",
     title: "동작",
     img: "/guide/m-plain.jpg",
-    alt: "동작 모드. 유니폼 모델 투수가 앞발을 내딛는 자세",
-    body: "색 표시 없이 자세와 움직임만 봐요. 실제 관절 위치 그대로 움직여요.",
+    alt: "동작 모드: 유니폼 모델 투수 앞발 착지 자세",
+    body: "색상 오버레이 없이 측정 관절 위치 기반 자세와 움직임만 표시합니다.",
     source: "관절 좌표 + C3D 마커 (실측)",
     evidence: "실측",
   },
@@ -38,8 +38,8 @@ const MODES: ModeCard[] = [
     group: "flow",
     title: "힘 전달 · 앞발 착지",
     img: "/guide/m-flow.jpg",
-    alt: "힘 전달 모드 앞발 착지 순간. 골반과 다리가 붉게 표시된 모습",
-    body: "에너지가 막 들어오는 부위가 밝아져요. 앞발이 닿을 땐 골반과 다리가 밝아요.",
+    alt: "힘 전달 모드 앞발 착지 시점: 골반과 다리 붉은 강조",
+    body: "에너지 유입 부위가 밝아집니다. 앞발 착지 시점에는 골반과 다리가 강조됩니다.",
     source: "분절 운동 에너지 변화율 (추정)",
     evidence: "추정",
   },
@@ -48,8 +48,8 @@ const MODES: ModeCard[] = [
     group: "flow",
     title: "힘 전달 · 몸통 최고 속도",
     img: "/guide/m-flow2.jpg",
-    alt: "힘 전달 모드 몸통 최고 속도 순간. 몸통과 팔이 노랗게 밝아진 모습",
-    body: "64 ms 뒤에는 열이 몸통에서 팔로 옮겨 가요. 이 이동이 몸 안의 힘 전달 순서예요.",
+    alt: "힘 전달 모드 몸통 최고 속도 시점: 몸통과 팔 노란 강조",
+    body: "64 ms 후 열이 몸통에서 팔로 이동합니다. 신체 내부 힘 전달 순서입니다.",
     source: "분절 열(추정) + 투구 관절 에너지 전달량(계산)",
     evidence: "계산",
   },
@@ -58,8 +58,8 @@ const MODES: ModeCard[] = [
     group: "energy",
     title: "운동 에너지",
     img: "/guide/m-energy.jpg",
-    alt: "운동 에너지 모드. 부위마다 파랑에서 빨강까지 에너지 비율이 색으로 표시된 모습",
-    body: "각 몸 부위가 가진 에너지를 색으로 보여 줘요. 약하면 파랑, 세면 노랑 · 빨강이에요.",
+    alt: "운동 에너지 모드: 부위별 파랑에서 빨강까지 에너지 비율 표시",
+    body: "각 분절의 에너지 크기를 최고치 대비 색상(파랑 → 노랑 → 빨강)으로 표시합니다.",
     source: "분절 운동 에너지 (de Leva 질량비 근사 · 추정)",
     evidence: "추정",
   },
@@ -68,8 +68,8 @@ const MODES: ModeCard[] = [
     group: "grf",
     title: "지면 반력",
     img: "/guide/m-grf.jpg",
-    alt: "지면 반력 모드. 양발 아래에 바닥 반작용 힘을 뜻하는 초록 화살표가 표시된 모습",
-    body: "발밑 초록 화살표가 땅이 되미는 힘이에요. 길수록 힘이 세고, 체중 배수(BW)로 읽어요.",
+    alt: "지면 반력 모드: 양발 하단 초록 반작용 힘 화살표",
+    body: "발밑 초록 화살표는 지면 반작용 힘입니다. 길수록 힘이 크며 체중 배수(BW)로 읽습니다.",
     source: "힘판 측정(실측), 작용점은 발길이 70% 지점 추정",
     evidence: "실측",
   },
@@ -88,40 +88,40 @@ const SIDE_TABS: SideCard[] = [
   {
     title: "강점 · 약점",
     img: "/guide/s-sw.jpg",
-    alt: "동작 비교 옆 패널의 강점 · 약점 탭 화면",
-    body: "강한 부분(상위 30%)과 보완해 볼 부분(하위 30%)을 보여 줘요. 작은 흔들림은 중간으로 봐요.",
+    alt: "동작 비교 옆 패널 강점 · 약점 탭",
+    body: "강한 부분(상위 30%)과 보완해 볼 부분(하위 30%)을 분류합니다. 반복 오차 이내 차이는 중간으로 둡니다.",
     source: "코칭 분석 결과 (반복 오차 MDC95 기준 포함 · 계산)",
     evidence: "계산",
   },
   {
     title: "회전 속도 파형",
     img: "/guide/s-wave.jpg",
-    alt: "동작 비교 옆 패널의 회전 속도 파형 탭 화면",
-    body: "골반 · 몸통 · 팔 · 손의 회전 속도 곡선을 그려요. 각 부위가 가장 빠른 순간도 표시해요.",
+    alt: "동작 비교 옆 패널 회전 속도 파형 탭",
+    body: "골반 · 몸통 · 팔 · 손의 회전 속도 곡선과 부위별 최고 속도 시점을 표시합니다.",
     source: "관절 좌표 기반 체인 재계산 (계산)",
     evidence: "계산",
   },
   {
     title: "에너지 흐름 · 타구 과정",
     img: "/guide/s-energy.jpg",
-    alt: "동작 비교 옆 패널의 투구 에너지 흐름 탭 화면",
-    body: "투수는 다리에서 팔꿈치까지 에너지 흐름을 봐요. 타자는 배트 속도와 발사각 관계를 봐요.",
+    alt: "동작 비교 옆 패널 투구 에너지 흐름 탭",
+    body: "투수는 다리에서 팔꿈치까지의 에너지 흐름을, 타자는 배트 속도와 발사각 관계를 표시합니다.",
     source: "관절 에너지 흐름 · 코칭 분석 결과 (계산)",
     evidence: "계산",
   },
   {
     title: "구간 곡선",
     img: "/guide/s-curve.jpg",
-    alt: "동작 비교 옆 패널의 구간 곡선 탭 화면",
-    body: "이 기록의 곡선을 빠른 선수 평균 띠와 겹쳐 봐요. 붉은 칸이 기준을 넘긴 구간이에요.",
-    source: "코칭 곡선 띠 + 이 기록 파일 (계산)",
+    alt: "동작 비교 옆 패널 구간 곡선 탭",
+    body: "해당 기록의 곡선과 빠른 선수 집단 평균 띠를 겹칩니다. 붉은 칸은 기준 통과 구간입니다.",
+    source: "코칭 곡선 띠 + 해당 기록 파일 (계산)",
     evidence: "계산",
   },
   {
     title: "주요 지표",
     img: "/guide/s-metrics.jpg",
-    alt: "동작 비교 옆 패널의 주요 지표 탭 화면",
-    body: "핵심 항목 7개가 비슷한 선수 범위(10~90%) 어디쯤인지 막대로 보여 줘요.",
+    alt: "동작 비교 옆 패널 주요 지표 탭",
+    body: "핵심 지표 7개의 비교군 기준 범위(10~90%) 내 위치를 막대로 표시합니다.",
     source: "요약표 + 비교군 분포 (계산)",
     evidence: "계산",
   },
@@ -139,8 +139,8 @@ export default function ViewerShowcase({ sampleKmh }: { sampleKmh: number | null
           <div className="min-w-0">
             <h3 className="text-h3 text-ink">3D 보기 모드</h3>
             <p className="mt-1 text-sup text-ink-3">
-              같은 투구(대학 우투{sampleKmh != null && <> · <Speed kmh={sampleKmh} /></>})를 찍은 화면이에요.{" "}
-              동작부터 <TermTip term="grf">발이 땅을 미는 힘(지면 반력)</TermTip>까지 버튼으로 바꿔 봐요.
+              동일 투구(대학 우투{sampleKmh != null && <> · <Speed kmh={sampleKmh} /></>}) 기준.{" "}
+              동작부터 <TermTip term="grf">지면 반력(발이 지면을 밀 때 받는 반작용 힘)</TermTip>까지 상단 버튼으로 전환합니다.
             </p>
           </div>
           <Segmented<ModeTab>
@@ -194,7 +194,7 @@ export default function ViewerShowcase({ sampleKmh }: { sampleKmh: number | null
         <div>
           <h3 className="text-h3 text-ink">옆 패널 탭</h3>
           <p className="mt-1 text-sup text-ink-3">
-            3D 오른쪽 패널의 탭 5개도 각기 다른 내용을 보여 줘요. 3D 재생 시점과 함께 움직여요.
+            3D 우측 패널의 5개 탭은 3D 재생 시점과 연동됩니다.
           </p>
         </div>
 
@@ -229,7 +229,7 @@ export default function ViewerShowcase({ sampleKmh }: { sampleKmh: number | null
       {/* 3층: 모드 · 탭별 원재료 상세 */}
       <details className="card group">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-[13.5px] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
-          <span>자세히 보기 · 3D 모드와 옆 패널 탭별 원재료</span>
+          <span>3D 모드 · 옆 패널 탭 원재료</span>
           <span className="inline-flex shrink-0 items-center gap-1.5 text-sup font-medium text-ink-3">
             <span className="group-open:hidden">펼치기</span>
             <span className="hidden group-open:inline">접기</span>

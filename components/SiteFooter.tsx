@@ -12,12 +12,12 @@ export default function SiteFooter() {
             Baseball Chain
           </p>
           <p className="mt-2 max-w-sm text-ink-2">
-            투구와 타격에서 힘이 어디서 만들어져 어디로 넘어가는지 보여 줘요. 비상업 포트폴리오 프로젝트예요.
+            투구 · 타격 동작에서 힘의 생성과 전달 경로를 시각화하는 비상업 포트폴리오 프로젝트입니다.
           </p>
         </div>
         <div className="md:col-span-4">
           <p className="mb-2 text-lab text-ink">데이터와 모델</p>
-          <p>OpenBiomechanics Project (Driveline Baseball), CC BY-NC-SA 4.0. 원본 라이선스상 프로 구단 직원은 별도 허가 없이 쓸 수 없어요.</p>
+          <p>OpenBiomechanics Project (Driveline Baseball), CC BY-NC-SA 4.0. 원본 이용 조건상 프로 구단 직원은 사용할 수 없습니다.</p>
           <p className="mt-1.5">3D 사람 모델: MakeHuman (CC0).</p>
           <p className="mt-1.5">영상 3D 보정: MotionBERT (Apache-2.0), Human3.6M 학습 가중치 · 비상업 연구용.</p>
         </div>
