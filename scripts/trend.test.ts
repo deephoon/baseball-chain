@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assertNoBannedWords, findBannedWords } from "../lib/coach.ts";
-import type { SessionRecord } from "../lib/session.ts";
+import { fromRow, toRow, type SessionRecord } from "../lib/session.ts";
 import {
   MIN_REPS,
   MIN_TRIALS,
@@ -60,7 +60,7 @@ function ses(date: string, values: number[], source: SessionRecord["source"] = "
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
   const sd = values.length < 2 ? null : Math.sqrt(values.reduce((s, x) => s + (x - mean) ** 2, 0) / (values.length - 1));
   const key = `${date}|${source === "device" ? `device:${device ?? "?"}` : source}`;
-  return { key, date, source, device: source === "device" ? device : null, values, n: values.length, mean, sd };
+  return { key, date, source, device: source === "device" ? device : null, cond: { algoVersion: null, poseModel: null, label: null, swingKind: null }, values, n: values.length, mean, sd };
 }
 // 비율 세션: h번 성공 / n번
 const rate = (date: string, h: number, n: number, source: SessionRecord["source"] = "manual") => ses(date, [...Array(n)].map((_, i) => (i < h ? 1 : 0)), source, null);
@@ -233,4 +233,62 @@ test("모든 판정 문구 · 추세 카드 문구가 금지어 검사 통과(�
     const src = readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
     assert.deepEqual(findBannedWords(src), [], f);
   }
+});
+
+// ---------- 클라우드 왕복 · 비교 조건(A4 · A5 · A6) ----------
+
+// 클라우드 저장 → 받아 오기 흉내: toRow → JSON(PostgREST와 같이 NaN → null) → fromRow. 기기 전용 값(device)은 사라짐
+const roundTrip = (r: SessionRecord): SessionRecord => fromRow(JSON.parse(JSON.stringify(toRow(r))));
+const day = (d: string) => `2026-12-${d}`;
+
+test("A4 재현: 장비 이름이 빠지는 왕복 뒤에도 다른 장비끼리 비교하지 않음(판정이 같거나 보류)", () => {
+  const list = [
+    ...[130, 131, 132].map((v, i) => rec(10 + i, { recordedOn: day("01"), exitVeloKmh: v, device: "trackman" })),
+    ...[136, 137, 138].map((v, i) => rec(20 + i, { recordedOn: day("08"), exitVeloKmh: v, device: "rapsodo" as SessionRecord["device"] })),
+  ];
+  const before = judgeTrend(trendSessions(list, EXIT), EXIT);
+  const after = judgeTrend(trendSessions(list.map(roundTrip), EXIT), EXIT);
+  assert.equal(before.status, "short");
+  assert.equal(after.status, "short");
+  assert.equal(after.text, `${SHORT_TEXT} 장비 이름을 알 수 없는 기록이라 비교하지 않아요.`);
+  assertNoBannedWords(after.text);
+  // 같은 장비끼리면 왕복 전에는 판정, 왕복 뒤(이름 모름)에는 보류
+  const same = list.map((r) => ({ ...r, device: "trackman" as const }));
+  assert.equal(judgeTrend(trendSessions(same, EXIT), EXIT).status, "change");
+  assert.equal(judgeTrend(trendSessions(same.map(roundTrip), EXIT), EXIT).status, "short");
+});
+
+test("A5 재현: 추세 입력의 null · NaN은 결측(골반 45° NaN이 왕복 뒤 null이 돼도 착지 → 골반 값으로 바뀌지 않음)", () => {
+  const P = metricOf("swing", "footToPelvis")!;
+  const m = (pelvis: number, foot: number | null) => ({ footMs: foot, turnMs: { pelvis, torso: -60 } }) as unknown as SessionRecord["metrics"];
+  const list = [rec(1, { source: "video", metrics: m(NaN, -150) }), rec(2, { source: "video", metrics: m(-100, NaN) }), rec(3, { source: "video", metrics: m(-100, null) })];
+  assert.deepEqual(trendSessions(list, P), []);
+  assert.deepEqual(trendSessions(list.map(roundTrip), P), []);
+  // 착지 → 손은 착지 값만 쓰므로 1번만 남음(NaN · null 착지는 결측)
+  assert.deepEqual(trendSessions(list.map(roundTrip), HAND).map((x) => x.values), [[150]]);
+  assert.equal(roundTrip(list[0]).metrics!.turnMs.pelvis, null);
+});
+
+test("A6 재현: 계산 버전 · 자세 모델 · 선수 · 스윙 종류가 다르면 다른 세션이고 비교하지 않음(다른 조건 이름을 문구에)", () => {
+  const video = (i: number, d: string, foot: number, patch: Partial<SessionRecord>) =>
+    rec(i, { source: "video", recordedOn: day(d), metrics: { footMs: -foot, turnMs: { pelvis: 0, torso: 0 } } as unknown as SessionRecord["metrics"], ...patch });
+  const v1 = { algoVersion: "chain-v1", poseModel: "mediapipe-lite" as const, swingKind: "tee" as const };
+  const a = [150, 152, 154].map((f, i) => video(i, "01", f, v1));
+  const b = [190, 192, 194].map((f, i) => video(10 + i, "08", f, { algoVersion: "chain-v2", poseModel: "mediapipe-lite+motionbert-full", swingKind: "ball" }));
+  const s = trendSessions([...a, ...b], HAND);
+  assert.equal(s.length, 2);
+  const v = judgeTrend(s, HAND);
+  assert.equal(v.status, "short");
+  assert.equal(v.text, `${SHORT_TEXT} 앞 세션과 조건(계산 버전 · 자세 모델 · 스윙 종류)이 달라 비교하지 않아요. 같은 조건의 날짜가 다른 세션이 2개 이상 있어야 비교해요.`);
+  // 선수(label)가 다른 직접 기록
+  const k = [100, 102, 104].map((x, i) => rec(30 + i, { source: "manual", recordedOn: day("01"), exitVeloKmh: x, label: "김타자" }));
+  const p = [140, 142, 144].map((x, i) => rec(40 + i, { source: "manual", recordedOn: day("08"), exitVeloKmh: x, label: "박타자", side: "L" }));
+  const w = judgeTrend(trendSessions([...k, ...p], EXIT), EXIT);
+  assert.equal(w.status, "short");
+  assert.match(w.text, /조건\(선수\)이 달라/);
+  // 같은 조건 세션이 앞에 있으면 그 세션과 비교(사이에 낀 다른 조건 세션은 건너뜀)
+  const c = [160, 162, 164].map((f, i) => video(50 + i, "12", f, v1));
+  const vc = judgeTrend(trendSessions([...a, ...b, ...c], HAND), HAND);
+  assert.ok(vc.status !== "short" && vc.base.date === day("01"));
+  for (const t of [v.text, w.text, vc.text]) assertNoBannedWords(t);
 });

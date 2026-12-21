@@ -6,6 +6,7 @@ import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import LinkReturn from "@/components/LinkReturn";
 import { Toaster } from "@/components/overlays";
 
 export const metadata: Metadata = {
@@ -23,6 +24,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="flex flex-1 flex-col">{children}</div>
         <SiteFooter />
         <Toaster />
+        {/* 메일 링크가 / 로 돌아오면 /analyze로 넘김(계정 연결 처리 화면) */}
+        <LinkReturn />
       </body>
     </html>
   );

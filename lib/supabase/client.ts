@@ -9,5 +9,7 @@ if (!url || !anonKey) {
   );
 }
 
-// 메일 링크 주소의 토큰은 자동으로 읽지 않음. 계정이 바뀌기 전에 이 기기 익명 기록을 옮겨야 해서 lib/session.ts finishLink가 처리
-export const supabase = createClient(url, anonKey, { auth: { detectSessionInUrl: false } });
+// flowType pkce: 메일 요청 때 이 브라우저 저장소에 code verifier를 남기고, 돌아온 주소의 code는 그 verifier로만 세션 교환
+// → 다른 기기 · 다른 사람이 요청한 링크나 주소 조각 토큰으로는 이 기기 계정이 바뀌지 않음
+// 메일 링크 주소는 자동으로 읽지 않음(detectSessionInUrl false). 합치기 전 사용자 확인 · 순서가 필요해 lib/session.ts finishLink가 처리
+export const supabase = createClient(url, anonKey, { auth: { detectSessionInUrl: false, flowType: "pkce" } });
