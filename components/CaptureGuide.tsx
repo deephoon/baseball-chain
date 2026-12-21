@@ -21,7 +21,7 @@ const RULES: { title: string; body: string; must?: boolean }[] = [
   },
   {
     title: "슬로모션 (120~240fps)",
-    body: "일반 30fps(초당 장면 수)는 한 장면 간격이 33 ms라 손과 팔이 번져요. 아래 휴대폰 설정대로 슬로모션으로 찍어요.",
+    body: "일반 30fps(초당 프레임 수)는 프레임 간격이 33 ms라 손과 팔이 번져요. 아래 휴대폰 설정대로 슬로모션으로 찍어요.",
   },
   {
     title: "밝은 곳, 한 명만",

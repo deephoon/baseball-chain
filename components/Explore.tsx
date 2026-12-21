@@ -166,7 +166,7 @@ export default function Explore({
       dir = n.dir === "asc" ? "오름차순" : "내림차순";
       return n;
     });
-    setLive(`${label} 기준 ${dir} 정렬됨`);
+    setLive(`${label} ${dir}으로 정렬했어요`);
   };
 
   const goPage = (page: number) => {
@@ -200,12 +200,12 @@ export default function Explore({
       {/* 머리 */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-eyebrow text-ink-3">01 · 실측 모션캡처 데이터베이스</p>
+          <p className="text-eyebrow text-ink-3">01 · 모션캡처 실측 기록</p>
           <h1 className="mt-3 text-h1 text-ink">동작 탐색</h1>
           <p className="mt-1 max-w-[680px] text-ink-2">
             {pitch
-              ? "리그와 투구 손으로 좁혀 보고, 궁금한 투구를 골라 동일 구속대나 다른 선수와 비교해 보세요."
-              : "리그와 타석 유형으로 좁혀 보고, 타구 속도·배트 속도·어택 앵글과 힘 전달 순서를 한눈에 살펴보세요."}
+              ? "리그와 투구 손으로 좁혀 보고, 궁금한 투구를 골라 같은 구속대 비교군이나 다른 선수와 견줘 보세요."
+              : "리그와 타석으로 좁혀 보고, 타구 속도 · 배트 속도 · 어택 앵글과 힘 전달 순서를 한눈에 살펴보세요."}
           </p>
         </div>
         <Segmented
@@ -301,7 +301,7 @@ export default function Explore({
 
         {pg.items.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-            <Badge>0건 조회</Badge>
+            <Badge>0건</Badge>
             <h2 className="text-h3 text-ink">조건에 맞는 동작 기록이 없어요</h2>
             {filterSummary(state, unit) && <p className="text-sup text-ink-3">지금 조건: {filterSummary(state, unit)}</p>}
             <p className="max-w-[420px] text-ink-2">선택한 조건을 조금 넓히거나 필터를 초기화해 보세요.</p>
@@ -310,9 +310,9 @@ export default function Explore({
             </Button>
           </div>
         ) : (
-          <TableRegion label="필터링된 동작 기록 표">
+          <TableRegion label="조건에 맞는 동작 기록 표">
             <table className="tbl tbl-responsive">
-              <caption className="sr-only">필터링된 야구 동작 측정 기록 목록</caption>
+              <caption className="sr-only">조건에 맞는 야구 동작 측정 기록 목록</caption>
               <thead>
                 <tr>
                   <th scope="col" className="w-[42px]">
@@ -326,7 +326,7 @@ export default function Explore({
                   <th scope="col">
                     힘 전달 타임라인 <span className="font-normal text-ink-3">(손=0 ms)</span>
                   </th>
-                  {sortTh("tp", "골반→몸통", { right: true, text: <>골반→몸통 <EvidenceBadge kind={COL_EVIDENCE.tp} /></> })}
+                  {sortTh("tp", "골반 → 몸통", { right: true, text: <>골반 → 몸통 <EvidenceBadge kind={COL_EVIDENCE.tp} /></> })}
                   {sortTh("sepMax", "최대 분리각", { right: true, text: <>최대 분리각 <EvidenceBadge kind={COL_EVIDENCE.sepMax} /></> })}
                   {!pitch && sortTh("attackDeg", "어택 앵글", { right: true, text: <>어택 앵글 <EvidenceBadge kind={COL_EVIDENCE.attackDeg} /></> })}
                   {sortTh("inOrder", "연쇄 판정")}
@@ -389,7 +389,7 @@ export default function Explore({
                       <td data-label="힘 전달 타임라인">
                         <ChainStrip chain={r} inOrder={r.inOrder} motion={mode} />
                       </td>
-                      <td data-label="골반→몸통" className={cx("ra font-mono tabular-nums", r.tp < 0 ? "text-range-out" : "text-ink")}>
+                      <td data-label="골반 → 몸통" className={cx("ra font-mono tabular-nums", r.tp < 0 ? "text-range-out" : "text-ink")}>
                         <span className="inline-flex items-center gap-2">
                           <CardEvidence kind={COL_EVIDENCE.tp} />
                           {signedInt(r.tp)} ms
@@ -512,9 +512,9 @@ function CompareDock({ mode, selected, onClear }: { mode: Mode; selected: string
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white/[0.025] px-4 py-3">
       {selected.length === 0 ? (
         <>
-          <p className="text-sup text-ink-3">원하는 동작을 체크하면 동일 {mode === "pitch" ? "구속대" : "타구 속도대"} 비교나 1:1 맞비교로 바로 이어져요. (최대 2건 선택)</p>
+          <p className="text-sup text-ink-3">비교할 동작을 최대 2건 체크하세요. 1건이면 같은 {mode === "pitch" ? "구속대" : "타구 속도대"} 비교군과, 2건이면 1:1 맞비교로 이어져요.</p>
           <Button size="md" disabled>
-            2건 선택 시 1:1 비교
+            2건을 고르면 1:1 맞비교
           </Button>
         </>
       ) : (

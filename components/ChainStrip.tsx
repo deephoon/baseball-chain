@@ -22,7 +22,7 @@ export default function ChainStrip({
   const out = (t: number) => `축 밖 값(실제 ${signedInt(t)} ms)`;
   const outs = l.dots.filter((d) => d.clamped).map((d) => `${CHAIN4_LABEL[d.key]} ${out(d.t)}`);
   const label =
-    `골반 ${signedInt(chain.pelvis)}ms → 몸통 ${signedInt(chain.torso)}ms → 팔 ${signedInt(chain.arm)}ms → 손 0ms (${inOrder ? "순서 정상" : "순서 역전"})` +
+    `골반 ${signedInt(chain.pelvis)} ms → 몸통 ${signedInt(chain.torso)} ms → 팔 ${signedInt(chain.arm)} ms → 손 0 ms (${inOrder ? "순서 정상" : "순서 역전"})` +
     (outs.length ? `. ${outs.join(", ")}` : "");
   // 화살표 꼭짓점: 끝 쪽(side), 같은 끝에 여럿이면 순번(arrow)만큼 한 칸씩 안쪽으로
   const arrow = (side: "low" | "high", k: number) => {

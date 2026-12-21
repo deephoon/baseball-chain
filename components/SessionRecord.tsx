@@ -207,7 +207,7 @@ export default function SessionRecord({
                 onChange={setSwingKind}
                 options={[
                   { value: "ball", label: "실제 타격" },
-                  { value: "tee", label: "티 배팅" },
+                  { value: "tee", label: "티배팅" },
                   { value: "empty", label: "빈 스윙" },
                 ]}
               />
@@ -264,7 +264,7 @@ export default function SessionRecord({
           )}
           {anyBad && <ErrorState title="값이 입력 범위를 벗어났어요" detail="단위(km/h, mph)를 확인해 주세요." />}
           <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3">
-            함께 저장하는 영상 지표: 착지 → 손 시각, 골반 · 몸통 회전 시각(ms), 분리각, 앞무릎 각도. 모두 <EvidenceBadge kind="추정" /> 값이에요.
+            함께 저장하는 영상 지표: 앞발 착지 → 손 시각, 골반 · 몸통 회전 시각(ms), 분리각, 앞무릎 각도. 모두 <EvidenceBadge kind="추정" /> 값이에요.
           </p>
         </div>
       </div>

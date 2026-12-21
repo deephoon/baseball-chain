@@ -16,7 +16,7 @@ import { Card, EmptyState, EvidenceBadge, StatusMark } from "./ui";
 const METRICS: { key: BatKey; label: string; speed: boolean; kind: Evidence; hint: string }[] = [
   { key: "batSensorKmh", label: "배트 속도", speed: true, kind: "실측", hint: "임팩트 순간, 배트 센서(Blast)" },
   { key: "batContactKmh", label: "배트 속도 (마커)", speed: true, kind: "계산", hint: "임팩트 순간 배트 마커로 계산" },
-  { key: "attackDeg", label: "어택 앵글", speed: false, kind: "계산", hint: "임팩트 때 배트가 올라가는(+)·내려가는(−) 각도" },
+  { key: "attackDeg", label: "어택 앵글", speed: false, kind: "계산", hint: "임팩트 때 배트가 올라가는(+) · 내려가는(−) 각도" },
   { key: "exitKmh", label: "타구 속도", speed: true, kind: "실측", hint: "공이 맞고 나간 속도" },
 ];
 
@@ -30,7 +30,7 @@ export default function BatPanel({ bat }: { bat: BatSummary | null }) {
           배트 지표
         </h2>
         <p className="mt-1 text-sup text-ink-3">
-          {bat ? `${who}과 비교한 위치예요. ` : ""}3D 화면의 색 관은 임팩트 250 ms 전부터의 배트 궤도이며, 빠를수록 붉어요.
+          {bat ? `${who}과 비교한 위치예요. ` : ""}3D 화면의 색 띠는 임팩트 250 ms 전부터 그린 배트 궤도예요. 빠를수록 붉어요.
         </p>
       </div>
       {!bat ? (

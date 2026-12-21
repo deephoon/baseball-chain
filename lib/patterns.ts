@@ -14,8 +14,8 @@ export type HeatMetric = "inOrder" | "tp" | "sepMax" | "attack";
 
 // label = 지표 전환 버튼, name = 제목 속 지표 이름, unit = 값 뒤 단위
 export const HEAT_METRICS: Record<HeatMetric, { label: string; name: string; unit: string }> = {
-  inOrder: { label: "정상 순서 비율", name: "정상 연쇄 비율", unit: "%" },
-  tp: { label: "골반→몸통 간격", name: "골반→몸통 간격 중앙값", unit: " ms" },
+  inOrder: { label: "정상 연쇄 비율", name: "정상 연쇄 비율", unit: "%" },
+  tp: { label: "골반 → 몸통 간격", name: "골반 → 몸통 간격 중앙값", unit: " ms" },
   sepMax: { label: "최대 분리각", name: "최대 분리각 중앙값", unit: "°" },
   attack: { label: "어택 앵글", name: "어택 앵글 중앙값", unit: "°" },
 };

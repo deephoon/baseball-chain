@@ -173,7 +173,7 @@ export const MetricTable = memo(function MetricTable({
           </h2>
           <p className="mt-1 max-w-[720px] text-sup text-ink-3">
             회색 막대는 비교군 가운데 80%(10~90%), 세로 눈금은 중앙값, 점은 이 동작이에요. ms 지표는 손 최고 속도 = 0 ms 기준이에요.{h2h && " 하늘색 마름모는 비교 대상 B예요."} 범위
-            이탈이 곧 ‘나쁨’을 뜻하지는 않으며, 먼저 살펴볼 특징을 알려줘요.
+            이탈이 ‘나쁨’을 뜻하지는 않아요. 먼저 살펴볼 곳을 알려 줄 뿐이에요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">

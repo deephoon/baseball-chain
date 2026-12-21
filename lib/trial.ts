@@ -66,11 +66,11 @@ async function fetchPair(base: string, motion: MotionType, id: string) {
     fetch(`${base}/${motion}/${id}.json`),
     fetch(`${base}/${motion}/${id}.bin`),
   ]);
-  if (!h.ok || !b.ok) throw new Error(`기록 파일을 찾지 못했습니다: ${id}`);
+  if (!h.ok || !b.ok) throw new Error(`기록 파일을 찾지 못했어요: ${id}`);
   const header = (await h.json()) as TrialHeader;
   const data = new Float32Array(await b.arrayBuffer());
   if (data.length !== header.frames * header.columns.length) {
-    throw new Error(`기록 파일 크기가 헤더와 다릅니다: ${id}`);
+    throw new Error(`기록 파일 크기가 헤더와 달라요: ${id}`);
   }
   return { header, data };
 }

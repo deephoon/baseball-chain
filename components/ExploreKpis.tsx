@@ -24,8 +24,8 @@ export default function ExploreKpis({ k, mode, unique, total }: { k: Kpis; mode:
   return (
     <section aria-label="현재 필터 요약 지표" className="grid grid-cols-4 gap-4 max-desktop:grid-cols-2 max-tablet:grid-cols-1">
       <KpiTile
-        label={unique ? `조회 선수 (${pitch ? "투수" : "타자"} 대표)` : `조회 ${pitch ? "투구" : "스윙"} (전체 반복)`}
-        badge={<Badge>{unique ? `전체 ${total.toLocaleString("ko-KR")}건 중` : "전수"}</Badge>}
+        label={unique ? `${pitch ? "투수" : "타자"} 수 (선수별 대표 1건)` : `${pitch ? "투구" : "스윙"} 수 (반복 포함)`}
+        badge={<Badge>{unique ? `전체 ${total.toLocaleString("ko-KR")}건 중` : "전체 기록"}</Badge>}
         value={k.n.toLocaleString("ko-KR")}
         unit={unique ? "명" : pitch ? "구" : "스윙"}
         chart={<LevelStack counts={k.levelCounts} />}

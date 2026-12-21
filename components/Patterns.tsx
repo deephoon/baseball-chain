@@ -76,7 +76,7 @@ export default function Patterns({ data }: { data: PatternsSummary }) {
           <p className="text-eyebrow text-ink-3">03 · 전체 기록 연쇄 이탈 분석</p>
           <h1 className="mt-3 text-h1 text-ink">연쇄 패턴 분석</h1>
           <p className="mt-1 max-w-[680px] text-ink-2">
-            힘 전달 순서가 어느 단계에서, 어떤 리그와 {noun.band}에서 끊기는지 한눈에 파악하고 바로 해당 동작으로 이동해요.
+            힘 전달 순서가 어느 단계, 어느 리그 · {noun.band}에서 끊기는지 보고 그 동작으로 바로 이동해요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -134,7 +134,7 @@ function FunnelCard({ mode, S }: { mode: Mode; S: ModeSummary }) {
           <h2 id="funnel-title" className="text-h3 text-ink">
             {noun.name} · 연쇄 단계별 통과 현황
           </h2>
-          <p className="mt-1 text-sup text-ink-3">앞 단계 순서를 지킨 동작만 다음 단계로 넘어가요. 같은 프레임(0 ms 차)은 동시 통과로 집계해요.</p>
+          <p className="mt-1 text-sup text-ink-3">앞 단계 순서를 지킨 동작만 다음 단계로 넘어가요. 같은 프레임(0 ms 차이)에 닿으면 통과로 세요.</p>
         </div>
         <EvidenceBadge kind="계산" />
       </div>
@@ -366,7 +366,7 @@ function HeatmapCard({
             {/* 칸 값 전체(비율 · 간격 · 각도)가 기록 값으로 계산한 집계 */}
             <EvidenceBadge kind="계산" />
           </div>
-          <p className="mt-1 text-sup text-ink-3">5건 미만 구간은 신뢰도를 위해 수치를 숨겼어요. 칸을 누르면 해당 선수군 목록으로 바로 이동해요.</p>
+          <p className="mt-1 text-sup text-ink-3">기록이 5건 미만인 칸은 값을 숨겼어요. 칸을 누르면 그 구간의 동작 목록으로 이동해요.</p>
         </div>
         <Segmented
           label="열지도 지표 선택"

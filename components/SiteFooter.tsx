@@ -22,7 +22,7 @@ export default function SiteFooter() {
           <p className="mt-1.5">영상 3D 보정: MotionBERT (Apache-2.0), Human3.6M 학습 가중치 · 비상업 연구용.</p>
         </div>
         <div className="md:col-span-3">
-          <p className="mb-2 text-lab text-ink">근거 표시</p>
+          <p className="mb-2 text-lab text-ink">근거 라벨</p>
           <ul className="flex flex-col gap-2">
             <li className="flex items-center gap-2">
               <EvidenceBadge kind="실측" /> <span>장비로 직접 잰 값</span>

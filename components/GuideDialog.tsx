@@ -9,16 +9,16 @@ import { Chip, EvidenceBadge, Kbd } from "./ui";
 
 const SHORTCUTS: { label: string; keys: string[] }[] = [
   { label: "모션 재생 / 일시정지", keys: ["Space"] },
-  { label: "1프레임 앞·뒤 이동", keys: ["←", "→"] },
+  { label: "한 프레임씩 앞뒤로 이동", keys: ["←", "→"] },
   { label: "번호 검색 바로가기", keys: ["/"] },
   { label: "속도 단위 전환", keys: ["U"] },
   { label: "빠른 가이드 열기 · 닫기", keys: ["?"] },
 ];
 
 const EVIDENCE = [
-  { kind: "실측", body: "센서·레이더·힘판 장비로 직접 측정한 값 (구속, 타구 속도, 지면 반력)" },
-  { kind: "계산", body: "실측 마커 좌표에서 수식으로 산출한 값 (분절 회전 순서, 분리각, 어택 앵글)" },
-  { kind: "추정", body: "스마트폰 단일 영상이나 인체 질량비 모델로 추론한 값" },
+  { kind: "실측", body: "센서 · 레이더 · 힘판 장비로 직접 잰 값 (구속, 타구 속도, 지면 반력)" },
+  { kind: "계산", body: "실측 마커 좌표로 계산한 값 (부위별 회전 순서, 분리각, 어택 앵글)" },
+  { kind: "추정", body: "스마트폰 영상 1개나 표준 신체 질량 비율로 추론한 값" },
 ] as const;
 
 export default function GuideDialog({ open, onClose, counts }: { open: boolean; onClose: () => void; counts: { pitch: number; swing: number } }) {
@@ -96,7 +96,7 @@ export default function GuideDialog({ open, onClose, counts }: { open: boolean; 
                   <EvidenceBadge kind={t.evidence} />
                 </dt>
                 <dd className="text-ink-2">{t.body}</dd>
-                <dd className="text-sup text-ink-3">대신 쓰지 않는 말: {t.avoid}</dd>
+                <dd className="text-sup text-ink-3">이렇게는 쓰지 않아요: {t.avoid}</dd>
               </div>
             ))}
           </dl>

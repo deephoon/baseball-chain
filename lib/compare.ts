@@ -22,12 +22,12 @@ export type MetricDef = { key: MetricKey; label: string; unit: "ms" | "deg" | "s
 export const METRICS: Record<Mode, MetricDef[]> = {
   pitch: [
     { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms)보다 얼마나 먼저 앞발이 땅에 닿았는지. 착지 검출기 값이라 위 장면 칩의 앞발 착지와 다를 수 있어요" },
-    { key: "kneeFoot", label: "착지 시 앞무릎 각도", unit: "deg", evidence: "계산", term: "knee", desc: "180°에 가까울수록 앞다리가 단단히 버팀(블로킹)" },
+    { key: "kneeFoot", label: "착지 시 앞무릎 각도", unit: "deg", evidence: "계산", term: "knee", desc: "180°에 가까울수록 앞다리가 단단히 버텨요(블로킹)" },
     { key: "sepFoot", label: "착지 시 상·하체 분리각", unit: "deg", evidence: "계산", term: "sep", desc: "앞발 착지 순간 골반과 어깨의 회전 각도 차이" },
     { key: "sepMax", label: "최대 상·하체 분리각 (체인 계산)", unit: "deg", evidence: "계산", term: "sep", desc: "고관절선과 어깨선의 수평 각도 차가 앞발 착지 150 ms 전 ~ 손 최고 속도 사이에서 가장 컸을 때. 코칭의 '골반-어깨 분리(POI)'와 정의가 달라요" },
-    { key: "tp", label: "골반 → 몸통 간격", unit: "ms", evidence: "계산", term: "tp", desc: "골반 피크 뒤 몸통 피크까지 걸린 시간" },
-    { key: "at", label: "몸통 → 팔 간격", unit: "ms", evidence: "계산", term: "chain", desc: "몸통 피크 뒤 팔 피크까지 걸린 시간" },
-    { key: "ha", label: "팔 → 손 간격", unit: "ms", evidence: "계산", term: "chain", desc: "0 ms에 가까우면 팔과 손이 거의 동시에 최고 속도" },
+    { key: "tp", label: "골반 → 몸통 간격", unit: "ms", evidence: "계산", term: "tp", desc: "골반이 최고 속도에 닿은 뒤 몸통이 최고 속도에 닿기까지 걸린 시간" },
+    { key: "at", label: "몸통 → 팔 간격", unit: "ms", evidence: "계산", term: "chain", desc: "몸통이 최고 속도에 닿은 뒤 팔이 최고 속도에 닿기까지 걸린 시간" },
+    { key: "ha", label: "팔 → 손 간격", unit: "ms", evidence: "계산", term: "chain", desc: "0 ms에 가까울수록 팔과 손이 거의 동시에 최고 속도에 닿아요" },
   ],
   swing: [
     { key: "batSpeedKmh", label: "배트 속도 (Blast 센서)", unit: "speed", evidence: "실측", desc: "센서로 직접 잰 스위트 스폿 속도" },
@@ -35,8 +35,8 @@ export const METRICS: Record<Mode, MetricDef[]> = {
     { key: "kneeFoot", label: "착지 시 앞무릎 각도", unit: "deg", evidence: "계산", term: "knee", desc: "임팩트 전 앞다리가 체중을 버티는 각도" },
     { key: "sepMax", label: "최대 상·하체 분리각 (체인 계산)", unit: "deg", evidence: "계산", term: "sep", desc: "고관절선과 어깨선의 수평 각도 차가 앞발 착지 150 ms 전 ~ 손 최고 속도 사이에서 가장 컸을 때. 코칭 지표와 정의가 달라요" },
     { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms) 기준 앞발 착지 시각. 착지 검출기 값이라 위 장면 칩의 앞발 착지와 다를 수 있어요" },
-    { key: "tp", label: "골반 → 몸통 간격", unit: "ms", evidence: "계산", term: "tp", desc: "골반 피크 뒤 몸통 피크까지의 시간" },
-    { key: "at", label: "몸통 → 팔 간격", unit: "ms", evidence: "계산", term: "chain", desc: "몸통 피크 뒤 팔 피크까지의 시간" },
+    { key: "tp", label: "골반 → 몸통 간격", unit: "ms", evidence: "계산", term: "tp", desc: "골반이 최고 속도에 닿은 뒤 몸통이 최고 속도에 닿기까지 걸린 시간" },
+    { key: "at", label: "몸통 → 팔 간격", unit: "ms", evidence: "계산", term: "chain", desc: "몸통이 최고 속도에 닿은 뒤 팔이 최고 속도에 닿기까지 걸린 시간" },
   ],
 };
 

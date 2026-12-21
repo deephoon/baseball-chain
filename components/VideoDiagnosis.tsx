@@ -228,7 +228,7 @@ export default function VideoDiagnosis() {
                 스마트폰 측면 영상 고르기
               </h2>
               <p className="mt-1 text-sup text-ink-3">
-                영상으로 잰 수치에는 모두 <EvidenceBadge kind="추정" /> 라벨을 붙여 측정 선수의 실측 · 계산값과 구분해요.
+                영상으로 잰 수치에는 모두 <EvidenceBadge kind="추정" /> 라벨을 붙여 측정 선수의 실측 · 계산 값과 구분해요.
               </p>
             </div>
             {motionSeg}
@@ -239,7 +239,7 @@ export default function VideoDiagnosis() {
           {stage.kind === "error" && <Notice level="error" text={stage.message} />}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 max-tablet:order-2">
             <p className="min-w-0 flex-1 basis-[260px] text-sup text-ink-3">
-              시험판이에요. 3D 렌더링 영상으로 1차 검증했고, 실제 휴대폰 촬영 영상의 오차는 아직 검증 전이에요. 힘의 크기는 표시하지 않아요.
+              시험 버전이에요. 3D로 렌더링한 영상으로 먼저 검증했고, 실제 휴대폰 영상의 오차는 아직 확인 전이에요. 힘의 크기는 보여 주지 않아요.
             </p>
             <ButtonLink href={`/trial/${DEFAULT_TRIAL}`} size="md">
               측정 선수 3D 기록 먼저 보기 →
@@ -251,7 +251,7 @@ export default function VideoDiagnosis() {
     );
   }
 
-  const disabledHint = !fileFps ? "영상의 초당 장면 수(fps)를 읽는 중이에요." : frameCount < 20 ? "분석 구간이 너무 짧아요. 20장면 이상이 되게 넓혀 주세요." : null;
+  const disabledHint = !fileFps ? "영상의 초당 프레임 수(fps)를 읽는 중이에요." : frameCount < 20 ? "분석 구간이 너무 짧아요. 20프레임 이상이 되게 넓혀 주세요." : null;
   const pctDone = stage.kind === "running" ? Math.round((stage.done / Math.max(1, stage.total)) * 100) : 0;
 
   return (
@@ -328,7 +328,7 @@ export default function VideoDiagnosis() {
               label="영상 속도"
               hint={
                 fileFps === null
-                  ? "초당 장면 수(fps)를 확인하는 중이에요. 메신저로 옮긴 슬로모션 영상이면 ×4나 ×8을 골라 주세요."
+                  ? "초당 프레임 수(fps)를 확인하는 중이에요. 메신저로 옮긴 슬로모션 영상이면 ×4나 ×8을 골라 주세요."
                   : `파일 ${fileFps}fps → 실제 시간 기준 ${realHz}fps로 계산해요. 메신저로 옮긴 슬로모션 영상이면 ×4나 ×8을 골라 주세요.`
               }
             >
@@ -347,8 +347,8 @@ export default function VideoDiagnosis() {
               label="분석 구간"
               hint={
                 fileFps
-                  ? `${range[0].toFixed(2)}초 ~ ${range[1].toFixed(2)}초 · ${frameCount}장면 (최대 ${MAX_SECONDS}초, 동작 구간은 자동으로 찾아요)`
-                  : `${range[0].toFixed(2)}초 ~ ${range[1].toFixed(2)}초 · 장면 수 확인 중`
+                  ? `${range[0].toFixed(2)}초 ~ ${range[1].toFixed(2)}초 · ${frameCount}프레임 (최대 ${MAX_SECONDS}초, 동작 구간은 자동으로 찾아요)`
+                  : `${range[0].toFixed(2)}초 ~ ${range[1].toFixed(2)}초 · 프레임 수 확인 중`
               }
             >
               <RangePicker
@@ -380,7 +380,7 @@ export default function VideoDiagnosis() {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-sup tabular-nums text-ink-3">
-                      {stage.done}/{stage.total} 장면
+                      {stage.done}/{stage.total} 프레임
                     </span>
                     <Button size="sm" onClick={() => abortRef.current?.abort()}>
                       분석 취소
@@ -420,7 +420,7 @@ export default function VideoDiagnosis() {
 // 촬영 3점(시안 field 화면): 구도 · 프레임 · 화각
 const POINTS = [
   { n: "01 · 구도", title: "측면 90° 고정", body: "가슴 쪽 옆면, 삼각대 · 펜스 거치" },
-  { n: "02 · 프레임", title: "120~240fps 슬로모션", body: "240fps면 한 장면 약 4 ms 간격" },
+  { n: "02 · 프레임", title: "120~240fps 슬로모션", body: "240fps면 프레임 간격 약 4 ms" },
   { n: "03 · 화각", title: "머리~발끝 전신", body: "앞발 착지 확인용" },
 ];
 
@@ -463,12 +463,12 @@ function DropZone({ motion, onPick }: { motion: MotionKind; onPick: (f: File | n
       </svg>
       <div>
         <p className="text-h4 text-ink">
-          {motion === "pitch" ? "불펜 투구 측면 영상 올리기 (MP4 · MOV)" : "타격 케이지 · 티배팅 측면 영상 올리기 (MP4 · MOV)"}
+          {motion === "pitch" ? "불펜 투구를 옆에서 찍은 영상 (MP4 · MOV)" : "타격 케이지 · 티배팅을 옆에서 찍은 영상 (MP4 · MOV)"}
         </p>
         <p className="mt-1 text-sup text-ink-3">영상 파일은 기기 안에서만 처리하고 외부 서버에 보내지 않아요. 배트와 공 없이 빈 스윙도 괜찮아요.</p>
       </div>
       <span className={buttonClass({ variant: "primary" })}>영상 파일 고르기</span>
-      <p className="text-sup text-ink-3">또는 이 영역에 파일을 끌어 놓아요</p>
+      <p className="text-sup text-ink-3">또는 파일을 여기로 끌어다 놓으세요</p>
       <input type="file" accept="video/*" className="sr-only" onChange={(e) => onPick(e.target.files?.[0] ?? null)} />
     </label>
   );
@@ -654,7 +654,7 @@ function Result({
       {!res ? (
         <Card pad="p" className="flex flex-col items-start gap-2">
           <h2 className="text-h3 text-ink">이 영상으로는 진단할 수 없어요</h2>
-          <p className="text-[14px] text-ink-2">위 안내를 확인하고, 촬영 가이드에 맞춰 다시 찍은 뒤 시도해 주세요.</p>
+          <p className="text-[14px] text-ink-2">위 안내를 보고 촬영 가이드대로 다시 찍어 주세요.</p>
           <Button size="sm" onClick={onNew}>
             다른 영상 고르기
           </Button>
@@ -726,14 +726,14 @@ function Verdict({ res, rows, motion, nearId }: { res: ChainResult; rows: RefRow
       value: footToHand,
       st: handSt,
       reliable: videoReliable("foot_to_hand_ms", motion),
-      note: "검증 영상에서 모션캡처와 약 20 ms 안",
+      note: "검증 영상에서 모션캡처와 차이 약 20 ms 이내",
     },
     {
       label: "앞발 착지 → 골반 45° 회전",
       value: footToPelvis,
       st: pelvisSt,
       reliable: videoReliable("foot_to_pelvis45_ms", motion),
-      note: videoReliable("foot_to_pelvis45_ms", motion) ? "검증 영상에서 모션캡처와 약 10 ms 안" : "던지는 팔에 가려 오차가 커서 판정하지 않아요",
+      note: videoReliable("foot_to_pelvis45_ms", motion) ? "검증 영상에서 모션캡처와 차이 약 10 ms 이내" : "던지는 팔에 가려 오차가 커서 판정하지 않아요",
     },
     {
       label: "골반 → 몸통 간격",
@@ -817,7 +817,7 @@ function Verdict({ res, rows, motion, nearId }: { res: ChainResult; rows: RefRow
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 flex-1 basis-[280px] text-sup text-ink-3">
-          스마트폰 영상 1개로 추정하면 분리각이 실제보다 작게 나올 수 있어요. 순서와 타이밍 비교에 써 주세요.
+          스마트폰 영상 1개로 추정하면 분리각이 실제보다 작게 나올 수 있어요. 분리각은 참고만 하고 순서와 타이밍 위주로 봐 주세요.
         </p>
         {nearId && canOpenTrial(nearId) && (
           <ButtonLink href={`/trial/${nearId}`} size="sm">
@@ -1127,15 +1127,15 @@ function FrameReview({
         max={n - 1}
         value={frame}
         onChange={(e) => setFrame(+e.target.value)}
-        aria-label="장면 이동"
+        aria-label="프레임 이동"
         aria-valuetext={formatMs(msOf(frame))}
         className="scrub-range w-full"
       />
       <div className="flex flex-wrap items-center gap-1.5">
-        <Button size="sm" onClick={() => setFrame(clampIdx(frame - 1))} aria-label="이전 장면">
+        <Button size="sm" onClick={() => setFrame(clampIdx(frame - 1))} aria-label="이전 프레임">
           ◀
         </Button>
-        <Button size="sm" onClick={() => setFrame(clampIdx(frame + 1))} aria-label="다음 장면">
+        <Button size="sm" onClick={() => setFrame(clampIdx(frame + 1))} aria-label="다음 프레임">
           ▶
         </Button>
         <span className="ml-1 text-sup text-ink-3">핵심 장면</span>
@@ -1147,10 +1147,10 @@ function FrameReview({
       </div>
       <div className="flex flex-wrap gap-2 border-t border-line pt-3">
         <Button size="sm" onClick={() => onSetFoot(frame)}>
-          이 장면을 앞발 착지로 지정
+          이 프레임을 앞발 착지로 지정
         </Button>
         <Button size="sm" onClick={() => onSetEvent(frame)}>
-          이 장면을 {motion === "pitch" ? "릴리스로" : "손 최고 속도 시점으로"} 지정
+          이 프레임을 {motion === "pitch" ? "릴리스로" : "손 최고 속도 시점으로"} 지정
         </Button>
       </div>
     </section>
@@ -1233,7 +1233,7 @@ function Method({ res, ex, detectRate, motion, refData }: { res: ChainResult; ex
       <div className="grid gap-4 border-t border-line p-5 tablet:grid-cols-2">
         <ul className="flex list-disc flex-col gap-2 pl-4 text-sup text-ink-2">
           <li>
-            자세 추정: MediaPipe Pose Landmarker({ex.model === "lite" ? "Lite" : "Full"}, {ex.delegate}). 배트와 공은 보지 않고 사람 관절 33개의 3D 좌표를 장면마다 구해요. 빈 스윙도 분석해요.
+            자세 추정: MediaPipe Pose Landmarker({ex.model === "lite" ? "Lite" : "Full"}, {ex.delegate}). 배트와 공은 보지 않고 사람 관절 33개의 3D 좌표를 프레임마다 구해요. 빈 스윙도 분석해요.
           </li>
           <li>필터: 2차 Butterworth 저역 통과 {res.cutoffHz.toFixed(1)} Hz, 앞뒤 두 번 적용(지연 없음).</li>
           <li>회전 속도: 골반선(양 엉덩이)과 어깨선(양 어깨)을 수평면에 투영한 각도의 변화율이에요.</li>
@@ -1254,7 +1254,7 @@ function Method({ res, ex, detectRate, motion, refData }: { res: ChainResult; ex
           </li>
           <li>빈 스윙은 배트 무게가 없어 실제 스윙보다 손이 빨리 돌 수 있어요. 측정 선수 기준은 실제 타격 스윙이에요.</li>
           <li>
-            측정 선수 기록을 3D 사람으로 렌더링한 영상으로 검증했어요. 앞발 착지와 손 최고 속도 시점은 모션캡처와 약 20 ms 안으로 맞았고, 타격의 골반 45° 회전도 10 ms 안으로 맞았어요. 몸통 회전, 분리각, 투구의 골반
+            측정 선수 기록을 3D 사람으로 렌더링한 영상으로 검증했어요. 앞발 착지와 손 최고 속도 시점은 모션캡처와 약 20 ms 이내로 맞았고, 타격의 골반 45° 회전도 10 ms 이내로 맞았어요. 몸통 회전, 분리각, 투구의 골반
             회전은 오차가 커 참고로만 보여 줘요.
           </li>
           {errFoot.length > 0 && <li>앞발 착지 검출기를 측정 선수 모션캡처에 적용했을 때 실제 이벤트와의 오차 중앙값은 {Math.round(quantile(errFoot, 0.5))} ms예요.</li>}

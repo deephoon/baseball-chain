@@ -32,9 +32,9 @@ function ExploreSkeleton() {
   return (
     <div className="flex flex-col gap-5" aria-busy="true">
       <div>
-        <p className="text-eyebrow text-ink-3">01 · 실측 모션캡처 데이터베이스</p>
+        <p className="text-eyebrow text-ink-3">01 · 모션캡처 실측 기록</p>
         <h1 className="mt-3 text-h1 text-ink">동작 탐색</h1>
-        <p className="mt-1 text-ink-2">리그와 투구 손으로 좁혀 보고, 궁금한 투구를 골라 동일 구속대나 다른 선수와 비교해 보세요.</p>
+        <p className="mt-1 text-ink-2">리그와 투구 손으로 좁혀 보고, 궁금한 투구를 골라 같은 구속대 비교군이나 다른 선수와 견줘 보세요.</p>
       </div>
       <div className="card flex flex-wrap gap-2 px-3.5 py-3">
         {[64, 52, 52, 72, 64, 96, 88].map((w, i) => (

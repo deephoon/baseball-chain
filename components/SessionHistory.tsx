@@ -13,10 +13,10 @@ type XKey = "pelvisTurn" | "gapTorsoPelvis" | "gapArmTorso" | "footMs" | "sepMax
 const X_OPTS: { value: XKey; label: string; unit: string; get: (r: SessionRecord) => number | null }[] = [
   { value: "gapTorsoPelvis", label: "골반 → 몸통 간격", unit: "ms", get: (r) => r.metrics?.gapsMs.torsoPelvis ?? null },
   { value: "gapArmTorso", label: "몸통 → 팔 간격", unit: "ms", get: (r) => r.metrics?.gapsMs.armTorso ?? null },
-  { value: "pelvisTurn", label: "골반 45° 회전(이벤트 전)", unit: "ms", get: (r) => (r.metrics?.turnMs ? -r.metrics.turnMs.pelvis : null) },
-  { value: "footMs", label: "착지 → 이벤트", unit: "ms", get: (r) => (r.metrics?.footMs == null ? null : -r.metrics.footMs) },
+  { value: "pelvisTurn", label: "골반 45° 회전(기준 시점 전)", unit: "ms", get: (r) => (r.metrics?.turnMs ? -r.metrics.turnMs.pelvis : null) },
+  { value: "footMs", label: "앞발 착지 → 기준 시점", unit: "ms", get: (r) => (r.metrics?.footMs == null ? null : -r.metrics.footMs) },
   { value: "sepMaxDeg", label: "최대 분리각", unit: "°", get: (r) => r.metrics?.sepMaxDeg ?? null },
-  { value: "kneeEventDeg", label: "이벤트 때 앞무릎", unit: "°", get: (r) => r.metrics?.kneeEventDeg ?? null },
+  { value: "kneeEventDeg", label: "기준 시점 앞무릎 각도", unit: "°", get: (r) => r.metrics?.kneeEventDeg ?? null },
 ];
 
 function outcomeOf(r: SessionRecord): { v: number; label: string } | null {
@@ -42,7 +42,7 @@ function pearson(xs: number[], ys: number[]): number {
 }
 
 const MOTION_LABEL = { swing: "타격", pitch: "투구" } as const;
-const KIND_LABEL = { ball: "실제 타격", tee: "티 배팅", empty: "빈 스윙" } as const;
+const KIND_LABEL = { ball: "실제 타격", tee: "티배팅", empty: "빈 스윙" } as const;
 const SWING_LABEL = { take: "지켜봄", whiff: "헛스윙", foul: "파울", in_play: "인플레이" } as const;
 const QUALITY_LABEL = { weak: "약한 타구", medium: "보통 타구", hard: "강한 타구" } as const;
 
@@ -95,7 +95,7 @@ export default function SessionHistory() {
           내 기록
         </h2>
         <p className="mt-1 text-sup text-ink-3">
-          이 기기에 저장한 영상 진단 기록과 빠른 기록(손 기록)이에요. 점그림은 영상 기록만 쓰고, CSV로 내려받아 다른 기록과 합칠 수 있어요. 영상은 저장하지 않아요.
+          이 기기에 저장한 영상 진단 기록과 빠른 기록(손 기록)이에요. 점 그래프는 영상 기록만 쓰고, CSV로 내려받아 다른 기록과 합칠 수 있어요. 영상은 저장하지 않아요.
         </p>
       </div>
       {right}
@@ -304,11 +304,11 @@ function Relation({ rows, xKey, setXKey }: { rows: SessionRecord[]; xKey: XKey; 
           ))}
         </svg>
       ) : (
-        <p className="card-inset px-4 py-6 text-center text-sup text-ink-3">결과값을 적은 영상 기록이 3개 이상이면 점그림이 나타나요.</p>
+        <p className="card-inset px-4 py-6 text-center text-sup text-ink-3">결과값을 적은 영상 기록이 3개 이상이면 점 그래프가 보여요.</p>
       )}
       <p className="text-[11px] leading-relaxed text-ink-3">
         {n < 10
-          ? `결과값이 있는 기록 ${n}개. 10개 이상 쌓이기 전에는 관계를 해석하지 말아 주세요.`
+          ? `결과값이 있는 기록 ${n}개. 10개가 쌓이기 전에는 관계를 읽지 않는 게 좋아요.`
           : `결과값이 있는 기록 ${n}개, 상관계수 r = ${r!.toFixed(2)}. 함께 움직여도 한쪽이 다른 쪽을 바꾼다는 뜻은 아니에요. 같은 날 · 같은 조건 기록끼리 비교하면 더 정확해요.`}
       </p>
     </div>

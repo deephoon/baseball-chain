@@ -65,6 +65,6 @@ export const GLOSSARY: { group: GlossaryGroup; term: string; avoid: string; body
   { group: "투구", term: "릴리스", avoid: "볼 릴리스 포인트, BRP", body: "공이 투수의 손끝을 떠나는 순간. 재생 · 회전 속도 파형의 0 ms예요. 부위별 최고 속도 비교와 핵심 지표 표는 손 최고 속도를 0 ms로 둬요", evidence: "실측" },
   { group: "타격", term: "타구 속도 · 배트 속도", avoid: "엑시트 벨로, EV, 배트 스피드", body: "임팩트 직후 공이 뻗어 나가는 속도와 스위트 스폿 회전 속도", evidence: "실측" },
   { group: "타격", term: "어택 앵글", avoid: "스윙 진입 각도(임의 번역)", body: "임팩트 시 배트가 공을 맞히며 올라가는 수직 각도 (°)", evidence: "계산" },
-  { group: "지표", term: "동일 구속대 비교군", avoid: "같은 집단, 코호트", body: "같은 리그 · 비슷한 구속(또는 타구 속도) 구간의 측정 선수 모음", evidence: "계산" },
-  { group: "지표", term: "기준 범위 · 경계 · 이탈", avoid: "정상 · 비정상, 좋음 · 나쁨", body: "비교군 10~90% 분포 대비 내 동작의 위치. 가치 판단을 배제함", evidence: "계산" },
+  { group: "지표", term: "같은 구속대 비교군", avoid: "같은 집단, 코호트", body: "같은 리그 · 비슷한 구속(또는 타구 속도) 구간의 측정 선수 모음", evidence: "계산" },
+  { group: "지표", term: "기준 범위 · 경계 · 이탈", avoid: "정상 · 비정상, 좋음 · 나쁨", body: "비교군 10~90% 분포에서 내 동작의 위치. 좋고 나쁨은 따지지 않음", evidence: "계산" },
 ];

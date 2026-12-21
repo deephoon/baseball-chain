@@ -52,7 +52,7 @@ function rows(motion: MotionKind): Row[] {
       note: "몸통이 골반보다 얼마나 늦게 도는지",
     },
     {
-      label: "최대 골반-어깨 분리각",
+      label: "골반–어깨 최대 분리각",
       unit: "°",
       get: (r) => r.sepMaxDeg,
       better: "none",
@@ -117,7 +117,7 @@ export default function Lift3D({
           3D 보정 <Badge>실험</Badge>
         </h2>
         <p className="mt-1 text-sup text-ink-3">
-          관절 화면 좌표를 시간 흐름까지 보는 3D 모델(MotionBERT)로 다시 계산해요. 몸통 회전 시각은 기본 분석보다 모션캡처에 가까웠어요. 위 판정은 바꾸지 않아요.
+          화면 속 관절 좌표를 시간 흐름까지 함께 보는 3D 모델(MotionBERT)로 다시 계산해요. 몸통 회전 시각은 기본 분석보다 모션캡처에 가까웠어요. 위 판정은 그대로 둬요.
         </p>
       </div>
       {state.kind === "idle" && (

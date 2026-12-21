@@ -15,7 +15,7 @@ import { MIN_EACH, commandMap, progressOf, whiffMap, type CommandCell, type MapC
 import { COLS, ROWS, ZONE_GRID, zoneName } from "./ZonePad";
 import { Badge, Button, Card, EmptyState, ErrorState, EvidenceBadge, Segmented, cx } from "./ui";
 
-const PITCH_LABEL: Record<string, string> = { fastball: "직구", breaking: "변화구", offspeed: "체인지업·포크" };
+const PITCH_LABEL: Record<string, string> = { fastball: "직구", breaking: "변화구", offspeed: "체인지업 · 포크" };
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 // 판정 칸 색(색 + 테두리 + 글자 3중 표기). 많음 = 브랜드 빨강 면 + 코랄 테두리, 적음 = 초록 면 + 초록 테두리

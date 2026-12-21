@@ -42,7 +42,7 @@ const RESULTS: Result[] = [
 const PITCH_OPTS: { value: LogPrefs["pitchType"]; label: string }[] = [
   { value: "fastball", label: "직구" },
   { value: "breaking", label: "변화구" },
-  { value: "offspeed", label: "체인지업·포크" },
+  { value: "offspeed", label: "체인지업 · 포크" },
   { value: "unknown", label: "모름" },
 ];
 const SETTING_OPTS: { value: LogPrefs["setting"]; label: string }[] = [

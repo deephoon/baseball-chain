@@ -23,7 +23,7 @@ function PatternsSkeleton() {
       <div>
         <p className="text-eyebrow text-ink-3">03 · 전체 기록 연쇄 이탈 분석</p>
         <h1 className="mt-3 text-h1 text-ink">연쇄 패턴 분석</h1>
-        <p className="mt-1 text-ink-2">힘 전달 순서가 어느 단계에서, 어떤 리그와 구속대에서 끊기는지 한눈에 파악하고 바로 해당 동작으로 이동해요.</p>
+        <p className="mt-1 text-ink-2">힘 전달 순서가 어느 단계, 어느 리그 · 구속대에서 끊기는지 보고 그 동작으로 바로 이동해요.</p>
       </div>
       <div className="grid grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] gap-4 max-desktop:grid-cols-1">
         <div className="card card-p flex flex-col gap-4">
