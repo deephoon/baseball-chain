@@ -29,8 +29,8 @@ const MODES: ModeCard[] = [
     title: "동작",
     img: "/guide/m-plain.jpg",
     alt: "동작 모드. 유니폼 모델 투수가 앞발을 내딛는 자세",
-    body: "관절 위치 그대로 사람 모델을 움직여요. 색 표시 없이 자세와 움직임만 봐요.",
-    source: "관절 좌표 + C3D 마커",
+    body: "색 표시 없이 자세와 움직임만 봐요. 실제 관절 위치 그대로 움직여요.",
+    source: "관절 좌표 + C3D 마커 (실측)",
     evidence: "실측",
   },
   {
@@ -39,8 +39,8 @@ const MODES: ModeCard[] = [
     title: "힘 전달 · 앞발 착지",
     img: "/guide/m-flow.jpg",
     alt: "힘 전달 모드 앞발 착지 순간. 골반과 다리가 붉게 표시된 모습",
-    body: "에너지가 막 들어오는 부위가 밝은 색으로 변해요. 앞발 착지 순간엔 골반과 다리가 밝아요.",
-    source: "분절 운동 에너지 변화율",
+    body: "에너지가 막 들어오는 부위가 밝아져요. 앞발이 닿을 땐 골반과 다리가 밝아요.",
+    source: "분절 운동 에너지 변화율 (추정)",
     evidence: "추정",
   },
   {
@@ -59,8 +59,8 @@ const MODES: ModeCard[] = [
     title: "운동 에너지",
     img: "/guide/m-energy.jpg",
     alt: "운동 에너지 모드. 부위마다 파랑에서 빨강까지 에너지 비율이 색으로 표시된 모습",
-    body: "지금 각 부위가 가진 운동 에너지를 그 부위 최고치 대비 색(파랑 → 노랑 → 빨강)으로 보여 줘요.",
-    source: "분절 운동 에너지 (de Leva 질량비 근사)",
+    body: "각 몸 부위가 가진 에너지를 색으로 보여 줘요. 약하면 파랑, 세면 노랑 · 빨강이에요.",
+    source: "분절 운동 에너지 (de Leva 질량비 근사 · 추정)",
     evidence: "추정",
   },
   {
@@ -69,7 +69,7 @@ const MODES: ModeCard[] = [
     title: "지면 반력",
     img: "/guide/m-grf.jpg",
     alt: "지면 반력 모드. 양발 아래에 바닥 반작용 힘을 뜻하는 초록 화살표가 표시된 모습",
-    body: "발밑 초록 화살표가 땅이 몸을 되미는 힘이에요. 화살표가 길수록 힘이 세요. 크기는 체중의 몇 배인지(BW)로 읽어요.",
+    body: "발밑 초록 화살표가 땅이 되미는 힘이에요. 길수록 힘이 세고, 체중 배수(BW)로 읽어요.",
     source: "힘판 측정(실측), 작용점은 발길이 70% 지점 추정",
     evidence: "실측",
   },
@@ -89,40 +89,40 @@ const SIDE_TABS: SideCard[] = [
     title: "강점 · 약점",
     img: "/guide/s-sw.jpg",
     alt: "동작 비교 옆 패널의 강점 · 약점 탭 화면",
-    body: "연관 선별을 통과한 지표에서 측정 선수 대비 강한 부분(상위 30%)과 보완해 볼 부분(하위 30%)을 보여 줘요. 반복 오차(MDC95) 안이면 중간으로 분류해요.",
-    source: "코칭 분석 결과",
+    body: "강한 부분(상위 30%)과 보완해 볼 부분(하위 30%)을 보여 줘요. 작은 흔들림은 중간으로 봐요.",
+    source: "코칭 분석 결과 (반복 오차 MDC95 기준 포함 · 계산)",
     evidence: "계산",
   },
   {
     title: "회전 속도 파형",
     img: "/guide/s-wave.jpg",
     alt: "동작 비교 옆 패널의 회전 속도 파형 탭 화면",
-    body: "골반 · 몸통 · 팔 · 손의 회전 속도 곡선과 각 최고 속도 시점을 함께 봐요.",
-    source: "관절 좌표 기반 체인 재계산",
+    body: "골반 · 몸통 · 팔 · 손의 회전 속도 곡선을 그려요. 각 부위가 가장 빠른 순간도 표시해요.",
+    source: "관절 좌표 기반 체인 재계산 (계산)",
     evidence: "계산",
   },
   {
     title: "에너지 흐름 · 타구 과정",
     img: "/guide/s-energy.jpg",
     alt: "동작 비교 옆 패널의 투구 에너지 흐름 탭 화면",
-    body: "투수는 다리 → 골반 → 몸통 → 어깨 → 팔꿈치 에너지 흐름을, 타자는 ‘타구 과정’ 탭에서 배트 속도와 발사각 관계를 봐요.",
-    source: "관절 에너지 흐름 · 코칭 분석 결과",
+    body: "투수는 다리에서 팔꿈치까지 에너지 흐름을 봐요. 타자는 배트 속도와 발사각 관계를 봐요.",
+    source: "관절 에너지 흐름 · 코칭 분석 결과 (계산)",
     evidence: "계산",
   },
   {
     title: "구간 곡선",
     img: "/guide/s-curve.jpg",
     alt: "동작 비교 옆 패널의 구간 곡선 탭 화면",
-    body: "이 기록의 곡선을 빠른 선수 집단 평균 띠와 겹쳐 봐요. 붉은 칸이 통계 기준을 넘긴 구간이에요.",
-    source: "코칭 곡선 띠 + 이 기록 파일",
+    body: "이 기록의 곡선을 빠른 선수 평균 띠와 겹쳐 봐요. 붉은 칸이 기준을 넘긴 구간이에요.",
+    source: "코칭 곡선 띠 + 이 기록 파일 (계산)",
     evidence: "계산",
   },
   {
     title: "주요 지표",
     img: "/guide/s-metrics.jpg",
     alt: "동작 비교 옆 패널의 주요 지표 탭 화면",
-    body: "핵심 지표 7개가 비교군 10~90% 기준 범위 안 어디에 놓여 있는지 막대로 보여 줘요.",
-    source: "요약표 + 비교군 분포",
+    body: "핵심 항목 7개가 비슷한 선수 범위(10~90%) 어디쯤인지 막대로 보여 줘요.",
+    source: "요약표 + 비교군 분포 (계산)",
     evidence: "계산",
   },
 ];
@@ -139,8 +139,8 @@ export default function ViewerShowcase({ sampleKmh }: { sampleKmh: number | null
           <div className="min-w-0">
             <h3 className="text-h3 text-ink">3D 보기 모드</h3>
             <p className="mt-1 text-sup text-ink-3">
-              같은 투구(대학 우투{sampleKmh != null && <> · <Speed kmh={sampleKmh} /></>})를 보기 모드별로 찍은 화면이에요.{" "}
-              동작부터 <TermTip term="grf">지면 반력</TermTip>까지 버튼으로 바꿔 봐요.
+              같은 투구(대학 우투{sampleKmh != null && <> · <Speed kmh={sampleKmh} /></>})를 찍은 화면이에요.{" "}
+              동작부터 <TermTip term="grf">발이 땅을 미는 힘(지면 반력)</TermTip>까지 버튼으로 바꿔 봐요.
             </p>
           </div>
           <Segmented<ModeTab>
@@ -183,7 +183,6 @@ export default function ViewerShowcase({ sampleKmh }: { sampleKmh: number | null
                   <EvidenceBadge kind={m.evidence} />
                 </div>
                 <p className="text-[13px] leading-relaxed text-ink-2">{m.body}</p>
-                <span className="mt-auto pt-1 text-[11px] text-ink-3">재료: {m.source}</span>
               </figcaption>
             </figure>
           ))}
@@ -195,7 +194,7 @@ export default function ViewerShowcase({ sampleKmh }: { sampleKmh: number | null
         <div>
           <h3 className="text-h3 text-ink">옆 패널 탭</h3>
           <p className="mt-1 text-sup text-ink-3">
-            3D 무대 오른쪽 패널의 탭 5개도 각기 다른 자료를 읽어요. 3D 재생 시점과 함께 움직여요.
+            3D 오른쪽 패널의 탭 5개도 각기 다른 내용을 보여 줘요. 3D 재생 시점과 함께 움직여요.
           </p>
         </div>
 
@@ -221,12 +220,47 @@ export default function ViewerShowcase({ sampleKmh }: { sampleKmh: number | null
                   </span>
                 </div>
                 <p className="text-[13px] leading-relaxed text-ink-2">{s.body}</p>
-                <span className="mt-auto pt-1 text-[11px] text-ink-3">재료: {s.source}</span>
               </figcaption>
             </figure>
           ))}
         </div>
       </div>
+
+      {/* 3층: 모드 · 탭별 원재료 상세 */}
+      <details className="card group">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-[13.5px] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
+          <span>자세히 보기 · 3D 모드와 옆 패널 탭별 원재료</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-sup font-medium text-ink-3">
+            <span className="group-open:hidden">펼치기</span>
+            <span className="hidden group-open:inline">접기</span>
+            <span className="transition-transform duration-150 ease-out group-open:rotate-180" aria-hidden="true">
+              ▾
+            </span>
+          </span>
+        </summary>
+        <div className="grid grid-cols-2 gap-4 border-t border-line p-4 max-tablet:grid-cols-1">
+          <div className="flex flex-col gap-2">
+            <p className="text-sup font-semibold text-ink-3">3D 보기 모드 재료</p>
+            <ul className="flex flex-col gap-1.5 text-[13px] text-ink-2">
+              {MODES.map((m) => (
+                <li key={m.id} className="card-inset px-3 py-2">
+                  <strong className="font-semibold text-ink">{m.title}:</strong> {m.source}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="text-sup font-semibold text-ink-3">옆 패널 탭 재료</p>
+            <ul className="flex flex-col gap-1.5 text-[13px] text-ink-2">
+              {SIDE_TABS.map((s) => (
+                <li key={s.title} className="card-inset px-3 py-2">
+                  <strong className="font-semibold text-ink">{s.title}:</strong> {s.source}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </details>
     </div>
   );
 }
