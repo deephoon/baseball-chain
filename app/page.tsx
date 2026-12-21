@@ -761,7 +761,7 @@ export default function Home() {
                     <code className="font-mono text-[12px]">public/models/player.glb</code>(뼈 59개, 옷 · 장비 메시 분리)
                   </li>
                   <li>
-                    <strong className="font-semibold text-ink">대체 표시:</strong> 모형 파일을 불러오지 못하면 유니폼 → 심플 → 기본 도형 순서로 바꿔 보여 줘요(
+                    <strong className="font-semibold text-ink">대체 표시:</strong> 유니폼 모형을 불러오지 못하면 심플 모형으로, 심플 모형도 불러오지 못하면 기본 도형으로 바꿔 보여 줘요(
                     <code className="font-mono text-[12px]">components/TrialScene.tsx</code>).
                   </li>
                 </ul>
