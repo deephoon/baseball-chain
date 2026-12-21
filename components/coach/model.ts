@@ -61,7 +61,7 @@ export function distStats(data: CoachData, code: string, excludeAthlete: string 
   return calcStats(xs);
 }
 
-// 통과 지표(점검 대상)별 빠른 쪽 방향 백분위. 요약 띠 · 강점 계산용
+// 통과 지표(점검 대상)별 빠른 쪽 방향 백분위. 낮은 항목 · 재현성 목록용(강점 · 약점 판정은 엔진 strengthWeakness)
 export type Position = {
   code: string;
   name: string;
@@ -105,9 +105,32 @@ export function cuePositions(data: CoachData, trialId: string): Position[] {
   });
 }
 
-// 강점: 빠른 쪽 방향 백분위 50 초과, 높은 순
-export function strengths(positions: Position[]): Position[] {
-  return positions.filter((p) => p.percentile > 50).sort((a, b) => b.percentile - a.percentile);
+// ---------- 강점 · 약점 묶음 ----------
+
+export type SwGroupKey = "lower" | "grf" | "core" | "arm" | "timing" | "energy";
+
+// 묶음 표시 순서와 이름(동작 흐름 순: 하체 → 지면 반력 → 골반 · 몸통 → 팔 → 타이밍 → 에너지)
+export const SW_GROUPS: { key: SwGroupKey; label: string }[] = [
+  { key: "lower", label: "하체 · 무게중심" },
+  { key: "grf", label: "지면 반력" },
+  { key: "core", label: "골반 · 몸통" },
+  { key: "arm", label: "팔 · 손 · 배트" },
+  { key: "timing", label: "타이밍" },
+  { key: "energy", label: "에너지" },
+];
+
+const ARM_PARTS = new Set(["던지는 팔", "글러브 팔", "몸통·던지는 팔", "앞팔", "뒷팔", "손", "배트", "배트·몸통"]);
+const LOWER_PARTS = new Set(["앞다리", "뒷다리", "다리", "전신"]);
+
+// 지표 → 묶음. 단위로 먼저(J/kg = 에너지, 체중 배수 힘 = 지면 반력, ms = 타이밍), 그다음 부위
+// ponytail: 부위 · 단위 낱말 규칙이라 새 부위 이름은 "골반 · 몸통"으로 떨어짐, 지표 정의에 묶음 칸을 두면 대체
+export function swGroup(m: { unit: string; part: string }): SwGroupKey {
+  if (m.unit === "J/kg") return "energy";
+  if (m.unit === "N/BW" || m.unit === "BW" || m.unit === "BW·s") return "grf";
+  if (m.unit === "ms") return "timing";
+  if (ARM_PARTS.has(m.part)) return "arm";
+  if (LOWER_PARTS.has(m.part)) return "lower";
+  return "core";
 }
 
 // ---------- 장면 이동 ----------
@@ -238,9 +261,9 @@ export function energyStages(items: EnergyItem[]): { stages: EnergyStage[]; othe
   return { stages, others };
 }
 
-// 에너지 관절 칸 라벨. "점검해 볼 부분"은 화면 점검 목록(rankCues 상위 3개) focus 집합에 든 지표만
-// 점검 순위 · 한 줄 요약 강점과 같은 기준(본인 선수 제외 분포)을 쓰기 위함. 빠른 투수 중앙값(본인 포함 집단 값)으로는 정하지 않음
-// 순위 밖 cue 관절은 "연관 지표", 설명용(cue false)은 "설명용"
+// 에너지 관절 칸 라벨. "보완해 볼 부분"은 focus 집합(이 기록의 약점 지표, 엔진 strengthWeakness)에 든 지표만
+// 강점 · 약점 탭과 같은 기준(본인 선수 제외 분포)을 쓰기 위함. 빠른 투수 중앙값(본인 포함 집단 값)으로는 정하지 않음
+// 그 밖의 cue 관절은 "연관 지표", 설명용(cue false)은 "설명용"
 export function energyTag(it: { code: string; cue: boolean }, focus: ReadonlySet<string>): "focus" | "assoc" | "explain" {
   if (!it.cue) return "explain";
   return focus.has(it.code) ? "focus" : "assoc";

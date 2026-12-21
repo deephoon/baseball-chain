@@ -225,31 +225,51 @@ function stubTrial(id: string, motion: "pitch" | "swing") {
   };
 }
 
-// 코칭 패널의 모든 부품을 이 시행으로 그림: 본문(요약 · 과정 · 점검 · 탭 머리 · 구간 곡선) + 탭 4개 + 근거와 한계
+// 코칭 패널의 모든 부품을 이 시행으로 그림: 아래 패널 본문(탭 머리 · 전체 성적표) + 탭 4개 + 근거와 한계
+// + 3D 옆 데이터 패널 부품(강점 · 약점 · 에너지 흐름 또는 타구 과정 · 구간 곡선). 옆 패널로 옮긴 부품도 같은 전수 시험을 받게 함
 async function renderPanel(d: CoachData, id: string, motion: "pitch" | "swing"): Promise<string> {
   return (await renderPanelHtml(d, id, motion)).map(text).join(" ");
 }
 
 // 부품별 HTML. 전체 성적표는 화면처럼 탭 카드(section.card) 안에 그림
 async function renderPanelHtml(d: CoachData, id: string, motion: "pitch" | "swing"): Promise<string[]> {
+  const parts = await panelParts(d, id, motion);
+  return [...parts.bottom, ...parts.side].map((p) => renderToStaticMarkup(p));
+}
+
+async function panelParts(d: CoachData, id: string, motion: "pitch" | "swing") {
   const { Body } = await import("../components/coach/CoachPanel.tsx");
   const { PeerList } = await import("../components/coach/PeerList.tsx");
   const { LowItems } = await import("../components/coach/LowItems.tsx");
   const { Scorecard } = await import("../components/coach/Scorecard.tsx");
-  const { rankCues, peersFor } = await import("../lib/coach.ts");
-  const { scorecard } = await import("../components/coach/model.ts");
+  const { StrengthWeakness } = await import("../components/coach/StrengthWeakness.tsx");
+  const { EnergyFlow } = await import("../components/coach/EnergyFlow.tsx");
+  const { CurveChart } = await import("../components/coach/CurveChart.tsx");
+  const { createClock } = await import("../lib/clock.ts");
+  const { rankCues, peersFor, energyPath, strengthWeakness } = await import("../lib/coach.ts");
+  const { scorecard, explainSample } = await import("../components/coach/model.ts");
   const trial = stubTrial(id, motion);
   const noop = () => {};
   const positions = cuePositions(d, id);
-  const parts = [
-    createElement(Body, { data: d, trial, motion, currentMs: NaN, onSeek: noop } as never),
-    createElement(PeerList, { peers: peersFor(d, id), data: d }),
-    createElement(LowItems, { items: rankCues(d, id, { limit: 99 }), nPass: positions.length, trial, motion, batted: d.batted, onSeek: noop } as never),
-    createElement(Repeatability, { positions, data: d }),
-    createElement("section", { className: "card" }, createElement(Scorecard, { groups: scorecard(d, id, motion) })),
-    createElement(Limits, { data: d, motion }),
-  ];
-  return parts.map((p) => renderToStaticMarkup(p));
+  const e = d.trials[id];
+  const weak = new Set(strengthWeakness(d, id).items.filter((i) => i.side === "weakness").map((i) => i.code));
+  return {
+    bottom: [
+      createElement(Body, { data: d, trial, motion, onSeek: noop } as never),
+      createElement(PeerList, { peers: peersFor(d, id), data: d }),
+      createElement(LowItems, { items: rankCues(d, id, { limit: 99 }), nPass: positions.length, trial, motion, batted: d.batted, onSeek: noop } as never),
+      createElement(Repeatability, { positions, data: d }),
+      createElement("section", { className: "card" }, createElement(Scorecard, { groups: scorecard(d, id, motion) })),
+      createElement(Limits, { data: d, motion }),
+    ],
+    side: [
+      createElement(StrengthWeakness, { data: d, trial, onSeek: noop, clock: createClock(0), t: new Float32Array(0) } as never),
+      motion === "pitch"
+        ? createElement(EnergyFlow, { items: energyPath(d, id), focus: weak, fast: d.energy ?? d.curves, sampleOf: (c: readonly string[]) => explainSample(d, c) })
+        : createElement(BattedBall, { result: battedBall(d), inputs: launchInputs(d.batted, e.v), batSpeedMph: e.outcome, batSpeedEvidence: d.outcome.evidence, machineMph: d.batted?.machine_mph ?? null }),
+      createElement(CurveChart, { data: d, trial, motion, currentMs: NaN, onSeek: noop, outcomeName: d.outcome.name } as never),
+    ],
+  };
 }
 
 test("P1 전수: 계수 · 절편 · 기울기 자리에 표지 값을 넣고 모든 부품 · 모든 시행을 그려도 그 숫자(toFixed 0 · 1 · 2)가 안 보임", async () => {
@@ -481,4 +501,43 @@ test("Q5 BattedBall: 통과 모델은 있는데 접촉 깊이가 없으면 '모�
   d.batted!.la_model_mocap!.pass = false;
   assert.ok(render({ attack_angle_contact_x: 8, poi_z_in: 2.5, contact_depth: 0.05 }).includes("사전 기준을 넘지 못해"));
   assert.ok(d.trials[id]);
+});
+
+// ---------- 강점 · 약점 패널 렌더(R-10 갱신) ----------
+
+test("강점 · 약점 탭 전수: 투구 · 타격 모든 시행에서 강점 ∩ 약점 = ∅, 항목은 통과 지표만, '약점'은 정의 줄과 함께만, 아래 패널에는 '약점' 없음", async () => {
+  const { StrengthWeakness } = await import("../components/coach/StrengthWeakness.tsx");
+  const { Body } = await import("../components/coach/CoachPanel.tsx");
+  const { createClock } = await import("../lib/clock.ts");
+  const { cueMetrics, findBannedWords, SW_DEFINITION_MARK } = await import("../lib/coach.ts");
+  const seen = { strength: 0, weakness: 0 };
+  for (const motion of ["pitch", "swing"] as const) {
+    const d = DATA[motion];
+    const cueNames = new Set(cueMetrics(d).map((m) => m.name));
+    const bad: string[] = [];
+    for (const id of Object.keys(d.trials)) {
+      const trial = stubTrial(id, motion);
+      const html = renderToStaticMarkup(createElement(StrengthWeakness, { data: d, trial, onSeek: () => {}, clock: createClock(0), t: new Float32Array(0) } as never));
+      const t = text(html);
+      if (!t.includes(SW_DEFINITION_MARK)) bad.push(`${id} 정의 줄 없음`);
+      const hits = findBannedWords(t, { swPanel: true });
+      if (hits.length) bad.push(`${id} 금지어 ${hits.join(",")}`);
+      // 항목 카드: 배지(강점 · 약점) + 이름(h5)
+      const strong = new Set<string>();
+      const weak = new Set<string>();
+      for (const m of html.matchAll(/<span class="badge[^"]*">(강점|약점)<\/span><h5[^>]*>([^<]*)<\/h5>/g)) {
+        const name = m[2].replace(/&amp;/g, "&");
+        (m[1] === "강점" ? strong : weak).add(name);
+        if (!cueNames.has(name)) bad.push(`${id} ${name} 통과 지표 아님`);
+      }
+      for (const n of strong) if (weak.has(n)) bad.push(`${id} ${n} 강점이면서 약점`);
+      seen.strength += strong.size;
+      seen.weakness += weak.size;
+      // 아래 패널(전체 보기)은 "약점"을 쓰지 않음(정의 줄 없음)
+      const body = text(renderToStaticMarkup(createElement(Body, { data: d, trial, motion, onSeek: () => {} } as never)));
+      if (findBannedWords(body).length) bad.push(`${id} 아래 패널 금지어 ${findBannedWords(body).join(",")}`);
+    }
+    assert.deepEqual(bad.slice(0, 5), [], `${motion} ${bad.length}건`);
+  }
+  assert.ok(seen.strength > 0 && seen.weakness > 0, JSON.stringify(seen));
 });

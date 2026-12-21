@@ -147,6 +147,47 @@ export const TimingSection = memo(function TimingSection({
 
 // ---------- 핵심 지표별 기준 위치 ----------
 
+// 3D 옆 데이터 패널 "주요 지표" 탭: 핵심 지표 표(MetricTable)의 좁은 폭 목록판. 값 · 비교군 범위 막대 · 판정
+// 비교 대상 B가 있으면 막대에 B 마름모도. 전체 열(중앙값 · 10~90% · 차이)은 아래 MetricTable에서
+export const MetricList = memo(function MetricList({ rows, unit, cohortLabel, h2h }: { rows: MetricRow[]; unit: SpeedUnit; cohortLabel: string; h2h: boolean }) {
+  const fmt = (m: MetricRow) => (v: number) => {
+    const p = metricParts(m.def.unit, v, unit);
+    return `${p.num}${p.unit}`;
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <h3 className="text-h4 text-ink">핵심 지표별 기준 위치</h3>
+        <p className="mt-1 text-sup text-ink-3">
+          {cohortLabel ? `${cohortLabel} 비교군의 ` : "비교군의 "}10~90%(옅은 막대) · 중앙값(세로 눈금) 위에 이 동작(점)을 놓았어요.{h2h && " 하늘색 마름모는 비교 대상 B예요."} ms 지표는 손 최고 속도 = 0 ms 기준이에요. 전체 표는 아래에 있어요.
+        </p>
+      </div>
+      <ul className="flex flex-col divide-y divide-line rounded-el border border-line">
+        {rows.map((m) => {
+          const a = m.val == null ? null : metricParts(m.def.unit, m.val, unit);
+          return (
+            <li key={m.def.key} className="flex flex-col gap-1.5 px-3 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <span className="text-[13px] font-semibold text-ink">{m.def.label}</span>
+                  <EvidenceBadge kind={m.def.evidence} />
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="font-mono text-[14px] font-bold tabular-nums text-ink">{a ? `${a.num}${a.unit}` : "—"}</span>
+                  {m.status ? <StatusMark status={m.status} /> : <span className="text-sup text-ink-3">값 없음</span>}
+                </span>
+              </div>
+              <div className="w-full max-w-[320px] [&_svg]:h-auto [&_svg]:w-full">
+                <RangeBar value={m.val} stats={m.st} width={300} valueB={h2h ? m.valB : null} format={fmt(m)} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+});
+
 export const MetricTable = memo(function MetricTable({
   rows,
   unit,

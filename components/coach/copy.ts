@@ -1,14 +1,13 @@
 // 코칭 화면 문구. 해요체, 인과 · 평가 표현 없음(lib/coach.ts 금지어로 시험: scripts/coachUi.test.ts)
-// "약점"은 코스 기록 문구(COURSE)에만 씀. 동작 지표는 "낮은 항목"
+// "약점"은 코스 기록 문구(COURSE)와 정의 줄을 함께 보이는 강점 · 약점 패널 문구(SW)에만 씀. 그 밖의 동작 지표는 "낮은 항목"
 // 속도 값은 호출 쪽에서 단위 설정대로 바꾼 글자(formatSpeed)로 넘김
 
 import type { MotionType } from "../../lib/trial";
-import { formatValue, hasBatchim, subjectParticle, topicParticle } from "../../lib/coach";
+import { formatValue, hasBatchim, SW_DEFINITION_MARK, subjectParticle } from "../../lib/coach";
 import { fixedNum } from "../../lib/units";
 import { rankText } from "./model";
 
 const subj = (w: string) => `${w}${subjectParticle(w)}`;
-const topic = (w: string) => `${w}${topicParticle(w)}`;
 // 서술격 조사 고르기(이에요 · 예요)
 const copula = (w: string) => `${w}${hasBatchim(w) ? "이에요" : "예요"}`;
 // 수량 단위: 투구 구, 타격 스윙
@@ -23,11 +22,9 @@ const slopePhrase = (d: -1 | 0 | 1) =>
 export const jointShort = (name: string) => name.replace(/\s*에너지.*$/, "").trim();
 
 export const COPY = {
-  panelTitle: "코칭",
-  panelHint: (n: number) => `측정 선수 ${n}명과 견줘 봤어요.`,
+  panelTitle: "코칭 · 전체 보기",
+  panelHint: (n: number) => `측정 선수 ${n}명과 견줘 봤어요. 지표별 위치와 구간 곡선은 위 동작 재생 옆 패널에 있고, 여기는 전체 성적표와 근거와 한계예요.`,
   assocBadge: "선수 사이 연관",
-  assocNote: (outcome: string) =>
-    `${subj(outcome)} 빠른 선수들에게서 본 경향이에요. 한 선수가 자세를 바꾸면 ${subj(outcome)} 그만큼 달라진다는 뜻은 아니에요.`,
 
   // 상태
   loading: "코칭 자료를 불러오는 중...",
@@ -44,21 +41,8 @@ export const COPY = {
   referenceCols: ["지표", "중앙값", "빠른 쪽 상위 25% 선", "빠른 쪽"] as const,
   dirWord: (dir: 1 | -1) => (dir > 0 ? "클수록" : "작을수록"),
 
-  // 한 줄 요약
-  summaryLabel: "한눈에 보기",
-  focusLabel: "먼저 점검해 볼 부분",
-  strengthLabel: "강점",
-  headline: (cue: string | null, strength: { name: string; percentile: number } | null) => {
-    if (cue && strength) return `${topic(cue)} 빠른 선수 경향과 거리가 있고, ${topic(strength.name)} 빠른 쪽 ${rankText(strength.percentile)}예요.`;
-    if (cue) return `${topic(cue)} 빠른 선수 경향과 거리가 있어요. 중앙값보다 빠른 쪽에 있는 통과 지표는 없어요.`;
-    if (strength) return `통과 지표가 모두 중앙값보다 빠른 쪽에 있어요. 그중 ${topic(strength.name)} ${rankText(strength.percentile)}예요.`;
-    return "이 기록에는 견줄 통과 지표 값이 없어요.";
-  },
   rankLine: (p: number) => `빠른 쪽 방향 기준 ${rankText(p)}`,
-  stripTitle: (n: number) => `통과 지표 ${n}개의 위치`,
   stripAxis: ["빠른 선수 경향 반대쪽", "중앙값", "빠른 쪽"] as const,
-  stripSummary: (n: number, k: number) => `통과 지표 ${n}개 중 ${k}개가 중앙값보다 빠른 쪽이에요.`,
-  stripDot: (name: string, p: number) => `${name}: ${rankText(p)}`,
   tier: (t: string) => `연관 ${t}`,
   within: "같은 선수 안에서도 같은 방향",
   seeScene: (event: string) => `${event} 장면 보기`,
@@ -106,22 +90,20 @@ export const COPY = {
   fastRulePitch: (n: number, speed: string) => `빠른 투수 = 선수 평균 구속 상위 1/3 (${n}명, ${speed} 이상)`,
   percentile: (p: number) => `백분위 ${Math.round(p)}`,
   percentileLegend: "백분위 = 측정 선수 값 중 이 값보다 작은 비율이에요(이 선수의 다른 시행 제외).",
-  cueBadge: "점검해 볼 부분",
+  // 흐름도 관절 칸: 이 기록의 약점(강점 · 약점 패널 판정) 지표. "약점" 낱말 대신 정의 줄 괄호 속 이름
+  cueBadge: "보완해 볼 부분",
   energyAssoc: "연관 지표",
   explainBadge: "설명용",
   // 설명용 카드 · 표 행 표본(R-10: 연관 등급 대신 성격 · 표본만)
   energySample: (nAthletes: number, n: number) => `설명용 · 측정 선수 ${nAthletes}명 · 투구 ${n}개`,
   rowSample: (motion: MotionType, nAthletes: number, n: number) => `측정 선수 ${nAthletes}명 · ${motion === "pitch" ? "투구" : "스윙"} ${n}개`,
-  explainNote: "설명용 관절은 구속 바로 앞 단계이거나 빠른 투수와 차이가 뚜렷하지 않아 점검 순위에 넣지 않아요.",
+  explainNote: "설명용 관절은 구속 바로 앞 단계이거나 빠른 투수와 차이가 뚜렷하지 않아 강점 · 보완해 볼 부분 판정에 넣지 않아요.",
   jointTable: (n: number) => `관절 ${n}개 값 표로 보기`,
   jointCols: ["관절", "종류", "이 투구", "빠른 투수 중앙값", "백분위", "구분"] as const,
   energyMissing: "이 기록에는 에너지 경로 값이 없어요.",
   stageNoValue: "값 없음",
 
-  // 점검해 볼 부분
-  cuesTitle: (n: number) => (n > 0 ? `점검해 볼 부분 ${n}개` : "점검해 볼 부분"),
-  cuesHint: (outcome: string) => `${subj(outcome)} 빠른 선수들의 경향과 거리가 큰 통과 지표 순서예요.`,
-  refLine: (target: string) => `참고 기준 · 빠른 쪽 상위 25% 선 ${target}`,
+  // 방향 막대 · 낮은 항목 · 재현성 빈 상태
   fastSide: "빠른 쪽",
   positiveTitle: "이 기록은 통과한 지표 모두 빠른 쪽에 있어요",
   positiveDetail: "통과 지표가 모두 측정 선수 중앙값보다 빠른 선수 경향 쪽이에요. 구간 곡선과 전체 성적표에서 세부 위치를 볼 수 있어요.",
@@ -130,7 +112,7 @@ export const COPY = {
 
   // 탭
   tabsLabel: "코칭 자세히 보기",
-  tabs: { curve: "구간 곡선", peers: "비슷한 선수", low: "낮은 항목 · 코스", repeat: "재현성", score: "전체 성적표" } as const,
+  tabs: { score: "전체 성적표", low: "낮은 항목 · 코스", repeat: "재현성", peers: "비슷한 선수" } as const,
 
   // 구간 곡선
   curveTitle: "구간 곡선",
@@ -235,4 +217,44 @@ export const COURSE = {
   zoneCols: ["존", "스윙", "타구 속도", "발사각", "어택 앵글"] as const,
   lowSample: "표본 부족",
   few: "적음",
+} as const;
+
+// 강점 · 약점 패널 문구(3D 옆 데이터 패널). "약점"은 정의 줄(definition, SW_DEFINITION_MARK로 시작)을 같은 패널에 보일 때만 씀(R-10)
+// 시험: scripts/coachUi.test.ts(문구 금지어, swPanel 옵션) · scripts/coachRender.test.ts(패널 렌더)
+export const SW = {
+  title: "강점과 약점",
+  definition: (cut: number) =>
+    `${SW_DEFINITION_MARK}: 연관 선별을 통과한 지표에서, 빠른 선수 쪽 방향으로 측정 선수 대비 상위 ${cut}% 안이면 강점, 하위 ${cut}% 안이면 약점(보완해 볼 부분)이에요. 백분위는 이 선수의 다른 시행을 뺀 분포예요.`,
+  count: (s: number, w: number) => `강점 ${s}개 · 약점 ${w}개`,
+  // 가장 두드러진 강점 · 약점 1~2문장
+  topStrength: (name: string, p: number) => `가장 두드러진 강점은 ${name}, 빠른 쪽 ${rankText(p)}예요.`,
+  topWeakness: (name: string, p: number) => `가장 두드러진 약점은 ${name}, 빠른 쪽 ${rankText(p)}예요.`,
+  noneBoth: (cut: number) => `상위 · 하위 ${cut}% 안에 든 통과 지표가 없어요. 모두 중간 범위예요.`,
+  noValues: "이 기록에는 강점 · 약점을 가를 통과 지표 값이 없어요.",
+  strength: "강점",
+  weakness: "약점",
+  mid: "중간",
+  midTitle: (n: number) => `중간 범위 통과 지표 ${n}개`,
+  // 빠른 선수 쪽 방향 설명
+  dirLine: (outcome: string, dir: 1 | -1) => `${subj(outcome)} 빠른 선수일수록 ${dir > 0 ? "큰" : "작은"} 편이에요.`,
+  athletes: (n: number) => `측정 선수 ${n}명`,
+  phase: (phase: string) => `동작 구간 · ${phase}`,
+  // 반복 기록 흔들림 비교. 중앙값과의 차이와 MDC95를 견줌
+  noise: (gap: string, mdc: string, beyond: boolean) =>
+    beyond
+      ? `중앙값과의 차이(${gap})가 같은 선수 반복 기록의 흔들림(MDC95 ${mdc})보다 커요.`
+      : `중앙값과의 차이(${gap})가 같은 선수 반복 기록의 흔들림(MDC95 ${mdc}) 안이라 반복 오차와 가려내기 어려워요.`,
+  sem: (v: string) => `같은 날 반복 기록끼리 보통 ${v} 정도 달라요.`,
+  noNoise: "이 지표는 반복 기록 흔들림을 계산하지 않았어요.",
+  reference: (n: number) =>
+    `연관 선별을 통과하지 못했거나 설명용 · 후보 밖인 지표 ${n}개는 강점 · 약점으로 부르지 않고, 아래 코칭의 전체 성적표에서 참고로만 보여 드려요.`,
+  tail: "선수 사이 비교예요. 바꾸면 얼마나 달라지는지는 알 수 없어요.",
+  nowScene: "지금 장면",
+  now: (t: string) => `지금 ${t}`,
+} as const;
+
+// 3D 옆 데이터 패널 탭 이름
+export const SIDE = {
+  label: "동작 데이터",
+  tabs: { sw: "강점 · 약점", wave: "회전 속도 파형", energy: "에너지 흐름", batted: "타구 과정", curve: "구간 곡선", metrics: "주요 지표" },
 } as const;

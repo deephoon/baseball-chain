@@ -1,8 +1,8 @@
 "use client";
 
 // 동작 비교 화면(/trial/[id]). 사양서 docs/DESIGN_V3_SPEC.md 4.3
-// 위치 · 기록 머리(비교 기준) → 동작 재생(3D 무대 + 부위별 회전 속도 파형 + 재생 막대)
-// → 요약 카드 → (코칭) → 부위별 최고 속도 시점 → 핵심 지표별 기준 위치 → 배트 지표 → 데이터 근거
+// 위치 · 기록 머리(비교 기준) → 동작 재생(3D 무대 + 옆 데이터 패널(강점 · 약점 · 파형 · 에너지 · 곡선 · 주요 지표) + 재생 막대)
+// → 요약 카드 → 코칭 전체 보기 · 근거와 한계 → 부위별 최고 속도 시점 → 핵심 지표별 기준 위치 → 배트 지표 → 데이터 근거
 // 재생 위치는 lib/clock.ts 저장소: 3D는 ref를 매 프레임 직접 읽고, 시각 표시 부품만 구독해 다시 그림
 // 비교 기준은 URL(?cmp=h2h&vs=<id>)에 둠. 새로 고침 · 링크 공유 뒤에도 같은 비교
 
@@ -21,6 +21,7 @@ import {
   metricValue,
   METRICS,
   normalizeTrialId,
+  phaseName,
   statsIn,
   waveWindow,
   type BatSummary,
@@ -38,7 +39,7 @@ import { EVENT_LABELS, frameAtTime, jointAt, kmh, loadTrial, motionOf, relTime, 
 import type { TrialRow } from "@/lib/levels";
 import { fixedNum, formatSpeed, speedIn, unitLabel, type SpeedUnit } from "@/lib/units";
 import BatPanel from "./BatPanel";
-import { MetricTable, SummaryCards, TimingSection } from "./CompareSections";
+import { MetricList, MetricTable, SummaryCards, TimingSection } from "./CompareSections";
 import {
   PartReadout,
   sceneChips,
@@ -61,9 +62,14 @@ const TrialScene = dynamic(() => import("./TrialScene"), {
   loading: () => <StageSkeleton />,
 });
 // 코칭 패널: 무대 아래라 따로 나눠 불러옴(첫 화면 번들에서 뺌). 자료는 패널이 직접 읽음
-const CoachPanel = dynamic(() => import("./coach/CoachPanel"), {
+const Coach = dynamic(() => import("./coach/CoachPanel"), {
   ssr: false,
   loading: () => <Skeleton className="h-64 w-full rounded-card" />,
+});
+// 3D 옆 데이터 패널: 코칭 부품을 쓰므로 따로 나눠 불러옴. 자리 크기는 바깥 칸이 정함
+const SidePanel = dynamic(() => import("./coach/SidePanel"), {
+  ssr: false,
+  loading: () => <Skeleton className="h-full min-h-[220px] w-full rounded-card" />,
 });
 // 재생 중 Player가 다시 그려져도 3D 장면은 props가 같으면 그대로 둠
 const Scene = memo(TrialScene);
@@ -478,6 +484,32 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
     );
   })();
 
+  // ---- 옆 데이터 패널 칸 ----
+  // 요소를 memo로 고정해 재생 중 Player가 다시 그려져도 패널은 그대로 둠
+  const phaseAt = useCallback((ms: number) => phaseName(ms, { motion, foot, pelvis: wave.peaks.pelvis, torso: wave.peaks.torso }), [motion, foot, wave.peaks]);
+  const waveNode = useMemo(
+    () => (
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h3 className="text-h4 text-ink">부위별 회전 속도 파형</h3>
+              <EvidenceBadge kind="계산" />
+            </div>
+            <p className="mt-0.5 text-sup text-ink-3">그래프를 누르거나 끌어서 원하는 시점으로 이동해요.</p>
+          </div>
+          <span className="shrink-0 font-mono text-sup tabular-nums text-ink-3">
+            {signedInt(win[0])} ~ {signedInt(win[1])} ms
+          </span>
+        </div>
+        <WavePanel wave={wave} win={win} foot={foot} zeroLabel={zero} ghost={ghost} clock={clock} t={t} onSeek={onWaveSeek} />
+        <WaveLegend wave={wave} ghost={ghost} />
+      </div>
+    ),
+    [wave, win, foot, zero, ghost, clock, t, onWaveSeek],
+  );
+  const metricsNode = useMemo(() => (row ? <MetricList rows={metrics} unit={unit} cohortLabel={h2h && bRow ? "" : cohortText} h2h={h2h && bRow != null} /> : null), [row, metrics, unit, cohortText, h2h, bRow]);
+
   return (
     <div className="flex flex-col gap-5">
       {/* 기록 머리: 속도 · 번호 · 리그 · 투타 / 비교 기준 */}
@@ -665,22 +697,12 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
             )}
           </div>
 
-          {/* 오른쪽: 부위별 회전 속도 파형 */}
-          <div className="card-inset flex min-w-0 flex-col gap-3 p-4 max-tablet:p-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-h4 text-ink">부위별 회전 속도 파형</h3>
-                  <EvidenceBadge kind="계산" />
-                </div>
-                <p className="mt-0.5 text-sup text-ink-3">그래프를 누르거나 끌어서 원하는 시점으로 이동해요.</p>
-              </div>
-              <span className="shrink-0 font-mono text-sup tabular-nums text-ink-3">
-                {signedInt(win[0])} ~ {signedInt(win[1])} ms
-              </span>
+          {/* 오른쪽: 데이터 패널. 넓은 화면은 무대 높이에 맞추고(칸 안에 절대 배치해 행 높이를 늘리지 않음) 패널 안에서만 스크롤
+              1120px 이하는 무대 바로 아래에 고정 높이로 붙임 */}
+          <div className="relative min-w-0 max-desktop:h-[min(640px,80dvh)]">
+            <div className="flex h-full min-h-0 flex-col desktop:absolute desktop:inset-0">
+              <SidePanel trial={trial} motion={motion} clock={clock} t={t} onSeek={onSeek} phaseAt={phaseAt} wave={waveNode} metrics={metricsNode} />
             </div>
-            <WavePanel wave={wave} win={win} foot={foot} zeroLabel={zero} ghost={ghost} clock={clock} t={t} onSeek={onWaveSeek} />
-            <WaveLegend wave={wave} ghost={ghost} />
           </div>
         </div>
 
@@ -714,8 +736,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
         />
       )}
 
-      <CoachPanel trial={trial} motion={motion} currentMs={nowMs} onSeek={onSeek} />
-
+      <Coach trial={trial} motion={motion} onSeek={onSeek} />
 
       {row && <TimingSection row={row} unit={unit} zeroLabel={zero} zeroOffset={offset} peerMedian={compare.peerMedian} cohortLabel={cohortText} bRow={bRow} motion={motion} />}
       {row && <MetricTable rows={metrics} unit={unit} aId={row.id} bId={bRow?.id ?? null} />}
@@ -823,7 +844,7 @@ export function ViewerSkeleton({ withTop = true }: { withTop?: boolean }) {
             </div>
             <div className="h-[49px] border-t border-white/[0.06]" />
           </div>
-          <div className="card-inset flex flex-col gap-3 p-4 max-desktop:h-[330px]">
+          <div className="card-inset flex flex-col gap-3 p-4 max-desktop:h-[min(640px,80dvh)]">
             <Skeleton className="h-5 w-48" />
             <Skeleton className="w-full flex-1" />
           </div>

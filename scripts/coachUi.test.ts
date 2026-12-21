@@ -7,6 +7,11 @@ import { readFileSync } from "node:fs";
 import {
   assertNoBannedWords,
   cueMetrics,
+  findBannedWords,
+  sideOf,
+  strengthWeakness,
+  SW_CUT,
+  SW_DEFINITION_MARK,
   energyPath,
   parseCoach,
   peersFor,
@@ -38,7 +43,8 @@ import {
   referenceRows,
   repeatability,
   scorecard,
-  strengths,
+  swGroup,
+  SW_GROUPS,
   topGenerator,
   cuePositions,
   viewFor,
@@ -46,7 +52,7 @@ import {
   zoneRows,
   channelEvidenceKey,
 } from "../components/coach/model.ts";
-import { COPY, COURSE, jointShort } from "../components/coach/copy.ts";
+import { COPY, COURSE, jointShort, SIDE, SW } from "../components/coach/copy.ts";
 
 const root = new URL("../", import.meta.url);
 const readJson = (p: string) => JSON.parse(readFileSync(new URL(p, root), "utf8"));
@@ -110,7 +116,7 @@ test("distStats: 그 선수 시행을 뺀 분포(엔진 percentileFor와 같은 
   assert.equal(distStats(d, "no_such", null), null);
 });
 
-test("cuePositions · strengths: 통과 지표만, 빠른 쪽 방향 백분위, 강점은 50 초과 높은 순", () => {
+test("cuePositions: 통과 지표만, 빠른 쪽 방향 백분위 · strengthWeakness와 같은 백분위", () => {
   for (const d of [DATA.pitch, DATA.swing]) {
     const cueCodes = new Set(cueMetrics(d).map((m) => m.code));
     for (const id of Object.keys(d.trials).slice(0, 60)) {
@@ -121,12 +127,13 @@ test("cuePositions · strengths: 통과 지표만, 빠른 쪽 방향 백분위, 
         const raw = percentileFor(d, p.code, t.v[p.code], { excludeAthlete: t.athlete })!;
         assert.equal(p.percentile, p.dir > 0 ? raw : 100 - raw);
       }
-      const s = strengths(ps);
-      for (let i = 1; i < s.length; i++) assert.ok(s[i - 1].percentile >= s[i].percentile);
-      assert.ok(s.every((p) => p.percentile > 50));
+      // 강점 · 약점 판정과 같은 백분위(같은 지표 집합 · 같은 분포)
+      const sw = new Map(strengthWeakness(d, id).items.map((i) => [i.code, i.percentile]));
+      assert.deepEqual([...sw.keys()].sort(), ps.map((p) => p.code).sort());
+      for (const p of ps) assert.equal(sw.get(p.code), p.percentile);
       // 점검 순위(중앙값 아래)와 강점은 겹치지 않음
       const low = new Set(rankCues(d, id, { limit: 99 }).map((c) => c.code));
-      assert.ok(s.every((p) => !low.has(p.code)));
+      assert.ok(strengthWeakness(d, id).items.every((i) => i.side !== "strength" || !low.has(i.code)));
     }
   }
   assert.deepEqual(cuePositions(DATA.pitch, "no-such"), []);
@@ -442,24 +449,12 @@ test("referenceRows: 통과 지표마다 중앙값 · 빠른 쪽 상위 25% 선(
 function copyTexts(): string[] {
   const out: string[] = [];
   const P = DATA.pitch, S = DATA.swing;
-  const names = [...P.metrics, ...S.metrics].map((m) => m.name);
   const calls: Record<string, () => unknown> = {
     panelHint: () => [COPY.panelHint(P.n_athletes)],
-    assocNote: () => [COPY.assocNote(P.outcome.name), COPY.assocNote(S.outcome.name)],
     errorDetail: () => [COPY.errorDetail("코칭 자료를 불러오지 못했어요.")],
     missingDetail: () => [COPY.missingDetail("pitch"), COPY.missingDetail("swing")],
     dirWord: () => [COPY.dirWord(1), COPY.dirWord(-1)],
-    headline: () =>
-      names.flatMap((n) => [
-        COPY.headline(n, { name: n, percentile: 80 }),
-        COPY.headline(n, null),
-        COPY.headline(null, { name: n, percentile: 99 }),
-        COPY.headline(null, null),
-      ]),
     rankLine: () => [0, 12, 50, 88, 100].map(COPY.rankLine),
-    stripTitle: () => [COPY.stripTitle(14)],
-    stripSummary: () => [COPY.stripSummary(14, 9)],
-    stripDot: () => names.map((n) => COPY.stripDot(n, 30)),
     tier: () => ["약", "중", "강"].map(COPY.tier),
     seeScene: () => Object.keys(SAMPLES.pitch.header.events_ms).map(COPY.seeScene),
     slopeText: () => {
@@ -483,9 +478,6 @@ function copyTexts(): string[] {
     rowSample: () => [COPY.rowSample("pitch", P.n_athletes, P.n_trials), COPY.rowSample("swing", S.n_athletes, S.n_trials)],
     percentile: () => [COPY.percentile(62.4)],
     jointTable: () => [COPY.jointTable(20)],
-    cuesTitle: () => [COPY.cuesTitle(0), COPY.cuesTitle(2), COPY.cuesTitle(3)],
-    cuesHint: () => [COPY.cuesHint(P.outcome.name), COPY.cuesHint(S.outcome.name)],
-    refLine: () => [COPY.refLine("776°/s")],
     fastRule: () => [COPY.fastRule(S.outcome.name, 33, "109.4 km/h")],
     gap: () => [COPY.gap("12.0°/s", true), COPY.gap("0.05 BW", false)],
     chartAria: () => [...P.curves.channels, ...S.curves.channels].map((c) => COPY.chartAria(c.name)),
@@ -574,8 +566,9 @@ test("문구: 조사 · 수량 단위", () => {
   assert.ok(sample.startsWith("표본은 측정 선수 100명 · 402구예요. 대학 선수가 75%예요."), sample);
   const [, s2] = COPY.limits({ motion: "swing", outcome: "배트 속도", nAthletes: 97, nTrials: 643, college: null, license: "", ball: "95.0 km/h" });
   assert.ok(s2.startsWith("표본은 측정 선수 97명 · 643스윙이에요. 머신 공(약 95.0 km/h)"), s2);
-  assert.ok(COPY.assocNote("구속").startsWith("구속이 빠른 선수들"));
-  assert.ok(COPY.assocNote("배트 속도").startsWith("배트 속도가 빠른 선수들"));
+  // assocNote(한 줄 요약 전용)는 요약 카드와 함께 없앰. 같은 조사 규칙을 SW.dirLine으로 확인
+  assert.ok(SW.dirLine("구속", 1).startsWith("구속이 빠른 선수일수록"));
+  assert.ok(SW.dirLine("배트 속도", 1).startsWith("배트 속도가 빠른 선수일수록"));
   assert.equal(COPY.energyHeadline({ name: "뒤 고관절 에너지 생성(다리 최고점→착지)", value: 1.786 }, null), "에너지를 가장 많이 만든 관절은 뒤 고관절이에요(1.79 J/kg).");
   assert.equal(COPY.energyHeadline({ name: "던지는 어깨 에너지 생성(착지→릴리스)", value: 0.41 }, null), "에너지를 가장 많이 만든 관절은 던지는 어깨예요(0.41 J/kg).");
   // 끝 괄호 묶음은 건너뛰고 그 앞 낱말로 조사(엔진 subjectParticle 규칙)
@@ -643,55 +636,52 @@ test("F8 비슷한 선수 문구: 결과는 선수 평균끼리, 지표는 기�
 
 // ---------- G1(Q4 교체): 에너지 흐름도 라벨은 점검 순위(rankCues) 하나를 기준으로, 성적표 미통과 문구 ----------
 
-test("G1 energyTag: 흐름도 '점검해 볼 부분'은 이 기록 rankCues 지표에만, 강점과 겹치지 않음(투구 전 시행)", async () => {
+test("G1 energyTag: 흐름도 '보완해 볼 부분'은 이 기록 약점 지표(strengthWeakness)에만, 강점과 겹치지 않음(투구 전 시행)", async () => {
   const model = (await import("../components/coach/model.ts")) as unknown as {
     energyTag: (it: { code: string; cue: boolean }, focus: ReadonlySet<string>) => "focus" | "assoc" | "explain";
   };
   const tag = model.energyTag;
-  // 단위: 점검 순위에 든 cue 지표만 focus, 순위 밖 cue 지표는 연관 지표, 설명용은 그대로
+  // 단위: focus 집합에 든 cue 지표만 focus, 그 밖의 cue 지표는 연관 지표, 설명용은 그대로
   assert.equal(tag({ code: "a", cue: true }, new Set(["a"])), "focus");
   assert.equal(tag({ code: "a", cue: true }, new Set(["b"])), "assoc");
   assert.equal(tag({ code: "a", cue: false }, new Set(["a"])), "explain");
-  // 실데이터 전수: focus ⊆ rankCues, 강점 ∩ focus = ∅, 강점 ∩ rankCues = ∅
+  // 실데이터 전수: focus = 약점 ⊆ rankCues(중앙값 아래), 강점 ∩ focus = ∅
   const conflicts: string[] = [];
   let nFocus = 0;
   const ids = Object.keys(DATA.pitch.trials);
   assert.equal(ids.length, 402);
   for (const id of ids) {
-    const focus = new Set(rankCues(DATA.pitch, id, { limit: 99 }).map((c) => c.code));
-    const strong = new Set(strengths(cuePositions(DATA.pitch, id)).map((p) => p.code));
-    for (const c of strong) if (focus.has(c)) conflicts.push(`${id} ${c} 강점이면서 점검 순위`);
+    const sw = strengthWeakness(DATA.pitch, id).items;
+    const focus = new Set(sw.filter((i) => i.side === "weakness").map((i) => i.code));
+    const strong = new Set(sw.filter((i) => i.side === "strength").map((i) => i.code));
+    const low = new Set(rankCues(DATA.pitch, id, { limit: 99 }).map((c) => c.code));
+    for (const c of focus) if (!low.has(c)) conflicts.push(`${id} ${c} 약점인데 중앙값 아래 아님`);
     for (const it of energyPath(DATA.pitch, id) ?? []) {
       if (tag(it, focus) !== "focus") continue;
       nFocus++;
-      if (!focus.has(it.code)) conflicts.push(`${id} ${it.code} 점검 순위 밖인데 focus`);
       if (strong.has(it.code)) conflicts.push(`${id} ${it.code} 강점인데 focus`);
     }
   }
   assert.deepEqual(conflicts.slice(0, 5), [], `충돌 ${conflicts.length}건`);
   assert.ok(nFocus > 0, "focus 라벨이 붙는 시행이 있어야 함");
-  // 리뷰어 예시: 강점 1순위 elbow_absorption_fp_br에 점검 라벨 없음
+  // 리뷰어 예시: 강점 1순위 elbow_absorption_fp_br에 보완 라벨 없음
   const id = "pitch-1623_1";
-  const focus = new Set(rankCues(DATA.pitch, id, { limit: 99 }).map((c) => c.code));
+  const sw = strengthWeakness(DATA.pitch, id).items;
+  const focus = new Set(sw.filter((i) => i.side === "weakness").map((i) => i.code));
   const it = energyPath(DATA.pitch, id)!.find((x) => x.code === "elbow_absorption_fp_br")!;
-  assert.equal(strengths(cuePositions(DATA.pitch, id))[0]?.code, "elbow_absorption_fp_br");
+  assert.equal(sw[0]?.code, "elbow_absorption_fp_br");
   assert.notEqual(tag(it, focus), "focus");
-  // 화면 연결: 흐름도는 점검 순위 집합으로 라벨, 패널은 rankCues 전체를 넘김. 중앙값 눈금 툴팁에 본인 포함 명시
+  // 화면 연결: 흐름도는 약점 집합으로 라벨(옆 데이터 패널). 중앙값 눈금 툴팁에 본인 포함 명시
+  // 이전 단언(CoachPanel의 <EnergyFlow focus={m.focus}> · CueList top3)은 흐름도가 옆 패널로 옮겨 가고 점검 Top 3가 약점 목록으로 바뀌어 교체
   const flow = src("components/coach/EnergyFlow.tsx");
   assert.ok(!/it\.cue \?/.test(flow) && !/it\.cue &&/.test(flow), "흐름도는 cue 여부로 라벨을 정하지 않음");
   assert.match(flow, /energyTag\(it, focus\)/);
-  assert.match(src("components/coach/CoachPanel.tsx"), /<EnergyFlow[^>]*focus=\{m\.focus\}/);
-  // (d) 흐름도 "점검해 볼 부분"은 화면 점검 목록(CueList top3)과 같은 집합. 이전 단언(rankCues 전체)은 조율자 결정으로 교체
-  assert.match(src("components/coach/CoachPanel.tsx"), /focus: new Set\(top3\.map\(\(c\) => c\.code\)\)/);
-  assert.match(src("components/coach/CoachPanel.tsx"), /<CueList\s+cues=\{m\.top3\}/);
-  for (const id of ids) {
-    const top3 = new Set(rankCues(DATA.pitch, id, { limit: 99 }).slice(0, 3).map((c) => c.code));
-    const strong = new Set(strengths(cuePositions(DATA.pitch, id)).map((p) => p.code));
-    for (const c of strong) assert.ok(!top3.has(c), `${id} ${c} 강점이면서 화면 점검 목록`);
-  }
+  const side = src("components/coach/SidePanel.tsx");
+  assert.match(side, /<EnergyFlow[^>]*focus=\{d\.weak\}/);
+  assert.match(side, /strengthWeakness\(data, id\)\.items\.filter\(\(i\) => i\.side === "weakness"\)/);
   assert.match(COPY.fastMedianNote, /본인 포함 집단 값/);
   assert.match(flow, /COPY\.fastMedianNote/);
-  assert.equal(COPY.cueBadge, "점검해 볼 부분");
+  assert.equal(COPY.cueBadge, "보완해 볼 부분");
   assert.equal(COPY.energyAssoc, "연관 지표");
   assert.equal(COPY.scoreFail, "연관 선별 미통과");
 });
@@ -715,10 +705,10 @@ test("Q5 분리각 이름: 핵심 지표 표(체인 계산)와 코칭(POI)이 �
 
 // ---------- 사소: 제목 개수 · 숫자 단위 띄어쓰기 · 카드형 단위 · 열지도 읽기 이름 ----------
 
-test("사소: 점검 제목은 항목 수, ms 값은 한 칸 띄움, 좁은 화면 카드에 속도 단위, 열지도 칸 이름에 값", () => {
-  assert.equal(COPY.cuesTitle(2), "점검해 볼 부분 2개");
-  assert.equal(COPY.cuesTitle(0), "점검해 볼 부분");
-  assert.match(src("components/coach/CueList.tsx"), /COPY\.cuesTitle\(cues\.length\)/);
+test("사소: 강점 · 약점 개수 글자, ms 값은 한 칸 띄움, 좁은 화면 카드에 속도 단위, 열지도 칸 이름에 값", () => {
+  // 점검 제목(COPY.cuesTitle · CueList)은 점검 Top 3가 강점 · 약점 탭으로 바뀌어 없앰. 개수 글자는 SW.count
+  assert.equal(SW.count(2, 1), "강점 2개 · 약점 1개");
+  assert.match(src("components/coach/StrengthWeakness.tsx"), /SW\.count\(strong\.length, weak\.length\)/);
   assert.match(src("components/MotionViewer.tsx"), /\{signedInt\(wave\.peaks\[k\]\)\} ms<\/strong>/);
   assert.ok(!/ml-0\.5 text-sup font-normal/.test(src("components/CompareSections.tsx")), "표 선택값 단위 간격은 글자 공백");
   const ex = src("components/Explore.tsx");
@@ -730,7 +720,7 @@ test("사소: 점검 제목은 항목 수, ms 값은 한 칸 띄움, 좁은 화�
 
 // ---------- G8 · G9 · G4: 빈 상태 · 재현성 SEM 표기 · 근거 라벨 ----------
 
-test("G8 emptyKind: 통과 지표 값이 하나도 없으면 '모두 빠른 쪽' 대신 값 없음 안내(PREREG 통과 0개), 낮은 항목 · 재현성 · 점검 목록이 같은 판별", async () => {
+test("G8 emptyKind: 통과 지표 값이 하나도 없으면 '모두 빠른 쪽' 대신 값 없음 안내(PREREG 통과 0개), 낮은 항목 · 재현성 · 강점 · 약점 탭이 같은 판별", async () => {
   const model = (await import("../components/coach/model.ts")) as unknown as { emptyKind?: (nItems: number, nValues: number) => "list" | "positive" | "noValues" };
   assert.equal(typeof model.emptyKind, "function");
   const k = model.emptyKind!;
@@ -744,7 +734,8 @@ test("G8 emptyKind: 통과 지표 값이 하나도 없으면 '모두 빠른 쪽'
   const low = src("components/coach/LowItems.tsx");
   assert.match(low, /emptyKind\(items\.length, nPass\)/);
   assert.match(low, /COPY\.noCueValues/);
-  assert.match(src("components/coach/CueList.tsx"), /emptyKind\(/);
+  // 점검 목록(CueList)은 없앰. 강점 · 약점 탭은 통과 지표 값 0개면 값 없음 안내
+  assert.match(src("components/coach/StrengthWeakness.tsx"), /sw\.items\.length === 0/);
   const rep = src("components/coach/Repeatability.tsx");
   assert.match(rep, /positions\.length === 0/);
   assert.match(rep, /<EmptyState/);
@@ -774,4 +765,167 @@ test("G4 근거 라벨: 재현성은 행마다 그 지표의 근거, /explore �
   assert.match(ex, /COL_EVIDENCE[^\n]*batSpeed: "실측"/);
   assert.match(ex, /tp: "계산"/);
   assert.match(ex, /attackDeg: "계산"/);
+});
+
+// ---------- 강점 · 약점(R-10 갱신) ----------
+
+// 합성 자료: 통과 지표 2개(방향 +1 · −1), 미통과 1개, 통과했지만 설명용 1개. 다른 선수 10명(값 1~10), 본인 시행 3개
+function swFixture(): CoachData {
+  const assoc = (dir: 1 | -1, pass = true) => ({ r: 0.3, ci: [0.1, 0.5] as [number, number], p: 0.01, q: 0.05, pass, tier: "중" as const, dir, within: { same_sign: true, ci: [0, 1] as [number, number] }, college_same_sign: true });
+  const metric = (code: string, a: ReturnType<typeof assoc>, unit = "deg", part = "몸통") => ({ code, name: code, unit, phase: "착지", event: "foot_contact", part, evidence: "계산" as const, icc: 0.8, candidate: true, assoc: a });
+  const trials: CoachData["trials"] = {};
+  for (let i = 1; i <= 10; i++) trials[`p-${i}`] = { athlete: `a${i}`, outcome: 80 + i, level: "college", v: { up: i, down: i, fail: i, thorax_distal_transfer_fp_br: i } };
+  // 본인: 판정 시행(값 8) + 분포를 크게 흔드는 본인 다른 시행 2개(빼야 함)
+  trials["me-1"] = { athlete: "me", outcome: 85, level: "college", v: { up: 8, down: 8, fail: 8, thorax_distal_transfer_fp_br: 8 } };
+  trials["me-2"] = { athlete: "me", outcome: 85, level: "college", v: { up: 100, down: 100 } };
+  trials["me-3"] = { athlete: "me", outcome: 85, level: "college", v: { up: 100, down: 100 } };
+  return {
+    ...DATA.pitch,
+    metrics: [metric("up", assoc(1)), metric("down", assoc(-1)), metric("fail", assoc(1, false)), metric("thorax_distal_transfer_fp_br", assoc(1), "J/kg")],
+    trials,
+    consistency: { up: { icc: 0.8, within_cv: null, sem: 0.5, mdc95: 1.4 }, down: { icc: 0.8, within_cv: null, sem: 2, mdc95: 5.5 } },
+    energy: undefined,
+  } as CoachData;
+}
+
+test("sideOf: 경계 30%(반올림 백분위로 판정, 화면 순위 글자와 같음)", () => {
+  assert.equal(SW_CUT, 30);
+  assert.equal(sideOf(70), "strength");
+  assert.equal(sideOf(69.5), "strength");
+  assert.equal(sideOf(69.4), "mid");
+  assert.equal(sideOf(30), "weakness");
+  assert.equal(sideOf(30.4), "weakness");
+  assert.equal(sideOf(30.5), "mid");
+  assert.equal(sideOf(50), "mid");
+  assert.equal(sideOf(100), "strength");
+  assert.equal(sideOf(0), "weakness");
+  // 경계가 화면 글자와 맞음: 강점의 가장 낮은 값은 "상위 30%", 약점의 가장 높은 값은 "하위 30%"
+  assert.equal(rankText(69.5), "상위 30%");
+  assert.equal(rankText(30.4), "하위 30%");
+  // 상수 하나로 바뀜
+  assert.equal(sideOf(75, 20), "mid");
+  assert.equal(sideOf(80, 20), "strength");
+});
+
+test("strengthWeakness: 통과 지표만 · 빠른 쪽 방향 · 그 선수 시행 모두 뺀 분포 · 반복 흔들림 비교", () => {
+  const d = swFixture();
+  const sw = strengthWeakness(d, "me-1");
+  // 통과 지표만(미통과 · 설명용은 참고)
+  assert.deepEqual(sw.items.map((i) => i.code).sort(), ["down", "up"]);
+  assert.deepEqual(
+    sw.reference.map((r) => [r.code, r.reason]).sort(),
+    [
+      ["fail", "fail"],
+      ["thorax_distal_transfer_fp_br", "explain"],
+    ],
+  );
+  const up = sw.items.find((i) => i.code === "up")!;
+  const down = sw.items.find((i) => i.code === "down")!;
+  // 자기 제외: 다른 선수 값 1~10에서 8의 백분위 = (7 + 0.5) / 10 = 75. 본인 시행(100 · 100)을 넣으면 달라짐
+  assert.equal(up.percentile, 75);
+  assert.notEqual(percentileFor(d, "up", 8, { excludeAthlete: null }), 75);
+  assert.equal(up.median, 5.5);
+  // 방향: 같은 값이 dir +1이면 강점, dir −1이면 약점
+  assert.equal(up.side, "strength");
+  assert.equal(down.percentile, 25);
+  assert.equal(down.side, "weakness");
+  // 측정 선수 수(값 있는 선수, 본인 포함)
+  assert.equal(up.nAthletes, 11);
+  // |8 − 5.5| = 2.5 > MDC95 1.4 → 흔들림보다 큼, 5.5 안이면 아님
+  assert.equal(up.beyondNoise, true);
+  assert.equal(down.beyondNoise, false);
+  assert.equal(up.sem, 0.5);
+  // 백분위 높은 순
+  assert.deepEqual(sw.items.map((i) => i.code), ["up", "down"]);
+  // 없는 시행
+  assert.deepEqual(strengthWeakness(d, "nope"), { items: [], reference: [] });
+  // 통과 0개 자료(PREREG): 판정 대상 없음, 전부 참고
+  const none = { ...d, metrics: d.metrics.map((m) => ({ ...m, assoc: { ...m.assoc!, pass: false } })) };
+  assert.equal(strengthWeakness(none, "me-1").items.length, 0);
+});
+
+test("strengthWeakness 실자료: 투구 · 타격 전 시행 강점 ∩ 약점 = ∅, 대상 = cueMetrics, 백분위 = percentileFor(자기 제외)", () => {
+  for (const d of [DATA.pitch, DATA.swing]) {
+    const cue = new Set(cueMetrics(d).map((m) => m.code));
+    for (const id of Object.keys(d.trials)) {
+      const t = d.trials[id];
+      const { items, reference } = strengthWeakness(d, id);
+      const strong = new Set(items.filter((i) => i.side === "strength").map((i) => i.code));
+      const weak = new Set(items.filter((i) => i.side === "weakness").map((i) => i.code));
+      for (const c of strong) assert.ok(!weak.has(c), `${id} ${c} 강점이면서 약점`);
+      for (const i of items) {
+        assert.ok(cue.has(i.code), `${id} ${i.code} 통과 지표 아님`);
+        const raw = percentileFor(d, i.code, t.v[i.code], { excludeAthlete: t.athlete })!;
+        assert.equal(i.percentile, i.dir > 0 ? raw : 100 - raw);
+      }
+      for (const r of reference) assert.ok(!cue.has(r.code));
+    }
+  }
+});
+
+test("swGroup: 단위 · 부위로 동작 구간 묶음(에너지 · 지면 반력 · 타이밍 · 팔 · 하체 · 골반 · 몸통)", () => {
+  assert.deepEqual(
+    SW_GROUPS.map((g) => g.key),
+    ["lower", "grf", "core", "arm", "timing", "energy"],
+  );
+  assert.equal(swGroup({ unit: "J/kg", part: "던지는 팔" }), "energy");
+  assert.equal(swGroup({ unit: "N/BW", part: "앞다리" }), "grf");
+  assert.equal(swGroup({ unit: "ms", part: "골반" }), "timing");
+  assert.equal(swGroup({ unit: "deg", part: "던지는 팔" }), "arm");
+  assert.equal(swGroup({ unit: "fraction", part: "배트" }), "arm");
+  assert.equal(swGroup({ unit: "m/s", part: "전신" }), "lower");
+  assert.equal(swGroup({ unit: "deg/s", part: "몸통" }), "core");
+});
+
+// SW 문구 전부(함수는 실제 자료 이름 · 경계 값으로)
+function swTexts(): string[] {
+  const out: string[] = [];
+  const names = [...DATA.pitch.metrics, ...DATA.swing.metrics].map((m) => m.name);
+  const calls: Record<string, () => unknown> = {
+    definition: () => [SW.definition(SW_CUT)],
+    count: () => [SW.count(0, 0), SW.count(3, 2)],
+    topStrength: () => names.map((n) => SW.topStrength(n, 92)),
+    topWeakness: () => names.map((n) => SW.topWeakness(n, 8)),
+    noneBoth: () => [SW.noneBoth(SW_CUT)],
+    midTitle: () => [SW.midTitle(4)],
+    dirLine: () => [DATA.pitch.outcome.name, DATA.swing.outcome.name].flatMap((o) => [SW.dirLine(o, 1), SW.dirLine(o, -1)]),
+    athletes: () => [SW.athletes(100)],
+    phase: () => [...DATA.pitch.metrics, ...DATA.swing.metrics].map((m) => SW.phase(m.phase)),
+    noise: () => [SW.noise("12°/s", "30°/s", true), SW.noise("키의 1.2%", "키의 3.0%", false)],
+    sem: () => [SW.sem("±11°/s")],
+    reference: () => [SW.reference(60)],
+    now: () => [SW.now("릴리스 20 ms 전")],
+  };
+  const fnKeys = Object.entries(SW)
+    .filter(([, v]) => typeof v === "function")
+    .map(([k]) => k)
+    .sort();
+  assert.deepEqual(Object.keys(calls).sort(), fnKeys, "SW 함수 문구 시험 목록");
+  for (const [k, v] of Object.entries(SW)) {
+    const r = typeof v === "function" ? calls[k]() : v;
+    (Array.isArray(r) ? r : [r]).forEach((x) => out.push(String(x)));
+  }
+  return out;
+}
+
+test("문구 SW: 인과 · 처방 금지어 없음, '약점'은 정의 줄(SW_DEFINITION_MARK)과 함께인 패널 글에서만 허용", () => {
+  const texts = swTexts();
+  assert.ok(texts.some((s) => s.includes("약점")));
+  // 낱말 하나씩: 금지어(인과 · 처방 · 증감 · 줄기 규칙) 없음. "약점" 판별은 아래 패널 단위
+  for (const s of texts) assertNoBannedWords(s, { metric: false });
+  // 패널 단위: 정의 줄이 든 글이면 "약점" 허용, 없으면 금지(전면 해제 아님)
+  const def = SW.definition(SW_CUT);
+  assert.ok(def.startsWith(SW_DEFINITION_MARK));
+  assert.match(def, /상위 30% 안이면 강점, 하위 30% 안이면 약점\(보완해 볼 부분\)/);
+  assert.deepEqual(findBannedWords(texts.join(" "), { swPanel: true }), []);
+  assert.deepEqual(findBannedWords(SW.topWeakness("몸통 최고 회전 속도", 8), { swPanel: true }), ["약점"]);
+  assert.deepEqual(findBannedWords(SW.topWeakness("몸통 최고 회전 속도", 8)), ["약점"]);
+  // 다른 코칭 문구는 그대로 금지(swPanel 아님)
+  assert.deepEqual(findBannedWords(`약점 ${SW_DEFINITION_MARK}`), ["약점"]);
+  // 탭 이름: 강점 · 약점 탭 이름은 정의 줄이 있는 같은 패널 글로만 허용, 나머지 탭 이름은 일반 규칙
+  const { sw: swTab, ...otherTabs } = SIDE.tabs;
+  assert.deepEqual(findBannedWords(`${swTab} ${def}`, { swPanel: true }), []);
+  assert.deepEqual(findBannedWords(swTab), ["약점"]);
+  for (const s of Object.values(otherTabs)) assertNoBannedWords(s);
+  assert.deepEqual(texts.filter((s) => /[+＋]\s*\d/.test(s)), []);
 });

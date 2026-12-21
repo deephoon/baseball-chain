@@ -294,7 +294,10 @@ export function topicParticle(word: string): string {
 // 한자어 증감 낱말(증가 · 감소 · 손실 · 향상 · 상승 · 저하 · 증대)도 결과 지표와 함께 쓰면 처방으로 읽혀 금지. 동작 국면 이름(감속 · 가속)은 허용
 export const BANNED_WORDS = ["원인", "때문", "오릅니다", "오를", "개선", "새어 나갑니다", "새어", "향상", "효과", "증가", "감소", "손실", "상승", "저하", "증대"];
 // 동작 지표 문구에서만 금지. 약점 지도(lib/weakness.ts)의 "약점"과 구분
+// 예외: 강점 · 약점 패널(SW_DEFINITION_MARK 정의 줄을 함께 보이는 글)만 허용. findBannedWords swPanel 옵션
 export const METRIC_ONLY_BANNED = ["약점"];
+// 강점 · 약점 정의 줄 머리. 이 글자가 든 글(패널 전체 글자)에서만 "약점" 허용
+export const SW_DEFINITION_MARK = "강점 · 약점 기준";
 
 // 줄기 규칙: 어미를 열거하지 않고 낱말 첫머리의 용언 줄기를 잡음(새다 · 오르다). 허용 표현만 예외 목록(뒤따르는 글자)으로 풂
 // - 오르 · 오른 · 올라 · 올랐 · 오릅 · 오를: 오르다 활용 전부(오르게 · 오르지요 · 올라서 · 오른 만큼 · 올라가요 등)
@@ -316,14 +319,16 @@ export const BANNED_PATTERNS: RegExp[] = [
   /(?<![가-힣])(?:(?<!손이 가장 )빨라[지져졌진질]|높아[지져졌진질]|커[지져졌진질]|좋아[지져졌진질]|(?<!운동 에너지가 )늘어[나난났날]|늘었)/g,
 ];
 
-export function findBannedWords(text: string, opts: { metric?: boolean } = {}): string[] {
-  const words = opts.metric === false ? BANNED_WORDS : [...BANNED_WORDS, ...METRIC_ONLY_BANNED];
+// metric false = 코스 기록 문구("약점" 허용). swPanel = 강점 · 약점 패널 글(정의 줄 SW_DEFINITION_MARK가 같은 글에 있을 때만 "약점" 허용)
+export function findBannedWords(text: string, opts: { metric?: boolean; swPanel?: boolean } = {}): string[] {
+  const allowWeak = opts.metric === false || (opts.swPanel === true && text.includes(SW_DEFINITION_MARK));
+  const words = allowWeak ? BANNED_WORDS : [...BANNED_WORDS, ...METRIC_ONLY_BANNED];
   const hits = words.filter((w) => text.includes(w));
   for (const re of BANNED_PATTERNS) for (const m of text.matchAll(re)) hits.push(m[0]);
   return hits;
 }
 
-export function assertNoBannedWords(text: string, opts: { metric?: boolean } = {}): void {
+export function assertNoBannedWords(text: string, opts: { metric?: boolean; swPanel?: boolean } = {}): void {
   const hit = findBannedWords(text, opts);
   if (hit.length) throw new Error(`금지어 ${hit.join(", ")}: ${text}`);
 }
@@ -475,6 +480,108 @@ export function rankCues(
     .sort((a, b) => a.score - b.score)
     .slice(0, limit)
     .map((c) => ({ ...c, copy: cueCopy(c, data.outcome, data.n_athletes) }));
+}
+
+// ---------- 강점 · 약점 ----------
+
+// 강점 · 약점 경계(빠른 쪽 방향 백분위, %). 상위 SW_CUT% 이내 = 강점, 하위 SW_CUT% 이내 = 약점(R-10)
+export const SW_CUT = 30;
+
+export type Side = "strength" | "weakness" | "mid";
+
+// 빠른 쪽 방향 백분위 → 강점 · 약점 · 중간. 화면 순위 글자(rankText, 반올림)와 판정이 어긋나지 않게 반올림 값으로 판정
+// 반올림 백분위 ≥ 100 − SW_CUT = 강점("상위 30%"까지), ≤ SW_CUT = 약점("하위 30%"까지)
+export function sideOf(percentile: number, cut: number = SW_CUT): Side {
+  const r = Math.round(percentile);
+  if (r >= 100 - cut) return "strength";
+  if (r <= cut) return "weakness";
+  return "mid";
+}
+
+export type SwItem = {
+  code: string;
+  name: string;
+  unit: string;
+  value: number;
+  // 빠른 쪽 방향 백분위(0~100). 그 선수 시행을 모두 뺀 분포(R-11)
+  percentile: number;
+  side: Side;
+  dir: 1 | -1;
+  tier: Tier;
+  withinSame: boolean | null;
+  event: string | null;
+  part: string;
+  phase: string;
+  evidence: MetricDef["evidence"];
+  // 기준 분포(그 선수 제외) 중앙값
+  median: number;
+  // 이 지표 값이 있는 측정 선수 수(본인 포함, 연관 선별 표본)
+  nAthletes: number;
+  // 같은 선수 반복 기록 흔들림(REPORT F). 없으면 null
+  sem: number | null;
+  mdc95: number | null;
+  // |값 − 중앙값| > MDC95. MDC95가 없으면 null
+  beyondNoise: boolean | null;
+};
+
+// 강점 · 약점으로 부르지 않는 지표의 사유. fail = 연관 선별 미통과, explain = 통과했지만 설명용(결과 바로 앞 단계), info = 후보 아님(기술만)
+export type SwReference = { code: string; name: string; reason: "fail" | "explain" | "info" };
+
+export type StrengthWeakness = {
+  // 판정 대상: B 통과 · 후보 · 설명용 아님(cueMetrics) 중 이 시행에 값이 있는 지표. 백분위 높은 순
+  items: SwItem[];
+  // 이 시행에 값이 있지만 판정 대상이 아닌 지표("참고"로만)
+  reference: SwReference[];
+};
+
+// 강점 · 약점 판정. 통과 지표만, 빠른 쪽 방향 기준, 그 선수 시행을 모두 뺀 분포
+export function strengthWeakness(data: CoachData, trialId: string, cut: number = SW_CUT): StrengthWeakness {
+  const t = data.trials[trialId];
+  if (!t) return { items: [], reference: [] };
+  const cues = new Set(cueMetrics(data).map((m) => m.code));
+  const items: SwItem[] = [];
+  const reference: SwReference[] = [];
+  for (const m of data.metrics) {
+    const value = t.v[m.code];
+    if (!Number.isFinite(value)) continue;
+    if (!cues.has(m.code)) {
+      reference.push({ code: m.code, name: m.name, reason: m.candidate && m.assoc?.pass ? "explain" : m.candidate ? "fail" : "info" });
+      continue;
+    }
+    const a = m.assoc!;
+    const xs = trialValues(data, m.code, t.athlete);
+    const med = quantile(xs, 0.5);
+    const raw = percentileOf(xs, value);
+    if (!Number.isFinite(raw) || !Number.isFinite(med)) continue;
+    const percentile = dirPercentile(raw, a.dir);
+    const athletes = new Set<string>();
+    for (const x of Object.values(data.trials)) if (Number.isFinite(x.v[m.code])) athletes.add(x.athlete);
+    const c = data.consistency[m.code];
+    const sem = c?.sem != null && Number.isFinite(c.sem) ? c.sem : null;
+    const mdc95 = c?.mdc95 != null && Number.isFinite(c.mdc95) ? c.mdc95 : null;
+    items.push({
+      code: m.code,
+      name: m.name,
+      unit: m.unit,
+      value,
+      percentile,
+      side: sideOf(percentile, cut),
+      dir: a.dir,
+      tier: a.tier,
+      withinSame: a.within ? a.within.same_sign : null,
+      event: m.event,
+      part: m.part,
+      phase: m.phase,
+      evidence: m.evidence,
+      median: med,
+      nAthletes: athletes.size,
+      sem,
+      mdc95,
+      beyondNoise: mdc95 === null ? null : Math.abs(value - med) > mdc95,
+    });
+  }
+  items.sort((x, y) => y.percentile - x.percentile);
+  return { items, reference };
 }
 
 // ---------- 타구 (타격) ----------
