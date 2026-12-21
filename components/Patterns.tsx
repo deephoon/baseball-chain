@@ -134,7 +134,7 @@ function FunnelCard({ mode, S }: { mode: Mode; S: ModeSummary }) {
           <h2 id="funnel-title" className="text-h3 text-ink">
             {noun.name} · 연쇄 단계별 통과 현황
           </h2>
-          <p className="mt-1 text-sup text-ink-3">앞 단계 순서를 지킨 동작만 다음 단계로 넘어가요. 같은 프레임(0 ms 차이)에 닿으면 통과로 세요.</p>
+          <p className="mt-1 text-sup text-ink-3">앞 단계 순서를 지킨 동작만 다음 단계로 넘어가요. 두 부위가 같은 프레임(0 ms 차이)에 최고 속도에 닿아도 통과로 봐요.</p>
         </div>
         <EvidenceBadge kind="계산" />
       </div>
