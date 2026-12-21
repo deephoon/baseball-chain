@@ -37,8 +37,9 @@ export function mergePulled(current: Map<string, SessionRecord>, pulled: Session
   return pulled
     .filter((r) => !tombs.has(r.id) && current.get(r.id)?.cloud !== "local")
     .map((r) => {
-      const device = current.get(r.id)?.device;
-      return device ? { ...r, device } : r;
+      // 기기 전용 장비 값(device · externalId)은 기기 값 유지
+      const { device, externalId } = current.get(r.id) ?? {};
+      return device ? { ...r, device, ...(externalId ? { externalId } : {}) } : r;
     });
 }
 

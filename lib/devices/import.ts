@@ -8,7 +8,10 @@
 // - 칸은 이름으로 찾음(파일마다 순서 다름). 헤더 줄 = 앞 30줄 중 알려진 칸 이름이 가장 많은 줄(머리말 건너뛰기)
 // - 앱 plate_x = 포수 시점 오른쪽(1루 쪽) +. TrackMan · Yakkertech · Rapsodo는 3루 쪽 +라서 부호를 뒤집음
 // - 앱 칸 범위(0002 · 0003 check) 밖 값은 그 칸만 비우고 개수를 경고로 알림(행은 버리지 않음)
-// - 기록 id = 장비 고유 키의 결정적 UUID(v5) → 같은 파일을 다시 올려도 같은 id(upsert로 중복 없음)
+// - 기록 id = 결정적 UUID(v5, 이름 = 이 기기 설치 고유값 + 장비 + 동작 + 장비 고유 키)
+//   → 같은 기기에서 같은 파일을 다시 올려도 같은 id(upsert로 중복 없음), 다른 기기 · 다른 익명 계정과는 기본 키가 겹치지 않음
+//   → 다른 기기 사이 같은 계정 중복은 0004의 (owner, device, external_id) 유일 제약으로 해결(기기 전용 externalId에 원문 보관)
+// - 파일 속 선수 이름은 화면 선택에만 쓰고 label에 넣지 않음(label은 클라우드로 감)
 
 import type { MotionKind, Side } from "../pose";
 import type { OutcomeSource, PitchContext, SessionRecord, Zone } from "../session";
@@ -130,6 +133,8 @@ const sideOf = (v: string): Side | null => {
   const s = v.trim().toLowerCase();
   return s === "right" || s === "r" ? "R" : s === "left" || s === "l" ? "L" : null;
 };
+// 스위치 타자 표기(Yakkertech 공개 파일 "Switch")
+const isSwitch = (v: string) => /^(switch|s|both|b)$/i.test(v.trim());
 
 // ---------- 날짜 · 시각 ----------
 
@@ -138,7 +143,9 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 // 날짜(+ 시각) 글자 → 날짜 YYYY-MM-DD와 정렬용 시각(현지 시각을 UTC 숫자로 본 ms, 시각 없으면 0시)
 // 받는 형식: YYYY-MM-DD, YYYY/M/D, M/D/YYYY · M/D/YY(미국식 월/일), 영어 월 이름(Sep 30 2026, July 1, 2026),
-// 한국어 · 일본어 · 중국어 월(9월 30 2026, 9月 30 2026). 시각: H:MM[:SS[.ss]] + AM/PM · 오전/오후 · 午前/午後 · 上午/下午
+// YYYY. M. D.(한국어 표기), 한국어 · 일본어 · 중국어 월(9월 30 2026, 9月 30 2026).
+// 시각: H:MM[:SS[.ss]], 앞이나 뒤에 AM/PM · 오전/오후 · 午前/午後 · 上午/下午
+// 일/월 순서(30/09/2026)는 월/일과 구별할 수 없어 읽지 않음(null → 화면에서 날짜 입력)
 export function parseDateTime(raw: string): { date: string; ms: number } | null {
   const s = raw.trim();
   let y = 0,
@@ -146,7 +153,7 @@ export function parseDateTime(raw: string): { date: string; ms: number } | null 
     d = 0,
     rest = "";
   let r: RegExpMatchArray | null;
-  if ((r = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(.*)$/))) [y, m, d, rest] = [+r[1], +r[2], +r[3], r[4]];
+  if ((r = s.match(/^(\d{4})(?:[-/]|\.\s*)(\d{1,2})(?:[-/]|\.\s*)(\d{1,2})\.?(.*)$/))) [y, m, d, rest] = [+r[1], +r[2], +r[3], r[4]];
   else if ((r = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?!\d)(.*)$/))) [m, d, y, rest] = [+r[1], +r[2], r[3].length === 2 ? 2000 + +r[3] : +r[3], r[4]];
   else if ((r = s.match(/\b([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})(.*)$/)) && MONTHS.includes(r[1].slice(0, 3).toLowerCase()))
     [m, d, y, rest] = [MONTHS.indexOf(r[1].slice(0, 3).toLowerCase()) + 1, +r[2], +r[3], r[4]];
@@ -157,14 +164,15 @@ export function parseDateTime(raw: string): { date: string; ms: number } | null 
   // 없는 날짜(2월 30일 등) 거르기
   if (new Date(`${date}T00:00:00Z`).getUTCDate() !== d) return null;
   let ms = Date.UTC(y, m - 1, d);
-  const t = rest.match(/(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?\s*(AM|PM|am|pm|오전|오후|午前|午後|上午|下午)?/);
+  const t = rest.match(/(?:(AM|PM|am|pm|오전|오후|午前|午後|上午|下午)\s*)?(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?\s*(AM|PM|am|pm|오전|오후|午前|午後|上午|下午)?/);
   if (t) {
-    let h = +t[1];
-    const pm = t[5] && /pm|오후|午後|下午/i.test(t[5]);
-    const am = t[5] && !pm;
+    let h = +t[2];
+    const mer = t[1] ?? t[6];
+    const pm = mer && /pm|오후|午後|下午/i.test(mer);
+    const am = mer && !pm;
     if (pm && h < 12) h += 12;
     if (am && h === 12) h = 0;
-    ms += ((h * 60 + +t[2]) * 60 + +(t[3] ?? 0)) * 1000 + Math.round(+`0.${t[4] ?? "0"}` * 1000);
+    ms += ((h * 60 + +t[3]) * 60 + +(t[4] ?? 0)) * 1000 + Math.round(+`0.${t[5] ?? "0"}` * 1000);
   }
   return { date, ms };
 }
@@ -172,6 +180,7 @@ export function parseDateTime(raw: string): { date: string; ms: number } | null 
 // ---------- 결정적 UUID(v5, RFC 4122 4.3) ----------
 
 // 이 앱 장비 가져오기 전용 이름 공간(고정값. 바꾸면 이미 저장한 기록과 id가 달라져 중복이 생김)
+// 기기 사이 구별은 이름 앞머리의 설치 고유값으로 함(toRecords)
 export const DEVICE_NS = "5b0c9e5e-3f0a-4d3e-9c3a-6f1d2b7e8a41";
 
 const hexBytes = (u: string) => Uint8Array.from(u.replace(/-/g, "").match(/../g)!.map((h) => parseInt(h, 16)));
@@ -222,6 +231,8 @@ export type DeviceFile =
       header: string[];
       people: Person[];
       units: Units;
+      // 단위 판정 근거 한 줄(TrackMan · Yakkertech. 그 밖은 빈 글자)
+      unitWhy: string;
       // 파일 수준 경고(형식 확인 중, 단위 추정 등)
       warnings: string[];
       // 머리말에서 읽은 선수 이름(Rapsodo)
@@ -243,17 +254,39 @@ const num = (v: string): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
-// TrackMan 계열 길이 단위 판정(문서 2.7절). 속도 범위는 유소년 km/h와 성인 mph가 겹쳐 쓰지 않음
-// 릴리스 높이 중앙값: ft 5~6.5 · m 1.5~2 → 3 초과 ft, 2.5 미만 m
-// 없으면 홈 통과 높이 중앙값: ft 약 2.3 · m 약 0.7 → 1.5 초과 ft, 1.2 미만 m. 사이 값 · 값 없음은 ft로 두고 추정 표시
-export function trackmanUnits(rows: DeviceRow[]): Units {
-  const rel = median(rows.map((r) => num(r.get("RelHeight"))).filter((v): v is number => v !== null));
-  const loc = median(rows.map((r) => num(r.get("PlateLocHeight"))).filter((v): v is number => v !== null));
-  let length: Units["length"] | null = null;
-  if (rel !== null) length = rel > 3 ? "ft" : rel < 2.5 ? "m" : null;
-  if (length === null && loc !== null) length = loc > 1.5 ? "ft" : loc < 1.2 ? "m" : null;
-  // Metric 설정이면 속도는 km/h(용어집 예시. m/s 아님)
-  return length === null ? { length: "ft", speed: "mph", guessed: true } : { length, speed: length === "ft" ? "mph" : "kmh", guessed: false };
+// TrackMan 계열 단위 판정(문서 2.7절, 14절). 길이(ft · m)와 속도(mph · km/h)를 칸 여러 개로 각각 봄
+// 길이 신호: 칸별 중앙값이 ft · m 범위가 안 겹치는 구간에 있을 때만 씀(우선순위 순)
+// - PlateLocHeight: ft 약 1.5~3.5 · m 약 0.45~1.07 → 1.5 초과 ft, 1.2 미만 m
+// - Extension: ft 약 4.5~7.5 · m 약 1.4~2.3 → 3.5 초과 ft, 2.6 미만 m
+// - RelHeight: ft 약 1.5(언더핸드)~7 · m 약 0.5~2.1 → 3 초과 ft, 1.2 미만 m. 1.2~3은 언더핸드 ft와 오버핸드 m이 겹쳐 안 씀
+const LENGTH_SIGNALS: [name: string, ftAbove: number, mBelow: number][] = [
+  ["PlateLocHeight", 1.5, 1.2],
+  ["Extension", 3.5, 2.6],
+  ["RelHeight", 3, 1.2],
+];
+// 속도 신호: RelSpeed 중앙값 110 초과면 km/h(mph로는 나오지 않는 값). 그 아래는 유소년 km/h와 성인 mph가 겹쳐 안 씀
+const KMH_ABOVE = 110;
+
+// 신호가 한쪽으로 모이면 확정(속도는 같은 설정 쌍: ft ↔ mph, m ↔ km/h). 엇갈리거나 없으면 guessed + 근거
+export function trackmanUnits(rows: DeviceRow[]): Units & { why: string } {
+  const med = (name: string) => median(rows.map((r) => num(r.get(name))).filter((v): v is number => v !== null));
+  const votes = LENGTH_SIGNALS.flatMap(([name, ftAbove, mBelow]): { name: string; unit: Units["length"] }[] => {
+    const v = med(name);
+    return v === null ? [] : v > ftAbove ? [{ name, unit: "ft" }] : v < mBelow ? [{ name, unit: "m" }] : [];
+  });
+  const speed = med("RelSpeed");
+  const kmh = speed !== null && speed > KMH_ABOVE;
+  const list = votes.map((v) => `${v.name} → ${v.unit}`).join(", ");
+  const lengths = new Set(votes.map((v) => v.unit));
+  if (lengths.size === 1) {
+    const length = votes[0].unit;
+    if (kmh && length === "ft") return { length, speed: "kmh", guessed: true, why: `높이 칸은 ft(${list})인데 구속 중앙값 ${speed}는 km/h로 보여요` };
+    return { length, speed: length === "ft" ? "mph" : "kmh", guessed: false, why: `${list}. 구속은 같은 설정의 단위` };
+  }
+  // 엇갈림: 우선순위가 가장 높은 칸을 따름
+  if (lengths.size === 2) return { length: votes[0].unit, speed: kmh || votes[0].unit === "m" ? "kmh" : "mph", guessed: true, why: `칸마다 판단이 엇갈려요(${list})` };
+  if (kmh) return { length: "m", speed: "kmh", guessed: true, why: `높이 칸으로 판단하지 못해 구속 중앙값 ${speed}(km/h로 보임)에 맞췄어요` };
+  return { length: "ft", speed: "mph", guessed: true, why: "높이 · 구속 값으로 판단하지 못해 ft · mph로 뒀어요" };
 }
 
 // 앞 30줄 중 알려진 칸 이름이 가장 많은 줄(3개 이상)을 헤더로
@@ -295,12 +328,15 @@ export function readDeviceFile(text: string): DeviceFile {
   const warnings: string[] = [];
   if (DEVICES[device].support === "experimental") warnings.push(EXPERIMENTAL_WARNING);
   let units: Units = { length: "ft", speed: "mph", guessed: false };
+  let unitWhy = "";
   let people: Person[];
   let headName: string | null = null;
 
   if (device === "trackman" || device === "yakkertech") {
-    units = trackmanUnits(rows);
-    if (units.guessed) warnings.push("길이 단위(ft · m)를 값으로 판단하지 못해 ft · mph로 읽었어요. 미리보기의 구속 · 높이가 맞는지 확인해 주세요.");
+    const u = trackmanUnits(rows);
+    units = { length: u.length, speed: u.speed, guessed: u.guessed };
+    unitWhy = u.why;
+    if (units.guessed) warnings.push(`길이(ft · m) · 속도(mph · km/h) 단위를 확실히 판단하지 못했어요(${u.why}). 단위 선택에서 맞는 단위를 골라 주세요.`);
     const map = new Map<string, Person>();
     const add = (role: MotionKind, name: string, id: string) => {
       if (!name && !id) return;
@@ -321,21 +357,60 @@ export function readDeviceFile(text: string): DeviceFile {
     const role: MotionKind = device === "blast" ? "swing" : "pitch";
     people = [{ key: `${role}:file`, role, name: headName, count: rows.length }];
   }
-  return { ok: true, device, rows, header: table[hi].map((h) => h.trim()), people, units, warnings, headName };
+  return { ok: true, device, rows, header: table[hi].map((h) => h.trim()), people, units, unitWhy, warnings, headName };
 }
 
 // ---------- 행 → 기록 ----------
 
+type OkFile = Extract<DeviceFile, { ok: true }>;
+
 export type ImportChoice = {
   person: string;
-  // 파일에 손잡이가 없을 때 쓸 값(Rapsodo · Blast)
+  // Rapsodo: 던지는 손(사용자 선택이 추론을 이김). 그 밖: 파일에 손 · 타석이 없을 때 쓸 값
   side: Side;
+  // 이 기기 설치 고유값(lib/devices/install.ts). 기록 id 이름 앞머리
+  install: string;
+  // 사용자가 고른 단위(TrackMan · Yakkertech). 없으면 파일 판정값
+  units?: Pick<Units, "length" | "speed">;
+  // 사용자가 고른 상황. 없으면 guessSetting 추정값
+  setting?: PitchContext["setting"];
+  // 날짜를 읽지 못한 행에 쓸 날짜(YYYY-MM-DD, 사용자 입력)
+  fallbackDate?: string | null;
 };
 
 export type ImportResult = {
   records: SessionRecord[];
   warnings: string[];
+  // 날짜를 읽지 못한 행 수. fallbackDate 없이 0보다 크면 화면이 저장을 막음
+  undated: number;
+  // 손 · 타석을 파일에서 못 읽어 choice.side를 쓴 행 수(Rapsodo 제외)
+  fallbackSide: number;
 };
+
+// 변환 요청 키. 화면이 늦게 끝난 이전 요청 결과를 버릴 때 씀
+export const choiceKey = (c: ImportChoice) =>
+  JSON.stringify([c.person, c.side, c.install, c.units?.length ?? "", c.units?.speed ?? "", c.setting === undefined ? "auto" : c.setting, c.fallbackDate ?? ""]);
+
+// 새 결과가 지금 원하는 요청(want)의 것일 때만 바꿈. 아니면 이전 결과 유지(선수 선택 경합 막기)
+export function keepLatest<T extends { key: string }>(prev: T | null, next: T, want: string): T | null {
+  return next.key === want ? next : prev;
+}
+
+// Rapsodo 던지는 손 추정: 릴리스 좌우 중앙값 + = 우투(추론, 문서 4.3절). 값 없음 · 0이면 null
+export function rapsodoSide(file: OkFile): Side | null {
+  if (file.device !== "rapsodo-pitching") return null;
+  const rel = median(file.rows.map((r) => num(r.get("Release Side"))).filter((v): v is number => v !== null));
+  return rel === null || rel === 0 ? null : rel > 0 ? "R" : "L";
+}
+
+// 상황(경기 · 연습) 추정 + 근거 한 줄(TrackMan · Yakkertech). 화면 선택칸의 기본값
+// 연습은 null(기계 · 라이브 구분 정보 없음)
+export function guessSetting(file: OkFile): { setting: PitchContext["setting"]; why: string } {
+  if (file.device !== "trackman" && file.device !== "yakkertech") return { setting: null, why: "" };
+  if (file.rows.some((r) => num(r.get("Inning")) !== null)) return { setting: "game", why: "Inning 칸에 값이 있어 경기로 추정했어요." };
+  if (file.rows.some((r) => /^\d{8}-/.test(r.get("GameID")))) return { setting: "game", why: "GameID가 경기 번호 형식(날짜-구장-번호)이라 경기로 추정했어요." };
+  return { setting: null, why: "Inning 칸에 값이 없어 연습으로 추정했어요." };
+}
 
 // 칸 범위 검사. 범위 밖이면 null로 바꾸고 칸별 개수를 셈
 function within(key: RangeKey, v: number | null, dropped: Map<RangeKey, number>): number | null {
@@ -377,38 +452,54 @@ type Draft = {
   batter: Side | null;
   pitchType: PitchType | null;
   swing: SwingResult;
-  setting: PitchContext["setting"];
-  label: string | null;
 };
 
 // 기록 수 상한(rep_index check 0~9999)
 const MAX_REPS = 10000;
 
-export async function toRecords(file: Extract<DeviceFile, { ok: true }>, choice: ImportChoice, now: Date = new Date()): Promise<ImportResult> {
+const HAND: Record<Side, string> = { R: "우투", L: "좌투" };
+
+export async function toRecords(file: OkFile, choice: ImportChoice, now: Date = new Date()): Promise<ImportResult> {
   const person = file.people.find((p) => p.key === choice.person);
-  if (!person) return { records: [], warnings: ["고른 선수가 파일에 없어요."] };
-  const { device, units } = file;
+  if (!person) return { records: [], warnings: ["고른 선수가 파일에 없어요."], undated: 0, fallbackSide: 0 };
+  const { device } = file;
+  const units = choice.units ?? file.units;
+  const setting = choice.setting !== undefined ? choice.setting : guessSetting(file).setting;
+  // 사용자 입력 날짜. 형식 · 실제 날짜 검사는 parseDateTime 재사용
+  const fallback = choice.fallbackDate ? parseDateTime(choice.fallbackDate) : null;
   const warnings: string[] = [];
   const drafts: Draft[] = [];
-  let noDate = 0;
+  let undated = 0;
+  let fallbackSide = 0;
 
   if (device === "trackman" || device === "yakkertech") {
     const len = units.length === "ft" ? FT_TO_M : 1;
     const spd = (v: number | null) => (v === null ? null : units.speed === "mph" ? v * MPH_TO_KMH : v);
+    let switchRows = 0;
+    let switchNoHand = 0;
     for (const r of file.rows) {
       const pid = person.role === "pitch" ? `${person.role}:${r.get("PitcherId") || r.get("Pitcher")}` : `${person.role}:${r.get("BatterId") || r.get("Batter")}`;
       if (pid !== person.key) continue;
-      const side = sideOf(person.role === "pitch" ? r.get("PitcherThrows") : r.get("BatterSide")) ?? choice.side;
+      const throws = sideOf(r.get("PitcherThrows"));
+      const batRaw = r.get("BatterSide");
+      let batter = sideOf(batRaw);
+      if (!batter && isSwitch(batRaw)) {
+        // 스위치 타자: 투수 손 반대 타석(우투 상대 좌타, 좌투 상대 우타). 투수 손도 없으면 타석 모름 → 존 칸 null
+        batter = throws === "R" ? "L" : throws === "L" ? "R" : null;
+        if (batter) switchRows++;
+        else switchNoHand++;
+      }
+      const own = person.role === "pitch" ? throws : batter;
+      if (!own) fallbackSide++;
       const loc = num(r.get("PlateLocSide"));
       const h = num(r.get("PlateLocHeight"));
       const date = r.get("Date");
-      const gameId = r.get("GameID");
       const uid = r.get(device === "trackman" ? "PitchUID" : "PitchUUID");
       drafts.push({
         // 고유 키 없으면 날짜 · 시각 · 순번 조합
         key: uid || `${date}|${r.get("Time")}|${r.get("PitchNo")}`,
         sort: num(r.get("PitchNo")) ?? r.line,
-        side,
+        side: own ?? choice.side,
         dt: parseDateTime(`${date} ${r.get("Time")}`),
         pitchSpeed: spd(num(r.get("RelSpeed"))),
         exitVelo: spd(num(r.get("ExitSpeed"))),
@@ -417,30 +508,30 @@ export async function toRecords(file: Extract<DeviceFile, { ok: true }>, choice:
         // + = 3루 쪽(포수 왼쪽) → 앱은 1루 쪽 +. 부호 뒤집기(문서 2.3절 검증)
         plateX: loc === null ? null : -loc * len,
         plateZ: h === null ? null : h * len,
-        batter: sideOf(r.get("BatterSide")),
+        batter,
         pitchType: trackmanPitchType(r.get("TaggedPitchType"), r.get("AutoPitchType")),
         swing: trackmanSwingResult(r.get("PitchCall")),
-        // 경기 파일: GameID가 날짜-구장-번호(TrackMan)이거나 이닝 값이 있음. 그 밖(연습 세션)은 모름
-        setting: /^\d{8}-/.test(gameId) || num(r.get("Inning")) !== null ? "game" : null,
-        label: person.name,
       });
     }
+    if (switchRows) warnings.push(`스위치 타자 ${switchRows}건은 투수 손 반대 타석으로 봤어요(우투 상대 좌타, 좌투 상대 우타).`);
+    if (switchNoHand) warnings.push(`투수 손이 없는 스위치 타자 ${switchNoHand}건은 타석을 알 수 없어 존 칸을 비웠어요.`);
   } else if (device === "rapsodo-pitching") {
-    const rel = median(file.rows.map((r) => num(r.get("Release Side"))).filter((v): v is number => v !== null));
-    // 릴리스 좌우 + = 우투수(추론, 문서 4.3절). 값이 없으면 사용자가 고른 손
-    const side: Side = rel === null || rel === 0 ? choice.side : rel > 0 ? "R" : "L";
-    if (rel === null) warnings.push("파일에 릴리스 위치가 없어 던지는 손은 고른 값으로 저장해요.");
+    // 던지는 손 = 사용자가 고른 손. 화면 기본값은 rapsodoSide 추정값, 다르면 경고만
+    const inferred = rapsodoSide(file);
+    if (inferred === null) warnings.push("파일에 릴리스 위치가 없어 던지는 손은 고른 값으로 저장해요.");
+    else if (inferred !== choice.side) warnings.push(`고른 던지는 손(${HAND[choice.side]})이 릴리스 위치로 추정한 손(${HAND[inferred]})과 달라요. 고른 손으로 저장해요.`);
     for (const r of file.rows) {
       const zs = num(r.get("Strike Zone Side"));
       const zh = num(r.get("Strike Zone Height"));
       const no = num(r.get("No"));
+      const v = num(r.get("Velocity"));
       drafts.push({
         key: r.get("Unique ID") || `${r.get("Date")}|${r.get("No")}`,
         // No는 최신 투구가 1번(역순). 시각이 없을 때만 씀
         sort: no === null ? r.line : -no,
-        side,
+        side: choice.side,
         dt: parseDateTime(r.get("Date")),
-        pitchSpeed: num(r.get("Velocity")) === null ? null : num(r.get("Velocity"))! * MPH_TO_KMH,
+        pitchSpeed: v === null ? null : v * MPH_TO_KMH,
         exitVelo: null,
         batSpeed: null,
         launch: null,
@@ -451,20 +542,18 @@ export async function toRecords(file: Extract<DeviceFile, { ok: true }>, choice:
         batter: null,
         pitchType: rapsodoPitchType(r.get("Pitch Type")),
         swing: null,
-        setting: null,
-        label: file.headName,
       });
     }
   } else {
     const batHeader = rawHeader(file, "Bat Speed");
     const evHeader = rawHeader(file, "Exit Velocity");
-    let missingSide = 0;
     for (const r of file.rows) {
       const side = sideOf(r.get("Handedness"));
-      if (!side) missingSide++;
+      if (!side) fallbackSide++;
       drafts.push({
-        // 고유 키 없음 → 날짜 · 시각 + 파일 안 줄 번호
-        key: `${r.get("Date")}|${r.line}`,
+        // 고유 키 없음 → 날짜 · 시각 + 스윙 값 지문(줄 번호 제외: 새 스윙이 앞에 붙은 파일도 같은 키)
+        // 한계: 같은 시각 · 같은 값 스윙 두 개는 한 건으로 합쳐짐(겹침 경고)
+        key: ["Date", "Bat Speed", "Attack Angle", "Plane Score", "Rotational Acceleration", "Time to Contact"].map((n) => r.get(n)).join("|"),
         sort: r.line,
         side: side ?? choice.side,
         dt: parseDateTime(r.get("Date")),
@@ -477,12 +566,10 @@ export async function toRecords(file: Extract<DeviceFile, { ok: true }>, choice:
         batter: null,
         pitchType: null,
         swing: null,
-        setting: null,
-        label: null,
       });
     }
-    if (missingSide) warnings.push(`타석 정보가 없는 ${missingSide}건은 고른 손으로 저장해요.`);
   }
+  if (fallbackSide) warnings.push(`손 · 타석 정보가 없는 ${fallbackSide}건은 고른 손으로 저장해요.`);
 
   // 순서: 시각이 모두 있으면 시각 순, 아니면 파일 순번
   const allTimed = drafts.every((d) => d.dt);
@@ -494,29 +581,34 @@ export async function toRecords(file: Extract<DeviceFile, { ok: true }>, choice:
 
   const motion = person.role;
   const dropped = new Map<RangeKey, number>();
-  // 묶음 id도 결정적(같은 파일 = 같은 묶음)
-  const captureId = await uuidV5(`${device}:${motion}:capture:${person.key}:${drafts[0]?.key ?? ""}`);
+  // 이름 앞머리 = 이 기기 설치 고유값(다른 기기 · 다른 익명 계정과 기본 키가 겹치지 않게)
+  const ns = `${choice.install}:${device}:${motion}`;
+  // 묶음 id도 결정적(같은 기기 · 같은 파일 = 같은 묶음)
+  const captureId = await uuidV5(`${ns}:capture:${person.key}:${drafts[0]?.key ?? ""}`);
   const ids = new Set<string>();
   const records: SessionRecord[] = [];
-  for (const [i, d] of drafts.entries()) {
-    // 같은 동작을 투수 · 타자로 각각 가져와도 서로 덮지 않게 동작 종류를 이름에 넣음
-    const id = await uuidV5(`${device}:${motion}:${d.key}`);
+  for (const d of drafts) {
+    // 동작 종류가 이름에 있어 같은 공을 투수 · 타자로 각각 가져와도 서로 덮지 않음
+    const id = await uuidV5(`${ns}:${d.key}`);
     // 같은 키가 파일 안에 두 번이면 뒤 행은 건너뜀(같은 id 덮어쓰기 막기)
     if (ids.has(id)) continue;
     ids.add(id);
-    if (!d.dt) noDate++;
+    if (!d.dt) undated++;
+    const dt = d.dt ?? fallback;
     const plateX = within("plateX", d.plateX, dropped);
     const plateZ = within("plateZ", d.plateZ, dropped);
     records.push({
       id,
-      // 측정 시각(파일의 현지 시각을 이 기기 시간대로 읽음). 없으면 가져온 시각
-      createdAt: d.dt ? localIso(d.dt.ms) : now.toISOString(),
-      recordedOn: d.dt?.date ?? localDate(now),
-      label: d.label ? d.label.slice(0, 40) : null,
+      // 측정 시각(파일의 현지 시각을 이 기기 시간대로 읽음). 날짜를 못 읽고 입력도 없으면 임시로 가져온 시각(화면이 저장을 막음)
+      createdAt: dt ? localIso(dt.ms) : now.toISOString(),
+      recordedOn: dt?.date ?? localDate(now),
+      // 파일 속 선수 이름은 넣지 않음(label은 클라우드로 감)
+      label: null,
       source: "device",
       device,
+      externalId: d.key,
       captureId,
-      repIndex: i,
+      repIndex: records.length,
       motion,
       side: d.side,
       swingKind: motion === "swing" && device !== "blast" ? "ball" : null,
@@ -535,7 +627,7 @@ export async function toRecords(file: Extract<DeviceFile, { ok: true }>, choice:
       plateZ,
       outcomeSource: DEVICES[device].outcomeSource,
       context: {
-        setting: d.setting,
+        setting,
         // 존 칸은 범위 검사 전 값으로(범위 밖도 존 밖이라는 사실은 맞음)
         zone: zoneOf(d.plateX, d.plateZ, d.batter),
         pitchType: d.pitchType,
@@ -548,13 +640,14 @@ export async function toRecords(file: Extract<DeviceFile, { ok: true }>, choice:
     });
   }
   if (records.length < drafts.length) warnings.push(`같은 고유 번호가 겹친 ${drafts.length - records.length}건은 한 번만 가져와요.`);
-  if (noDate) warnings.push(`날짜를 읽지 못한 ${noDate}건은 오늘 날짜로 저장해요.`);
+  if (undated)
+    warnings.push(fallback ? `날짜를 읽지 못한 ${undated}건은 입력한 날짜(${fallback.date})로 저장해요.` : `날짜를 읽지 못한 ${undated}건이 있어요. 저장하려면 날짜를 넣어 주세요.`);
   for (const [k, n] of dropped) warnings.push(`${RANGE_LABEL[k]} ${n}건은 앱이 받는 범위 밖이라 비웠어요.`);
-  return { records, warnings };
+  return { records, warnings, undated, fallbackSide };
 }
 
 // 단위가 붙은 원래 헤더 글자("Bat Speed (mph)")
-const rawHeader = (file: Extract<DeviceFile, { ok: true }>, name: string) => file.header.find((h) => norm(h) === norm(name)) ?? "";
+const rawHeader = (file: OkFile, name: string) => file.header.find((h) => norm(h) === norm(name)) ?? "";
 
 const localIso = (ms: number) => {
   const t = new Date(ms);

@@ -107,6 +107,8 @@ export type SessionRecord = {
   launchAngleDeg?: number | null;
   // 장비 이름. 기기 전용(클라우드로 안 보냄)
   device?: DeviceId;
+  // 장비 고유 키 원문(PitchUID 등, 없으면 날짜 · 시각 조합). 기기 전용. 0004 적용 때 (owner, device, external_id) 대조용
+  externalId?: string;
   context?: PitchContext;
   note: string | null;
   cloud: "saved" | "local"; // 클라우드에 올라갔는지
