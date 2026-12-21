@@ -66,7 +66,7 @@ export default function MyTrends() {
       {!current || !verdict ? (
         <EmptyState
           title={`아직 ${motion === "swing" ? "타격" : "투구"} 추세를 그릴 기록이 없어요`}
-          detail="영상 진단 결과를 저장하거나, 빠른 기록 · 장비 기록 가져오기로 기록을 남기면 날짜별로 쌓여요."
+          detail="영상 진단 결과를 저장하거나 빠른 기록을 남기면 날짜별로 쌓여요."
           action={
             <ButtonLink href="/report" size="sm">
               빠른 기록 남기기 →
