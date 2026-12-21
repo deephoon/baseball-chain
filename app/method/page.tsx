@@ -1,0 +1,888 @@
+// 데이터 · 계산 기술 상세(/method): 전체 아키텍처 · 계층 · 동작 파일 구성 · 근거 라벨 · 화면별 데이터 · 계산 규칙 · 사용자 기록 · 정합성 점검 · 용어
+// 시행 수 · 퍼널 · 리그 통과율 · 샘플 파일 열 구성 · 이벤트 시각은 저장소 데이터에서 직접 계산
+
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
+import TechArchDiagram from "@/components/guide/TechArchDiagram";
+import { TermTip } from "@/components/overlays";
+import { Badge, ButtonLink, Container, EvidenceBadge, TableRegion, cx } from "@/components/ui";
+import { chainFunnel, levelLabel } from "@/lib/obp";
+import { OBP } from "@/lib/obp-data";
+import { patternsSummary, pct } from "@/lib/patterns";
+import { EVENT_LABELS } from "@/lib/trial";
+import pitchSample from "@/public/samples/pitch/pitch-1031_2.json";
+import swingSample from "@/public/samples/swing/swing-103_1.json";
+
+export const metadata: Metadata = {
+  title: "데이터 · 계산 방법 · Baseball Chain",
+  description: "OpenBiomechanics 원천 데이터가 전처리와 기준표를 거쳐 각 화면에 쓰이는 구조와 계산 규칙을 설명해요.",
+};
+
+const HERO_BG: CSSProperties = {
+  background: "linear-gradient(145deg, rgba(215,25,47,0.12) 0%, rgba(14,14,20,0.96) 46%, rgba(14,14,20,0.99) 100%)",
+};
+
+const fmtCount = (n: number) => n.toLocaleString("ko-KR");
+
+const TOC: { id: string; label: string }[] = [
+  { id: "arch", label: "전체 구조" },
+  { id: "layers", label: "데이터 계층" },
+  { id: "file", label: "동작 파일" },
+  { id: "evidence", label: "근거 라벨" },
+  { id: "screens", label: "화면별 데이터" },
+  { id: "rules", label: "계산 규칙" },
+  { id: "user", label: "사용자 기록" },
+  { id: "check", label: "정합성 점검" },
+  { id: "gloss", label: "용어 사전" },
+];
+
+// 샘플 헤더 열 이름을 7개 묶음으로 분류
+type ColGroup = { label: string; color: string };
+const COL_GROUPS: ColGroup[] = [
+  { label: "시간", color: "#8d8da2" },
+  { label: "관절 좌표 (실측)", color: "#38bdf8" },
+  { label: "분절 운동 에너지 (추정)", color: "#f59e0b" },
+  { label: "지면 반력 (실측)", color: "#0ea5e9" },
+  { label: "관절 에너지 흐름 (계산)", color: "#14b8a6" },
+  { label: "관절 각도 · 각속도 · 배트 각도 (계산)", color: "#2dd4bf" },
+  { label: "C3D 마커 (실측)", color: "#d7192f" },
+];
+
+function countColumnGroups(columns: readonly string[]): number[] {
+  const counts = [0, 0, 0, 0, 0, 0, 0];
+  for (const c of columns) {
+    if (c === "t_ms") counts[0] += 1;
+    else if (c.startsWith("mk_")) counts[6] += 1;
+    else if (c.startsWith("ke_")) counts[2] += 1;
+    else if (c.endsWith("_bw")) counts[3] += 1;
+    else if (c.includes("_energy_") || c.endsWith("_seg_pwr")) counts[4] += 1;
+    else if (c.includes("_angle_") || c.includes("_velo_") || c.includes("_angular_velocity_") || c.startsWith("bat_")) counts[5] += 1;
+    else counts[1] += 1;
+  }
+  return counts;
+}
+
+type CellKind = "srv" | "brw" | "both" | "none";
+
+const MATRIX_COLS = ["동작 파일 (Storage)", "목록 (Postgres)", "chain-ref", "bat-ref", "코칭 자료", "3D · 영상 모델", "내 기록"];
+const MATRIX_ROWS: { screen: string; cells: CellKind[] }[] = [
+  { screen: "개요 /", cells: ["none", "none", "srv", "srv", "none", "none", "none"] },
+  { screen: "동작 탐색 /explore", cells: ["none", "srv", "srv", "srv", "none", "none", "none"] },
+  { screen: "동작 비교 · 3D /trial/[id]", cells: ["brw", "srv", "srv", "srv", "brw", "brw", "none"] },
+  { screen: "연쇄 패턴 /patterns", cells: ["none", "none", "srv", "srv", "none", "none", "none"] },
+  { screen: "영상 진단 /analyze", cells: ["none", "none", "both", "none", "brw", "brw", "brw"] },
+  { screen: "빠른 기록 /report", cells: ["none", "none", "none", "none", "none", "none", "brw"] },
+];
+
+const SCREEN_CARDS: { title: string; route: string; rows: [string, string][] }[] = [
+  {
+    title: "개요",
+    route: "/",
+    rows: [
+      ["읽는 데이터", "chain-ref + bat-ref (서버 번들)"],
+      ["계산", "투구 · 타격 퍼널, 대표 투구 pitch-1031_2 비교군과 착지 시 앞무릎 각도, 순서 역전 예시"],
+      ["표시", "전체 기록 수 · 기준일, 상황별 사용 방법, 숫자 읽는 법, 화면 안내, 데이터 연결도"],
+    ],
+  },
+  {
+    title: "동작 탐색",
+    route: "/explore",
+    rows: [
+      ["읽는 데이터", "기준표 줄 + Postgres 목록(선수 번호 · 리그)"],
+      ["계산", "리그 · 투타 · 속도 구간 · 순서 역전 필터, 선수별 대표 1건, 정렬(상태는 모두 URL 쿼리 유지)"],
+      ["표시", "요약 카드 4개, 12줄 표, 2건 선택 시 /trial/A?vs=B&cmp=h2h 1:1 맞비교 이동"],
+    ],
+  },
+  {
+    title: "동작 비교 · 3D",
+    route: "/trial/[id]",
+    rows: [
+      ["서버", "비교군 요약 · 핵심 지표 7개 통계 · 1:1 후보 · 배트 지표 리그 분포"],
+      ["브라우저", "동작 파일(.bin)로 3D 구동, 체인 재계산, 4개 모드(동작 · 힘 전달 · 운동 에너지 · 지면 반력)"],
+      ["옆 패널", "강점 · 약점, 회전 속도 파형, 에너지 흐름(투구) · 타구 과정(타격), 구간 곡선, 주요 지표"],
+      ["아래 패널", "전체 성적표, 낮은 항목 · 코스, 재현성, 비슷한 선수, 근거와 한계"],
+    ],
+  },
+  {
+    title: "연쇄 패턴 분석",
+    route: "/patterns",
+    rows: [
+      ["읽는 데이터", "기준표 전체 (서버에서 한 번 집계)"],
+      ["계산", "단계별 퍼널, 리그 4 × 속도 구간 5 열지도(정상 연쇄 비율 · 골반 → 몸통 간격 · 최대 분리각 · 어택 앵글). 5건 미만 칸 숨김"],
+      ["표시", "칸 선택 시 같은 조건의 탐색 목록으로 이동, CSV 내려받기(엑셀 수식 주입 방어)"],
+    ],
+  },
+  {
+    title: "영상 진단 (개발 중)",
+    route: "/analyze",
+    rows: [
+      ["입력", "스마트폰 측면 영상 1개 (브라우저 안에서만 처리, 외부 전송 없음)"],
+      ["계산", "MediaPipe Pose Lite(기본) · Full로 관절 추정 → lib/chain.ts. 선택 시 MotionBERT로 3D 보정 비교표 계산"],
+      ["비교", "chain-ref.json 분포와 백분위, 비슷한 측정 선수 3명. 판정은 검증된 시간(앞발 착지 → 손 최고 속도, 타격만 앞발 착지 → 골반 45° 회전)만 사용"],
+      ["저장", "추정 지표와 입력한 결과값을 IndexedDB → video_sessions에 저장"],
+    ],
+  },
+  {
+    title: "빠른 기록 · 약점 지도",
+    route: "/report",
+    rows: [
+      ["입력", "공마다 칸 → 결과(타자 스윙), 노린 칸 → 들어간 칸(투수 제구)"],
+      ["계산", "내 기록만으로 칸별 헛스윙률을 내 평균 쪽으로 당겨 추정(κ = 20). 다른 선수와 비교하지 않음"],
+      ["표시", "내 약점 · 강점 지도(코스 50 · 구종 100스윙, 헛스윙 · 맞힌 스윙 각 5개 이상)와 투수 제구 지도(칸당 10구 이상 색 표시)"],
+    ],
+  },
+];
+
+const GLOSSARY_ITEMS: { term: string; desc: string }[] = [
+  { term: "시행 (trial)", desc: "투구 1구 또는 스윙 1번의 측정 기록이에요. ID는 pitch-{세션} · swing-{세션} 형식이에요." },
+  { term: "OBP", desc: "OpenBiomechanics Project. Driveline이 공개한 투구 · 타격 모션캡처와 힘판 데이터예요. 비상업 용도만 허용해요(CC BY-NC-SA 4.0)." },
+  { term: "POI", desc: "Point of Interest. OBP가 시행마다 미리 뽑아 둔 공식 요약 지표(구속, 최대 분리각, 배트 속도 등)예요." },
+  { term: "운동 사슬", desc: "골반 → 몸통 → 팔 → 손 순서로 회전 속도가 차례로 최고점에 닿는 패턴이에요. 힘이 몸 중심에서 끝으로 이어지는 순서를 봐요." },
+  { term: "지면 반력 (GRF)", desc: "발이 땅을 밀고 버틸 때 땅이 몸을 되미는 힘이에요. 바닥 힘판으로 실측하고 체중 배수(BW)로 표기해요." },
+  { term: "C3D", desc: "모션캡처 원시 마커 좌표 파일 형식이에요. 머리 · 손 · 발 방향 표현과 힘판 축 검증에 써요." },
+  { term: "RLS", desc: "Row Level Security. Postgres가 행 단위로 읽기 · 쓰기 권한을 검사하는 규칙이에요." },
+  { term: "BH-FDR", desc: "지표를 여러 개 함께 검사할 때 우연히 통과하는 항목을 걸러 내는 다중 비교 보정 방법이에요." },
+  { term: "MDC95", desc: "같은 선수의 같은 날 반복 측정 흔들림(SEM)의 약 2.8배(1.96 × √2 × SEM)예요. 이보다 작은 차이는 반복 오차와 가려내기 어려워요." },
+];
+
+export default function MethodPage() {
+  const pitchCount = OBP.pitch.length;
+  const swingCount = OBP.swing.length;
+  const total = pitchCount + swingCount;
+  const pitchFunnel = chainFunnel(OBP.pitch);
+  const swingFunnel = chainFunnel(OBP.swing);
+  const swingLevels = patternsSummary(OBP).swing.levels;
+  const hsLevel = swingLevels.find((l) => l.level === "high_school");
+  const milbLevel = swingLevels.find((l) => l.level === "milb");
+
+  const pitchColCounts = countColumnGroups(pitchSample.columns);
+  const swingColCounts = countColumnGroups(swingSample.columns);
+  const pitchEvents = Object.entries(pitchSample.events_ms)
+    .map(([k, ms]) => ({ label: EVENT_LABELS[k] ?? k, ms }))
+    .sort((a, b) => a.ms - b.ms);
+  const swingEvents = Object.entries(swingSample.events_ms)
+    .map(([k, ms]) => ({ label: EVENT_LABELS[k] ?? k, ms }))
+    .sort((a, b) => a.ms - b.ms);
+
+  const checks: { status: "ok" | "diff" | "warn"; badge: string; title: string; body: string }[] = [
+    {
+      status: "ok",
+      badge: "맞음",
+      title: "기준표 행 수",
+      body: `chain-ref 투구 ${fmtCount(pitchCount)}건 · 타격 ${fmtCount(swingCount)}건 = 총 ${fmtCount(total)}건이에요. 개요 화면과 같은 기준표에서 계산해요.`,
+    },
+    {
+      status: "ok",
+      badge: "맞음",
+      title: "동작 파일 열 구성",
+      body: `내장 샘플 헤더 열 수는 투구 ${pitchSample.columns.length}열 · 타격 ${swingSample.columns.length}열이에요.`,
+    },
+    {
+      status: "ok",
+      badge: "맞음",
+      title: "지면 반력 부호 보정",
+      body: `샘플 헤더(pitch: ${String(pitchSample.force_signs_fixed)}, swing: ${String(swingSample.force_signs_fixed)})에 보정 완료 표시가 있어 뷰어가 두 번 뒤집지 않아요.`,
+    },
+    {
+      status: "diff",
+      badge: "어긋남",
+      title: "README 근거 라벨 안내",
+      body: "README에는 Storage 헤더에 관절 각도 · 각속도의 예전 라벨(실측)이 남아 있다고 적혀 있지만, 현재 샘플과 운영 헤더는 ‘계산’으로 정리돼 있어요.",
+    },
+    {
+      status: "diff",
+      badge: "어긋남",
+      title: "미사용 DB 테이블 5개",
+      body: "초기 스키마의 metric_defs · trial_metrics · athlete_metric_stats · notes · share_links와 get_shared_notes 함수는 현재 앱 코드에서 읽지 않아요. 지표는 정적 JSON 기준표가 대신해요.",
+    },
+    {
+      status: "diff",
+      badge: "어긋남",
+      title: "미사용 원본 · 입력 파일",
+      body: "투구 forces_moments.csv는 내려받지만 전처리 스크립트가 읽지 않아요. public/models/human.glb는 player.glb 제작 입력으로만 남고 웹 화면에서는 불러오지 않아요.",
+    },
+    {
+      status: "warn",
+      badge: "주의",
+      title: "코칭 자료 제외 시행 43건",
+      body: "장면 순서 검사에서 빠진 투구 9건 · 타격 34건은 3D 재생은 열리지만 코칭 비교 자료가 비어 있어요(화면에서 기준값 안내 표시).",
+    },
+    {
+      status: "warn",
+      badge: "주의",
+      title: "전처리 수동 연계",
+      body: "동작 파일을 새로 만들면 upload.py → chain-ref.ts → coach/export.py를 차례대로 다시 실행해야 기준표와 코칭 자료가 일치해요.",
+    },
+  ];
+
+  return (
+    <main>
+      <Container className="flex flex-col gap-10 pb-20 pt-7 max-tablet:gap-8">
+        {/* 머리 히어로 */}
+        <section className="card relative overflow-hidden p-7 max-tablet:p-5" style={HERO_BG} aria-labelledby="method-title">
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Link href="/" className="link inline-flex min-h-9 items-center text-sup font-semibold">
+                ← 서비스 안내로 돌아가기
+              </Link>
+              <span className="text-sup text-ink-3">기준일 {OBP.built}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="brand">데이터 · 계산 기술 문서</Badge>
+              <Badge tone="measured">OBP 실측 {fmtCount(total)}건</Badge>
+            </div>
+            <h1 id="method-title" className="text-d1 text-balance text-ink">
+              데이터 구조와 계산 방법
+            </h1>
+            <p className="max-w-[72ch] text-[15px] leading-[1.65] text-ink-2">
+              공개 모션캡처 데이터(OpenBiomechanics) {fmtCount(total)}건을 로컬에서 한 번 전처리해 Supabase와 앱 저장소에 보관해요.
+              배포 환경에는 Python 서버가 없어요. Next.js 서버는 작은 기준표로 요약을 만들고, 브라우저는 필요한 동작 파일만 받아 3D와 코칭을 그려요.
+            </p>
+            <div className="grid grid-cols-5 gap-2.5 max-desktop:grid-cols-3 max-tablet:grid-cols-2">
+              <KpiBox label="측정 시행" value={fmtCount(total)} sub={`투구 ${fmtCount(pitchCount)} · 타격 ${fmtCount(swingCount)}`} badge={<EvidenceBadge kind="실측" />} />
+              <KpiBox label="측정 선수" value="198" sub="투구 100 · 타격 98" badge={<EvidenceBadge kind="실측" />} />
+              <KpiBox label="동작 파일" value={fmtCount(total * 2)} sub="Storage .bin + .json" badge={<EvidenceBadge kind="계산" />} />
+              <KpiBox label="기준 JSON" value="4" sub="chain · bat · coach 2" badge={<EvidenceBadge kind="계산" />} />
+              <KpiBox label="제공 화면" value="6" sub="개요 · 탐색 · 3D · 패턴 · 영상 · 기록" badge={<Badge>구성</Badge>} className="max-tablet:col-span-2" />
+            </div>
+          </div>
+        </section>
+
+        {/* 문서 내 목차 */}
+        <nav
+          aria-label="기술 문서 목차"
+          className="-mt-4 rounded-card border border-line bg-glass px-2.5 py-2 backdrop-blur-md desktop:sticky desktop:top-[59px] desktop:z-30"
+        >
+          <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {TOC.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="inline-flex h-8 shrink-0 items-center rounded-el px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-2 transition-colors duration-150 ease-out hover:bg-raised hover:text-ink"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </nav>
+
+        {/* 1. 전체 구조 */}
+        <section id="arch" className="flex scroll-mt-28 flex-col gap-4" aria-labelledby="arch-title">
+          <SectionTitle
+            id="arch-title"
+            title="전체 구조"
+            sub="왼쪽에서 오른쪽으로 데이터가 흘러요. 화면 버튼을 누르면 해당 화면이 실제로 읽는 경로만 강조돼요. 노란 테두리는 사용자 기록이에요."
+          />
+          <TechArchDiagram total={total} />
+        </section>
+
+        {/* 2. 데이터 계층 */}
+        <section id="layers" className="flex scroll-mt-28 flex-col gap-3" aria-labelledby="layers-title">
+          <SectionTitle
+            id="layers-title"
+            title="데이터 계층"
+            sub="같은 원천 데이터가 용량과 역할에 따라 네 계층으로 나뉘어요. 대용량 파일은 브라우저가 한 건씩 받고, 요약표는 서버가 바로 숫자로 바꿔요."
+          />
+          <div className="card overflow-hidden">
+            <TableRegion label="데이터 네 계층 비교표">
+              <table className="tbl tbl-responsive">
+                <caption className="sr-only">데이터 계층별 내용, 위치, 크기, 생성 주체, 사용 주체</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">계층</th>
+                    <th scope="col">내용</th>
+                    <th scope="col">보관 위치</th>
+                    <th scope="col">규모</th>
+                    <th scope="col">생성</th>
+                    <th scope="col">읽기</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ["1 원천", "OBP 전체 신호 CSV, C3D, POI, metadata, HitTrax", "로컬 data/raw/ (git 제외)", "압축 약 300 MB + C3D 617 MB", "download.sh", "전처리 스크립트"],
+                    ["2 동작 파일", "시행 1건 = 헤더 JSON + Float32 표 1개", "Supabase Storage trials 버킷, 내장 샘플 2건", `${fmtCount(total)}건 약 221 MB (건당 0.3~0.5 MB)`, "build.py → upload.py", "브라우저(3D), chain-ref.ts"],
+                    ["3 기준표 · 코칭", "시행별 요약 지표와 코칭 선별 결과", "git public/data/", "chain-ref 318 KB, bat-ref 86 KB, coach 3.1 MB", "chain-ref.ts, poi_ref.py, coach/export.py", "서버(기준표), 브라우저(코칭 · 영상 기준)"],
+                    ["4 사용자 기록", "영상 추정 지표, 빠른 기록(9분할 존)", "IndexedDB → Postgres video_sessions", "1행 = 동작 1번, 지표 8 KB 미만", "사용자(영상 진단 · 빠른 기록)", "본인 브라우저 전용"],
+                  ].map(([tier, what, where, size, maker, reader]) => (
+                    <tr key={tier}>
+                      <td data-label="계층" className="h-auto! py-3! font-semibold text-ink">{tier}</td>
+                      <td data-label="내용" className="h-auto! py-3! whitespace-normal! text-ink-2">{what}</td>
+                      <td data-label="보관 위치" className="h-auto! py-3! whitespace-normal! font-mono text-[12px] text-ink-2">{where}</td>
+                      <td data-label="규모" className="h-auto! py-3! whitespace-normal! text-ink-2">{size}</td>
+                      <td data-label="생성" className="h-auto! py-3! whitespace-normal! font-mono text-[12px] text-ink-3">{maker}</td>
+                      <td data-label="읽기" className="h-auto! py-3! whitespace-normal! text-ink-2">{reader}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableRegion>
+          </div>
+          <p className="text-sup leading-relaxed text-ink-3">
+            목록 테이블(Postgres <code className="font-mono">athletes</code> · <code className="font-mono">trials</code>)은 업로드 때 함께 생성되며, 앱은 선수 번호와 리그만 읽어요(<code className="font-mono">lib/catalog.ts</code>). 목록 조회가 실패해도 기준표만으로 탐색 표를 그리고 3D는 내장 샘플 2건으로 열려요.
+          </p>
+        </section>
+
+        {/* 3. 동작 파일 구성 */}
+        <section id="file" className="flex scroll-mt-28 flex-col gap-4" aria-labelledby="file-title">
+          <SectionTitle
+            id="file-title"
+            title="동작 파일 구성"
+            sub="동작 파일은 행이 프레임(초당 360회), 열이 측정 · 계산 값인 Float32 숫자 표예요. 헤더 JSON에 열 이름, 이벤트 시각, 단위, 근거 라벨이 담겨요."
+          />
+
+          <div className="card card-p flex flex-col gap-4">
+            <div className="flex flex-col gap-3">
+              <ColumnStack name={`투구 샘플 ${pitchSample.id}`} counts={pitchColCounts} />
+              <ColumnStack name={`타격 샘플 ${swingSample.id}`} counts={swingColCounts} />
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sup text-ink-2">
+              {COL_GROUPS.map((g) => (
+                <span key={g.label} className="inline-flex items-center gap-1.5">
+                  <span className="inline-block size-2.5 rounded-[3px]" style={{ background: g.color }} aria-hidden="true" />
+                  {g.label}
+                </span>
+              ))}
+              <span className="text-ink-3">타격 원본에는 관절 에너지 흐름 열이 없어요.</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 max-desktop:grid-cols-1">
+            <article className="card card-p flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-h3 text-ink">시간축 기준</h3>
+                <EvidenceBadge kind="실측" />
+              </div>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">
+                파일 시간 <code className="font-mono">t_ms</code>는 투구 릴리스, 타격 임팩트가 0 ms예요. 투구는 −1,500~+300 ms, 타격은 −1,200~+300 ms 구간을 잘라 둬요.
+              </p>
+              <EventTimeline title={`투구 샘플 ${pitchSample.id} (${pitchSample.frames}프레임)`} events={pitchEvents} />
+              <EventTimeline title={`타격 샘플 ${swingSample.id} (${swingSample.frames}프레임)`} events={swingEvents} />
+              <p className="text-sup leading-relaxed text-ink-3">
+                주의: 기준표(<code className="font-mono">chain-ref.json</code>)는 <strong className="text-ink-2">손 속도 최고점 = 0 ms</strong> 기준이에요. 동작 비교 화면에서 두 시각을 함께 쓸 때는 해당 기록의 손 최고 속도 시각만큼 옮겨 맞춰요(<code className="font-mono">lib/compare.ts</code>).
+              </p>
+            </article>
+
+            <article className="card card-p flex flex-col gap-3">
+              <h3 className="text-h3 text-ink">좌표와 단위</h3>
+              <ul className="flex list-disc flex-col gap-2 pl-4 text-[13.5px] leading-relaxed text-ink-2">
+                <li>
+                  원본 좌표는 z가 위쪽(m)이고, 3D 화면(three.js)은 y가 위쪽이라 <code className="font-mono">(x, y, z) → (x, z, −y)</code>로 변환해 읽어요(<code className="font-mono">lib/trial.ts</code>).
+                </li>
+                <li>
+                  <TermTip term="grf">지면 반력</TermTip>은 체중 배수(BW) 단위예요. 원본 CSV 일부 축 부호가 C3D 힘판과 달라 <code className="font-mono">build.py</code>에서 보정하고 <code className="font-mono">force_signs_fixed: true</code>를 기록해요.
+                </li>
+                <li>
+                  분절 운동 에너지 <code className="font-mono">ke_*</code>(J)는 de Leva 질량비와 관절 중점 속도로 구한 병진 에너지 근사치예요.
+                </li>
+                <li>에너지 흐름 열은 원본 문서에 단위 표기가 없어 헤더에 ‘W (원본 문서 미기재, 확인 필요)’로 남겨요.</li>
+                <li>
+                  앞발 최대 수직력이 0.5 BW 미만이면 힘판 밖에 착지한 시행으로 보고 힘 값을 비워요(<code className="font-mono">quality_status = partial</code>).
+                </li>
+                <li>
+                  타격 원본 열 <code className="font-mono">lhjc</code> · <code className="font-mono">rhjc</code>는 엉덩이가 아니라 손이에요. 엉덩이는 <code className="font-mono">left_hip</code> · <code className="font-mono">right_hip</code>이에요.
+                </li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        {/* 4. 근거 라벨 */}
+        <section id="evidence" className="flex scroll-mt-28 flex-col gap-4" aria-labelledby="evidence-title">
+          <SectionTitle id="evidence-title" title="근거 라벨" sub="파일 헤더, 기준표, 화면 배지가 모두 같은 세 가지 근거 기준을 써요." />
+          <div className="grid grid-cols-3 gap-4 max-tablet:grid-cols-1">
+            <article className="card card-p flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-h3 text-ink">실측</h3>
+                <EvidenceBadge kind="실측" />
+              </div>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">장비가 직접 잰 값이에요. 관절 좌표(모션캡처), 지면 반력(힘판), 구속, 타구 속도, Blast 배트 센서 속도가 여기 들어요.</p>
+            </article>
+            <article className="card card-p flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-h3 text-ink">계산</h3>
+                <EvidenceBadge kind="계산" />
+              </div>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">실측 좌표에서 수식으로 구한 값이에요. 관절 각도 · 각속도, 배트 각도, 어택 앵글, 회전 순서 · 간격, 분리각, 에너지 흐름, 코칭 지표 대부분이에요.</p>
+            </article>
+            <article className="card card-p flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-h3 text-ink">추정</h3>
+                <EvidenceBadge kind="추정" />
+              </div>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">근사나 AI 모델로 추론한 값이에요. 분절 운동 에너지, 타격 관절 열, 스마트폰 영상 진단 결과 전부, MotionBERT 3D 보정 값이 여기 들어요.</p>
+            </article>
+          </div>
+        </section>
+
+        {/* 5. 화면별 데이터 */}
+        <section id="screens" className="flex scroll-mt-28 flex-col gap-4" aria-labelledby="screens-title">
+          <SectionTitle
+            id="screens-title"
+            title="화면별 데이터"
+            sub="어느 화면이 어느 데이터를 서버와 브라우저 중 어디서 읽는지 한눈에 정리했어요."
+          />
+          <div className="card overflow-hidden">
+            <TableRegion label="화면별 데이터 읽기 위치 표">
+              <table className="tbl">
+                <caption className="sr-only">화면별 데이터 출처와 서버·브라우저 읽기 위치</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">화면</th>
+                    {MATRIX_COLS.map((c) => (
+                      <th key={c} scope="col" className="text-center!">
+                        {c}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {MATRIX_ROWS.map((r) => (
+                    <tr key={r.screen}>
+                      <td className="font-semibold text-ink">{r.screen}</td>
+                      {r.cells.map((c, i) => (
+                        <td key={MATRIX_COLS[i]} className="text-center">
+                          <RunPill kind={c} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableRegion>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 max-desktop:grid-cols-1">
+            {SCREEN_CARDS.map((card) => (
+              <article key={card.route} className="card card-p flex flex-col gap-3">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <h3 className="text-h3 text-ink">{card.title}</h3>
+                  <code className="rounded-inner bg-raised px-1.5 py-0.5 font-mono text-[12px] text-ink-3">{card.route}</code>
+                </div>
+                <dl className="flex flex-col gap-2 text-[13.5px]">
+                  {card.rows.map(([k, v]) => (
+                    <div key={k} className="grid grid-cols-[74px_minmax(0,1fr)] gap-2.5 max-tablet:grid-cols-1 max-tablet:gap-0.5">
+                      <dt className="text-sup font-semibold text-ink-3">{k}</dt>
+                      <dd className="leading-relaxed text-ink-2">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 6. 계산 규칙 */}
+        <section id="rules" className="flex scroll-mt-28 flex-col gap-4" aria-labelledby="rules-title">
+          <SectionTitle id="rules-title" title="계산 규칙" sub="화면에 표시되는 판정과 통계는 아래 규칙에서 나와요. 퍼널 숫자는 현재 기준표에서 바로 계산했어요." />
+
+          <div className="grid grid-cols-2 gap-4 max-desktop:grid-cols-1">
+            <article className="card card-p flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-h3 text-ink">운동 사슬</h3>
+                <code className="font-mono text-sup text-ink-3">lib/chain.ts</code>
+              </div>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">
+                골반선 · 어깨선 수평 회전 속도, 팔 각속도(투구: 팔꿈치 펴짐, 타격: 앞팔 위팔), 골반 중심 기준 손 속도의 최고점 시각을 찾아요. 스마트폰 영상과 모션캡처에 같은 코드를 써서 비교 기준을 맞춰요.
+              </p>
+              <dl className="flex flex-col gap-2 text-[13.5px]">
+                <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2">
+                  <dt className="text-sup font-semibold text-ink-3">순서 정상</dt>
+                  <dd className="text-ink-2">골반 최고점 ≤ 몸통 최고점 ≤ 팔 최고점. 같은 프레임(0 ms 차이)은 통과로 세요.</dd>
+                </div>
+                <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2">
+                  <dt className="text-sup font-semibold text-ink-3">부위 간격</dt>
+                  <dd className="text-ink-2">
+                    <code className="font-mono">tp</code> 골반 → 몸통 · <code className="font-mono">at</code> 몸통 → 팔 · <code className="font-mono">ha</code> 팔 → 손 (ms)
+                  </dd>
+                </div>
+                <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2">
+                  <dt className="text-sup font-semibold text-ink-3">탐색 구간</dt>
+                  <dd className="text-ink-2">앞발 착지 150 ms 전 ~ 기준 이벤트 직후(팔로스루 제외)</dd>
+                </div>
+              </dl>
+            </article>
+
+            <article className="card card-p flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-h3 text-ink">연쇄 퍼널</h3>
+                <EvidenceBadge kind="계산" />
+              </div>
+              <p className="text-[13.5px] text-ink-2">1단계 전체 → 2단계 골반이 몸통보다 먼저 → 3단계 몸통이 팔보다 먼저.</p>
+              <FunnelGroup title="투구" unit="구" f={pitchFunnel} />
+              <FunnelGroup title="타격" unit="스윙" f={swingFunnel} />
+              {hsLevel && milbLevel && (
+                <p className="text-sup text-ink-3">
+                  타격은 상위 리그일수록 3단계 통과율이 낮아요({levelLabel(hsLevel.level, true)} {pct(hsLevel.pass, hsLevel.n)}% → {levelLabel(milbLevel.level, true)} {pct(milbLevel.pass, milbLevel.n)}%). 그 이유는 이 데이터만으로 단정할 수 없어요.
+                </p>
+              )}
+            </article>
+
+            <article className="card card-p flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-h3 text-ink">비교군과 범위 판정</h3>
+                <code className="font-mono text-sup text-ink-3">lib/obp.ts</code>
+              </div>
+              <dl className="flex flex-col gap-2 text-[13.5px]">
+                <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
+                  <dt className="text-sup font-semibold text-ink-3">비교군</dt>
+                  <dd className="text-ink-2">같은 리그 + 같은 10 km/h 구간. 15건 미만이면 같은 리그 전체로 넓혀요. 본인 기록은 분포에서 빼요.</dd>
+                </div>
+                <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
+                  <dt className="text-sup font-semibold text-ink-3">기준 범위</dt>
+                  <dd className="text-ink-2">비교군 25~75% 구간 안</dd>
+                </div>
+                <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
+                  <dt className="text-sup font-semibold text-ink-3">경계 구간</dt>
+                  <dd className="text-ink-2">비교군 10~25% 또는 75~90% 구간</dd>
+                </div>
+                <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
+                  <dt className="text-sup font-semibold text-ink-3">범위 이탈</dt>
+                  <dd className="text-ink-2">10% 미만 또는 90% 초과</dd>
+                </div>
+              </dl>
+            </article>
+
+            <article className="card card-p flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-h3 text-ink">코칭 선별 기준</h3>
+                <EvidenceBadge kind="계산" />
+              </div>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">
+                결과를 보기 전에 방법과 통과 기준을 <code className="font-mono">PREREG.md</code>에 고정했어요. 체격을 통제한 선수 평균 상관, 선수 순열 p, 선수 단위 부트스트랩, BH-FDR q ≤ 0.10을 모두 통과한 지표만 선별해요.
+              </p>
+              <TableRegion label="코칭 자료 투구 · 타격 표본과 통과 수" className="rounded-el border border-line">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th scope="col">항목</th>
+                      <th scope="col">투구</th>
+                      <th scope="col">타격</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="text-ink-2">사용 시행 · 선수</td>
+                      <td className="font-mono text-ink">402 · 100명</td>
+                      <td className="font-mono text-ink">643 · 97명</td>
+                    </tr>
+                    <tr>
+                      <td className="text-ink-2">결과 변수</td>
+                      <td className="text-ink">구속 (실측)</td>
+                      <td className="text-ink">배트 속도 (계산)</td>
+                    </tr>
+                    <tr>
+                      <td className="text-ink-2">후보 → 통과 (점검 대상)</td>
+                      <td className="font-mono text-ink">64 → 15 (14)</td>
+                      <td className="font-mono text-ink">59 → 6 (5)</td>
+                    </tr>
+                    <tr>
+                      <td className="text-ink-2">곡선 통과 구간</td>
+                      <td className="font-mono text-ink">34구간</td>
+                      <td className="font-mono text-ink">1구간</td>
+                    </tr>
+                    <tr>
+                      <td className="text-ink-2">빠른 집단 (상위 1/3)</td>
+                      <td className="text-ink">34명 (87.2 mph 이상)</td>
+                      <td className="text-ink">33명 (68.0 mph 이상)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </TableRegion>
+              <p className="text-sup text-ink-3">
+                장면 순서 검사에서 빠진 투구 9건 · 타격 34건을 제외해 총 1,045건을 담고, 결과 직전 지표 각 1개는 설명용으로 분리해요.
+              </p>
+            </article>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4 max-desktop:grid-cols-1">
+            <article className="card card-p flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-h3 text-ink">힘 전달 열</h3>
+                <code className="font-mono text-sup text-ink-3">lib/flow.ts</code>
+              </div>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">
+                분절의 운동 에너지가 늘어나는 속도(dKE/dt 양수)를 분절별 최고값으로 나눠 0~1 열로 칠하고, 60 ms에 걸쳐 서서히 흐려지게 해요. 투구 관절 빛점은 원본 에너지 전달량 |stp + jfp|(계산)을, 타격은 바로 아래 분절 열(추정)을 써요.
+              </p>
+            </article>
+            <article className="card card-p flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-h3 text-ink">지면 반력 화살표</h3>
+                <code className="font-mono text-sup text-ink-3">lib/grf.ts</code>
+              </div>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">
+                원본 CSV의 투구 앞발 x, 좌투 앞발 y, 우타 양발 y 반대 부호를 C3D 힘판 전수 대조로 보정했어요. 작용점은 원본에 없어 뒤꿈치 → 발끝 선 70% 지점으로 추정해요(평균 오차 약 4~5 cm).
+              </p>
+            </article>
+            <article className="card card-p flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-h3 text-ink">약점 · 강점 지도</h3>
+                <code className="font-mono text-sup text-ink-3">lib/weakness.ts</code>
+              </div>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">
+                내 기록만 써요. 칸별 헛스윙률을 내 평균 쪽으로 당기고(κ = 20), 내 평균보다 높을 확률이 80% 이상이면 ‘헛스윙이 많은 칸’, 20% 이하면 ‘적은 칸’이에요. 코스 50 · 구종 100스윙과 헛스윙 · 맞힌 스윙 각 5개 이상부터 열려요.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        {/* 7. 사용자 기록 */}
+        <section id="user" className="flex scroll-mt-28 flex-col gap-4" aria-labelledby="user-title">
+          <SectionTitle
+            id="user-title"
+            title="사용자 기록"
+            sub="영상 진단과 빠른 기록은 같은 형식(SessionRecord)으로 저장해요. 이 기기에 먼저 저장하고 가능할 때만 클라우드에 동기화해요."
+          />
+          <figure className="card card-sm flex flex-col gap-2.5">
+            <div className="card-inset overflow-x-auto p-3" role="region" aria-label="사용자 기록 저장과 동기화 흐름" tabIndex={0}>
+              <svg
+                viewBox="0 0 1000 170"
+                className="block h-auto w-full min-w-[720px]"
+                role="img"
+                aria-label="영상 진단과 빠른 기록 두 입력이 SessionRecord 형식으로 IndexedDB에 먼저 저장되고, 익명 로그인 설정 시 Supabase video_sessions에 동기화되며 내 기록과 약점 지도가 기기 기록을 읽는다."
+              >
+                <defs>
+                  <marker id="user-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                    <path d="M0,0 L10,5 L0,10 z" fill="var(--text-tertiary)" />
+                  </marker>
+                </defs>
+                <rect x="10" y="18" width="196" height="48" rx="8" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+                <text x="22" y="39" fill="var(--text-primary)" fontSize="12.5" fontWeight="700">영상 진단 /analyze</text>
+                <text x="22" y="56" fill="var(--text-secondary)" fontSize="11.5">자세 추정 → 추정 지표</text>
+
+                <rect x="10" y="84" width="196" height="48" rx="8" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+                <text x="22" y="105" fill="var(--text-primary)" fontSize="12.5" fontWeight="700">빠른 기록 /report</text>
+                <text x="22" y="122" fill="var(--text-secondary)" fontSize="11.5">9분할 존 칸 · 결과 탭</text>
+
+                <path d="M206,42 L266,74 M206,108 L266,76" stroke="var(--text-tertiary)" fill="none" strokeWidth="1.4" />
+
+                <rect x="266" y="48" width="166" height="54" rx="8" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+                <text x="280" y="71" fill="var(--text-primary)" fontSize="12.5" fontWeight="700">SessionRecord</text>
+                <text x="280" y="89" fill="var(--text-secondary)" fontSize="11.5">동작 1번 = 1행</text>
+
+                <path d="M432,75 H476" stroke="var(--text-tertiary)" strokeWidth="1.4" markerEnd="url(#user-ah)" />
+
+                <rect x="480" y="48" width="184" height="54" rx="8" fill="var(--bg-surface)" stroke="var(--ev-estimated-fg)" />
+                <text x="494" y="71" fill="var(--text-primary)" fontSize="12.5" fontWeight="700">IndexedDB (이 기기)</text>
+                <text x="494" y="89" fill="var(--text-secondary)" fontSize="11.5">먼저 저장 · 삭제 표시 유지</text>
+
+                <path d="M664,75 H732" stroke="var(--text-tertiary)" strokeWidth="1.4" markerEnd="url(#user-ah)" />
+                <text x="668" y="66" fill="var(--text-secondary)" fontSize="11">탭 사이 잠금</text>
+
+                <rect x="736" y="48" width="250" height="54" rx="8" fill="var(--bg-surface)" stroke="var(--ev-estimated-fg)" />
+                <text x="750" y="71" fill="var(--text-primary)" fontSize="12.5" fontWeight="700">Supabase video_sessions</text>
+                <text x="750" y="89" fill="var(--text-secondary)" fontSize="11.5">익명 계정 · 본인 행만 허용 (RLS)</text>
+
+                <path d="M572,102 V138 H420" stroke="var(--text-tertiary)" fill="none" strokeWidth="1.4" markerEnd="url(#user-ah)" />
+                <text x="428" y="156" fill="var(--text-secondary)" fontSize="11.5">약점 지도 · 내 기록 · 내 추세 · CSV 내보내기가 기기 기록을 읽어요</text>
+              </svg>
+            </div>
+            <figcaption className="text-sup text-ink-3">
+              영상 파일은 어디에도 저장하지 않고, 영상에서 추정한 지표와 직접 입력한 결과(속도 · 칸 · 결과)만 남겨요.
+            </figcaption>
+          </figure>
+
+          <div className="grid grid-cols-2 gap-4 max-tablet:grid-cols-1">
+            <article className="card card-p flex flex-col gap-2">
+              <h3 className="text-h3 text-ink">클라우드 동기화 조건</h3>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">
+                Supabase 익명 로그인이 켜져 있어야 클라우드에 저장해요. 꺼져 있거나 연결이 실패해도 기기 기록은 그대로 남아요. ‘내 기록’을 열면 미전송 기록을 다시 보내고 같은 기기 계정의 클라우드 기록을 맞춰요.
+              </p>
+            </article>
+            <article className="card card-p flex flex-col gap-2">
+              <h3 className="text-h3 text-ink">표 구조 변경</h3>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">
+                <code className="font-mono">0002_video_sessions.sql</code>로 영상 기록 테이블과 본인 전용 RLS를 만든 뒤, <code className="font-mono">0003_reps.sql</code>에서 출처(video · manual 등), 묶음 번호, 노린 칸을 확장해 빠른 기록까지 같은 테이블로 통합했어요.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        {/* 8. 정합성 점검 */}
+        <section id="check" className="flex scroll-mt-28 flex-col gap-4" aria-labelledby="check-title">
+          <SectionTitle id="check-title" title="정합성 점검" sub="현재 저장소 코드와 데이터 파일을 직접 대조한 결과예요. 일치한 항목과 어긋난 항목을 함께 남겨요." />
+          <ul className="flex flex-col gap-2.5">
+            {checks.map((c) => (
+              <li key={c.title} className="card card-sm grid grid-cols-[64px_minmax(0,1fr)] items-start gap-3 max-tablet:grid-cols-1 max-tablet:gap-1.5">
+                <Badge tone={c.status === "ok" ? "ok" : c.status === "diff" ? "out" : "brand"} className="justify-center">
+                  {c.badge}
+                </Badge>
+                <div className="min-w-0">
+                  <strong className="text-h4 text-ink">{c.title}</strong>
+                  <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">{c.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* 9. 용어 사전 */}
+        <section id="gloss" className="flex scroll-mt-28 flex-col gap-4" aria-labelledby="gloss-title">
+          <SectionTitle id="gloss-title" title="용어 사전" />
+          <dl className="card overflow-hidden divide-y divide-line">
+            {GLOSSARY_ITEMS.map((g) => (
+              <div key={g.term} className="grid grid-cols-[170px_minmax(0,1fr)] gap-3 px-4 py-3 max-tablet:grid-cols-1 max-tablet:gap-1">
+                <dt className="text-h4 text-ink">{g.term}</dt>
+                <dd className="text-[13.5px] leading-relaxed text-ink-2">{g.desc}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* 바닥 이동 카드 */}
+        <section className="card card-p flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[13.5px] text-ink-2">
+              기준표 기준일 {OBP.built} · 출처 OpenBiomechanics Project (Driveline Baseball), CC BY-NC-SA 4.0.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href="/" variant="secondary">
+                ← 서비스 안내로 돌아가기
+              </ButtonLink>
+              <ButtonLink href="/explore" variant="primary">
+                동작 탐색 열기 →
+              </ButtonLink>
+            </div>
+          </div>
+          <p className="text-sup text-ink-3">
+            시행 수 · 퍼널 · 리그 통과율은 <code className="font-mono">public/data/</code> 기준표에서, 동작 파일 열 수와 이벤트 시각은 <code className="font-mono">public/samples/</code> 헤더에서 직접 계산했어요.
+          </p>
+        </section>
+      </Container>
+    </main>
+  );
+}
+
+function SectionTitle({ id, title, sub }: { id: string; title: string; sub?: string }) {
+  return (
+    <div className="min-w-0">
+      <h2 id={id} className="text-h2 text-ink">
+        {title}
+      </h2>
+      {sub && <p className="mt-1 max-w-[74ch] text-[13.5px] leading-relaxed text-ink-2">{sub}</p>}
+    </div>
+  );
+}
+
+function KpiBox({
+  label,
+  value,
+  sub,
+  badge,
+  className,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  badge: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cx("card-inset flex flex-col gap-1 px-3.5 py-2.5", className)}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sup text-ink-3">{label}</span>
+        {badge}
+      </div>
+      <p className="font-mono text-h2 tabular-nums text-ink">{value}</p>
+      <p className="text-[11px] text-ink-3">{sub}</p>
+    </div>
+  );
+}
+
+function ColumnStack({ name, counts }: { name: string; counts: number[] }) {
+  const tot = counts.reduce((a, b) => a + b, 0);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
+        <strong className="font-semibold text-ink">{name}</strong>
+        <span className="font-mono text-sup tabular-nums text-ink-2">총 {tot}열</span>
+      </div>
+      <div className="flex h-8 overflow-hidden rounded-el bg-raised" role="img" aria-label={`${name} 열 ${tot}개 구성`}>
+        {counts.map((n, i) =>
+          n > 0 ? (
+            <div
+              key={COL_GROUPS[i].label}
+              title={`${COL_GROUPS[i].label} ${n}열`}
+              style={{ width: `${(n / tot) * 100}%`, background: COL_GROUPS[i].color }}
+              className="flex h-full items-center justify-center overflow-hidden font-mono text-[11px] font-bold text-on-brand whitespace-nowrap"
+            >
+              {n >= 6 ? n : ""}
+            </div>
+          ) : null,
+        )}
+      </div>
+    </div>
+  );
+}
+
+function EventTimeline({ title, events }: { title: string; events: { label: string; ms: number }[] }) {
+  const lo = -800;
+  const hi = 100;
+  const pos = (v: number) => `${Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100))}%`;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="text-sup font-semibold text-ink-3">{title}</p>
+      <div className="flex flex-col gap-1">
+        {events.map((ev) => {
+          const zero = ev.ms === 0;
+          return (
+            <div
+              key={ev.label}
+              className={cx("grid grid-cols-[88px_minmax(0,1fr)_76px] items-center gap-2 text-[12px]", zero ? "font-semibold text-ink" : "text-ink-2")}
+            >
+              <span className="truncate">{ev.label}</span>
+              <span className="relative h-3.5" aria-hidden="true">
+                <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-line-strong" />
+                <span className="absolute inset-y-0 w-px bg-brand" style={{ left: pos(0) }} />
+                <span
+                  className={cx("absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full", zero ? "bg-brand" : "bg-ink-3")}
+                  style={{ left: pos(ev.ms) }}
+                />
+              </span>
+              <span className="text-right font-mono tabular-nums text-ink-2">
+                {ev.ms > 0 ? "+" : ""}
+                {ev.ms.toLocaleString("ko-KR")} ms
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function RunPill({ kind }: { kind: CellKind }) {
+  if (kind === "srv") return <Badge tone="brand">서버</Badge>;
+  if (kind === "brw") return <Badge>브라우저</Badge>;
+  if (kind === "both") return <Badge tone="ok">서버 + 브라우저</Badge>;
+  return <span className="text-ink-3">·</span>;
+}
+
+function FunnelGroup({ title, unit, f }: { title: string; unit: string; f: ReturnType<typeof chainFunnel> }) {
+  const rows = [
+    { label: "1 전체", value: f.total },
+    { label: "2 골반 먼저", value: f.stage2 },
+    { label: "3 몸통 먼저", value: f.stage3 },
+  ];
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="text-sup text-ink-3">
+        <strong className="font-semibold text-ink">{title}</strong> · 3단계 통과 {pct(f.stage3, f.total)}%
+      </p>
+      <div className="flex flex-col gap-1.5">
+        {rows.map((r) => (
+          <div key={r.label} className="grid grid-cols-[78px_minmax(0,1fr)_76px] items-center gap-2 text-[12.5px]">
+            <span className="text-ink-2">{r.label}</span>
+            <span className="h-5 overflow-hidden rounded-inner bg-raised">
+              <span className="block h-full rounded-inner bg-brand" style={{ width: `${(r.value / Math.max(1, f.total)) * 100}%` }} />
+            </span>
+            <span className="text-right font-mono font-semibold tabular-nums text-ink">
+              {fmtCount(r.value)}
+              {unit}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
