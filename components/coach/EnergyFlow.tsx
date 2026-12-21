@@ -2,7 +2,7 @@
 
 // 투구 에너지 경로: 다리 → 골반 → 몸통 → 던지는 어깨 → 던지는 팔꿈치(엔진 energyPath)
 // 마디 사이 띠 굵기 = 이 투구의 전달 값(J/kg). 마디 안은 관절별 생성 · 흡수와 빠른 투수 중앙값 눈금
-// 중앙값 눈금은 본인 포함 집단 값이라 참고 표시만. 칸 라벨은 점검 순위(focus)로 정함
+// 중앙값 눈금은 본인 포함 집단 값이라 참고 표시만. 칸 라벨은 이 기록의 약점 지표 집합(focus)으로 정함
 
 import { memo } from "react";
 import { formatNumber, type EnergyItem, type FastCut } from "@/lib/coach";
@@ -27,7 +27,7 @@ const NEXT: Record<StageKey, StageKey | "hand"> = { leg: "pelvis", pelvis: "tors
 const phaseIn = (name: string) => /\(([^)]*)\)/.exec(name)?.[1] ?? null;
 const num = (v: number | null) => (v === null ? COPY.stageNoValue : formatNumber(v, "J/kg"));
 
-// 칸 라벨: 이 기록의 점검 순위로 정함(model.ts energyTag). 설명용은 showExplain일 때만
+// 칸 라벨: 이 기록의 약점 지표로 정함(model.ts energyTag). 설명용은 showExplain일 때만
 // sample: 표 행처럼 카드 표본 문구와 떨어진 자리면 설명용 배지 옆에 그 관절 표본(측정 선수 수 · 투구 수)
 function TagBadge({ it, focus, showExplain = true, sample }: { it: EnergyItem; focus: ReadonlySet<string>; showExplain?: boolean; sample?: Sample }) {
   const tag = energyTag(it, focus);
@@ -92,7 +92,7 @@ export const EnergyFlow = memo(function EnergyFlow({
   sampleOf,
 }: {
   items: EnergyItem[] | null;
-  // 화면 점검 목록(rankCues 상위 3개, CueList와 같은 집합) 지표 코드
+  // 이 기록의 약점 지표 코드(엔진 strengthWeakness, 강점 · 약점 탭과 같은 판정)
   focus: ReadonlySet<string>;
   fast: { n_fast: number; fast_cut: FastCut };
   // 설명용 표본(이 지표들 중 하나라도 값이 있는 시행 수 · 선수 수, model.ts explainSample)
