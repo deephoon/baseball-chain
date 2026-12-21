@@ -1,0 +1,3 @@
+Date,Equipment,Handedness,Swing Details,Plane Score,Connection Score,Rotation Score,Bat Speed (mph),Rotational Acceleration (g),On Plane Efficiency (%),Attack Angle (deg),Early Connection (deg),Connection at Impact (deg),Vertical Bat Angle (deg),Power (kW),Time to Contact (sec),Peak Hand Speed (mph),Exit Velocity (mph),Launch Angle (deg),Estimated Distance (feet)
+2026-06-01 10:00:00,Fake Bat,Left,,50,,,70,,,10,,,,,,,,,
+2026-06-01 10:01:00,Fake Bat,Left,,55,,,72,,,12,,,,,,,90,20,

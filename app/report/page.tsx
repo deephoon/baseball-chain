@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import DeviceImport from "@/components/DeviceImport";
 import FieldHeader from "@/components/FieldHeader";
 import QuickLog from "@/components/QuickLog";
 import ZoneReport from "@/components/ZoneReport";
@@ -31,6 +32,8 @@ export default function ReportPage() {
           </div>
           <ZoneReport />
         </div>
+        {/* 장비 기록 가져오기(시험 중). ?import=1일 때만 보임 */}
+        <DeviceImport />
       </Container>
     </main>
   );

@@ -173,6 +173,7 @@ Blender 데스크톱에서는 새 General 장면의 텍스트 편집기에서 `m
 4. 영상 진단 기록: SQL Editor에서 `supabase/migrations/0002_video_sessions.sql`을 실행하고, Authentication → Sign In / Providers에서 "Allow anonymous sign-ins"를 켭니다. 공개 출시 전에는 익명 가입 남용을 막도록 CAPTCHA(Attack Protection)를 켜는 것을 권장합니다.
 5. 빠른 기록(영상 없는 기록): SQL Editor에서 `supabase/migrations/0003_reps.sql`을 실행합니다. 실행 전에는 새 칸이 없어서 클라우드 저장이 "0003 마이그레이션 필요"로 실패하고 기기에만 남습니다.
    - 클라우드 요청은 15초가 지나면 중단하고 기기 기록은 그대로 둡니다. DB가 거부한 기록(값 확인 필요)은 다른 기록을 막지 않고 기기에 남습니다.
+6. 장비 기록 가져오기(`/report?import=1`, 시험 중): `supabase/migrations/0004_device.sql`은 **적용 전** 초안입니다. 아직 실행하지 않습니다. 지금은 장비 이름이 이 기기에만 남고, 같은 파일을 다시 올려도 기록 id가 같아 덮어씁니다. 형식 근거는 `docs/DEVICE_FORMATS.md`.
 
 ## Vercel 배포
 

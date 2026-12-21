@@ -1,0 +1,303 @@
+"use client";
+
+// 장비 기록 가져오기(시험 중): 장비 CSV → 판별 · 미리보기 → 이 기기 저장 → 클라우드 동기화
+// 기본 숨김. 주소에 ?import=1이 있을 때만 보임(IMPORT_PARAM)
+// 흐름: 파일 고르기 → 장비 · 행 수 · 경고 → "나"인 선수 고르기 → 앞 5행 미리보기(변환 후 값) → N건 저장
+// 실험 형식(Rapsodo · Blast)은 확인 체크 뒤에만 저장. 변환 규칙은 lib/devices/import.ts
+
+import { useId, useState, useSyncExternalStore } from "react";
+import { DEVICES, readDeviceFile, toRecords, type DeviceFile, type ImportResult } from "@/lib/devices/import";
+import { cloudLines } from "@/lib/field";
+import { recordsServerSnapshot, recordsSnapshot, subscribeRecords, syncCloud, upsertLocal, type PitchContext, type SessionRecord } from "@/lib/session";
+import type { Side } from "@/lib/pose";
+import { zoneName } from "./ZonePad";
+import { Badge, Button, Card, ErrorState, EvidenceBadge, Segmented, TableRegion, cx } from "./ui";
+
+// 카드를 여는 주소 표시(/report?import=1)
+export const IMPORT_PARAM = "import";
+
+// 파일 크기 상한(경기 1개 TrackMan CSV 약 0.5MB)
+const MAX_BYTES = 20 * 1024 * 1024;
+const PREVIEW_ROWS = 5;
+
+const PITCH_LABEL: Record<NonNullable<PitchContext["pitchType"]>, string> = { fastball: "직구", breaking: "변화구", offspeed: "체인지업 · 포크", unknown: "모름" };
+const SWING_LABEL: Record<NonNullable<PitchContext["swingResult"]>, string> = { take: "지켜봄", whiff: "헛스윙", foul: "파울", in_play: "인플레이" };
+
+const noop = () => () => {};
+const flagOn = () => new URLSearchParams(window.location.search).get(IMPORT_PARAM) === "1";
+
+const fmt = (v: number | null | undefined, digits: number) => (v === null || v === undefined ? "—" : v.toFixed(digits));
+
+type Ok = Extract<DeviceFile, { ok: true }>;
+
+export default function DeviceImport() {
+  const visible = useSyncExternalStore(noop, flagOn, () => false);
+  if (!visible) return null;
+  return <ImportCard />;
+}
+
+function ImportCard() {
+  const fileId = useId();
+  const personId = useId();
+  const records = useSyncExternalStore(subscribeRecords, recordsSnapshot, recordsServerSnapshot);
+  const [file, setFile] = useState<{ name: string; parsed: DeviceFile } | null>(null);
+  const [person, setPerson] = useState("");
+  const [side, setSide] = useState<Side>("R");
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const ok: Ok | null = file?.parsed.ok ? file.parsed : null;
+  const experimental = ok ? DEVICES[ok.device].support === "experimental" : false;
+
+  // 고른 선수 · 손으로 다시 변환(id 계산이 비동기)
+  const convert = async (f: Ok, p: string, s: Side) => {
+    setResult(null);
+    if (!p) return;
+    setResult(await toRecords(f, { person: p, side: s }));
+  };
+
+  const onPick = async (picked: File | null) => {
+    setFile(null);
+    setResult(null);
+    setPerson("");
+    setConfirmed(false);
+    setStatus(null);
+    setError(null);
+    if (!picked) return;
+    if (picked.size > MAX_BYTES) {
+      setError("파일이 너무 커요. 20MB까지 받아요.");
+      return;
+    }
+    let text: string;
+    try {
+      text = await picked.text();
+    } catch {
+      setError("파일을 읽지 못했어요. 다시 골라 주세요.");
+      return;
+    }
+    const parsed = readDeviceFile(text);
+    setFile({ name: picked.name, parsed });
+    // 선수가 한 명이면(Rapsodo · Blast · 한 명만 있는 파일) 바로 고름
+    if (parsed.ok && parsed.people.length === 1) {
+      setPerson(parsed.people[0].key);
+      await convert(parsed, parsed.people[0].key, side);
+    }
+  };
+
+  const recs = result?.records ?? [];
+  const existing = recs.filter((r) => records.some((x) => x.id === r.id)).length;
+  const canSave = !!ok && recs.length > 0 && !busy && (!experimental || confirmed);
+
+  const save = async () => {
+    if (!canSave) return;
+    setBusy(true);
+    setError(null);
+    setStatus(null);
+    let saved = 0;
+    try {
+      // ponytail: 1건씩 저장(저장마다 목록 다시 읽음). 수천 건 파일은 느림, 느려지면 session.ts에 묶음 저장 함수 추가
+      for (const r of recs) {
+        await upsertLocal(r);
+        saved++;
+      }
+    } catch {
+      setError(`이 기기에 ${saved}건까지만 저장했어요. 브라우저 저장 공간을 확인해 주세요.`);
+      setBusy(false);
+      return;
+    }
+    // 클라우드는 기존 동기화 경로(못 올린 기기 기록을 묶음으로 올림). 실패해도 기기 기록은 그대로
+    const sync = await syncCloud().catch(() => ({ ok: false as const, reason: "클라우드 작업 중 오류가 생겼어요." }));
+    const cloud = sync.ok ? "클라우드에도 맞췄어요." : cloudLines(sync.reason, null)[0];
+    setStatus(`${saved}건을 이 기기에 저장했어요. ${cloud}`);
+    setBusy(false);
+  };
+
+  return (
+    <Card as="section" pad="p" className="flex flex-col gap-4" aria-labelledby="device-import-title">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-[240px]">
+          <h2 id="device-import-title" className="text-h3 text-ink">
+            장비 기록 가져오기
+          </h2>
+          <p className="mt-1 text-sup text-ink-3">
+            TrackMan · Yakkertech에서 내보낸 CSV를 공 1개 = 기록 1건으로 가져와요. 같은 파일을 다시 가져와도 같은 기록을 덮어써서 두 번 쌓이지 않아요.
+          </p>
+        </div>
+        <Badge tone="neutral">시험 중</Badge>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={fileId} className="text-lab text-ink-2">
+          장비 CSV 파일
+        </label>
+        <input
+          id={fileId}
+          type="file"
+          accept=".csv,text/csv"
+          disabled={busy}
+          onChange={(e) => void onPick(e.target.files?.[0] ?? null)}
+          className="block w-full min-w-0 text-sup text-ink-2 file:mr-3 file:h-9 file:cursor-pointer file:rounded-el file:border file:border-line file:bg-raised file:px-3 file:text-ink"
+        />
+        <p className="text-[11px] text-ink-3">파일은 이 기기 안에서만 읽어요. 저장한 기록만 클라우드에도 저장돼요.</p>
+      </div>
+
+      {error && <ErrorState title={error} />}
+
+      {file && !file.parsed.ok && <ErrorState title={file.parsed.reason} detail={`파일: ${file.name}`} />}
+
+      {ok && (
+        <div className="flex flex-col gap-3">
+          <div role="status" className="card-inset flex flex-col gap-2 px-3.5 py-3">
+            <p className="flex flex-wrap items-center gap-2 text-sup text-ink-2">
+              <span className="font-semibold text-ink">{DEVICES[ok.device].name}</span>
+              <Badge tone={experimental ? "out" : "ok"}>{experimental ? "형식 확인 중" : "정식 지원"}</Badge>
+              <span className="tabular-nums">행 {ok.rows.length}개</span>
+              <span className="min-w-0 break-all text-ink-3">· {file?.name}</span>
+            </p>
+            {[...ok.warnings, ...(result?.warnings ?? [])].length > 0 && (
+              <ul className="flex flex-col gap-1 text-sup text-ink-2">
+                {[...new Set([...ok.warnings, ...(result?.warnings ?? [])])].map((w) => (
+                  <li key={w} className="flex items-start gap-2">
+                    <span className="dot mt-[5px] bg-range-edge" aria-hidden="true" />
+                    {w}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {ok.people.length > 1 && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={personId} className="text-lab text-ink-2">
+                이 파일에서 나는
+              </label>
+              <select
+                id={personId}
+                className="select min-w-0 max-w-full"
+                value={person}
+                disabled={busy}
+                onChange={(e) => {
+                  setPerson(e.target.value);
+                  setConfirmed(false);
+                  void convert(ok, e.target.value, side);
+                }}
+              >
+                <option value="">선수를 골라 주세요</option>
+                {ok.people.map((p) => (
+                  <option key={p.key} value={p.key}>
+                    {p.role === "pitch" ? "투수" : "타자"} · {p.name ?? "이름 없음"} ({p.count}개)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {experimental && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sup text-ink-3">{ok.device === "blast" ? "타석(파일에 없을 때)" : "던지는 손(파일에 없을 때)"}</span>
+              <Segmented
+                label={ok.device === "blast" ? "타석" : "던지는 손"}
+                value={side}
+                onChange={(s) => {
+                  setSide(s);
+                  void convert(ok, person, s);
+                }}
+                options={[
+                  { value: "R", label: ok.device === "blast" ? "우타" : "우투" },
+                  { value: "L", label: ok.device === "blast" ? "좌타" : "좌투" },
+                ]}
+              />
+            </div>
+          )}
+
+          {recs.length > 0 && <Preview recs={recs} />}
+
+          {recs.length > 0 && (
+            <div className="flex flex-col gap-2 border-t border-line pt-3">
+              {existing > 0 && <p className="text-sup text-ink-3">이미 가져온 {existing}건은 새 값으로 덮어써요.</p>}
+              {experimental && (
+                <label className="flex cursor-pointer items-start gap-2 text-sup text-ink-2">
+                  <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5 size-4 shrink-0 cursor-pointer accent-brand" />
+                  형식 확인 중인 장비라는 것을 알고, 미리보기 값이 맞는지 확인했어요.
+                </label>
+              )}
+              <Button variant="primary" className="self-start" disabled={!canSave} onClick={() => void save()}>
+                {busy ? "저장하는 중…" : `${recs.length}건 저장`}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <p role="status" aria-live="polite" className={cx("text-sup", status ? "text-ink-2" : "sr-only")}>
+        {status ?? ""}
+      </p>
+    </Card>
+  );
+}
+
+// 앞 5행 미리보기(변환 후 값). 장비 값은 실측
+function Preview({ recs }: { recs: SessionRecord[] }) {
+  const pitch = recs[0].motion === "pitch";
+  const head = recs.slice(0, PREVIEW_ROWS);
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="flex flex-wrap items-center gap-2 text-sup text-ink-2">
+        앞 {head.length}건 미리보기 · 앱에 저장될 값
+        <EvidenceBadge kind="실측" />
+        <span className="text-ink-3">장비가 잰 값을 단위만 바꿨어요</span>
+      </p>
+      <TableRegion label="가져올 기록 미리보기" className="rounded-el border border-line">
+        <table className="tbl tbl-responsive">
+          <caption className="sr-only">가져올 기록 {recs.length}건 중 앞 {head.length}건</caption>
+          <thead>
+            <tr>
+              <th scope="col">순서</th>
+              <th scope="col">날짜</th>
+              <th scope="col">구종 · 결과</th>
+              <th scope="col">칸</th>
+              <th scope="col" className="ra">
+                {pitch ? "구속 (km/h)" : "타구 · 배트 (km/h)"}
+              </th>
+              <th scope="col" className="ra">
+                좌우 · 높이 (m)
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {head.map((r) => {
+              const c = r.context;
+              const speed = pitch ? fmt(r.pitchSpeedKmh, 1) : `${fmt(r.exitVeloKmh, 1)} · ${fmt(r.batSpeedKmh, 1)}`;
+              return (
+                <tr key={r.id}>
+                  <td data-label="순서" className="font-mono tabular-nums text-ink-2">
+                    {(r.repIndex ?? 0) + 1}
+                  </td>
+                  <td data-label="날짜" className="font-mono tabular-nums text-ink-2">
+                    {r.recordedOn}
+                  </td>
+                  <td data-label="구종 · 결과" className="text-ink-2">
+                    {c?.pitchType ? PITCH_LABEL[c.pitchType] : "—"} · {c?.swingResult ? SWING_LABEL[c.swingResult] : "—"}
+                  </td>
+                  <td data-label="칸" className="text-ink-2">
+                    {c?.zone ? zoneName(c.zone) : "—"}
+                  </td>
+                  <td data-label={pitch ? "구속 (km/h)" : "타구 · 배트 (km/h)"} className="ra font-mono tabular-nums text-ink-2">
+                    {speed}
+                  </td>
+                  <td data-label="좌우 · 높이 (m)" className="ra font-mono tabular-nums text-ink-2">
+                    {fmt(r.plateX, 2)} · {fmt(r.plateZ, 2)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableRegion>
+      <p className="text-[11px] text-ink-3">좌우는 포수가 볼 때 오른쪽(1루 쪽)이 +, 높이는 땅에서 잰 값이에요. 칸은 타자 기준이에요.</p>
+    </div>
+  );
+}

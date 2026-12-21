@@ -1,0 +1,6 @@
+"Player ID:",990001
+"Player Name:",Fake Pitcher
+
+No,Date,Pitch ID,Pitch Type,Is Strike,Strike Zone Side,Strike Zone Height,Velocity,Total Spin,True Spin (release),Spin Efficiency (release),Spin Direction,Spin Confidence,VB (trajectory),HB (trajectory),SSW VB,SSW HB,VB (spin),HB (spin),Horizontal Angle,Release Angle,Release Height,Release Side,Gyro Degree (deg),Unique ID,Device Serial Number,SO - latLongConfidence,SO - latitude,SO - longitude,SO - rotMatConfidence,SO - timestamp,SO - Xx,SO - Xy,SO - Xz,SO - Yx,SO - Yy,SO - Yz,SO - Zx,SO - Zy,SO - Zz,Horizontal Approach Angle,Vertical Approach Angle,Session Name,Intent Type,Release Extension (ft)
+2,수 9월 30 2026 4:05:00 오후,,Fastball,,-5,30,80,,,,,,,,,,,,,,,1.5,,990001@1790000002,,,,,,,,,,,,,,,,,,,,
+1,수 9월 30 2026 4:06:00 오후,,-,,-,-,-,,,,,,,,,,,,,,,1.6,,990001@1790000003,,,,,,,,,,,,,,,,,,,,
