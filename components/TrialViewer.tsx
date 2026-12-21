@@ -1,7 +1,7 @@
 "use client";
 
 // 동작 비교 화면(/trial/[id]). 사양서 docs/DESIGN_V3_SPEC.md 4.3
-// 위치 · 기록 머리(비교 기준) → 동작 재생(3D 무대 + 분절별 회전 속도 파형 + 재생 막대)
+// 위치 · 기록 머리(비교 기준) → 동작 재생(3D 무대 + 부위별 회전 속도 파형 + 재생 막대)
 // → 요약 카드 → (코칭) → 부위별 최고 속도 시점 → 핵심 지표별 기준 위치 → 배트 지표 → 데이터 근거
 // 재생 위치는 lib/clock.ts 저장소: 3D는 ref를 매 프레임 직접 읽고, 시각 표시 부품만 구독해 다시 그림
 // 비교 기준은 URL(?cmp=h2h&vs=<id>)에 둠. 새로 고침 · 링크 공유 뒤에도 같은 비교
@@ -123,7 +123,7 @@ export default function TrialViewer({ id, meta, compare, picks, bat }: Props) {
   );
 }
 
-// ---------- 위치 · 샘플 바로 바꾸기 ----------
+// ---------- 위치 · 다른 샘플 보기 ----------
 
 function TopBar({ id, picks }: { id: string; picks: ObpRow[] }) {
   const router = useRouter();
@@ -149,7 +149,7 @@ function TopBar({ id, picks }: { id: string; picks: ObpRow[] }) {
       {picks.length > 1 && (
         <div className="flex min-w-0 items-center gap-2">
           <label htmlFor="quick-pick" className="shrink-0 text-sup text-ink-3">
-            샘플 바로 바꾸기
+            다른 샘플 보기
           </label>
           <select
             id="quick-pick"
@@ -433,7 +433,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
           return `${a}${hasBatchim(a) ? "과" : "와"} #${shortId(bRow.id)} (${formatSpeed(bRow.kmh, unit)}) 두 동작의 힘 전달 타이밍과 지표를 1:1로 겹쳐 비교해요.`;
         })()
       : `${cohortText}${hasBatchim(cohortText) ? "과" : "와"} 나란히 놓고 기준 범위(10~90%) 안에서의 위치를 확인해요.`;
-  const cohortOption = `${compare.cohortScope === "level" ? "같은 리그 전체" : isPitch ? "동일 구속대" : "동일 타구속도대"} (${compare.cohortCount ?? "—"})`;
+  const cohortOption = `${compare.cohortScope === "level" ? "같은 리그 전체" : isPitch ? "같은 구속대" : "같은 타구 속도대"} (${compare.cohortCount ?? "—"})`;
 
   const bStatus: ReactNode = (() => {
     if (fixed != null) {
@@ -665,15 +665,15 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
             )}
           </div>
 
-          {/* 오른쪽: 분절별 회전 속도 파형 */}
+          {/* 오른쪽: 부위별 회전 속도 파형 */}
           <div className="card-inset flex min-w-0 flex-col gap-3 p-4 max-tablet:p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-h4 text-ink">분절별 회전 속도 파형</h3>
+                  <h3 className="text-h4 text-ink">부위별 회전 속도 파형</h3>
                   <EvidenceBadge kind="계산" />
                 </div>
-                <p className="mt-0.5 text-sup text-ink-3">그래프를 클릭하거나 드래그해 원하는 시점으로 이동할 수 있어요.</p>
+                <p className="mt-0.5 text-sup text-ink-3">그래프를 누르거나 끌어서 원하는 시점으로 이동해요.</p>
               </div>
               <span className="shrink-0 font-mono text-sup tabular-nums text-ink-3">
                 {signedInt(win[0])} ~ {signedInt(win[1])} ms
@@ -743,19 +743,19 @@ function EvidenceDetails({ trial, isPitch, hasForce, hasEnergyFlow, cohortText }
           <EvidenceRow kind="실측">관절 위치{hasForce ? " · 지면 반력" : ""} · {fixedNum(h.sample_hz, 0)} Hz 측정</EvidenceRow>
           {(h.markers?.length ?? 0) > 0 ? (
             <>
-              <EvidenceRow kind="실측">머리·가슴·골반·손·발 마커 위치 · 총 {h.markers!.length}개</EvidenceRow>
-              <EvidenceRow kind="추정">체형·고개·손가락·신발 자세는 관절과 마커로 추정해요. 주름과 근육 윤곽은 동작을 보여 주기 위한 표현이에요.</EvidenceRow>
+              <EvidenceRow kind="실측">머리 · 가슴 · 골반 · 손 · 발 마커 위치 · 총 {h.markers!.length}개</EvidenceRow>
+              <EvidenceRow kind="추정">체형 · 고개 · 손가락 · 신발 자세는 관절과 마커로 추정해요. 주름과 근육 윤곽은 동작을 보여 주기 위한 표현이에요.</EvidenceRow>
             </>
           ) : (
-            <EvidenceRow kind="추정">척추·쇄골·목·머리·발 위치 · 표준 신체 비율</EvidenceRow>
+            <EvidenceRow kind="추정">척추 · 쇄골 · 목 · 머리 · 발 위치 · 표준 신체 비율</EvidenceRow>
           )}
           <EvidenceRow kind="추정">장비와 등번호는 시각화용이며 실제 선수를 식별하지 않아요.</EvidenceRow>
           <EvidenceRow kind="계산">
-            힘 전달 순서 · 골반선·어깨선 회전 속도, 팔 각속도, 손 속도{cohortText ? ` · 비교군(${cohortText}) 분포와 비교` : ""}
+            힘 전달 순서 · 골반선 · 어깨선 회전 속도, 팔 각속도, 손 속도{cohortText ? ` · 비교군(${cohortText}) 분포와 비교` : ""}
           </EvidenceRow>
           <EvidenceRow kind="추정">부위별 운동 에너지(J) · 부위 무게중심 속도 기준, 회전 제외 · 표준 질량 비율</EvidenceRow>
           <EvidenceRow kind="추정">힘 전달 열화상 · 운동 에너지가 늘어나는 속도 기준</EvidenceRow>
-          {hasEnergyFlow && <EvidenceRow kind="계산">관절 에너지 전달량 · 원본 제공 계산값 · 힘 전달 화면의 관절 빛</EvidenceRow>}
+          {hasEnergyFlow && <EvidenceRow kind="계산">관절 에너지 전달량 · OBP가 제공한 계산 값 · 힘 전달 화면의 관절 빛</EvidenceRow>}
         </ul>
         <dl className="grid grid-cols-2 content-start gap-x-4 gap-y-3 text-[13px]">
           <Info k="종목" v={isPitch ? "투구" : "타격"} />

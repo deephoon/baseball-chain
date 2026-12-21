@@ -85,7 +85,7 @@ export const StageHud = memo(function StageHud({
     const a = activeSegment(curve, ms - offset);
     right = a ? (
       <>
-        최고 활성 부위: <b className="font-semibold text-ink">{CHAIN4_LABEL[a.key]}</b> <span className="font-mono tabular-nums">({Math.round(a.value * 100)}%)</span>
+        에너지가 가장 큰 부위: <b className="font-semibold text-ink">{CHAIN4_LABEL[a.key]}</b> <span className="font-mono tabular-nums">({Math.round(a.value * 100)}%)</span>
       </>
     ) : null;
   }
@@ -103,7 +103,7 @@ export const StageHud = memo(function StageHud({
 // ---------- 무대 범례(모드별) ----------
 
 const LEGEND: Record<Exclude<VizMode, "plain">, { bar: string; width: number; name: string; note: string }> = {
-  flow: { bar: THERMAL_CSS, width: 96, name: "힘 전달 열화상", note: "밝을수록 현재 시점 에너지 유입이 큼" },
+  flow: { bar: THERMAL_CSS, width: 96, name: "힘 전달 열화상", note: "밝을수록 지금 에너지가 많이 들어오는 부위" },
   energy: { bar: "linear-gradient(90deg,#3b82f6,#f6c445,#ef4444)", width: 96, name: "운동 에너지", note: "파랑(낮음) → 노랑 → 빨강(최고)" },
   grf: { bar: "#22c55e", width: 20, name: "지면 반력 (체중 배수 · BW)", note: "화살표 35 cm = 체중 1배" },
 };
@@ -284,7 +284,7 @@ export const WavePanel = memo(function WavePanel({
   const ticks: number[] = [];
   for (let v = Math.ceil(lo / 50) * 50; v <= hi; v += 50) ticks.push(v);
   const peakY = (k: ChainKey4) => y(wave.values[k][nearestIndex(wave.ms, wave.peaks[k])] ?? 1);
-  const label = `분절별 회전 속도 그래프, ${zeroLabel} 기준. ${KEYS4.map((k) => `${CHAIN4_LABEL[k]} 최고 ${signedInt(wave.peaks[k])} ms`).join(", ")}`;
+  const label = `부위별 회전 속도 그래프, ${zeroLabel} 기준. ${KEYS4.map((k) => `${CHAIN4_LABEL[k]} 최고 ${signedInt(wave.peaks[k])} ms`).join(", ")}`;
 
   return (
     <div
@@ -321,7 +321,7 @@ export const WavePanel = memo(function WavePanel({
           {foot != null && foot >= lo && foot <= hi && (
             <g>
               <line x1={x(foot)} x2={x(foot)} y1={PAD.t - 6} y2={y(0)} stroke="#52526a" strokeDasharray="3 3" />
-              <text x={x(foot) + 4} y={PAD.t - 10} fontSize={10} fill="#8d8da2">착지</text>
+              <text x={x(foot) + 4} y={PAD.t - 10} fontSize={10} fill="#8d8da2">앞발 착지</text>
             </g>
           )}
           {lo <= 0 && hi >= 0 && (
@@ -546,8 +546,8 @@ export function sceneChips(events: Record<string, number>, labels: Record<string
     .filter(([, v]) => Number.isFinite(v))
     .map(([k, v]) => ({ key: k, label: labels[k] ?? k, ms: v, hint: EVENT_HINTS[k] }));
   const pk: SceneChip[] = [
-    { key: "pk-pelvis", label: "골반 피크", ms: peaks.pelvis, hint: "골반 회전 속도가 가장 빠른 순간" },
-    { key: "pk-torso", label: "몸통 피크", ms: peaks.torso, hint: "몸통 회전 속도가 가장 빠른 순간" },
+    { key: "pk-pelvis", label: "골반 최고 속도", ms: peaks.pelvis, hint: "골반 회전 속도가 가장 빠른 순간" },
+    { key: "pk-torso", label: "몸통 최고 속도", ms: peaks.torso, hint: "몸통 회전 속도가 가장 빠른 순간" },
   ];
   return [...ev, ...pk].sort((a, b) => a.ms - b.ms);
 }
