@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import AccountLink from "@/components/AccountLink";
 import FieldHeader from "@/components/FieldHeader";
+import MyTrends from "@/components/MyTrends";
 import SessionHistory from "@/components/SessionHistory";
 import VideoDiagnosis from "@/components/VideoDiagnosis";
 import { Badge, Container } from "@/components/ui";
@@ -7,7 +9,7 @@ import { OBP } from "@/lib/obp-data";
 
 export const metadata: Metadata = { title: "영상 진단 · Baseball Chain" };
 
-// 현장 화면 1: 스마트폰 측면 영상 진단 → 결과 → 내 기록(#records)
+// 현장 화면 1: 스마트폰 측면 영상 진단 → 결과 → 내 기록(#records: 계정 연결 · 기록 표 · 내 추세)
 export default function AnalyzePage() {
   const total = (OBP.pitch.length + OBP.swing.length).toLocaleString("ko-KR");
   return (
@@ -25,9 +27,11 @@ export default function AnalyzePage() {
           }
         />
         <VideoDiagnosis />
-        {/* 빠른 기록(/report)의 "지난 기록 보기 · 지우기" 링크 도착점 */}
-        <div id="records" className="scroll-mt-28">
+        {/* 빠른 기록(/report)의 "지난 기록 보기 · 지우기" 링크 도착점. 머리에 계정 연결(클라우드 설정 없으면 숨김), 기록 표 뒤에 내 추세 */}
+        <div id="records" className="flex scroll-mt-28 flex-col gap-5">
+          <AccountLink />
           <SessionHistory />
+          <MyTrends />
         </div>
       </Container>
     </main>

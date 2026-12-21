@@ -9,4 +9,5 @@ if (!url || !anonKey) {
   );
 }
 
-export const supabase = createClient(url, anonKey);
+// 메일 링크 주소의 토큰은 자동으로 읽지 않음. 계정이 바뀌기 전에 이 기기 익명 기록을 옮겨야 해서 lib/session.ts finishLink가 처리
+export const supabase = createClient(url, anonKey, { auth: { detectSessionInUrl: false } });

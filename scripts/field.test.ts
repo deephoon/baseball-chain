@@ -5,10 +5,27 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { assertNoBannedWords, findBannedWords } from "../lib/coach.ts";
-import { COACH_COPY, COMMAND_MIN, cloudLines, commandSummary, nextCloudNote, noCueDetail, padCounts, politeReason, tempoVerdict, whiffCellView, type TempoInput } from "../lib/field.ts";
+import {
+  COACH_COPY,
+  COMMAND_MIN,
+  cloudLines,
+  commandSummary,
+  countBySource,
+  nextCloudNote,
+  noCueDetail,
+  padCounts,
+  pitchSourceCounts,
+  politeReason,
+  sourceBadge,
+  swingRows,
+  swingSourceCounts,
+  tempoVerdict,
+  whiffCellView,
+  type TempoInput,
+} from "../lib/field.ts";
 import type { Stats } from "../lib/obp.ts";
 import type { SessionRecord } from "../lib/session.ts";
-import { ZONE_KEYS, estimateCells, type CommandCell } from "../lib/weakness.ts";
+import { ZONE_KEYS, estimateCells, whiffMap, type CommandCell } from "../lib/weakness.ts";
 
 // 10~90% = 100~200, 25~75% = 125~175
 const ST: Stats = { n: 100, min: 50, p10: 100, p25: 125, med: 150, p75: 175, p90: 200, max: 260 };
@@ -293,4 +310,46 @@ test("A5 whiffCellView: 지도가 열려도 스윙 0칸은 비율 없음(—) ·
   assert.equal(hot.flag, "weak");
   assert.deepEqual(whiffCellView(hot, true), { rate: hot.shrunk, flag: "weak" });
   assert.deepEqual(whiffCellView(hot, false), { rate: null, flag: null });
+});
+
+test("swingSourceCounts · pitchSourceCounts · sourceBadge: 지도에 든 기록만 출처별로 세고, 장비 기록을 '직접 기록'으로 세지 않음", () => {
+  const swing = (source: SessionRecord["source"], zone: string, result: "whiff" | "foul" | "take") => ({
+    ...rec("swing", zone),
+    source,
+    context: { setting: null, zone: zone as never, pitchType: "fastball" as const, swingResult: result, contactQuality: null },
+  });
+  const list = [
+    swing("manual", "in-1", "whiff"),
+    swing("manual", "in-2", "foul"),
+    // 지켜본 공 · 존 밖은 지도에서 빠지므로 세지 않음
+    swing("manual", "in-3", "take"),
+    swing("manual", "out", "whiff"),
+    swing("device", "in-4", "foul"),
+    swing("device", "in-5", "whiff"),
+    swing("device", "in-6", "foul"),
+    swing("video", "in-7", "whiff"),
+  ];
+  const counts = swingSourceCounts(list, "zone");
+  assert.deepEqual(counts, [
+    { source: "manual", n: 2 },
+    { source: "device", n: 3 },
+    { source: "video", n: 1 },
+  ]);
+  // 합계는 지도 스윙 수와 같음
+  assert.equal(
+    counts.reduce((s, c) => s + c.n, 0),
+    whiffMap(swingRows(list), "zone").swings,
+  );
+  assert.equal(sourceBadge(counts), "직접 2 · 장비 3 · 영상 1");
+  // 출처 하나면 그 이름. 장비만 있으면 "직접 기록"이 아님
+  assert.equal(sourceBadge(swingSourceCounts(list.filter((r) => r.source === "device"), "zone")), "장비 기록");
+  assert.equal(sourceBadge(swingSourceCounts(list.filter((r) => r.source === "manual"), "zone")), "직접 기록");
+  assert.equal(sourceBadge([]), null);
+
+  const pitch = [rec("pitch", "in-1", "in-1"), { ...rec("pitch", "in-2", "in-1"), source: "device" as const }, rec("pitch", "in-3")];
+  assert.deepEqual(pitchSourceCounts(pitch), [
+    { source: "manual", n: 1 },
+    { source: "device", n: 1 },
+  ]);
+  assert.equal(countBySource(pitch, (l) => l.length).length, 2);
 });

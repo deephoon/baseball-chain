@@ -5,8 +5,8 @@
 
 import { hasBatchim } from "./coach";
 import { judgeRange, type RangeStatus, type Stats } from "./obp";
-import type { SessionRecord } from "./session";
-import type { CommandCell, MapCell } from "./weakness";
+import type { RecordSource, SessionRecord } from "./session";
+import { commandMap, whiffMap, type CommandCell, type MapCell, type MapDim } from "./weakness";
 
 export type FieldMotion = "pitch" | "swing";
 
@@ -167,6 +167,37 @@ export function padCounts(records: readonly SessionRecord[], role: "batter" | "p
 export function whiffCellView(c: MapCell, ready: boolean): { rate: number | null; flag: MapCell["flag"] } {
   if (!ready || c.swings === 0) return { rate: null, flag: null };
   return { rate: c.shrunk, flag: c.flag };
+}
+
+// ---------- 기록 출처 ----------
+
+const SOURCE_ORDER: readonly RecordSource[] = ["manual", "device", "video"];
+const SOURCE_NAME: Record<RecordSource, { full: string; short: string }> = {
+  manual: { full: "직접 기록", short: "직접" },
+  device: { full: "장비 기록", short: "장비" },
+  video: { full: "영상 기록", short: "영상" },
+};
+
+// 출처마다 그 출처 기록만으로 센 값(count). 0인 출처는 뺌. 순서: 직접 · 장비 · 영상
+export function countBySource(records: readonly SessionRecord[], count: (list: SessionRecord[]) => number): { source: RecordSource; n: number }[] {
+  return SOURCE_ORDER.map((source) => ({ source, n: count(records.filter((r) => r.source === source)) })).filter((c) => c.n > 0);
+}
+
+// 지도 재료 행(존 · 구종 · 결과)과 제구 재료 행(노린 칸 · 들어간 칸). components/ZoneReport.tsx 지도와 배지가 같이 씀
+export const swingRows = (list: readonly SessionRecord[]) =>
+  list.filter((r) => r.motion === "swing" && r.context).map((r) => ({ zone: r.context!.zone, pitchType: r.context!.pitchType, swingResult: r.context!.swingResult }));
+export const commandRows = (list: readonly SessionRecord[]) =>
+  list.filter((r) => r.motion === "pitch" && r.context?.intendedZone).map((r) => ({ intendedZone: r.context!.intendedZone ?? null, zone: r.context!.zone }));
+
+// 지도에 든 스윙 수 · 노린 칸이 있는 투구 수를 출처별로(지도와 같은 거르기)
+export const swingSourceCounts = (records: readonly SessionRecord[], dim: MapDim) => countBySource(records, (list) => whiffMap(swingRows(list), dim).swings);
+export const pitchSourceCounts = (records: readonly SessionRecord[]) => countBySource(records, (list) => commandSummary(commandMap(commandRows(list))).total);
+
+// 개수 카드 배지 글자. 출처 하나면 그 이름, 여럿이면 "직접 12 · 장비 40", 없으면 null(배지 숨김)
+export function sourceBadge(counts: readonly { source: RecordSource; n: number }[]): string | null {
+  if (counts.length === 0) return null;
+  if (counts.length === 1) return SOURCE_NAME[counts[0].source].full;
+  return counts.map((c) => `${SOURCE_NAME[c.source].short} ${c.n}`).join(" · ");
 }
 
 // ---------- 투수 제구 지도 ----------

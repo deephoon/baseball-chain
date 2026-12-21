@@ -107,7 +107,7 @@ OBP 투구 411개 · 타격 677개의 모든 POI 지표, 관절 각도 · 각속
 - 프로 기준표: `public/data/chain-ref.json`. 다시 만들려면 `pnpm chain-ref --catalog catalog.json`을 실행합니다(약 3분, Storage에서 시행 1,088개를 읽음). `NEXT_PUBLIC_SUPABASE_ANON_KEY`가 있으면 `--catalog` 없이 DB에서 목록을 읽습니다.
 - 힘의 크기는 표시하지 않습니다. 모든 결과는 "추정"입니다.
 - 판정과 영상 코칭 카드는 같은 신뢰 기준(`lib/field.ts` `videoReliable`)을 씁니다. 투구 "앞발 착지 → 골반 45°"는 모션캡처에서는 연관 선별을 통과했지만, 폰 2D 오차(약 +51 ms)가 측정 선수 사이 차이보다 커서 코칭하지 않습니다.
-- 진단 기록(`lib/session.ts`): 결과를 이 기기(IndexedDB, 개수 상한 없음)에 먼저 저장하고, Supabase `video_sessions` 표에도 올립니다. 예전 localStorage 기록은 처음 열 때 한 번 옮깁니다. 영상은 저장하지 않고 추정 지표와 사용자가 입력한 구속·타구 속도·배트 속도(km/h), 공이 들어온 칸과 결과만 저장합니다. 클라우드 저장은 Supabase 익명 로그인을 씁니다. 꺼져 있으면 기기에만 남습니다. "내 기록"을 열면 못 올린 기록을 다시 올리고 같은 기기 계정의 클라우드 기록을 받아 옵니다(익명 계정은 기기마다 달라서 기기 간 동기화는 아직 없음). CSV로 내려받습니다.
+- 진단 기록(`lib/session.ts`): 결과를 이 기기(IndexedDB, 개수 상한 없음)에 먼저 저장하고, Supabase `video_sessions` 표에도 올립니다. 예전 localStorage 기록은 처음 열 때 한 번 옮깁니다. 영상은 저장하지 않고 추정 지표와 사용자가 입력한 구속·타구 속도·배트 속도(km/h), 공이 들어온 칸과 결과만 저장합니다. 클라우드 저장은 Supabase 익명 로그인을 씁니다. 꺼져 있으면 기기에만 남습니다. "내 기록"을 열면 못 올린 기록을 다시 올리고 같은 계정의 클라우드 기록을 받아 옵니다. 익명 계정은 기기마다 다르므로, "다른 기기와 기록 합치기"에서 이메일을 연결하면 같은 이메일로 연결한 기기끼리 기록을 합칩니다(익명 → 이메일 계정 전환, 이 기기 기록은 새 계정에 다시 올림). CSV로 내려받습니다. "내 추세"는 지표를 날짜 · 출처별 세션으로 묶고, 두 세션 차이가 내 기록의 같은 날 반복 흔들림(MDC95 = 1.96 × √2 × SEM, 비율은 95% 범위)보다 클 때만 차이가 있다고 표시합니다(`lib/trend.ts`).
 - 3D 보정(실험, `lib/lift3d.ts`): MediaPipe 화면 좌표를 MotionBERT Full(Apache-2.0 코드, Human3.6M 학습 가중치 = 비상업 연구용)로 다시 3D 추정합니다. 모델은 `public/models/motionbert-full-q8.onnx`(8비트, 44 MB), 실행은 onnxruntime-web WASM(`public/ort/`, 빌드 때 복사)입니다. 기본 판정은 바꾸지 않고 비교 표만 보여 줍니다.
   - 검증 1(가상 폰 화면, 프로 39개 시행, 관절 중심을 측면 카메라로 투영 + 4 px 잡음): 스윙 골반 45° 회전 오차 중앙값 24 ms, 몸통 15 ms, 최대 분리각 7°. 투구 골반 12 ms, 몸통 26 ms, 분리각 18°. Lite 모델은 스윙 회전이 35~45 ms 늦게 나와서 쓰지 않습니다.
   - 검증 2(렌더링한 프로 시행 영상 2개, 5회 분석, MediaPipe 실제 출력 사용): 몸통 45° 회전 오차가 기본 약 −70 ms → 3D 대부분 ±20 ms. 스윙 골반 45°는 기본(±5 ms)이 3D(±15 ms)보다 정확. 분리각은 둘 다 실제보다 25~40° 작음.
@@ -173,7 +173,8 @@ Blender 데스크톱에서는 새 General 장면의 텍스트 편집기에서 `m
 4. 영상 진단 기록: SQL Editor에서 `supabase/migrations/0002_video_sessions.sql`을 실행하고, Authentication → Sign In / Providers에서 "Allow anonymous sign-ins"를 켭니다. 공개 출시 전에는 익명 가입 남용을 막도록 CAPTCHA(Attack Protection)를 켜는 것을 권장합니다.
 5. 빠른 기록(영상 없는 기록): SQL Editor에서 `supabase/migrations/0003_reps.sql`을 실행합니다. 실행 전에는 새 칸이 없어서 클라우드 저장이 "0003 마이그레이션 필요"로 실패하고 기기에만 남습니다.
    - 클라우드 요청은 15초가 지나면 중단하고 기기 기록은 그대로 둡니다. DB가 거부한 기록(값 확인 필요)은 다른 기록을 막지 않고 기기에 남습니다.
-6. 장비 기록 가져오기(`/report?import=1`, 시험 중): `supabase/migrations/0004_device.sql`은 **적용 전** 초안입니다. 아직 실행하지 않습니다. 지금은 장비 이름이 이 기기에만 남고, 같은 파일을 다시 올려도 기록 id가 같아 덮어씁니다. 형식 근거는 `docs/DEVICE_FORMATS.md`.
+6. 다른 기기와 기록 합치기(이메일 연결, `/analyze#records`): Authentication → Sign In / Providers에서 Email을 켜고 "Confirm email"을 켜 둡니다. 새 이메일 계정을 만드는 로그인을 허용하려면 "Allow new users to sign up"도 켭니다. Authentication → URL Configuration에서 Site URL을 배포 주소로, Redirect URLs에 `https://<배포 주소>/analyze`(미리보기 · 로컬 주소도 쓰면 각각)를 넣습니다. 기본 메일 발송은 시간당 개수 제한이 낮으니 출시 전에 SMTP를 연결합니다. 메일 링크를 연 브라우저의 기록이 합쳐지므로, 기록이 있는 브라우저에서 엽니다.
+7. 장비 기록 가져오기(`/report?import=1`, 시험 중): `supabase/migrations/0004_device.sql`은 **적용 전** 초안입니다. 아직 실행하지 않습니다. 지금은 장비 이름이 이 기기에만 남고, 같은 파일을 다시 올려도 기록 id가 같아 덮어씁니다. 형식 근거는 `docs/DEVICE_FORMATS.md`.
 
 ## Vercel 배포
 
