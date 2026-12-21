@@ -171,7 +171,7 @@ PitchNo,Date,Time,PAofInning,PitchofPA,Pitcher,PitcherId,PitcherThrows,PitcherTe
 ### 2.7 설정에 따라 바뀌는 것
 
 - 단위: Team Portal(`myaccount.trackmanbaseball.com`) → Settings → Units에서 Metric/Imperial을 고름. "TrackMan 앱에 쓸 단위"라고 적힘(확인 [단위 변경 글](https://support.trackmanbaseball.com/hc/en-us/articles/36393149559963)). **FTP CSV가 이 설정을 따르는지는 미확인.** 공개 파일 24개는 모두 Imperial(확인: `RelSpeed` 중앙값 84~90).
-- 판정 규칙 제안(추론): `RelHeight` 또는 `PlateLocHeight` 중앙값이 3보다 크면 ft, 작으면 m. 속도 범위로 판정하지 않음(1절 5번).
+- 판정 규칙(구현, 14절): 길이는 `PlateLocHeight` · `Extension` · `RelHeight` 중앙값을 ft · m 범위가 안 겹치는 구간에서만 신호로 쓰고, 속도는 `RelSpeed` 중앙값 110 초과만 km/h 신호로 씀. `RelHeight` 단독 규칙(< 2.5면 m)은 언더핸드 · 낮은 사이드암(ft 약 2.2)을 m로 오판해 버림(리뷰 재현). 신호가 엇갈리거나 없으면 추정 표시 + 경고, 화면에서 단위를 직접 고름.
 - 태깅: `TaggedPitchType`은 운영자가 손으로 고름. 태깅을 안 하면 `Undefined`(확인). 이때 `AutoPitchType`을 대신 씀(추론).
 - B1 앱 Custom Metadata(앱 1.80부터)는 CSV · API에 함께 나간다고 적힘(확인 [Custom Meta Data](https://support.trackmanbaseball.com/hc/en-us/articles/42964984255003)). 칸 이름은 미확인.
 - B1 Pitch Intent(노린 위치)는 앱에 기록되지만 CSV 칸 이름은 용어집에 없음(확인: 용어집 232칸에 없음). 앱 `intended_zone`으로 못 옮김(미확인).
@@ -183,11 +183,11 @@ PitchNo,Date,Time,PAofInning,PitchofPA,Pitcher,PitcherId,PitcherThrows,PitcherTe
 | `source` | — | `'device'` | 확인(허용 값) |
 | `motion_type` | — | 사용자가 "나는 투수"면 `'pitch'`, "나는 타자"면 `'swing'` | 결정 필요 |
 | 행 고르기 | `Pitcher`/`PitcherId` 또는 `Batter`/`BatterId` | 사용자가 고른 선수 행만 가져옴 | 추론 |
-| `handedness` | `PitcherThrows`(투수) / `BatterSide`(타자) | `Right` → `R`, `Left` → `L`. 스위치히터는 투구마다 `BatterSide`가 바뀜 | 확인 |
-| `label` | `Pitcher` 또는 `Batter` | `"Last, First"` 그대로, 40자 자르기 | 확인(길이 제한 `0002_video_sessions.sql:11`) |
+| `handedness` | `PitcherThrows`(투수) / `BatterSide`(타자) | `Right` → `R`, `Left` → `L`. 스위치히터는 투구마다 `BatterSide`가 바뀜. Yakkertech 공개 파일은 `Switch` 값도 씀 → 투수 손 반대 타석(우투 상대 좌타, 좌투 상대 우타) + 경고, 투수 손도 없으면 `zone` null + 경고. 파일에 손이 없으면 화면에서 고른 손 | `Right`·`Left` 확인, `Switch` 확인(Yakkertech 2023 파일 16행), 반대 타석 규칙은 추론 |
+| `label` | `Pitcher` 또는 `Batter` | 넣지 않음(null). 파일 속 실명은 화면에서 "나"를 고르는 데만 씀(`label`은 클라우드로 감, R-02) | 구현 결정 |
 | `recorded_on` | `Date` | 그대로(현지 날짜) | 확인 |
 | `capture_id` | `GameID` 또는 파일 1개 | 파일 1개마다 uuid 1개 | 추론 |
-| `rep_index` | `PitchNo` | 고른 선수 행을 `PitchNo` 오름차순 정렬 후 0부터 | 추론 |
+| `rep_index` | `Date` + `Time`, 없으면 `PitchNo` | 모든 행에 시각이 있으면 시각 순, 아니면 `PitchNo` 순으로 정렬 후 0부터 | 추론 |
 | `pitch_speed_kmh` | `RelSpeed` | Imperial: × 1.609344 / Metric: 그대로 | 확인 |
 | `exit_velo_kmh` | `ExitSpeed` | 같은 변환. 파울에도 값이 있음(확인: `FoulBallNotFieldable` 행) | 확인 |
 | `bat_speed_kmh` | `BatSpeed`(새 파일만) | 같은 변환 | 확인(용어집) · 실제 값 미확인 |
@@ -198,10 +198,10 @@ PitchNo,Date,Time,PAofInning,PitchofPA,Pitcher,PitcherId,PitcherThrows,PitcherTe
 | `pitch_type` | `TaggedPitchType`(없거나 `Undefined`면 `AutoPitchType`) | Fastball · FourSeamFastBall · Four-Seam · Sinker · Cutter → `fastball` / Slider · Sweeper · Curveball → `breaking` / ChangeUp · Changeup · Splitter → `offspeed` / Knuckleball · Other · Undefined · 빈 값 → `unknown` | 값 확인. 커터를 직구로 묶는 규칙은 저장소 `pipeline/statcast/prep.py:23-25`와 같게 함 |
 | `swing_result` | `PitchCall` | StrikeSwinging → `whiff` / FoulBall · FoulBallNotFieldable · FoulBallFieldable → `foul` / InPlay → `in_play` / BallCalled · StrikeCalled · BallinDirt · BallIntentional → `take` / HitByPitch → null | 값 확인. HitByPitch를 null로 두는 것은 결정 필요 |
 | `contact_quality` | `ExitSpeed` | 기준 없음 → null | 결정 필요(앱에 기준 없음, `lib/session.ts`는 손 입력만) |
-| `setting` | `Level`, `GameID` | 경기 파일(`GameID`가 날짜-구장-번호)이면 `'game'`. B1 연습은 사용자에게 물음 | 추론 |
+| `setting` | `Inning`, `GameID` | 저장 전 화면에서 경기 · 연습을 고름. 기본값: `Inning` 값이 있거나 `GameID`가 날짜-구장-번호면 경기(`'game'`), 아니면 연습(null). 추정 근거 한 줄을 함께 보임 | 추론(기본값) · 구현 결정(사용자 선택) |
 | `outcome_source` | — | `'radar'` | 확인(B1 · V3 = 레이더 + 광학 [B1 소개](https://support.trackmanbaseball.com/hc/en-us/articles/47369387689115)) |
 | `intended_zone` | — | null(Pitch Intent 칸 미확인) | 미확인 |
-| `note` | — | 구현은 쓰지 않음. 중복 방지는 기록 id = `PitchUID`의 결정적 UUID(v5), 장비 이름은 기기 전용 `device` 칸(13절) | 구현 결정 |
+| `note` | — | 구현은 쓰지 않음. 중복 방지는 기록 id = 설치 고유값 + `PitchUID`의 결정적 UUID(v5), 장비 이름 · 원문 키는 기기 전용 `device` · `externalId` 칸(14절) | 구현 결정 |
 
 **예시(가짜 값)**: 우타자, `PlateLocSide +1.0`(ft, 3루 쪽) → `plate_x = −0.305 m`(포수 왼쪽 = 우타자 몸쪽), `PlateLocHeight 3.2` → `plate_z = 0.975 m` → `zone = in-1`(높은 몸쪽). `RelSpeed 90` mph → 144.84 km/h. 시험 `scripts/devices.test.ts`가 같은 값을 확인함.
 
@@ -254,7 +254,7 @@ TrackMan 표(2.8절)와 같음. 다른 것만 적음.
 | `recorded_on` | `Date` | `M/D/YYYY`, `M/D/YY`, `MM/DD/YYYY`를 모두 받음. 미국식 월/일 순서로 읽음 | 확인(형식), 월/일 순서는 추론(13 이상 일자가 둘째 자리에 나옴) |
 | `swing_result` | `PitchCall` | `Foul`, `FoulTip` → `foul`(저장소도 foul_tip을 접촉으로 봄 `pipeline/statcast/prep.py:22`) | 확인(값) |
 | `plate_x` | `PlateLocSide` | −값 × 0.3048(2023판 기준) | 확인(2023) |
-| `note` | `PitchUUID` | 중복 방지용 | 추론 |
+| `externalId`(기기 전용) | `PitchUUID` | 중복 방지 키 원문. 0004 적용 뒤 `external_id` | 추론 |
 | `outcome_source` | — | `'other'`(광학 카메라 장비) | 추론 |
 
 ---
@@ -313,8 +313,8 @@ TrackMan 표(2.8절)와 같음. 다른 것만 적음.
 | 앱 칸 | Rapsodo 칸 | 변환 | 수준 |
 |---|---|---|---|
 | `motion_type` | — | `'pitch'` | 확인(투구 파일) |
-| `handedness` | 없음 | 사용자 프로필 값. `Release Side` 부호(+ = R, − = L)로 검사 가능 | 추론 |
-| `label` | 머리말 `Player Name:` | 40자 자르기 | 추론 |
+| `handedness` | 없음 | 화면에서 고른 손(기본값 = `Release Side` 중앙값 부호, + = R, − = L). 고른 손이 추정과 다르면 경고, 미리보기에 손 열 | 추론(부호) · 구현 결정(사용자 선택이 이김) |
+| `label` | 머리말 `Player Name:` | 넣지 않음(null, R-02). 화면 표시에만 씀 | 구현 결정 |
 | `recorded_on` | `Date` | 영어 · 한국어 · 일본어 · 중국어 형식 모두 받기 | 추론 |
 | `capture_id` | `Session Name` 또는 파일 1개 | 파일 1개마다 uuid 1개 | 추론 |
 | `rep_index` | `Date` | 오름차순 정렬 후 0부터(`No` 쓰지 않음) | 추론 |
@@ -324,7 +324,7 @@ TrackMan 표(2.8절)와 같음. 다른 것만 적음.
 | `zone` | `plate_x`, `plate_z` | 1.2절 식. 상대 타자 정보가 없어서 타자 손을 정할 수 없음 → 투수 기록에서는 null 권장 | 추론 · 결정 필요 |
 | `pitch_type` | `Pitch Type` | 이름에 fastball · sinker · cutter · 2-seam/4-seam → `fastball`, slider · sweeper · curve → `breaking`, change · split → `offspeed`, `-` → `unknown` | 미확인(값 목록) |
 | `outcome_source` | — | 측정 방식 미확인. 임시 `'radar'` | 미확인 |
-| `note` | `Unique ID` | 중복 방지용 | 추론 |
+| `externalId`(기기 전용) | `Unique ID` | 중복 방지 키 원문 | 추론 |
 
 ### 4.5 Hitting
 
@@ -383,6 +383,7 @@ Date,Equipment,Handedness,Swing Details,Plane Score,Connection Score,Rotation Sc
 | `swing_kind` | `Swing Details` | 값 목록 미확인 → null | 미확인 |
 | `zone`, `pitch_type`, `swing_result` | 없음 | null | 확인(칸 없음) |
 | `outcome_source` | — | `'sensor'` | 확인(허용 값) |
+| 중복 방지 키 | 없음 | `Date` + 스윙 값 지문(`Bat Speed` · `Attack Angle` · `Plane Score` · `Rotational Acceleration` · `Time to Contact`). 파일 안 줄 번호는 쓰지 않음(새 스윙이 앞에 붙은 파일도 같은 키). 같은 시각 · 같은 값 스윙 두 개는 한 건으로 합쳐짐 | 구현 결정 |
 | 그 밖의 지표 | Attack Angle 등 | 앱에 칸 없음 → `note` 또는 칸 추가 | 결정 필요 |
 
 ---
@@ -483,7 +484,7 @@ Date,Equipment,Handedness,Swing Details,Plane Score,Connection Score,Rotation Sc
 | 빈틈 | 근거 | 결과 | 고칠 방향 |
 |---|---|---|---|
 | 장비 이름 칸 없음 | `source`는 `video/manual/device`만(확인 `0003_reps.sql:6`) | TrackMan인지 Rapsodo인지 저장 안 됨 | `device` 칸 추가 또는 `note` 앞머리에 장비 이름 |
-| 중복 방지 키 없음 | 장비 고유 ID 칸 없음(확인 `0003_reps.sql`) | 같은 파일을 두 번 올리면 두 번 저장 | `(owner_id, 장비, 외부 ID)` 유일 제약 칸 추가. 외부 ID = TrackMan `PitchUID`, Yakkertech `PitchUUID`, Rapsodo `Unique ID`/`HitID` |
+| 중복 방지 키 없음 | 장비 고유 ID 칸 없음(확인 `0003_reps.sql`) | 같은 파일을 두 번 올리면 두 번 저장 | `(owner_id, 장비, 외부 ID)` 유일 제약 칸 추가(`0004_device.sql` 초안). 외부 ID = TrackMan `PitchUID`, Yakkertech `PitchUUID`, Rapsodo `Unique ID`/`HitID`. 지금은 기기 전용 `externalId`에 원문만 보관 |
 | 존 위 · 아래 높이 없음 | 장비 파일 대부분에 없음 | `zone` 높이 칸이 사람마다 틀릴 수 있음 | 기본값 규칙 결정 |
 | 투구 장비 지표 칸 없음 | 회전수 · 무브먼트 · 릴리스 칸 없음 | 정보 버림 | 필요할 때 칸 추가(기존 문서와 같은 판단) |
 | `handedness` 필수 | `not null`(확인 `0002_video_sessions.sql:13`) | Rapsodo · Blast 파일에 손잡이가 없을 수 있음 | 사용자 프로필 값으로 채움 |
@@ -560,9 +561,13 @@ Date,Equipment,Handedness,Swing Details,Plane Score,Connection Score,Rotation Sc
 | 항목 | 정한 값 | 이유 · 한계 |
 |---|---|---|
 | 지원 수준 | 정식: TrackMan, Yakkertech / 실험: Rapsodo Pitching, Blast(경고 + 저장 전 확인 체크) / 그 밖: "아직 지원하지 않는 형식이에요" 안내 | 0절 헤더 확인 수준 |
-| 길이 단위 판정 | `RelHeight` 중앙값 > 3 → ft, < 2.5 → m. 없으면 `PlateLocHeight` 중앙값 > 1.5 → ft, < 1.2 → m. 사이 값 · 값 없음은 ft + 경고 | 2.7절. 속도 범위로는 판정하지 않음. `PlateLocHeight`는 ft 중앙값이 약 2.3이라 2.7절의 "3"을 그대로 쓰지 않음 |
-| 존 위 · 아래 | 고정 0.46 ~ 1.07 m(`SZ_BOT_M` · `SZ_TOP_M`, `ponytail:` 주석) | 1.2절 "결정 필요". 보수적 기본값 |
+| 단위 판정(TrackMan · Yakkertech) | 길이 신호(중앙값, 우선순위 순): `PlateLocHeight` > 1.5 ft · < 1.2 m, `Extension` > 3.5 ft · < 2.6 m, `RelHeight` > 3 ft · < 1.2 m(1.2~3은 언더핸드 ft와 오버핸드 m이 겹쳐 안 씀). 속도 신호: `RelSpeed` > 110이면 km/h(그 아래는 유소년 km/h와 성인 mph가 겹쳐 안 씀). 길이 신호가 한쪽이면 확정, 속도는 같은 설정 쌍(ft ↔ mph, m ↔ km/h). 길이 신호끼리 엇갈림 · 길이 ft인데 속도 km/h · 신호 없음은 추정 표시 + 경고. 화면에 길이 · 속도 단위 선택칸(기본값 = 판정값)과 판정 근거 한 줄 | 리뷰 재현: `RelHeight` 2.2 ft(언더핸드) 단독 규칙이 m · km/h로 오판. 2.7절 |
+| 존 위 · 아래 | 고정 0.46 ~ 1.07 m(`SZ_BOT_M` · `SZ_TOP_M`, `ponytail:` 주석). 장비 스윙 · 투구는 모두 이 고정 높이로 칸이 정해져 약점 지도에 들어감. 미리보기 아래에 같은 안내 | 1.2절 "결정 필요". 보수적 기본값. `pipeline/statcast/record.py`는 타자별 존(`sz_top` · `sz_bot`)을 쓰므로 키가 평균과 먼 선수는 높이 칸이 record.py 기준과 다를 수 있음(R-05 식 · 문턱은 같고 입력 칸만 다름) |
 | `HitByPitch` | `swing_result = null` | 2.8절 결정 필요 항목 |
-| 중복 방지 | 기록 id = UUID v5(`장비:동작:고유 키`). 고유 키 = `PitchUID` · `PitchUUID` · `Unique ID`, 없으면 날짜 · 시각 · 순번(Blast는 날짜 + 파일 안 줄 번호). `capture_id`도 파일 단위 결정적 UUID | 같은 파일을 다시 올리면 같은 id → upsert. 한계: 다른 사람이 같은 파일을 같은 역할로 올리면 클라우드 기본 키가 겹쳐 권한 오류(기기에는 저장됨). `0004_device.sql`(적용 전)의 유일 제약으로 옮길 예정 |
+| 중복 방지 | 기록 id = UUID v5(`설치 고유값:장비:동작:고유 키`). 설치 고유값 = 이 기기에서 처음 한 번 만든 무작위 UUID(`lib/devices/install.ts`, localStorage `bc-device-install-id`. 보관 실패면 이번 방문 동안만 쓰고 화면에 안내). 고유 키 = `PitchUID` · `PitchUUID` · `Unique ID`, 없으면 날짜 · 시각 · 순번(Blast는 5.4절 지문). 고유 키 원문은 기기 전용 `SessionRecord.externalId`에 보관(클라우드로 안 보냄, 받아 오기 병합 때 기기 값 유지). `capture_id`도 같은 이름 앞머리 | 같은 기기에서 같은 파일을 다시 올리면 같은 id → upsert. 다른 기기 · 다른 익명 계정은 id가 달라 클라우드 기본 키가 겹치지 않음(리뷰 재현: 계정과 무관한 id는 42501 → 그 기기 동기화 전체 중단). 한계: 같은 계정의 다른 기기에서 같은 파일을 올리면 두 번 저장되고, 사이트 데이터를 지우면 같은 기기도 새 설치 값이 됨 → `0004_device.sql`의 `(owner_id, device, motion_type, external_id)` 유일 제약으로 해결할 일 |
 | 장비 이름 | `SessionRecord.device`(기기 전용). `toRow`로 보내지 않음 | 클라우드 칸 없음(10절). `supabase/migrations/0004_device.sql` 적용 전 |
 | 범위 밖 값 | 그 칸만 비우고 칸별 개수를 경고 | 1절 7번 |
+| 날짜 못 읽음 | 오늘 날짜로 저장하지 않음. 경고 + 날짜 입력칸, 입력 전까지 저장 막음. `YYYY. M. D.`는 읽고, `30/09/2026` 같은 일/월 순서는 월/일과 구별할 수 없어 읽지 않음. 시각 앞 `오전` · `오후`(예: `오후 2:05:33` = 14:05:33)도 읽음 | 리뷰 사소 항목 |
+| 선수 이름 | `label`에 넣지 않음. 화면 선택에만 씀 | R-02(클라우드에는 사용자 입력값만) |
+| 상황(`setting`) | 화면에서 경기 · 연습 선택(2.8절) | 2.8절 "B1 연습은 사용자에게 물음" |
+| 선수 선택 경합 | 변환 결과에 선택 키를 붙이고, 지금 선택과 다르면 버림(`keepLatest`) | 늦게 끝난 이전 변환이 결과를 덮던 문제 |
