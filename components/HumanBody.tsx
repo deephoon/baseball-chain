@@ -10,6 +10,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
+import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { frameAtTime, jointAt, markerAt, series, value, type Trial } from "@/lib/trial";
 import { add, avg, batPose, cross, dot, estimateFoot, len, mid, mul, norm, ortho, sides, sub, type V3 } from "@/lib/rig";
 import { GRF_BODY, heatColor, type ColorMode } from "./TrialScene";
@@ -101,12 +102,31 @@ function groupNameOf(o: THREE.Object3D): string {
   return cur?.name ?? o.name;
 }
 
-const restCache = new WeakMap<THREE.Object3D, Rest>();
+// 캐시 원본을 직접 장면에 붙이면 다음 뷰어가 이전 뷰어의 선수를 가져간다.
+// 변형되는 정점·재질과 뼈대는 장면별로 소유하고 원본 텍스처만 공유한다.
+function playerInstance(source: THREE.Object3D) {
+  const scene = cloneSkeleton(source);
+  scene.traverse(o => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.geometry = o.geometry.clone();
+    o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone();
+  });
+  return scene;
+}
+
+function disposePlayer(scene: THREE.Object3D, glove: THREE.Mesh) {
+  const release = (o: THREE.Object3D) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.geometry.dispose();
+    for (const mat of Array.isArray(o.material) ? o.material : [o.material]) mat.dispose();
+    if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose();
+  };
+  scene.traverse(release);
+  if (!glove.parent) release(glove);
+}
 
 // 최초 1회 쉬는 자세 뼈대·재질 셰이더·손가락 굽힘 축 초기화함
 function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
-  const hit = restCache.get(scene);
-  if (hit) return hit;
 
   scene.updateMatrixWorld(true);
   const skinnedMeshes: THREE.SkinnedMesh[] = [];
@@ -339,7 +359,6 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
     uGlow,
     uBaseKeep,
   };
-  restCache.set(scene, rest);
   return rest;
 }
 
@@ -1053,10 +1072,12 @@ type Props = { trial: Trial; frameRef: RefObject<number>; mode: ColorMode; flow:
 
 export default function HumanBody({ trial, frameRef, mode, flow, onPick }: Props) {
   const gltf = useGLTF(URL);
-  const rest = useMemo(
-    () => getRest(gltf.scene, (gltf.parser.json.extras?.bone_tails ?? {}) as Record<string, number[]>),
-    [gltf],
-  );
+  const { scene, rest } = useMemo(() => {
+    const scene = playerInstance(gltf.scene);
+    const rest = getRest(scene, (gltf.parser.json.extras?.bone_tails ?? {}) as Record<string, number[]>);
+    return { scene, rest };
+  }, [gltf]);
+  useEffect(() => () => disposePlayer(scene, rest.glove), [scene, rest]);
   const sd = useMemo(() => sides(trial), [trial]);
   const tMs = useMemo(() => series(trial, "t_ms"), [trial]);
   const releaseMs = trial.header.events_ms.ball_release ?? 0;
@@ -1148,7 +1169,5 @@ export default function HumanBody({ trial, frameRef, mode, flow, onPick }: Props
     if (best && best[1] > 1 && trial.col("ke_"+best[0]) >= 0) onPick(best[0]);
   }
 
-  return <primitive object={gltf.scene} onClick={pick} />;
+  return <primitive object={scene} onClick={pick} />;
 }
-
-useGLTF.preload(URL);

@@ -17,6 +17,7 @@ import { frameAtTime, jointAt, markerAt, series, value, type Trial } from "@/lib
 import { COP_ALONG, footPrefix, forceSigns, SOLE_BELOW_MARKER } from "@/lib/grf";
 import { buildRig, mid, sides, type Pose, type Shape, type V3 } from "@/lib/rig";
 import { visualTrial } from "@/lib/trialClean";
+import { createTorso } from "@/lib/torso";
 import { hasWebGL } from "@/lib/webgl";
 
 const COLD = new THREE.Color("#3b82f6");
@@ -33,26 +34,29 @@ export function heatColor(ratio: number, out: THREE.Color) {
 
 const IVORY = new THREE.Color("#e4ebf5");
 const SLATE = new THREE.Color("#8295b1");
+const NAVY = new THREE.Color("#385377");
 const ACCENT = new THREE.Color("#ff984b");
 
 function plainColor(key: string, throwingSide: string | null) {
+  if (key === "cap" || key.startsWith("foot_")) return NAVY;
   if (key === "bat" || (throwingSide && key.endsWith(throwingSide) &&
       /^(upper_arm|forearm|hand|joint_(shoulder|elbow|wrist))_/.test(key))) return ACCENT;
-  return /^(neck|abdomen|pelvis|foot|joint|clavicle)/.test(key) ? SLATE : IVORY;
+  return key.startsWith("joint_ankle") ? NAVY : IVORY;
 }
 // 지면 반력 모드: 몸은 무채색으로 낮추고 반력 화살표만 강조
 export const GRF_BODY = new THREE.Color("#5c5c70");
 
 // 기본 모델과 비교 모델의 형상은 공유하고 색상과 위치만 따로 관리한다.
 const jointGeometry = new THREE.SphereGeometry(1, 24, 16);
-const MANNEQUIN_GLB = "/models/mannequin.glb";
+const MANNEQUIN_GLB = "/models/mannequin.glb?v=cap1";
 type Geometry = (shape: Shape) => THREE.BufferGeometry;
 
 // GLB 없이 그리는 기본 도형(모형 파일을 불러오는 중이거나 끝내 못 불러온 경우)
 // 부위 좌표(아래 끝 y = 0, 길이 y = 1, 반폭 x, 반두께 z)에 맞춘 타원체와 배트 원기둥
 const ellipsoid = new THREE.SphereGeometry(1, 20, 14).scale(1, 0.5, 1).translate(0, 0.5, 0);
 const batRod = new THREE.CylinderGeometry(0.03, 0.018, 1, 12).translate(0, 0.5, 0);
-const basicGeometry: Geometry = (shape) => (shape === "joint" ? jointGeometry : shape === "bat" ? batRod : ellipsoid);
+const emptyCap = new THREE.BufferGeometry();
+const basicGeometry: Geometry = (shape) => shape === "cap" ? emptyCap : (shape === "joint" ? jointGeometry : shape === "bat" ? batRod : ellipsoid);
 
 function useMannequinGeometry(): Geometry {
   const { nodes } = useGLTF(MANNEQUIN_GLB);
@@ -194,9 +198,16 @@ type Props = {
 
 type BodyProps = Props & { showParts: boolean; flow: FlowField; onPick: (segment: string) => void };
 
+function useTorso(rig: ReturnType<typeof buildRig>) {
+  const torso = useMemo(() => createTorso(rig.parts, rig.scale), [rig]);
+  useEffect(() => () => torso.dispose(), [torso]);
+  return torso;
+}
+
 function Body({ trial, frameRef, mode, showParts, flow, onPick, geometry }: BodyProps & { geometry: Geometry }) {
   const rig = useMemo(() => buildRig(trial), [trial]);
   const throwingSide = trial.motionType === "pitch" ? (sides(trial).armR === "throw" ? "_R" : "_L") : null;
+  const torso = useTorso(rig);
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const poses = useMemo<Pose[]>(() => new Array(rig.parts.length), [rig]);
   const arrows = useRef<(THREE.Group | null)[]>([]);
@@ -227,12 +238,16 @@ function Body({ trial, frameRef, mode, showParts, flow, onPick, geometry }: Body
   );
 
   useFrame(() => {
-    const f = Math.round(frameRef.current ?? 0);
-    if (showParts) rig.pose(f, poses);
+    const f = Math.max(0, Math.min(trial.header.frames - 1, Math.round(frameRef.current || 0)));
+    if (showParts) {
+      rig.pose(f, poses);
+      torso.update(f, poses);
+    }
     rig.parts.forEach((part, i) => {
       const m = meshes.current[i];
       if (!m) return;
-      apply(m, poses[i]);
+      if (torso.segments.has(part.shape)) m.visible = poses[i].visible;
+      else apply(m, poses[i]);
       if (!m.visible) return;
       const mat = m.material as THREE.MeshStandardMaterial;
       if (mode === "plain" || part.shape === "bat" || part.shape === "joint") {
@@ -306,7 +321,7 @@ function Body({ trial, frameRef, mode, showParts, flow, onPick, geometry }: Body
           ref={(el) => {
             meshes.current[i] = el;
           }}
-          geometry={geometry(p.shape)}
+          geometry={torso.segments.get(p.shape) ?? geometry(p.shape)}
           onClick={(event) => {
             if (!event.object.visible || event.delta > 4) return;
             event.stopPropagation();
@@ -395,6 +410,7 @@ function SafeModel({ name, url, fallback, onStatus, children }: {
       onStatus(name, "failed");
       return;
     }
+    onStatus(name, "loading");
     timer.current = window.setTimeout(() => {
       useGLTF.clear(url);
       setAttempt((a) => a + 1);
@@ -512,6 +528,7 @@ function ReferencePose({ trial, frameRef, reference, geometry }: ReferenceProps 
   // 비교 기록도 같은 시각화용 보정 적용
   const other = useMemo(() => visualTrial(reference.trial), [reference.trial]);
   const rig = useMemo(() => buildRig(other), [other]);
+  const torso = useTorso(rig);
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const last = useRef(-2);
   const poses = useMemo<Pose[]>(() => [], []);
@@ -531,10 +548,14 @@ function ReferencePose({ trial, frameRef, reference, geometry }: ReferenceProps 
     const f = fixed ?? alignment?.frames?.[Math.round(frameRef.current)] ?? -1;
     if (last.current === f) return;
     last.current = f;
-    if (f >= 0) rig.pose(f,poses);
+    if (f >= 0) {
+      rig.pose(f,poses);
+      torso.update(f,poses);
+    }
     meshes.current.forEach((mesh,i) => {
       if (!mesh) return;
       if (f < 0) mesh.visible = false;
+      else if (torso.segments.has(rig.parts[i].shape)) mesh.visible = poses[i].visible;
       else apply(mesh,poses[i]);
     });
   });
@@ -542,7 +563,7 @@ function ReferencePose({ trial, frameRef, reference, geometry }: ReferenceProps 
   return (
     <group position={alignment.offset}>
       {rig.parts.map((part,i) => (
-        <mesh key={part.key} ref={el => { meshes.current[i] = el; }} geometry={geometry(part.shape)} renderOrder={2}>
+        <mesh key={part.key} ref={el => { meshes.current[i] = el; }} geometry={torso.segments.get(part.shape) ?? geometry(part.shape)} renderOrder={2}>
           <meshBasicMaterial color={part.shape === "joint" ? "#e4fbff" : "#58dbea"}
             transparent opacity={part.shape === "joint" ? 0.65 : 0.23} depthWrite={false} />
         </mesh>
@@ -597,10 +618,13 @@ export default function TrialScene({
   }, []);
   // 손실이 MAX_LOSSES번 넘게 반복되면 새로 만들기를 멈추고 다시 시도 버튼 안내
   const retry = useCallback(() => {
+    if (status.human === "failed") useGLTF.clear(PLAYER_GLB);
+    if (status.mannequin === "failed") useGLTF.clear(MANNEQUIN_GLB);
+    setStatus({});
     lostCount.current = 0;
     setGaveUp(false);
     remount();
-  }, [remount]);
+  }, [remount, status]);
   // 화면에서 빠진 옛 캔버스의 이벤트는 무시. R3F가 내릴 때 일부러 컨텍스트를 버려서, 안 거르면 새로 만들기가 끝없이 반복됨
   const onCreated = useCallback(({ gl }: { gl: THREE.WebGLRenderer }) => {
     const el = gl.domElement;
@@ -697,8 +721,11 @@ export default function TrialScene({
         </Canvas>
       </SceneBoundary>
       {notice && (
-        <p role="status" className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/60 px-3 py-1 text-sup text-ink-2">
+        <p role="status" className="absolute bottom-3 left-1/2 w-max max-w-[95%] -translate-x-1/2 rounded-xl bg-black/75 px-3 py-1 text-center text-sup text-ink-2">
           {notice}
+          {!lost && status[model] === "failed" && (
+            <button type="button" className="ml-2 underline" onClick={retry}>다시 시도</button>
+          )}
         </p>
       )}
     </>
