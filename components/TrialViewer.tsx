@@ -13,7 +13,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode
 import type { BodyModel, CameraView } from "./TrialScene";
 import { syncEvents, type PoseReference } from "@/lib/poseComparison";
 import { createClock, nearestIndex } from "@/lib/clock";
-import { hasBatchim, topicParticle } from "@/lib/coach";
+import { hasBatchim, loadCoach, topicParticle } from "@/lib/coach";
 import {
   footEvent,
   hasForceData,
@@ -39,6 +39,9 @@ import { EVENT_LABELS, frameAtTime, jointAt, kmh, loadTrial, motionOf, relTime, 
 import type { TrialRow } from "@/lib/levels";
 import { fixedNum, formatSpeed, speedIn, unitLabel, type SpeedUnit } from "@/lib/units";
 import BatPanel from "./BatPanel";
+// 3D 옆 데이터 패널: 나눠 불러오지 않음. 나눠 받으면 3D 장면(WebGL 준비)과 같은 차례에 붙어
+// 패널 표시가 WebGL 준비 시간만큼 늦어짐(측정 약 0.27초). 첫 번들 약 18KB(gzip) 증가
+import SidePanel from "./coach/SidePanel";
 import { MetricList, MetricTable, SummaryCards, TimingSection } from "./CompareSections";
 import {
   PartReadout,
@@ -66,11 +69,6 @@ const Coach = dynamic(() => import("./coach/CoachPanel"), {
   ssr: false,
   loading: () => <Skeleton className="h-64 w-full rounded-card" />,
 });
-// 3D 옆 데이터 패널: 코칭 부품을 쓰므로 따로 나눠 불러옴. 자리 크기는 바깥 칸이 정함
-const SidePanel = dynamic(() => import("./coach/SidePanel"), {
-  ssr: false,
-  loading: () => <Skeleton className="h-full min-h-[220px] w-full rounded-card" />,
-});
 // 재생 중 Player가 다시 그려져도 3D 장면은 props가 같으면 그대로 둠
 const Scene = memo(TrialScene);
 const Bat = memo(BatPanel);
@@ -93,6 +91,13 @@ export default function TrialViewer({ id, meta, compare, picks, bat }: Props) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => startLoad(id, loadTrial, setLoaded), [id, attempt]);
+  // 코칭 자료 · 3D · 코칭 패널 코드를 기록 파일과 동시에 받기 시작. 기록 로드 뒤 직렬로 받던 대기 제거
+  // 결과는 각 캐시(loadCoach · 모듈)에 남아 패널이 그대로 씀. 실패는 패널이 다시 받아 오류 표시
+  useEffect(() => {
+    loadCoach(motionOf(id)).catch(() => {});
+    void import("./TrialScene");
+    void import("./coach/CoachPanel");
+  }, [id]);
   // 기록 id가 바뀐 직후에는 이전 기록을 그리지 않음(불러오는 중)
   const state = loadedFor(loaded, id);
 
