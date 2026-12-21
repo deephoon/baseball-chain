@@ -224,7 +224,7 @@ export const COURSE = {
 export const SW = {
   title: "강점과 약점",
   definition: (cut: number) =>
-    `${SW_DEFINITION_MARK}: 연관 선별을 통과한 지표에서, 빠른 선수 쪽 방향으로 측정 선수 대비 상위 ${cut}% 안이면 강점, 하위 ${cut}% 안이면 약점(보완해 볼 부분)이에요. 백분위는 이 선수의 다른 시행을 뺀 분포예요.`,
+    `${SW_DEFINITION_MARK}: 연관 선별을 통과한 지표에서, 빠른 선수 쪽 방향으로 측정 선수 대비 상위 ${cut}% 안이면 강점, 하위 ${cut}% 안이면 약점(보완해 볼 부분)이에요. 다만 측정 선수 중앙값과의 차이가 같은 선수 반복 기록의 흔들림(MDC95)보다 작으면 중간으로 봐요. 백분위는 이 선수의 다른 시행을 뺀 분포예요.`,
   count: (s: number, w: number) => `강점 ${s}개 · 약점 ${w}개`,
   // 가장 두드러진 강점 · 약점 1~2문장
   topStrength: (name: string, p: number) => `가장 두드러진 강점은 ${name}, 빠른 쪽 ${rankText(p)}예요.`,
@@ -239,18 +239,19 @@ export const SW = {
   dirLine: (outcome: string, dir: 1 | -1) => `${subj(outcome)} 빠른 선수일수록 ${dir > 0 ? "큰" : "작은"} 편이에요.`,
   athletes: (n: number) => `측정 선수 ${n}명`,
   phase: (phase: string) => `동작 구간 · ${phase}`,
-  // 반복 기록 흔들림 비교. 중앙값과의 차이와 MDC95를 견줌
-  noise: (gap: string, mdc: string, beyond: boolean) =>
-    beyond
-      ? `중앙값과의 차이(${gap})가 같은 선수 반복 기록의 흔들림(MDC95 ${mdc})보다 커요.`
-      : `중앙값과의 차이(${gap})가 같은 선수 반복 기록의 흔들림(MDC95 ${mdc}) 안이라 반복 오차와 가려내기 어려워요.`,
+  // 반복 기록 흔들림 비교(강점 · 약점 카드는 늘 차이 ≥ MDC95). 판정은 원값, 표시 글자가 같으면 "같은 수준"
+  noise: (gap: string, mdc: string) =>
+    gap === mdc
+      ? `중앙값과의 차이(${gap})가 같은 선수 반복 기록의 흔들림(MDC95 ${mdc})과 같은 수준이에요.`
+      : `중앙값과의 차이(${gap})가 같은 선수 반복 기록의 흔들림(MDC95 ${mdc})보다 커요.`,
+  // 중간 행 사유: 백분위로는 상위 · 하위 안이지만 차이가 MDC95보다 작음
+  midNoise: "반복 오차(MDC95) 안이라 중간",
   sem: (v: string) => `같은 날 반복 기록끼리 보통 ${v} 정도 달라요.`,
   noNoise: "이 지표는 반복 기록 흔들림을 계산하지 않았어요.",
   reference: (n: number) =>
     `연관 선별을 통과하지 못했거나 설명용 · 후보 밖인 지표 ${n}개는 강점 · 약점으로 부르지 않고, 아래 코칭의 전체 성적표에서 참고로만 보여 드려요.`,
   tail: "선수 사이 비교예요. 바꾸면 얼마나 달라지는지는 알 수 없어요.",
   nowScene: "지금 장면",
-  now: (t: string) => `지금 ${t}`,
 } as const;
 
 // 3D 옆 데이터 패널 탭 이름

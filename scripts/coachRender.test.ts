@@ -541,3 +541,108 @@ test("강점 · 약점 탭 전수: 투구 · 타격 모든 시행에서 강점 �
   }
   assert.ok(seen.strength > 0 && seen.weakness > 0, JSON.stringify(seen));
 });
+
+// ---------- S10 · 사소: 강점 · 약점 패널 근거 라벨 · 중간 행 · 접기 · 낭독 ----------
+
+// 강점 · 약점 패널 한 시행 렌더. events = 이벤트 시각(지금 장면 표시 시험용, 시계는 0 ms 프레임)
+async function renderSw(d: CoachData, id: string, motion: "pitch" | "swing", events: Record<string, number> = {}) {
+  const { StrengthWeakness } = await import("../components/coach/StrengthWeakness.tsx");
+  const { createClock } = await import("../lib/clock.ts");
+  const trial = stubTrial(id, motion);
+  trial.header.events_ms = events as never;
+  return renderToStaticMarkup(createElement(StrengthWeakness, { data: d, trial, onSeek: () => {}, clock: createClock(0), t: new Float32Array([0]) } as never));
+}
+
+test("S10 R-01 강점 · 약점 패널: 백분위 · 요약 비율('상위 N%' · '하위 N%')마다 가장 가까운 앞 근거 라벨이 '계산', 값 라벨과 다른 칸(전 시행)", async () => {
+  let ranks = 0;
+  for (const motion of ["pitch", "swing"] as const) {
+    const d = DATA[motion];
+    const bad: string[] = [];
+    for (const id of Object.keys(d.trials)) {
+      const html = await renderSw(d, id, motion);
+      const t = text(html);
+      // 기준 문장("상위 30% 안이면" · "하위 30% 안에")은 계산 값이 아닌 판정 기준이라 제외
+      for (const m of t.matchAll(/(상위|하위) \d+%(?! 안)/g)) {
+        ranks++;
+        const label = [...t.slice(0, m.index).matchAll(/(실측|계산|추정)/g)].pop()?.[1];
+        if (label !== "계산") bad.push(`${id} '${t.slice(Math.max(0, m.index! - 40), m.index! + 8)}' 앞 라벨 ${label}`);
+      }
+      // 카드: 값 근거 라벨 바로 뒤에 백분위 글자가 붙지 않음(계산 라벨 + 백분위가 따로 한 칸)
+      const rest = html.replace(/<span class="badge[^"]*">계산<\/span><span[^>]*>빠른 쪽 방향 기준/g, "");
+      if (/badge[^"]*">(실측|추정|계산)<\/span><span[^>]*>빠른 쪽 방향 기준/.test(rest)) bad.push(`${id} 값 라벨 옆 백분위`);
+      if (/빠른 쪽 방향 기준/.test(rest)) bad.push(`${id} 백분위 앞에 계산 라벨 없음`);
+    }
+    assert.deepEqual(bad.slice(0, 5), [], `${motion} ${bad.length}건`);
+  }
+  assert.ok(ranks > 1000, `백분위 글자 ${ranks}개`);
+});
+
+test("사소 R-10 강점 · 약점 패널: 중간 범위 행마다 측정 선수 수, 반복 오차 때문에 중간이면 그 사유", async () => {
+  const { strengthWeakness, sideOf } = await import("../lib/coach.ts");
+  let noiseMid = 0;
+  for (const motion of ["pitch", "swing"] as const) {
+    const d = DATA[motion];
+    for (const id of Object.keys(d.trials).slice(0, 60)) {
+      const mid = strengthWeakness(d, id).items.filter((i) => i.side === "mid");
+      if (!mid.length) continue;
+      const html = await renderSw(d, id, motion);
+      const rows = [...html.matchAll(/<li[^>]*data-sw-mid="([^"]+)"[^>]*>([\s\S]*?)<\/li>/g)];
+      for (const it of mid) {
+        const row = rows.find((r) => r[1] === it.code);
+        assert.ok(row, `${id} ${it.code} 중간 행 없음`);
+        const t = text(row[2]);
+        assert.match(t, new RegExp(`측정 선수 ${it.nAthletes}명`), `${id} ${it.code}: ${t}`);
+        if (sideOf(it.percentile) !== "mid") {
+          noiseMid++;
+          assert.match(t, /반복 오차/, `${id} ${it.code} 사유 없음: ${t}`);
+        }
+      }
+    }
+  }
+  assert.ok(noiseMid > 0);
+});
+
+test("사소 강점 · 약점 패널: 동작 구간 묶음은 접을 수 있음(첫 묶음 · 약점 든 묶음만 펼침 기본)", async () => {
+  let closed = 0;
+  for (const motion of ["pitch", "swing"] as const) {
+    const d = DATA[motion];
+    for (const id of Object.keys(d.trials)) {
+      const html = await renderSw(d, id, motion);
+      const groups = [...html.matchAll(/<details([^>]*data-sw-group="[^"]*"[^>]*)>([\s\S]*?)<\/details>/g)];
+      if ((html.match(/<h5/g) ?? []).length) assert.ok(groups.length > 0, `${id} 묶음이 details 아님`);
+      groups.forEach((g, i) => {
+        const open = /\bopen=""/.test(g[1]);
+        const weak = /badge[^"]*">약점</.test(g[2]);
+        assert.equal(open, i === 0 || weak, `${id} 묶음 ${i} open=${open} 약점=${weak}`);
+        if (!open) closed++;
+      });
+    }
+  }
+  assert.ok(closed > 0, "접힌 묶음이 있어야 함");
+});
+
+test("사소 강점 · 약점 패널: 차이와 MDC95가 같은 자릿수로 같은 글자면 '보다 커요' 대신 '같은 수준'(전 시행)", async () => {
+  let same = 0;
+  for (const motion of ["pitch", "swing"] as const) {
+    const d = DATA[motion];
+    for (const id of Object.keys(d.trials)) {
+      const t = text(await renderSw(d, id, motion));
+      for (const m of t.matchAll(/차이\(([^)]+)\)가 같은 선수 반복 기록의 흔들림\(MDC95 ([^)]+)\)(보다 커요|과 같은 수준)/g)) {
+        if (m[1] === m[2]) same++;
+        assert.equal(m[3], m[1] === m[2] ? "과 같은 수준" : "보다 커요", `${id} ${m[0]}`);
+      }
+    }
+  }
+  assert.ok(same > 0, "같은 글자 사례가 실자료에 있어야 함");
+});
+
+test("사소 강점 · 약점 패널: '지금 장면'은 재생 중 반복 낭독하지 않음(role=status 없음, aria-live=off)", async () => {
+  const { strengthWeakness } = await import("../lib/coach.ts");
+  const d = DATA.pitch;
+  const id = Object.keys(d.trials).find((x) => strengthWeakness(d, x).items.some((i) => i.side !== "mid" && i.event))!;
+  const events = Object.fromEntries(d.metrics.filter((m) => m.event).map((m) => [m.event!, 0]));
+  const html = await renderSw(d, id, "pitch", events);
+  assert.ok(html.includes("지금 장면"), "지금 장면 표시가 그려져야 함");
+  assert.ok(!/role="status"/.test(html));
+  assert.match(html, /aria-live="off"[^>]*><span[^>]*><\/span>지금 장면/);
+});

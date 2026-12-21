@@ -75,7 +75,8 @@ const Bat = memo(BatPanel);
 
 // 무대 크기: 넓은 화면은 화면 높이에 맞춰(재생 막대까지 한 화면), 1120px 이하 16:10(화면 높이 64% 이하), 760px 이하 정사각형
 // 크기를 미리 정해 3D 로딩 전후 레이아웃이 움직이지 않음
-const STAGE_SIZE = "aspect-[16/10] max-h-[64dvh] max-tablet:aspect-square desktop:aspect-auto desktop:h-[clamp(340px,calc(100dvh-500px),640px)]";
+// 1120px 이하는 무대를 화면 위에 붙여 두므로(sticky) 높이를 화면의 약 38%(760px 이하 32%)로 줄여 아래 패널과 함께 보이게 함
+const STAGE_SIZE = "max-tablet:h-[clamp(180px,32dvh,360px)] tablet:max-desktop:h-[clamp(200px,38dvh,440px)] desktop:h-[clamp(340px,calc(100dvh-500px),640px)]";
 
 // 시각 표시 부품 외에 Player가 쓰는 재생 위치 갱신 간격(코칭 자리 · 접근성 라벨). 약 15 Hz
 const COARSE_MS = 66;
@@ -238,6 +239,8 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   const [overlay, setOverlay] = useState(true);
   const [syncEvent, setSyncEvent] = useState("");
   const stageRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   // ---- 재생 ----
   // 실제 경과 시간 × 배속만큼 프레임 진행(1× = 실제 속도). 끝나면 처음으로
@@ -268,6 +271,23 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
     [seekFrame, clock],
   );
   const togglePlay = useCallback(() => setPlaying((p) => !p), []);
+
+  // 머리글 · 무대 실제 높이(좁은 화면 머리글 두 줄, 비교 상태 줄 포함)를 --header-h · --stage-h로 넘김
+  // 1120px 이하에서 무대를 붙이는 위치와 패널 높이 계산에 씀
+  useEffect(() => {
+    const stage = stageRef.current;
+    const grid = gridRef.current;
+    const header = document.querySelector<HTMLElement>(".app-header");
+    if (!stage || !grid) return;
+    const sync = () => {
+      grid.style.setProperty("--stage-h", `${stage.offsetHeight}px`);
+      if (header) grid.style.setProperty("--header-h", `${header.offsetHeight}px`);
+    };
+    const ro = new ResizeObserver(sync);
+    ro.observe(stage);
+    if (header) ro.observe(header);
+    return () => ro.disconnect();
+  }, []);
   const seekFramePaused = useCallback(
     (f: number, pause = true) => {
       if (pause) setPlaying(false);
@@ -283,19 +303,23 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   }, []);
 
   // 시점 이동(코칭 패널 · 파형 · 장면 칩 공용). pause 기본 true, view를 주면 카메라 보기도 바꿈
-  // 무대가 화면 밖이면(아래쪽 코칭 패널에서 부를 때) 무대가 보이게 스크롤
+  // 3D 캔버스가 실제로 보이는 높이(머리글 아래 ~ 화면 아래)가 절반 미만일 때만 스크롤(아래쪽 코칭 패널에서 부를 때 등)
+  // 조작 줄만 걸친 경우도 스크롤. 옆 패널에서 누르면 무대가 위에 붙어 있어 보통 스크롤 없음(누른 항목 유지)
+  // 스크롤 목표는 무대 · 패널 칸 맨 위. 붙어 있는 무대 자체의 위치는 실제 자리와 달라 기준으로 쓰지 않음
   const onSeek = useCallback(
     (ms: number, opts?: { pause?: boolean; view?: CameraView }) => {
       if (opts?.pause !== false) setPlaying(false);
       seekMs(ms);
       if (opts?.view) chooseView(opts.view);
-      const el = stageRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight) {
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
-      }
+      const canvas = canvasRef.current;
+      const grid = gridRef.current;
+      if (!canvas || !grid) return;
+      const top = document.querySelector(".app-header")?.getBoundingClientRect().bottom ?? 0;
+      const r = canvas.getBoundingClientRect();
+      const visible = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, top);
+      if (visible >= r.height / 2) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollBy({ top: grid.getBoundingClientRect().top - top - 8, behavior: reduce ? "auto" : "smooth" });
     },
     [seekMs, chooseView],
   );
@@ -633,10 +657,13 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
           />
         </div>
 
-        <div className="grid grid-cols-[1.35fr_1fr] items-stretch gap-4 max-desktop:grid-cols-1">
-          {/* 왼쪽: 3D 무대 */}
-          <div ref={stageRef} className="stage-shell flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default">
-            <div className={`relative w-full ${STAGE_SIZE}`} role="group" aria-label={`3D 동작 무대 · ${relTime(nowMs, motion)}`}>
+        <div ref={gridRef} className="grid grid-cols-[1.35fr_1fr] items-stretch gap-4 max-desktop:grid-cols-1">
+          {/* 왼쪽: 3D 무대. 1120px 이하는 머리글 아래에 붙여 두고(sticky) 아래 패널만 스크롤 */}
+          <div
+            ref={stageRef}
+            className="stage-shell flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default max-desktop:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
+          >
+            <div ref={canvasRef} className={`relative w-full ${STAGE_SIZE}`} role="group" aria-label={`3D 동작 무대 · ${relTime(nowMs, motion)}`}>
               <Scene
                 trial={trial}
                 frameRef={clock.ref}
@@ -654,7 +681,8 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
                 <PartReadout clock={clock} trial={trial} part={part} onJump={(f) => seekFramePaused(f)} onClose={() => setPart("")} />
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] px-3 py-2.5">
+            {/* 1120px 이하: 붙어 있는 무대가 높아지지 않게 조작 줄을 한 줄 가로 스크롤로 */}
+            <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] px-3 py-2.5 max-desktop:flex-nowrap max-desktop:overflow-x-auto max-desktop:[&>*]:flex-none">
               <Segmented label="카메라 보기" value={view} onChange={chooseView} options={VIEWS} />
               <Segmented
                 label="몸 모델"
@@ -703,8 +731,8 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
           </div>
 
           {/* 오른쪽: 데이터 패널. 넓은 화면은 무대 높이에 맞추고(칸 안에 절대 배치해 행 높이를 늘리지 않음) 패널 안에서만 스크롤
-              1120px 이하는 무대 바로 아래에 고정 높이로 붙임 */}
-          <div className="relative min-w-0 max-desktop:h-[min(640px,80dvh)]">
+              1120px 이하는 무대 아래. 높이 = 화면 − 머리글 − 붙어 있는 무대(--stage-h) − 칸 사이 간격이라 무대와 패널이 한 화면에 함께 보임 */}
+          <div className="relative min-w-0 max-desktop:h-[calc(100dvh-var(--header-h,59px)-var(--stage-h,50dvh)-1rem)] max-desktop:min-h-[280px]">
             <div className="flex h-full min-h-0 flex-col desktop:absolute desktop:inset-0">
               <SidePanel trial={trial} motion={motion} clock={clock} t={t} onSeek={onSeek} phaseAt={phaseAt} wave={waveNode} metrics={metricsNode} />
             </div>

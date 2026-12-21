@@ -828,7 +828,8 @@ test("strengthWeakness: 통과 지표만 · 빠른 쪽 방향 · 그 선수 시�
   // 방향: 같은 값이 dir +1이면 강점, dir −1이면 약점
   assert.equal(up.side, "strength");
   assert.equal(down.percentile, 25);
-  assert.equal(down.side, "weakness");
+  // 이전 단언 side = "weakness"는 S4(MDC95 안이면 중간) 규칙으로 교체: |8 − 5.5| = 2.5 < MDC95 5.5
+  assert.equal(down.side, "mid");
   // 측정 선수 수(값 있는 선수, 본인 포함)
   assert.equal(up.nAthletes, 11);
   // |8 − 5.5| = 2.5 > MDC95 1.4 → 흔들림보다 큼, 5.5 안이면 아님
@@ -863,6 +864,59 @@ test("strengthWeakness 실자료: 투구 · 타격 전 시행 강점 ∩ 약점 
   }
 });
 
+// 선수 × 지표별 강점 · 약점이 함께 나온 쌍 수 · 선수 수, MDC95 안 라벨 수(실자료 전수)
+function swFlips(d: CoachData) {
+  const sides = new Map<string, Set<string>>();
+  let labels = 0;
+  let inNoise = 0;
+  for (const [id, t] of Object.entries(d.trials)) {
+    for (const i of strengthWeakness(d, id).items) {
+      if (i.side === "mid") continue;
+      labels++;
+      if (i.mdc95 !== null && Math.abs(i.value - i.median) < i.mdc95) inNoise++;
+      const k = `${t.athlete}|${i.code}`;
+      if (!sides.has(k)) sides.set(k, new Set());
+      sides.get(k)!.add(i.side);
+    }
+  }
+  const pairs = [...sides].filter(([, s]) => s.size === 2).map(([k]) => k);
+  return { pairs: pairs.length, athletes: new Set(pairs.map((k) => k.split("|")[0])).size, labels, inNoise };
+}
+
+test("S4 strengthWeakness: 중앙값과의 차이가 MDC95보다 작으면 백분위와 상관없이 중간, MDC95 없는 지표는 백분위 규칙 그대로", () => {
+  const d = swFixture();
+  const at = (mdcUp: number | null) => {
+    const c = { ...d.consistency };
+    if (mdcUp === null) delete c.up;
+    else c.up = { icc: 0.8, within_cv: null, sem: 0.5, mdc95: mdcUp };
+    return strengthWeakness({ ...d, consistency: c }, "me-1").items.find((i) => i.code === "up")!;
+  };
+  // up: 백분위 75(상위 25%), |8 − 5.5| = 2.5
+  assert.equal(at(1.4).side, "strength");
+  // 경계: 차이 = MDC95면 "작지 않음" → 백분위 규칙, 아주 조금이라도 크면 중간
+  assert.equal(at(2.5).side, "strength");
+  assert.equal(at(2.5).beyondNoise, true);
+  assert.equal(at(2.5 + 1e-9).side, "mid");
+  assert.equal(at(2.5 + 1e-9).beyondNoise, false);
+  // MDC95 없음: 백분위 규칙 그대로
+  assert.equal(at(null).side, "strength");
+  assert.equal(at(null).beyondNoise, null);
+  // down: 백분위 25(하위 25%)지만 2.5 < 5.5 → 중간. 백분위 값 자체는 그대로
+  const down = strengthWeakness(d, "me-1").items.find((i) => i.code === "down")!;
+  assert.equal(down.side, "mid");
+  assert.equal(down.percentile, 25);
+});
+
+test("S4 strengthWeakness 실자료: 라벨(강점 · 약점)은 전부 MDC95 밖, 같은 선수 · 같은 지표에서 강점과 약점이 함께 나오는 선수 수가 크게 줄어듦", () => {
+  const swing = swFlips(DATA.swing);
+  const pitch = swFlips(DATA.pitch);
+  assert.equal(swing.inNoise, 0, `타격 MDC95 안 라벨 ${swing.inNoise}/${swing.labels}`);
+  assert.equal(pitch.inNoise, 0, `투구 MDC95 안 라벨 ${pitch.inNoise}/${pitch.labels}`);
+  // 수정 전: 타격 97명 중 55명(88쌍), 투구 100명 중 17명(20쌍)
+  assert.ok(swing.athletes <= 3, `타격 뒤집힘 선수 ${swing.athletes}명(${swing.pairs}쌍)`);
+  assert.ok(pitch.athletes <= 3, `투구 뒤집힘 선수 ${pitch.athletes}명(${pitch.pairs}쌍)`);
+});
+
 test("swGroup: 단위 · 부위로 동작 구간 묶음(에너지 · 지면 반력 · 타이밍 · 팔 · 하체 · 골반 · 몸통)", () => {
   assert.deepEqual(
     SW_GROUPS.map((g) => g.key),
@@ -891,10 +945,9 @@ function swTexts(): string[] {
     dirLine: () => [DATA.pitch.outcome.name, DATA.swing.outcome.name].flatMap((o) => [SW.dirLine(o, 1), SW.dirLine(o, -1)]),
     athletes: () => [SW.athletes(100)],
     phase: () => [...DATA.pitch.metrics, ...DATA.swing.metrics].map((m) => SW.phase(m.phase)),
-    noise: () => [SW.noise("12°/s", "30°/s", true), SW.noise("키의 1.2%", "키의 3.0%", false)],
+    noise: () => [SW.noise("32°/s", "30°/s"), SW.noise("키의 3.0%", "키의 3.0%")],
     sem: () => [SW.sem("±11°/s")],
     reference: () => [SW.reference(60)],
-    now: () => [SW.now("릴리스 20 ms 전")],
   };
   const fnKeys = Object.entries(SW)
     .filter(([, v]) => typeof v === "function")
