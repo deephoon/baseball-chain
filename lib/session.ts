@@ -2,8 +2,8 @@
 // 영상은 저장하지 않음. 추정 지표, 사용자가 입력한 결과값과 투구 상황만 저장.
 // 저장 순서: 이 기기(IndexedDB) 먼저, 가능하면 Supabase(video_sessions)에도 올림.
 // 클라우드 저장은 Supabase 익명 로그인 사용. 익명 로그인이 꺼져 있거나 표가 없으면 기기에만 남음.
-// 익명 계정은 기기마다 따로라서, 클라우드 읽기는 같은 기기의 기록 복구·누락 업로드용.
-// 경합 막기: 클라우드 작업(업로드 · 삭제 · 동기화 · 익명 로그인)은 탭 사이 잠금(cloudQueue) 안에서 한 줄로 차례 실행.
+// 익명 계정은 기기마다 따로라서, 클라우드 읽기는 같은 기기의 기록 복구·누락 업로드용. 이메일 계정으로 이으면 그 계정의 다른 기기 기록도 받음.
+// 경합 막기: 클라우드 작업(업로드 · 삭제 · 동기화 · 익명 로그인 · 계정 연결)은 탭 사이 잠금(cloudQueue) 안에서 한 줄로 차례 실행.
 // 같은 기기의 다른 탭 작업과도 겹치지 않음. 저장 완료 표시는 rev가 같을 때만,
 // 지운 기록은 tombstone으로 남겨 클라우드 삭제가 끝날 때까지 받아 오기에서 되살리지 않음.
 // 클라우드 삭제 완료는 시작 때 읽은 tombstone과 같을 때만 tombstone을 지움(그 뒤 재저장 · 재삭제 보존)
@@ -27,6 +27,11 @@
 // - device(장비 이름)는 기기 전용. 클라우드에 칸이 없어 toRow에 넣지 않음(0004_device.sql 적용 전). 받아 오기 병합 때 기기 값 유지(lib/sync.ts mergePulled)
 // - 잠금 요청이 거부되는 환경(탭 안 큐로 대체)의 탭 사이 순서 미보장은 받아들인 한계(HTTPS · localhost 전제)
 // - 시간 초과로 끊은 요청이 이미 서버에 닿았으면 서버에서는 늦게 처리될 수 있음(잠금 밖 순서는 보장 못 함)
+// 계정 연결(익명 → 이메일, 아래 「계정 연결」 절)
+// - 처음 연결은 updateUser로 같은 사용자 id를 정식 계정으로 바꿈(owner_id 그대로)
+// - 다른 기기 로그인은 익명 계정 행 받아 병합 → 기기 기록 전체 local → 익명 계정 행 삭제 → 새 세션 → 동기화. 클라우드 행은 여전히 upload로만 생김(불변 조건 1)
+// - 메일 링크 주소의 토큰은 supabase 클라이언트가 스스로 읽지 않음(lib/supabase/client.ts detectSessionInUrl false). 화면이 finishLink로 넘김
+// - 한계: 이미 정식 계정인 기기는 다른 계정으로 바꾸지 않음. 세션을 잃은 기기의 saved 기록(옛 익명 계정 소유)은 새 계정에 다시 올리지 않음
 
 import type { ChainKey, ChainResult } from "./chain";
 import type { DeviceId } from "./devices/import";
@@ -729,21 +734,9 @@ async function syncOnce(): Promise<SyncResult> {
     );
     if (pushError) return { ok: false, reason: pushError };
 
-    const rows: Row[] = [];
-    for (let from = 0; ; from += PAGE) {
-      const { data: page, error: e } = await timed((signal) =>
-        user
-          .from("video_sessions")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .order("id")
-          .range(from, from + PAGE - 1)
-          .abortSignal(signal),
-      );
-      if (e) return { ok: false, reason: cloudReason(e, "클라우드 기록을 읽지 못했습니다.") };
-      rows.push(...((page ?? []) as Row[]));
-      if (!page || page.length < PAGE) break;
-    }
+    const pulled = await pullAll(user);
+    if ("error" in pulled) return { ok: false, reason: pulled.error };
+    const rows = pulled.rows;
     await mergeRemote(rows.map(fromRow));
     // 거부된 행은 기기에 local로 남음. 받아 오기까지 마친 뒤 첫 거부 사유로 알림
     if (rejected) return { ok: false, reason: rejected };
@@ -751,6 +744,182 @@ async function syncOnce(): Promise<SyncResult> {
   } catch (e) {
     return { ok: false, reason: e instanceof CloudTimeout ? TIMEOUT_REASON : "네트워크 문제로 클라우드와 맞추지 못했습니다." };
   }
+}
+
+// 지금 로그인 계정의 클라우드 행 전체(페이지 나눠 받음). cloudQueue 안에서만 부름
+async function pullAll(user: Cloud): Promise<{ rows: Row[] } | { error: string }> {
+  const rows: Row[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data: page, error: e } = await timed((signal) =>
+      user
+        .from("video_sessions")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, from + PAGE - 1)
+        .abortSignal(signal),
+    );
+    if (e) return { error: cloudReason(e, "클라우드 기록을 읽지 못했습니다.") };
+    rows.push(...((page ?? []) as Row[]));
+    if (!page || page.length < PAGE) break;
+  }
+  return { rows };
+}
+
+// ---------- 계정 연결(익명 → 이메일) ----------
+// 기기마다 생긴 익명 계정을 이메일 계정으로 이어 다른 기기 기록과 합침
+// - 이 기기가 익명이고 이메일이 처음이면: updateUser({ email }) → 확인 메일. 확인하면 같은 사용자 id가 정식 계정이 됨(owner_id 그대로, 행 이동 없음)
+// - 이메일이 이미 다른 계정이면(email_exists): 그 계정 로그인 메일(signInWithOtp, 새 계정 만들지 않음)
+// - 메일 링크로 돌아오면(finishLink) 주소 조각의 토큰으로 로그인. 다른 계정으로 바뀌면 이 기기 익명 기록을 새 계정에 합침(adopt)
+// - 이미 정식 계정인 기기는 다른 계정으로 바꾸지 않음(그 계정 행을 지우지 않게)
+// 모두 cloudQueue 안에서 실행, reject하지 않음(불변 조건 0 · 5)
+
+export type AccountState =
+  | { kind: "off" }
+  | { kind: "none" }
+  | { kind: "anon"; pendingEmail: string | null }
+  | { kind: "linked"; email: string | null }
+  | { kind: "error"; reason: string };
+export type LinkResult = { ok: true; sent: "confirm" | "login" } | { ok: false; reason: string };
+export type FinishResult = { ok: true; merged: number; pulled: number; syncReason: string | null } | { ok: false; reason: string };
+
+type AuthUser = { id: string; email?: string | null; new_email?: string | null; is_anonymous?: boolean };
+type AuthErr = { code?: string } | null;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// 인증 오류 code → 사유. message 글자는 보지 않음
+function authReason(e: { code?: string }, fallback: string): string {
+  const code = e.code ?? "";
+  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit") return "메일을 너무 자주 요청했습니다. 잠시 뒤 다시 시도하세요.";
+  if (code === "email_address_invalid" || code === "validation_failed") return "이메일 주소를 확인하세요.";
+  if (code === "otp_expired" || code === "flow_state_expired") return "메일 링크가 만료됐거나 이미 쓰였습니다. 메일을 다시 받으세요.";
+  if (code === "email_provider_disabled" || code === "signup_disabled" || code === "anonymous_provider_disabled" || code === "otp_disabled")
+    return "클라우드 계정 기능이 아직 켜지지 않았습니다.";
+  return fallback;
+}
+const isTaken = (e: AuthErr) => e?.code === "email_exists" || e?.code === "user_already_exists";
+
+// 접근 토큰(JWT) 가운데 조각의 sub(사용자 id). 서명은 확인하지 않음: 지금 계정과 같은지 비교에만 씀(서버가 setSession 때 검증)
+function tokenUser(token: string): string | null {
+  try {
+    const part = token.split(".")[1] ?? "";
+    const body = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/"))) as { sub?: unknown };
+    return typeof body.sub === "string" && body.sub ? body.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+// 이 기기의 계정 상태. 서버의 최신 사용자 값(getUser)을 먼저 보고, 실패하면 저장된 세션 값
+export function accountState(): Promise<AccountState> {
+  const fail = (): AccountState => ({ kind: "error", reason: "계정 상태를 읽지 못했습니다." });
+  return cloudQueue(async (): Promise<AccountState> => {
+    try {
+      const sb = await client();
+      if (!sb) return { kind: "off" };
+      const { data } = await timed(() => sb.auth.getSession());
+      if (!data.session) return { kind: "none" };
+      const fresh = await timed(() => sb.auth.getUser()).catch(() => null);
+      const user = (fresh?.data.user ?? data.session.user) as AuthUser;
+      if (user.is_anonymous) return { kind: "anon", pendingEmail: user.new_email ?? null };
+      return { kind: "linked", email: user.email ?? null };
+    } catch {
+      return fail();
+    }
+  }).catch(fail);
+}
+
+// 확인 · 로그인 메일 요청. redirectTo = 메일 링크가 돌아올 주소(Supabase Redirect URL 허용 목록에 있어야 함)
+export function requestLink(email: string, redirectTo: string): Promise<LinkResult> {
+  const fail = "네트워크 문제로 메일을 보내지 못했습니다.";
+  const addr = email.trim().toLowerCase();
+  if (addr.length > 254 || !EMAIL_RE.test(addr)) return Promise.resolve({ ok: false, reason: "이메일 주소를 확인하세요." });
+  return cloudQueue(async (): Promise<LinkResult> => {
+    try {
+      const sb = await client();
+      if (!sb) return { ok: false, reason: "클라우드 설정이 없습니다." };
+      const login = async (create: boolean): Promise<LinkResult> => {
+        const { error } = await timed(() => sb.auth.signInWithOtp({ email: addr, options: { shouldCreateUser: create, emailRedirectTo: redirectTo } }));
+        return error ? { ok: false, reason: authReason(error, "로그인 메일을 보내지 못했습니다.") } : { ok: true, sent: "login" };
+      };
+      const { data } = await timed(() => sb.auth.getSession());
+      const user = data.session?.user as AuthUser | undefined;
+      // 세션 없음: 이 기기에서 올린 기록도 없음. 이메일 계정으로 바로 로그인(없으면 만듦)
+      if (!user) return await login(true);
+      if (!user.is_anonymous) {
+        return user.email?.toLowerCase() === addr
+          ? { ok: false, reason: "이미 이 이메일로 연결돼 있습니다." }
+          : { ok: false, reason: "이 기기는 이미 다른 이메일 계정에 연결돼 있어 계정을 바꾸지 않았습니다." };
+      }
+      const { error } = await timed(() => sb.auth.updateUser({ email: addr }, { emailRedirectTo: redirectTo }));
+      if (!error) return { ok: true, sent: "confirm" };
+      // 이미 다른 계정의 이메일: 그 계정 로그인 메일(링크를 열면 이 기기 기록을 그 계정에 합침)
+      if (isTaken(error)) return await login(false);
+      return { ok: false, reason: authReason(error, "확인 메일을 보내지 못했습니다.") };
+    } catch (e) {
+      return { ok: false, reason: e instanceof CloudTimeout ? TIMEOUT_REASON : fail };
+    }
+  }).catch((): LinkResult => ({ ok: false, reason: fail }));
+}
+
+// 메일 링크로 돌아온 주소 조각(#access_token=… 또는 #error=…) 처리. 토큰 · 오류가 없는 조각이면 null(할 일 없음)
+// 다른 계정으로 바뀌면 adopt로 이 기기 익명 기록을 옮길 준비를 한 뒤 로그인, 그다음 동기화(올리기 · 받아 오기)
+export function finishLink(hash: string): Promise<FinishResult> | null {
+  const p = new URLSearchParams(hash.replace(/^#/, ""));
+  const access = p.get("access_token");
+  const refresh = p.get("refresh_token");
+  if (p.get("error") || p.get("error_code"))
+    return Promise.resolve({ ok: false, reason: authReason({ code: p.get("error_code") ?? "" }, "메일 링크로 로그인하지 못했습니다.") });
+  if (!access || !refresh) return null;
+  const fail = "네트워크 문제로 로그인을 마치지 못했습니다.";
+  return cloudQueue(async (): Promise<FinishResult> => {
+    try {
+      const sb = await client();
+      if (!sb) return { ok: false, reason: "클라우드 설정이 없습니다." };
+      const next = tokenUser(access);
+      if (!next) return { ok: false, reason: "메일 링크로 로그인하지 못했습니다." };
+      const { data } = await timed(() => sb.auth.getSession());
+      const cur = data.session?.user as AuthUser | undefined;
+      if (cur && cur.id !== next) {
+        if (!cur.is_anonymous) return { ok: false, reason: "이 기기는 이미 다른 이메일 계정에 연결돼 있어 계정을 바꾸지 않았습니다." };
+        const stop = await adopt(sb);
+        if (stop) return { ok: false, reason: stop };
+      }
+      const { error } = await timed(() => sb.auth.setSession({ access_token: access, refresh_token: refresh }));
+      if (error) return { ok: false, reason: authReason(error, "로그인을 마치지 못했습니다. 기기 기록은 그대로 있습니다.") };
+      const sync = await syncOnce();
+      return sync.ok ? { ok: true, merged: sync.pushed, pulled: sync.pulled, syncReason: null } : { ok: true, merged: 0, pulled: 0, syncReason: sync.reason };
+    } catch (e) {
+      return { ok: false, reason: e instanceof CloudTimeout ? TIMEOUT_REASON : fail };
+    }
+  }).catch((): FinishResult => ({ ok: false, reason: fail }));
+}
+
+// 익명 계정 기록을 새 계정으로 옮길 준비(아직 익명 세션일 때, cloudQueue 안). 실패 사유 또는 null
+// 같은 id 행은 계정 하나만 가질 수 있어(기본 키 = id, RLS = 본인 행) 익명 계정 행을 지워야 새 계정이 올릴 수 있음
+// 순서: ① 지운 기록(tombstone) 클라우드 삭제 ② 익명 계정 행을 받아 기기에 병합(클라우드에만 있던 행도 기기로)
+// ③ 기기 기록 전체를 local로(새 계정에 올릴 대상) ④ 받은 익명 계정 행 삭제
+// 어느 단계든 실패하면 멈춤: 세션은 익명 그대로, local 기록은 다음 동기화가 익명 계정에 다시 올림(기기 기록 유지, R-04)
+async function adopt(sb: Cloud): Promise<string | null> {
+  if (!(await deleteCloud())) return "지운 기록을 클라우드에서 지우지 못해 계정을 바꾸지 않았습니다.";
+  const pulled = await pullAll(sb);
+  if ("error" in pulled) return pulled.error;
+  await mergeRemote(pulled.rows.map(fromRow));
+  await write([STORE], (t) => {
+    const s = t.objectStore(STORE);
+    const all = s.getAll();
+    all.onsuccess = () => {
+      for (const r of all.result as SessionRecord[]) if (r.cloud !== "local") s.put({ ...r, cloud: "local" });
+    };
+  });
+  await afterWrite();
+  const ids = pulled.rows.map((w) => w.id);
+  for (let i = 0; i < ids.length; i += PUSH_BATCH) {
+    const part = ids.slice(i, i + PUSH_BATCH);
+    const { error } = await timed((signal) => sb.from("video_sessions").delete().in("id", part).abortSignal(signal));
+    if (error) return cloudReason(error, "이 기기 클라우드 기록을 정리하지 못해 계정을 바꾸지 않았습니다.");
+  }
+  return null;
 }
 
 // ---------- 내보내기 ----------

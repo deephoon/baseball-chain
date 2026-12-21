@@ -5,9 +5,10 @@
 // 표시 규칙(R-05): 지도가 열리기 전(스윙 수 미달 · 헛스윙이나 맞힌 스윙 MIN_EACH개 미만)에는 칸 비율 · 색 · 배지 없이 스윙 수만
 // 열린 뒤: 지도 머리에 근거 라벨(계산) 하나(R-01). 스윙 0칸은 비율 대신 "—" · 표시 없음(lib/field.ts whiffCellView)
 // 화면 구성(시안 9분할 존 요약 패널): 지도 | 누적 기록 · 판정 표본 진행 · 헛스윙이 많은/적은 칸
+// 누적 기록 배지: 지도에 든 기록의 출처(직접 · 장비 · 영상)와 출처별 개수(lib/field.ts swingSourceCounts · pitchSourceCounts)
 
 import { Fragment, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { COMMAND_MIN, commandSummary, politeReason, whiffCellView } from "@/lib/field";
+import { COMMAND_MIN, commandRows, commandSummary, pitchSourceCounts, politeReason, sourceBadge, swingRows, swingSourceCounts, whiffCellView } from "@/lib/field";
 import { prefsServerSnapshot, prefsSnapshot, subscribePrefs } from "@/lib/prefs";
 import { recordsError, recordsServerSnapshot, recordsSnapshot, subscribeRecords } from "@/lib/session";
 import { HM_RAMP, heatRampIndex } from "@/lib/viz";
@@ -34,17 +35,11 @@ export default function ZoneReport() {
   const [dim, setDim] = useState<MapDim>("zone");
   const batter = prefs.role === "batter";
 
-  const map = useMemo(() => {
-    const rows = records
-      .filter((r) => r.motion === "swing" && r.context)
-      .map((r) => ({ zone: r.context!.zone, pitchType: r.context!.pitchType, swingResult: r.context!.swingResult }));
-    return whiffMap(rows, dim);
-  }, [records, dim]);
-
-  const command = useMemo(
-    () => commandMap(records.filter((r) => r.motion === "pitch" && r.context?.intendedZone).map((r) => ({ intendedZone: r.context!.intendedZone ?? null, zone: r.context!.zone }))),
-    [records],
-  );
+  const map = useMemo(() => whiffMap(swingRows(records), dim), [records, dim]);
+  const command = useMemo(() => commandMap(commandRows(records)), [records]);
+  // 개수 카드 배지: 지도와 같은 거르기로 출처마다 셈(직접 · 장비 · 영상)
+  const swingSource = useMemo(() => sourceBadge(swingSourceCounts(records, dim)), [records, dim]);
+  const pitchSource = useMemo(() => sourceBadge(pitchSourceCounts(records)), [records]);
   // 노린 칸이 존 밖인 예전 기록(지금은 고를 수 없음). 제구 지도에서 빠지므로 개수만 알림
   const aimedOut = useMemo(() => records.filter((r) => r.motion === "pitch" && r.context?.intendedZone === "out").length, [records]);
 
@@ -76,14 +71,14 @@ export default function ZoneReport() {
         )}
       </div>
       {storeError && <ErrorState title="이 기기 기록을 읽지 못했어요" detail={politeReason(storeError)} />}
-      {batter ? <WhiffView map={map} /> : <CommandView cells={command} aimedOut={aimedOut} />}
+      {batter ? <WhiffView map={map} source={swingSource} /> : <CommandView cells={command} aimedOut={aimedOut} source={pitchSource} />}
     </Card>
   );
 }
 
 // ---------- 타자: 헛스윙 지도 ----------
 
-function WhiffView({ map }: { map: WhiffMap }) {
+function WhiffView({ map, source }: { map: WhiffMap; source: string | null }) {
   const weak = map.cells.filter((c) => whiffCellView(c, map.ready).flag === "weak");
   const strong = map.cells.filter((c) => whiffCellView(c, map.ready).flag === "strong");
   const zone = map.dim === "zone";
@@ -134,7 +129,7 @@ function WhiffView({ map }: { map: WhiffMap }) {
         <div className="card-inset flex flex-col gap-1.5 px-3.5 py-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sup text-ink-3">{zone ? "존 안 스윙" : "구종을 적은 존 안 스윙"}</span>
-            <Badge>직접 기록</Badge>
+            {source && <Badge>{source}</Badge>}
           </div>
           <p className="font-mono text-h2 tabular-nums text-ink">
             {map.swings}
@@ -267,7 +262,7 @@ function goQuickLog() {
   box.querySelector<HTMLElement>('[role="group"][aria-label="노린 칸"] button:not(:disabled)')?.focus({ preventScroll: true });
 }
 
-function CommandView({ cells, aimedOut }: { cells: CommandCell[]; aimedOut: number }) {
+function CommandView({ cells, aimedOut, source }: { cells: CommandCell[]; aimedOut: number; source: string | null }) {
   const s = commandSummary(cells);
   const aimedOutNote = aimedOut > 0 && <p className="text-[11px] text-ink-3">노린 칸을 존 밖으로 적은 예전 기록 {aimedOut}개는 이 지도에서 뺐어요.</p>;
   // 기록이 모두 예전 '존 밖 노림'이면 "기록 없음" 대신 그 사실만 알림
@@ -319,7 +314,7 @@ function CommandView({ cells, aimedOut }: { cells: CommandCell[]; aimedOut: numb
         <div className="card-inset flex flex-col gap-1.5 px-3.5 py-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sup text-ink-3">노린 칸이 있는 투구</span>
-            <Badge>직접 기록</Badge>
+            {source && <Badge>{source}</Badge>}
           </div>
           <p className="font-mono text-h2 tabular-nums text-ink">
             {s.total}
