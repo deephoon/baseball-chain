@@ -520,7 +520,7 @@ export type SwItem = {
   // 같은 선수 반복 기록 흔들림(REPORT F). 없으면 null
   sem: number | null;
   mdc95: number | null;
-  // |값 − 중앙값| > MDC95. MDC95가 없으면 null
+  // |값 − 중앙값| ≥ MDC95. MDC95가 없으면 null. false면 side는 늘 중간
   beyondNoise: boolean | null;
 };
 
@@ -535,6 +535,7 @@ export type StrengthWeakness = {
 };
 
 // 강점 · 약점 판정. 통과 지표만, 빠른 쪽 방향 기준, 그 선수 시행을 모두 뺀 분포
+// 상위 · 하위 30% 안이어도 |값 − 중앙값| < MDC95면 중간(같은 선수 반복 기록 흔들림 안이라 시행마다 뒤집히는 라벨 차단)
 export function strengthWeakness(data: CoachData, trialId: string, cut: number = SW_CUT): StrengthWeakness {
   const t = data.trials[trialId];
   if (!t) return { items: [], reference: [] };
@@ -559,13 +560,15 @@ export function strengthWeakness(data: CoachData, trialId: string, cut: number =
     const c = data.consistency[m.code];
     const sem = c?.sem != null && Number.isFinite(c.sem) ? c.sem : null;
     const mdc95 = c?.mdc95 != null && Number.isFinite(c.mdc95) ? c.mdc95 : null;
+    // 중앙값과의 차이가 MDC95보다 작으면 반복 오차와 가려내기 어려움. 이때 백분위와 상관없이 중간. MDC95 없으면 백분위 규칙만
+    const beyondNoise = mdc95 === null ? null : Math.abs(value - med) >= mdc95;
     items.push({
       code: m.code,
       name: m.name,
       unit: m.unit,
       value,
       percentile,
-      side: sideOf(percentile, cut),
+      side: beyondNoise === false ? "mid" : sideOf(percentile, cut),
       dir: a.dir,
       tier: a.tier,
       withinSame: a.within ? a.within.same_sign : null,
@@ -577,7 +580,7 @@ export function strengthWeakness(data: CoachData, trialId: string, cut: number =
       nAthletes: athletes.size,
       sem,
       mdc95,
-      beyondNoise: mdc95 === null ? null : Math.abs(value - med) > mdc95,
+      beyondNoise,
     });
   }
   items.sort((x, y) => y.percentile - x.percentile);

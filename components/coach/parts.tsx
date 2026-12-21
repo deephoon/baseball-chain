@@ -54,6 +54,7 @@ export function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number]
 // ---------- 탭 ----------
 
 // 표준 탭: 방향키 · Home · End로 이동, 선택된 탭만 Tab 순서에 들어감. 재생 화면 단축키(← →)로 번지지 않게 막음
+// 좁은 칸(390px 등)에서 탭이 가려지지 않게 가로 스크롤 대신 줄바꿈
 export function Tabs<T extends string>({
   label,
   idBase,
@@ -85,7 +86,7 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="-mx-1 flex gap-0.5 overflow-x-auto border-b border-line px-1 [scrollbar-width:none]"
+      className="-mx-1 flex flex-wrap gap-0.5 border-b border-line px-1"
     >
       {tabs.map((t) => {
         const on = t.value === value;
