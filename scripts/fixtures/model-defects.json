@@ -1,0 +1,35 @@
+{
+  "source": "운영 Storage trials/{pitch|swing}/{id}.{json,bin} 1,088건 전수 점검(2026-12-21). 모형 구동 열 50개(관절 중심 · 마커 · 배트) 기준",
+  "totals": {
+    "trials": 1088,
+    "pitch": 411,
+    "swing": 677,
+    "left_handed": 264,
+    "frames_min": 306,
+    "frames_max": 649,
+    "size_mismatch": 0,
+    "zero_coords": 0,
+    "jumps_over_0_3m_per_frame": 0,
+    "joint_nan_trials": 7,
+    "marker_nan_trials": 6,
+    "marker_nan_over_100ms_trials": 2,
+    "no_marker_trials": 8,
+    "rigid_marker_drift_trials": 121,
+    "limb_length_drift_trials": 20,
+    "simple_rig_part_hidden_trials": 3,
+    "simple_rig_stretched_trials": 2
+  },
+  "defects": [
+    { "kind": "joint_nan", "id": "swing-440_6", "sample": "swing-103_1", "target": "J:lead_ankle", "frames": 540, "ranges": [[462, 488], [523, 539]] },
+    { "kind": "joint_nan", "id": "swing-111_5", "sample": "swing-103_1", "target": "J:rear_wrist", "frames": 540, "ranges": [[450, 451], [458, 459]] },
+    { "kind": "joint_nan", "id": "swing-342_1", "sample": "swing-103_1", "target": "J:bat_sweet_spot", "frames": 540, "ranges": [[516, 516], [538, 538]] },
+    { "kind": "marker_nan", "id": "pitch-1668_3", "sample": "pitch-1031_2", "target": "M:LASI", "frames": 509, "ranges": [[148, 210]] },
+    { "kind": "marker_nan", "id": "swing-342_8", "sample": "swing-103_1", "target": "M:LTOE", "frames": 541, "ranges": [[463, 540]] },
+    { "kind": "rigid_drift", "id": "pitch-2935_3", "sample": "pitch-1031_2", "target": "M:RHEE", "frames": 573, "from": 526, "up_m": 0.4, "note": "RHEE–RTOE 0.245 → 0.688 m" },
+    { "kind": "marker_merge", "id": "pitch-2853_5", "sample": "pitch-1031_2", "target": "M:LWRB", "same_as": "M:LWRA", "frames": 550, "ranges": [[300, 314]], "note": "LWRA–LWRB 최소 0 m. 범위는 샘플 기준 임의 위치" },
+    { "kind": "limb_drift", "id": "pitch-2655_3", "sample": "pitch-1031_2", "target": "J:lead_knee", "toward": "J:lead_ankle", "frames": 541, "from": 492, "shift_m": 0.15, "note": "허벅지 0.433 → 0.724 m, 정강이 0.437 → 0.286 m" },
+    { "kind": "limb_drift", "id": "swing-363_7", "sample": "swing-103_1", "target": "J:rear_elbow", "toward": "J:rear_shoulder", "frames": 540, "from": 448, "shift_m": 0.15, "note": "위팔 0.328 → 0.176 m" },
+    { "kind": "limb_drift", "id": "pitch-2812_2", "sample": "pitch-1031_2", "target": "J:lead_hip", "away_from": "J:lead_knee", "frames": 528, "from": 504, "shift_m": 0.17, "note": "엉덩 관절이 무릎에서 멀어짐. 허벅지 0.418 → 0.591 m" },
+    { "kind": "no_markers", "id": "swing-268_1", "sample": "swing-103_1", "note": "swing-268_1~8 마커 열 없음" }
+  ]
+}

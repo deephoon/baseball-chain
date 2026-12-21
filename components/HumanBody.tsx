@@ -11,11 +11,13 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { frameAtTime, jointAt, markerAt, series, value, type Trial } from "@/lib/trial";
-import { add, avg, batPose, cross, dot, len, mid, mul, norm, ortho, sides, sub, type V3 } from "@/lib/rig";
+import { add, avg, batPose, cross, dot, estimateFoot, len, mid, mul, norm, ortho, sides, sub, type V3 } from "@/lib/rig";
 import { GRF_BODY, heatColor, type ColorMode } from "./TrialScene";
 import { thermal, type FlowField } from "@/lib/flow";
 
 const URL = "/models/player.glb?v=aed25791";
+// 불러오기 실패 시 재시도에서 캐시를 지울 주소(TrialScene)
+export const PLAYER_GLB = URL;
 
 type Spec = { dir: V3; ref: V3; restBasis?: THREE.Quaternion } | null;
 
@@ -539,16 +541,21 @@ function solve(ctx: Ctx, f: number, S: number, fit: BodyFit, outQ: Float32Array,
       const calfRef = v3(ortho(ref, th)).applyQuaternion(kneeRotation);
       target[`calf_${s}`] = { dir: sk, ref: arr(calfRef) };
       const toe = M(`${P}TOE`), lat = M(`${P}ANK`), med = M(`${P}MANK`);
+      // 뒤꿈치→발끝은 발등 뼈와 달리 신발의 전방 축에 대응한다.
+      const shoeRest = () => basisQuat([0, 0, 1], [s === "l" ? 1 : -1, 0, 0]).invert();
       if (toe) {
         const side = lat && med ? sub(lat, med) : mul(pRight, s === "r" ? 1 : -1);
         const heel = M(`${P}HEE`);
         if (heel && len(sub(toe, heel)) > 0.05) {
-          // 뒤꿈치→발끝은 발등 뼈와 달리 신발의 전방 축에 대응한다.
-          const restBasis = basisQuat([0, 0, 1], [s === "l" ? 1 : -1, 0, 0]).invert();
-          target[`foot_${s}`] = { dir: sub(toe, heel), ref: side, restBasis };
+          target[`foot_${s}`] = { dir: sub(toe, heel), ref: side, restBasis: shoeRest() };
         } else {
           target[`foot_${s}`] = { dir: sub(toe, an), ref: side };
         }
+      } else {
+        // 발 마커 없음(시각화용 추정): 심플 모형과 같은 규칙으로 발 앞 방향 추정
+        // 추정이 없으면 발이 정강이 기울기를 그대로 따라 발끝이 바닥을 향함(swing-268_* 팔로스루)
+        const est = estimateFoot(hp, kn, an, pFwd, S);
+        target[`foot_${s}`] = { dir: sub(est.toe, est.heel), ref: mul(pRight, s === "r" ? 1 : -1), restBasis: shoeRest() };
       }
     }
   }

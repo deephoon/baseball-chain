@@ -3,6 +3,7 @@
 // 원시 마커(C3D)가 있으면 실측으로 씁니다: 머리 4점(위치·방향), C7·T10·CLAV·STRN(가슴 방향·두께),
 // 골반 ASIS·PSIS(골반 방향), 발 HEE·TOE·ANK(발 방향), 손 WRA·WRB·FIN(손 방향).
 // 마커가 없거나 가려진 프레임은 표준 신체 비율로 추정합니다.
+// 3D 장면 입력: lib/trialClean.ts visualTrial()로 결측 · 어긋난 마커 · 팔다리 길이를 고친 복사본(시각화용 보정)
 // 좌표: three.js(y 위쪽). jointAt()이 이미 바꾼 좌표를 씁니다.
 
 import { jointAt, markerAt, type Trial } from "./trial";
@@ -93,6 +94,19 @@ export function batPose(trial: Trial, frame: number): Pose | null {
   if (l < 1e-4) return null;
   const x = ortho(Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], d);
   return { visible: true, origin: knob, x, y: d, z: cross(x, d), scale: [1, l, 1] };
+}
+
+// 마커 없는 발 추정(심플 · 유니폼 모형 공용). 무릎이 향한 방향(엉덩–발목 선에서 무릎까지)을 바닥에 투영해 발 앞 방향으로 씀
+// 다리가 거의 펴져 있으면 골반 앞 방향과 섞음
+export function estimateFoot(hp: V3, kn: V3, an: V3, pFwd: V3, scale: number): { heel: V3; toe: V3; fwd: V3 } {
+  const axis = norm(sub(an, hp));
+  const toKnee = sub(sub(kn, hp), mul(axis, dot(sub(kn, hp), axis)));
+  const w = Math.min(1, len(toKnee) / 0.06);
+  let fwd: V3 = add(mul(norm(toKnee), w), mul(pFwd, 1 - w));
+  fwd = norm([fwd[0], 0, fwd[2]]);
+  const heel = add(an, add(mul(fwd, -0.06 * scale), [0, -0.06 * scale, 0]));
+  const toe = add(heel, add(mul(fwd, 0.26 * scale), [0, -0.01 * scale, 0]));
+  return { heel, toe, fwd };
 }
 
 export const avg = (...pts: (V3 | null)[]): V3 | null => {
@@ -334,15 +348,7 @@ export function buildRig(trial: Trial): Rig {
         limb(`foot_${lr}`, add(add(hee, mul(fd, -0.01)), sole), add(add(toeM, mul(fd, 0.06)), sole), 0.047, 0.035, side);
         continue;
       }
-      // 발 앞 방향: 무릎이 향한 방향(엉덩–발목 선에서 무릎까지)을 바닥에 투영합니다.
-      // 다리가 거의 펴져 있으면 골반 앞 방향과 섞습니다.
-      const axis = norm(sub(an, hp));
-      const toKnee = sub(sub(kn, hp), mul(axis, dot(sub(kn, hp), axis)));
-      const w = Math.min(1, len(toKnee) / 0.06);
-      let fwd: V3 = add(mul(norm(toKnee), w), mul(pFwd, 1 - w));
-      fwd = norm([fwd[0], 0, fwd[2]]);
-      const heel = add(an, add(mul(fwd, -0.06 * scale), [0, -0.06 * scale, 0]));
-      const toe = add(heel, add(mul(fwd, 0.26 * scale), [0, -0.01 * scale, 0]));
+      const { heel, toe, fwd } = estimateFoot(hp, kn, an, pFwd, scale);
       limb(`foot_${lr}`, heel, toe, 0.045, 0.035, cross(fwd, [0, 1, 0]));
     }
 
