@@ -10,7 +10,13 @@ import { MIN_REPS, MIN_TRIALS, TREND_METRICS, judgeTrend, trendSessions, type Co
 import { Badge, ButtonLink, Card, EmptyState, EvidenceBadge, Segmented, TableRegion } from "./ui";
 
 const SOURCE_NAME: Record<SessionRecord["source"], string> = { manual: "직접 기록", device: "장비", video: "영상" };
-const sourceOf = (s: TrendSession) => (s.source === "device" && s.device ? `장비 · ${s.device}` : SOURCE_NAME[s.source]);
+const SWING_NAME: Record<string, string> = { ball: "실타", tee: "티", empty: "빈 스윙" };
+// 출처 + 비교 조건(선수 · 스윙 종류 · 자세 모델 · 계산 버전 중 값이 있는 것)
+const sourceOf = (s: TrendSession) => {
+  const src = s.source === "device" ? (s.device ? `장비 · ${s.device}` : "장비(이름 모름)") : SOURCE_NAME[s.source];
+  const c = s.cond;
+  return [src, c.label, c.swingKind ? (SWING_NAME[c.swingKind] ?? c.swingKind) : null, c.poseModel, c.algoVersion].filter(Boolean).join(" · ");
+};
 const STATUS_BADGE = { change: "기준보다 큰 차이", same: "오차 범위 안", short: "판정 보류" } as const;
 
 const fmt = (m: TrendMetric, v: number) => (m.kind === "rate" ? `${Math.round(v * 100)}%` : `${v.toFixed(m.digits)}${m.unit === "°" ? "°" : ` ${m.unit}`}`);
@@ -40,7 +46,7 @@ export default function MyTrends() {
             내 추세
           </h2>
           <p className="mt-1 text-sup text-ink-3">
-            같은 날 · 같은 출처 기록을 한 세션으로 묶어 날짜별로 보여 줘요. 두 세션 차이가 내 기록의 같은 날 반복 흔들림보다 클 때만 차이가 있다고 말해요.
+            같은 날 · 같은 출처 · 같은 조건(선수 · 스윙 종류 · 자세 모델 · 계산 버전) 기록을 한 세션으로 묶어 날짜별로 보여 줘요. 두 세션 차이가 내 기록의 같은 날 반복 흔들림보다 클 때만 차이가 있다고 말해요.
           </p>
         </div>
         <Segmented
@@ -95,9 +101,12 @@ export default function MyTrends() {
           <div className="card-inset flex flex-col gap-1.5 px-3.5 py-3" role="status">
             <div className="flex flex-wrap items-center gap-2">
               <Badge>{STATUS_BADGE[verdict.status]}</Badge>
-              <span className="text-sup text-ink-3">최근 세션 vs {mode === "prev" ? "바로 앞 세션" : "첫 세션"} · 같은 출처끼리</span>
+              <span className="text-sup text-ink-3">최근 세션 vs {mode === "prev" ? "바로 앞 세션" : "첫 세션"} · 같은 출처 · 조건끼리</span>
             </div>
             <p className="text-body text-ink-2">{verdict.text}</p>
+            {current.m.kind === "value" && (
+              <p className="text-sup text-ink-3">같은 날 반복 흔들림 기준이라 날마다 달라지는 촬영 조건은 반영하지 않아요.</p>
+            )}
           </div>
 
           <div className="flex items-center justify-between gap-2">
@@ -134,7 +143,7 @@ export default function MyTrends() {
   );
 }
 
-// 날짜별 점(반복 하나 = 점 하나, 비율 지표는 세션 비율만) + 같은 출처 세션 평균 선. 비교한 두 세션은 테두리 표시
+// 날짜별 점(반복 하나 = 점 하나, 비율 지표는 세션 비율만) + 같은 출처 · 조건 세션 평균 선. 비교한 두 세션은 테두리 표시
 function Chart({ sessions, metric, marked }: { sessions: TrendSession[]; metric: TrendMetric; marked: string[] }) {
   const W = 560,
     H = 220,
@@ -154,7 +163,8 @@ function Chart({ sessions, metric, marked }: { sessions: TrendSession[]; metric:
   const sy = (v: number) => H - PB - ((v - y0) / (y1 - y0 || 1)) * (H - PT - PB);
   const lines = new Map<string, string[]>();
   sessions.forEach((s, i) => {
-    const k = s.key.split("|")[1];
+    // 같은 출처 · 조건 세션끼리 선으로 이음(키에서 날짜를 뺀 부분)
+    const k = s.key.slice(s.key.indexOf("|") + 1);
     lines.set(k, [...(lines.get(k) ?? []), `${sx(i)},${sy(s.mean)}`]);
   });
   // 날짜 글자는 세션이 많으면 처음 · 끝만

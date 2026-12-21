@@ -1,6 +1,8 @@
 // 내 기록 추세 · 변화 판정(순수 함수). components/MyTrends.tsx가 씀, scripts/trend.test.ts가 시험
-// 세션 = 같은 날짜 · 같은 출처 기록 묶음(장비 기록은 장비 이름까지 같아야 함)
-// 비교 = 가장 최근 세션 vs 같은 출처의 바로 앞 세션(또는 같은 출처의 첫 세션). 출처가 다른 세션끼리는 비교하지 않음
+// 세션 = 같은 날짜 · 같은 조건 기록 묶음. 조건 = 출처(장비 기록은 장비 이름까지) · 계산 버전(algoVersion) · 자세 모델(poseModel) · 선수(label) · 스윙 종류(swingKind)
+// 비교 = 가장 최근 세션 vs 같은 조건의 바로 앞 세션(또는 같은 조건의 첫 세션). 조건이 다른 세션끼리는 비교하지 않음(보류 문구에 다른 조건 이름)
+// 장비 이름을 모르는 장비 기록(device 없음. 클라우드에 칸이 없어 다른 기기에서 받아 온 기록)은 비교하지 않음
+// 입력 값은 모두 Number.isFinite로 거름. null · NaN은 결측(클라우드 JSON 왕복에서 NaN이 null로 바뀌어도 같은 판정)
 // 연속 지표(ms · ° · km/h): 반복 오차(SEM)를 내 기록의 세션 안 반복 흩어짐으로 추정(세션 평균을 뺀 편차를 모아 계산한 표준편차)
 //   MDC95 = 1.96 × √2 × SEM. 두 세션 평균 차이가 MDC95보다 클 때만 변화
 //   세션 평균 비교에도 한 번 잰 값 기준 MDC를 그대로 씀(평균의 오차는 이보다 작음 → 변화라고 말하는 쪽으로 덜 기움)
@@ -28,13 +30,16 @@ export type RateMetric = Base & { kind: "rate"; what: string; hit: (r: SessionRe
 export type TrendMetric = ValueMetric | RateMetric;
 
 const SWINGS = new Set(["whiff", "foul", "in_play"]);
-const num = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? null : v);
+// 유한한 숫자만 값. null · undefined · NaN · 무한대는 결측
+const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const num = (v: number | null | undefined) => (fin(v) ? v : null);
 
 // 영상 지표는 검증 영상에서 오차가 작았던 것만(lib/field.ts VIDEO_RELIABLE과 같은 목록). 값 계산은 components/VideoDiagnosis.tsx tempoOf와 같음
-const footToHand = (r: SessionRecord) => (r.source === "video" && r.metrics?.footMs != null ? num(-r.metrics.footMs) : null);
+// 빼기 전에 두 값 모두 확인(null − footMs가 유한값 −footMs로 바뀌지 않게)
+const footToHand = (r: SessionRecord) => (r.source === "video" && fin(r.metrics?.footMs) ? -r.metrics.footMs : null);
 const footToPelvis = (r: SessionRecord) => {
   const m = r.source === "video" ? r.metrics : null;
-  return m?.footMs != null && m.turnMs ? num(m.turnMs.pelvis - m.footMs) : null;
+  return m && fin(m.footMs) && fin(m.turnMs?.pelvis) ? m.turnMs.pelvis - m.footMs : null;
 };
 
 export const TREND_METRICS: readonly TrendMetric[] = [
@@ -61,11 +66,16 @@ export function metricOf(motion: TrendMotion, key: TrendMetricKey): TrendMetric 
   return TREND_METRICS.find((m) => m.motion === motion && m.key === key);
 }
 
+// 비교 조건(출처 밖). 다르면 다른 세션
+export type TrendCond = { algoVersion: string | null; poseModel: string | null; label: string | null; swingKind: string | null };
+
 export type TrendSession = {
+  // 날짜|출처 키|조건 키. 날짜를 뺀 나머지가 같아야 비교함
   key: string;
   date: string;
   source: RecordSource;
   device: string | null;
+  cond: TrendCond;
   // 반복 값(비율 지표는 1 = 성공, 0 = 실패)
   values: number[];
   n: number;
@@ -76,6 +86,10 @@ export type TrendSession = {
 
 // 출처 묶음 키. 장비 기록은 장비마다 따로
 const srcKey = (r: { source: RecordSource; device?: string | null }) => (r.source === "device" ? `device:${r.device ?? "?"}` : r.source);
+const condOf = (r: SessionRecord): TrendCond => ({ algoVersion: r.algoVersion ?? null, poseModel: r.poseModel ?? null, label: r.label ?? null, swingKind: r.swingKind ?? null });
+const COND_NAME: Record<keyof TrendCond, string> = { algoVersion: "계산 버전", poseModel: "자세 모델", label: "선수", swingKind: "스윙 종류" };
+// 날짜를 뺀 키(출처 + 조건). 같은 값끼리만 비교
+const groupOf = (s: { key: string }) => s.key.slice(s.key.indexOf("|") + 1);
 
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 function sdOf(xs: readonly number[]): number | null {
@@ -86,7 +100,7 @@ function sdOf(xs: readonly number[]): number | null {
 
 // 지표 값이 있는 기록을 세션으로 묶음. 날짜 오름차순, 같은 날은 출처 키 순
 export function trendSessions(records: readonly SessionRecord[], metric: TrendMetric): TrendSession[] {
-  const groups = new Map<string, { date: string; source: RecordSource; device: string | null; values: number[] }>();
+  const groups = new Map<string, { date: string; source: RecordSource; device: string | null; cond: TrendCond; values: number[] }>();
   for (const r of records) {
     if (r.motion !== metric.motion) continue;
     const v = metric.kind === "value" ? metric.get(r) : (() => {
@@ -94,8 +108,9 @@ export function trendSessions(records: readonly SessionRecord[], metric: TrendMe
       return h === null ? null : h ? 1 : 0;
     })();
     if (v === null) continue;
-    const key = `${r.recordedOn}|${srcKey(r)}`;
-    const g = groups.get(key) ?? { date: r.recordedOn, source: r.source, device: r.source === "device" ? (r.device ?? null) : null, values: [] };
+    const cond = condOf(r);
+    const key = `${r.recordedOn}|${srcKey(r)}|${JSON.stringify([cond.algoVersion, cond.poseModel, cond.label, cond.swingKind])}`;
+    const g = groups.get(key) ?? { date: r.recordedOn, source: r.source, device: r.source === "device" ? (r.device ?? null) : null, cond, values: [] };
     g.values.push(v);
     groups.set(key, g);
   }
@@ -137,6 +152,13 @@ export function newcombe(h1: number, n1: number, h2: number, n2: number): [numbe
   return [d - Math.sqrt((p1 - l1) ** 2 + (u2 - p2) ** 2), d + Math.sqrt((u1 - p1) ** 2 + (p2 - l2) ** 2)];
 }
 
+// 두 세션의 다른 조건 이름(출처 포함)
+function condDiff(a: TrendSession, b: TrendSession): string[] {
+  const out = srcKey(a) === srcKey(b) ? [] : ["출처"];
+  for (const k of Object.keys(COND_NAME) as (keyof TrendCond)[]) if ((a.cond?.[k] ?? null) !== (b.cond?.[k] ?? null)) out.push(COND_NAME[k]);
+  return out;
+}
+
 export type CompareMode = "prev" | "first";
 
 // short = 판정 보류(기록 부족), change = 차이가 기준보다 큼, same = 기준 안
@@ -168,9 +190,21 @@ const pp = (v: number) => `${Math.round(v * 100)}`;
 export function judgeTrend(sessions: readonly TrendSession[], metric: TrendMetric, mode: CompareMode = "prev"): Verdict {
   const latest = sessions[sessions.length - 1];
   if (!latest) return { status: "short", text: `${SHORT_TEXT} 아직 이 지표 기록이 없어요.` };
-  const same = sessions.filter((s) => srcKey(s) === srcKey(latest));
+  // 장비 이름을 모르면 다른 장비 기록과 섞일 수 있어 비교하지 않음
+  if (latest.source === "device" && !latest.device) return { status: "short", text: `${SHORT_TEXT} 장비 이름을 알 수 없는 기록이라 비교하지 않아요.` };
+  const same = sessions.filter((s) => groupOf(s) === groupOf(latest));
   const base = mode === "prev" ? same[same.length - 2] : same[0];
-  if (!base || base === latest) return { status: "short", text: `${SHORT_TEXT} 같은 출처의 날짜가 다른 세션이 2개 이상 있어야 비교해요.` };
+  if (!base || base === latest) {
+    // 바로 앞 세션(조건 무관)과 다른 조건 이름. 없으면 일반 안내
+    const before = sessions[sessions.length - 2];
+    const diff = before ? condDiff(before, latest) : [];
+    return {
+      status: "short",
+      text: diff.length
+        ? `${SHORT_TEXT} 앞 세션과 조건(${diff.join(" · ")})이 달라 비교하지 않아요. 같은 조건의 날짜가 다른 세션이 2개 이상 있어야 비교해요.`
+        : `${SHORT_TEXT} 같은 조건의 날짜가 다른 세션이 2개 이상 있어야 비교해요.`,
+    };
+  }
   // 횟수 단위: 연속 지표는 반복(회), 비율 지표는 스윙 · 투구 개수(개)
   const unit = metric.kind === "rate" ? "개" : "회";
   const head = `최근 세션(${md(latest.date)}, ${latest.n}${unit})`;

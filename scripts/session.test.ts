@@ -56,6 +56,9 @@ function device(opts: { legacy?: unknown; removeThrows?: boolean; denyLocks?: bo
   return ls;
 }
 
+// PostgREST 저장 흉내: JSON 왕복(NaN · undefined → null)
+const json = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
 // 가짜 Supabase. hooks로 요청마다 지연(await) · 실패(오류 반환 · throw = 네트워크 끊김)를 넣음
 function fakeCloud() {
   const rows = new Map<string, Row>();
@@ -95,7 +98,7 @@ function fakeCloud() {
       upsert: (r: Row | Row[]) =>
         req(
           (async () => {
-            const list = (Array.isArray(r) ? r : [r]).map((x) => structuredClone(x));
+            const list = (Array.isArray(r) ? r : [r]).map((x) => json(x));
             const e = await hooks.upsert(list, ++calls.upsert);
             if (!e) for (const x of list) rows.set(x.id, x);
             return { error: e };
@@ -120,7 +123,7 @@ function fakeCloud() {
                 // 서버가 읽은 시점의 행. 응답은 hooks.select가 끝난 뒤 도착
                 const snap = [...rows.values()].sort((x, y) => (x.created_at < y.created_at ? 1 : -1)).slice(a, b + 1);
                 const e = await hooks.select(++calls.select);
-                return e ? { data: null, error: e } : { data: snap.map((x) => structuredClone(x)), error: null };
+                return e ? { data: null, error: e } : { data: snap.map((x) => json(x)), error: null };
               })(),
             ),
         };
@@ -1199,6 +1202,118 @@ test("H1 가드(무작위 섞기, 잠금 거부): 잠금 요청이 거부되는 
   }
   if (first) {
     console.log(`잠금 거부 무작위 섞기 실패 ${failed}/${RUNS}. 재현: SHUFFLE_SEED=${first.seed} SHUFFLE_RUNS=1\n${first.log.join("\n")}`);
+    throw first.err;
+  }
+});
+
+// 같은 계정 두 기기(IndexedDB 2개, 클라우드 · 세션 1개, 기기끼리 잠금 공유 없음). 삭제 전파(lib/session.ts 불변 조건 4') 확인
+// 불변식: 모든 작업 뒤 실패 없는 동기화(기기 0 → 1 → 0 → 1) → 두 기기 id · 값 == 클라우드, 모두 saved, tombstone 0개
+// + 깨끗한 삭제(지울 때 다른 기기 사본이 없거나 saved이고 그 기기 클라우드 저장이 진행 중이 아님, 그 뒤 어느 기기도 다시 저장 안 함)는 끝에 없음
+async function twoDeviceScenario(seed: number, log: string[]) {
+  device();
+  Object.defineProperty(globalThis, "navigator", { value: {}, configurable: true, writable: true });
+  const c = fakeCloud();
+  const r = rng(seed);
+  const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
+  let inject = true;
+  const delay = () => ticks(Math.floor(r() * 12));
+  const failOrThrow = async (): Promise<Err> => {
+    await delay();
+    const e = inject && r() < 0.15 ? { message: "주입 실패" } : null;
+    if (e && r() < 0.5) throw new Error("network");
+    return e;
+  };
+  c.hooks.getSession = delay;
+  c.hooks.upsert = failOrThrow;
+  c.hooks.del = failOrThrow;
+  c.hooks.select = failOrThrow;
+
+  const dbs = [new IDBFactory(), new IDBFactory()];
+  const devs: Session[] = [];
+  for (const f of dbs) {
+    g.indexedDB = f;
+    devs.push(await open(c));
+  }
+  const ids = ["a", "b", "c"].map((x) => `${x.repeat(8)}-0000-4000-8000-000000000000`);
+  const lastSave = new Map<string, number>();
+  const cleanRemove = new Map<string, number>();
+  // 기기별 진행 중 saveCloud 수(id별)
+  const saving = [new Map<string, number>(), new Map<string, number>()];
+  const inflight: Promise<unknown>[] = [];
+  const steps = 10 + Math.floor(r() * 12);
+  for (let i = 0; i < steps; i++) {
+    const op = pick(["save", "save", "remove", "remove", "sync", "sync", "wait"]);
+    const id = pick(ids);
+    const d = r() < 0.5 ? 0 : 1;
+    const o = 1 - d;
+    const m = devs[d];
+    const short = `${id.slice(0, 1)}@${d}`;
+    if (op === "save") {
+      const note = `v${i}`;
+      const s = await m.upsertLocal(rec(id, { note }));
+      lastSave.set(id, i);
+      cleanRemove.delete(id);
+      if (r() < 0.7) {
+        saving[d].set(id, (saving[d].get(id) ?? 0) + 1);
+        inflight.push(m.saveCloud(s).finally(() => saving[d].set(id, saving[d].get(id)! - 1)));
+      }
+      log.push(`${i} save ${short} ${note}`);
+    } else if (op === "remove") {
+      // 화면에 보이는 기록만 지울 수 있음
+      if (!m.recordsSnapshot().some((x) => x.id === id)) continue;
+      const theirs = devs[o].recordsSnapshot().find((x) => x.id === id);
+      const clean = (saving[o].get(id) ?? 0) === 0 && theirs?.cloud !== "local";
+      await m.removeRecord(id);
+      if (clean) cleanRemove.set(id, i);
+      else cleanRemove.delete(id);
+      log.push(`${i} remove ${short}${clean ? "" : " (다른 기기 미업로드 사본 있음)"}`);
+    } else if (op === "sync") {
+      inflight.push(m.syncCloud());
+      log.push(`${i} sync @${d}`);
+    } else {
+      await delay();
+      log.push(`${i} wait`);
+    }
+    if (r() < 0.5) await delay();
+  }
+  const settled = await Promise.allSettled(inflight);
+  assert.equal(settled.find((x) => x.status === "rejected"), undefined, "클라우드 함수가 reject함");
+  inject = false;
+  const finals = [];
+  for (const d of [0, 1, 0, 1]) finals.push(await devs[d].syncCloud());
+  log.push(`final sync ${JSON.stringify(finals)}`);
+  const got = [];
+  for (const f of dbs) {
+    g.indexedDB = f;
+    const s = await state(c);
+    got.push({ local: s.local.map((x) => [x.id, x.note, x.cloud]).sort(), tombs: s.tombs });
+  }
+  const cloud = [...c.rows.values()].map((x) => [x.id, x.note]).sort();
+  log.push(`dev0 ${JSON.stringify(got[0])}`, `dev1 ${JSON.stringify(got[1])}`, `cloud ${JSON.stringify(cloud)}`);
+  const want = { local: cloud.map(([id, note]) => [id, note, "saved"]), tombs: [] };
+  assert.deepEqual(got[0], want, "기기 0이 클라우드와 다름");
+  assert.deepEqual(got[1], want, "기기 1이 클라우드와 다름(다른 기기 삭제가 전파되지 않음)");
+  for (const [id, at] of cleanRemove) if ((lastSave.get(id) ?? -1) < at) assert.ok(!cloud.some(([x]) => x === id), `지운 ${id.slice(0, 1)}이 되살아남`);
+}
+
+test("A2 가드(무작위 섞기, 같은 계정 두 기기): 한 기기에서 지운 기록이 다른 기기에 남거나 되살아나지 않고 두 기기 · 클라우드가 같아짐", { timeout: 600_000 }, async () => {
+  // 재현: SHUFFLE_SEED=<seed> SHUFFLE_RUNS=1. 삭제 전파 빼기 변이로 실패 확인
+  const RUNS = Number(process.env.SHUFFLE_RUNS ?? 200);
+  const SEED0 = Number(process.env.SHUFFLE_SEED ?? 20261221);
+  let failed = 0;
+  let first: { seed: number; log: string[]; err: unknown } | null = null;
+  for (let k = 0; k < RUNS; k++) {
+    const seed = SEED0 + k;
+    const log: string[] = [];
+    try {
+      await twoDeviceScenario(seed, log);
+    } catch (err) {
+      failed++;
+      first ??= { seed, log, err };
+    }
+  }
+  if (first) {
+    console.log(`두 기기 무작위 섞기 실패 ${failed}/${RUNS}. 재현: SHUFFLE_SEED=${first.seed} SHUFFLE_RUNS=1\n${first.log.join("\n")}`);
     throw first.err;
   }
 });

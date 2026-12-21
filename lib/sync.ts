@@ -24,11 +24,19 @@ export function serialQueue(): <T>(fn: () => Promise<T>) => Promise<T> {
   };
 }
 
-// 클라우드 저장 완료 뒤 기기 기록에 쓸 값. 지금 기기 기록이 있고 보낸 때와 rev가 같을 때만 saved
+// 클라우드 저장 완료 뒤 기기 기록에 쓸 값. 지금 기기 기록이 있고 보낸 때와 rev가 같을 때만 saved + 올린 계정(owner)
 // 지운 기록(없음)이나 보낸 뒤 고친 기록(rev 다름)은 null → 그대로 둠
-export function savedCopy(current: SessionRecord | undefined, rev: string | undefined): SessionRecord | null {
+export function savedCopy(current: SessionRecord | undefined, rev: string | undefined, owner?: string): SessionRecord | null {
   if (!current || current.rev !== rev) return null;
-  return { ...current, cloud: "saved" };
+  return owner === undefined ? { ...current, cloud: "saved" } : { ...current, cloud: "saved", owner };
+}
+
+// 다른 곳(같은 계정의 다른 기기)에서 지운 기록. 전체 받아 오기가 끝까지 성공했을 때만 부름
+// 대상: 이 계정(owner) 소유로 저장 완료(saved)인데 받아 온 목록에 없는 id
+// 제외: 미업로드(local) · 다른 계정 소유(세션을 잃기 전 계정 등) · 소유 모름(owner 기록 전 예전 기록)
+export function goneElsewhere(current: Map<string, SessionRecord>, pulled: SessionRecord[], owner: string): string[] {
+  const live = new Set(pulled.map((r) => r.id));
+  return [...current.values()].filter((r) => r.cloud === "saved" && r.owner === owner && !live.has(r.id)).map((r) => r.id);
 }
 
 // 클라우드에서 받아 온 행 중 기기에 쓸 것. 지운 기록(tombstone)과 기기 쪽 미업로드 기록(cloud local)은 건너뜀

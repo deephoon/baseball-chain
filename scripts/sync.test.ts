@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { SessionRecord } from "../lib/session.ts";
-import { mergePulled, pushInBatches, savedCopy, serialQueue, singleFlight } from "../lib/sync.ts";
+import { goneElsewhere, mergePulled, pushInBatches, savedCopy, serialQueue, singleFlight } from "../lib/sync.ts";
 
 function rec(id: string, patch: Partial<SessionRecord> = {}): SessionRecord {
   return {
@@ -192,4 +192,22 @@ test("D7 single-flight 잠금: 저장 중 연타해도 한 번만 저장", async
   assert.deepEqual(saved, ["in-1"]);
   await save("in-3");
   assert.deepEqual(saved, ["in-1", "in-3"]);
+});
+
+test("A2 저장 완료 표시: 올린 계정 id(owner)를 함께 남김", () => {
+  assert.equal(savedCopy(rec("a", { rev: "r1" }), "r1", "u1")?.owner, "u1");
+});
+
+test("A2 삭제 전파 대상: 이 계정 소유 saved인데 받아 온 목록에 없는 id만(local · 다른 계정 · 소유 모름 제외)", () => {
+  const current = new Map(
+    [
+      rec("gone", { cloud: "saved", owner: "u1" }),
+      rec("kept", { cloud: "saved", owner: "u1" }),
+      rec("edit", { cloud: "local", owner: "u1" }),
+      rec("other", { cloud: "saved", owner: "u9" }),
+      rec("legacy", { cloud: "saved" }),
+    ].map((r) => [r.id, r]),
+  );
+  assert.deepEqual(goneElsewhere(current, [rec("kept", { cloud: "saved" })], "u1"), ["gone"]);
+  assert.deepEqual(goneElsewhere(current, [], "u9"), ["other"]);
 });
