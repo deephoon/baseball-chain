@@ -83,7 +83,7 @@
 | 앱 3D 화면(three.js) | x | 위(원본 z) | −원본 y | 원본 z-up을 (x, z, −y)로 바꿈 | 확인 `lib/trial.ts:3` |
 | Statcast `plate_x/plate_z` | 포수 시점 오른쪽 | — | 위 | ft(추론: `pipeline/statcast/model.py:19` 경계가 ft) | 확인 [csv-docs](https://baseballsavant.mlb.com/csv-docs) "from the catcher's perspective" |
 | 앱 `plate_x/plate_z` | 포수 시점 오른쪽 | — | 지면 위 | m | 확인 `supabase/migrations/0003_reps.sql:12` |
-| TrackMan `PlateLocSide/Height` | 부호 미확인 | — | 위 | 홈플레이트 앞면 통과 지점, ft 또는 m(설정) | 미확인: 검색 결과 요약만 봄, 원문은 403. 실제 CSV에서 우타자 몸쪽 공의 부호로 확인 |
+| TrackMan `PlateLocSide/Height` | **3루 쪽(포수 왼쪽) +** — 앱과 반대 | — | 위 | 홈플레이트 앞면 통과 지점, ft 또는 m(설정) | 확인: 공식 용어집(단위) + 실제 공개 파일 24개(궤적 역산 · 몸에 맞는 공 29개로 부호 검증). 앱 `plate_x = −PlateLocSide × 0.3048`(ft). `docs/DEVICE_FORMATS.md` 2.3절 |
 | HitTrax (OBP `hittrax.csv`) | `poi_x`: 좌타 몸쪽 + | `poi_y`: 위 | `poi_z`: 투수 쪽 + | 원점 = 홈플레이트 뒤 꼭짓점 | 확인 OBP 타격 README `hittrax.csv` 절. `poi_x`+ = 포수 시점 오른쪽(추론: 좌타석은 1루 쪽) |
 
 - OBP 투구와 타격은 x축이 반대입니다(확인, 위 표). 두 종목을 같은 코드로 "앞쪽"을 계산하면 부호가 뒤집힙니다. 앱이 이 차이를 어디서 처리하는지는 이번에 확인하지 않았습니다(미확인: `lib/rig.ts`, 3D 화면 카메라 설정 확인 필요).
@@ -175,22 +175,22 @@
 
 ### 3.4 TrackMan CSV
 
-결론: 사용자가 TrackMan 세션 CSV를 올리면 공 1개 = Rep 1행(`source = 'device'`)으로 넣습니다. 칸 이름은 알려져 있지만 단위와 부호는 원문을 못 읽어 미확인입니다. 첫 파일로 반드시 검증합니다.
+결론: 사용자가 TrackMan 세션 CSV를 올리면 공 1개 = Rep 1행(`source = 'device'`)으로 넣습니다. 칸 이름 · 단위 · 부호 · 값 목록은 공식 용어집과 실제 공개 파일로 확인했습니다(`docs/DEVICE_FORMATS.md` 2절). 구현: `lib/devices/import.ts`, 화면 `/report?import=1`(시험 중).
 
 | TrackMan 칸 | 앱 칸 | 변환 | 근거 |
 |---|---|---|---|
-| `RelSpeed` | `pitch_speed_kmh` | mph면 × 1.609344 | 미확인(단위) |
+| `RelSpeed` | `pitch_speed_kmh` | Imperial(mph)이면 × 1.609344, Metric이면 이미 km/h(m/s 아님) | 확인(용어집 예시 값). 단위는 길이 칸(`RelHeight`) 값으로 판정 |
 | `RelSide`, `RelHeight`, `Extension` | (칸 없음) | 필요할 때 칸 추가 | 미확인 |
 | `SpinRate`, `InducedVertBreak`, `HorzBreak`, `VertApprAngle` | (칸 없음) | 필요할 때 칸 추가 | 미확인 |
-| `PlateLocSide`, `PlateLocHeight` | `plate_x`, `plate_z` | ft면 × 0.3048, 부호를 포수 시점 오른쪽 +로 | 앞면 통과 · ft 또는 m: 검색 요약만, 부호 미확인 |
-| `TaggedPitchType` | `pitch_type` | 직구계 → fastball, 슬라이더 · 커브 → breaking, 체인지업 · 스플리터 → offspeed, 나머지 → unknown | 값 목록 미확인 |
-| `PitchCall` | `swing_result` | 헛스윙 → whiff, 파울 → foul, 인플레이 → in_play, 볼 · 루킹 스트라이크 → take | 값 목록 미확인 |
+| `PlateLocSide`, `PlateLocHeight` | `plate_x`, `plate_z` | `plate_x = −PlateLocSide × 0.3048`, `plate_z = PlateLocHeight × 0.3048`(ft일 때. m면 × 1) | 확인: + = 3루 쪽(포수 왼쪽)이라 부호를 뒤집음. 앞면 통과 · 단위는 용어집 |
+| `TaggedPitchType` | `pitch_type` | Fastball · FourSeamFastBall · Four-Seam · Sinker · Cutter → fastball, Slider · Sweeper · Curveball → breaking, ChangeUp · Changeup · Splitter → offspeed, Knuckleball · Other · Undefined · 빈 값 → unknown. `Undefined`면 `AutoPitchType` | 확인(실제 파일 6,893구). 철자 변형이 있어 대소문자 무시 비교 |
+| `PitchCall` | `swing_result` | StrikeSwinging → whiff, FoulBall · FoulBallNotFieldable · FoulBallFieldable(Yakkertech Foul · FoulTip) → foul, InPlay → in_play, BallCalled · StrikeCalled · BallinDirt · BallIntentional → take, HitByPitch → 비움 | 확인(실제 파일. 용어집에 없는 FoulBall* 값이 나옴) |
 | `ExitSpeed`, `Angle` | `exit_velo_kmh`, `launch_angle_deg` | mph → km/h | 미확인(단위) |
 | `Direction`, `Distance` | (칸 없음) | `note` 또는 칸 추가 | 미확인(단위) |
 
-- 존 칸(`zone`)은 `plate_x`를 타자 기준으로 바꿔서 정합니다. 우타자면 그대로, 좌타자면 부호를 뒤집어 "바깥쪽 +"로 만들고 3등분합니다. 이 변환은 이미 `pipeline/statcast/prep.py:64-66`(`x_away`, `z_norm`)과 `model.py:19-30`(`XB`, `ZB`, `add_region`)에 있습니다(확인). TrackMan CSV에 존 위 · 아래 높이가 없으면 선수 키에서 기본값을 정해야 합니다(추론).
+- 존 칸(`zone`)은 `plate_x`를 타자 기준으로 바꿔서 정합니다. 우타자면 그대로, 좌타자면 부호를 뒤집어 "바깥쪽 +"로 만들고 3등분합니다. 이 변환은 이미 `pipeline/statcast/prep.py:64-66`(`x_away`, `z_norm`)과 `model.py:19-30`(`XB`, `ZB`, `add_region`)에 있습니다(확인). TrackMan CSV에는 존 위 · 아래 높이가 없어서, 지금 구현은 고정값 0.46~1.07 m를 씁니다(`lib/devices/import.ts` `SZ_BOT_M` · `SZ_TOP_M`). 선수 키 기준 값은 결정 필요입니다.
 - `outcome_source`는 `radar`로 둡니다(확인: 허용 값 radar · app · sensor · other, `0002_video_sessions.sql:35`).
-- 이용 조건: Data API는 서명 약관이 있는 유료 추가 기능이라는 전제는 미확인입니다(원문 [Glossary](https://support.trackmanbaseball.com/hc/en-us/articles/5089413493787-Radar-Glossary-Of-Terms) · [5089419125403](https://support.trackmanbaseball.com/hc/en-us/articles/5089419125403) 모두 403). 사용자가 자기 세션 CSV를 올리는 경로는 API 계약 없이 가능하다고 보지만(추론), 재배포 조항은 계약서로 확인해야 합니다.
+- 이용 조건: Data API는 선택 추가 기능이고 별도 서비스 약관 서명이 필요합니다(확인 [Data API 소개](https://support.trackmanbaseball.com/hc/en-us/articles/5089419125403), Zendesk API로 읽음). 사용자가 자기 세션 CSV를 올리는 경로는 API 계약 없이 가능하다고 보지만(추론), 재배포 조항은 계약서로 확인해야 합니다.
 
 ### 3.5 그 밖의 장비
 
@@ -201,7 +201,7 @@
 | Rapsodo | 투구 · 타구 결과(칸 이름 미확인) | 보고서 다운로드만. CSV는 "더 높은 클라우드 구독"에서만 | `pitch_speed_kmh`, `exit_velo_kmh`, `launch_angle_deg` · `radar`(측정 방식 미확인) | 확인 [Rapsodo FAQ](https://www.rapsodo.com/pages/faq-baseball) |
 | Blast Motion | Bat Speed, Attack Angle, Vertical Bat Angle, Time to Contact, Peak Hand Speed, Power, On-Plane Efficiency, Rotational Acceleration, Early Connection, Connection | 앱 · 웹에서 CSV · Excel 저장 | `bat_speed_kmh` · `sensor`. 나머지는 `note` 또는 칸 추가 | 확인 지표 이름 [Metric Definitions](https://blastmotion.com/support/baseball/metric-definitions-3/)(정의 · 단위는 앱 영상에만 있음), 내보내기 [Blast 도움말](https://blastmotion.com/?p=1079)(종목 구분 없는 글) |
 | HitTrax | 타구 속도, 발사각, 비거리, 방향, 접촉점 | 내보내기 칸 이름 미확인. OBP README는 "HitTrax 원자료를 내려받아 본 사람은 대부분 알아볼 칸"이라고 씀 | `exit_velo_kmh`, `launch_angle_deg`. `horizontal_distance`(in)는 `plate_x = −값 × 0.0254`(추론: + = 우타 몸쪽 = 포수 왼쪽). `plate_z`는 존 중심 높이를 몰라서 못 채움 · `other` | 확인 OBP 타격 README. [MiLB 기사](https://www.milb.com/rochester/news/redwings-x-hittrax)는 406으로 못 읽음 |
-| Pocket Radar | 속도 하나 | 속도 기록 CSV 내보내기. Smart Coach 측정 범위 25~130 mph | `pitch_speed_kmh` 또는 `exit_velo_kmh` · `radar` | 확인 [Pocket Radar 앱 지원](https://www.pocketradar.com/pages/app-support-legacy) |
+| Pocket Radar | 속도 하나 | **Smart Coach Radar + Pocket Radar Sports 앱**만 속도 기록 CSV 내보내기. Ball Coach 등 다른 모델은 앱과 연결 안 됨(손 입력만). Smart Coach 측정 범위 25~130 mph | `pitch_speed_kmh` 또는 `exit_velo_kmh` · `radar` | 확인 [Pocket Radar 앱 지원](https://www.pocketradar.com/pages/app-support-legacy), [Sports 앱](https://www.pocketradar.com/pages/pocket-radar-sports-app) |
 
 - HitTrax `strike_zone` 번호는 **투수 시점** 그림입니다(확인 OBP 타격 README). 앱의 `zone`은 타자 기준 칸이라(1 = 높은 몸쪽, `0002_video_sessions.sql:31`) 손잡이별 변환표가 필요합니다(추론).
 - 장비 CSV는 사용자가 직접 올린 자기 기록이므로 이 앱의 상업 조건과 충돌하지 않는다고 봅니다(추론). 각 회사 이용약관의 데이터 소유 조항은 미확인입니다.

@@ -32,8 +32,14 @@ export function savedCopy(current: SessionRecord | undefined, rev: string | unde
 }
 
 // 클라우드에서 받아 온 행 중 기기에 쓸 것. 지운 기록(tombstone)과 기기 쪽 미업로드 기록(cloud local)은 건너뜀
+// 클라우드에 칸이 없는 기기 전용 값(device)은 기기 기록 값 유지
 export function mergePulled(current: Map<string, SessionRecord>, pulled: SessionRecord[], tombs: Set<string>): SessionRecord[] {
-  return pulled.filter((r) => !tombs.has(r.id) && current.get(r.id)?.cloud !== "local");
+  return pulled
+    .filter((r) => !tombs.has(r.id) && current.get(r.id)?.cloud !== "local")
+    .map((r) => {
+      const device = current.get(r.id)?.device;
+      return device ? { ...r, device } : r;
+    });
 }
 
 // size개씩 올림. 성공한 묶음마다 onSaved

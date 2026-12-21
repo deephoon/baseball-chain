@@ -23,11 +23,13 @@
 //    removeRecord의 reject는 기기 지우기 실패 때뿐
 //    잠금 안 Supabase 요청은 하나마다 시간 제한(CLOUD_TIMEOUT_MS). 응답이 없어도 잠금이 풀리고 시간 초과 사유로 끝남
 // 결정 · 한계
-// - 0003_reps.sql의 plate_x · plate_z · launch_angle_deg는 장비 CSV 가져오기 단계용. 지금은 toRow · CSV에 넣지 않음
+// - 0003_reps.sql의 plate_x · plate_z · launch_angle_deg는 장비 CSV 가져오기(lib/devices)만 채움. toRow · CSV에 넣음
+// - device(장비 이름)는 기기 전용. 클라우드에 칸이 없어 toRow에 넣지 않음(0004_device.sql 적용 전). 받아 오기 병합 때 기기 값 유지(lib/sync.ts mergePulled)
 // - 잠금 요청이 거부되는 환경(탭 안 큐로 대체)의 탭 사이 순서 미보장은 받아들인 한계(HTTPS · localhost 전제)
 // - 시간 초과로 끊은 요청이 이미 서버에 닿았으면 서버에서는 늦게 처리될 수 있음(잠금 밖 순서는 보장 못 함)
 
 import type { ChainKey, ChainResult } from "./chain";
+import type { DeviceId } from "./devices/import";
 import type { MotionKind, Side } from "./pose";
 import { mergePulled, pushInBatches, savedCopy, serialQueue, singleFlight } from "./sync";
 
@@ -94,6 +96,12 @@ export type SessionRecord = {
   exitVeloKmh: number | null;
   batSpeedKmh: number | null;
   outcomeSource: OutcomeSource | null;
+  // 장비 값(source "device"만). 홈 통과 위치 m(포수 시점 오른쪽 +, 높이는 지면 기준), 발사각 deg
+  plateX?: number | null;
+  plateZ?: number | null;
+  launchAngleDeg?: number | null;
+  // 장비 이름. 기기 전용(클라우드로 안 보냄)
+  device?: DeviceId;
   context?: PitchContext;
   note: string | null;
   cloud: "saved" | "local"; // 클라우드에 올라갔는지
@@ -435,7 +443,8 @@ export async function removeRecord(id: string): Promise<void> {
 // skipped: 차례가 왔을 때나 업로드 응답 대기 중 기기에서 지워진 기록(저장 완료와 구분)
 export type CloudResult = { ok: true; skipped?: "deleted" } | { ok: false; reason: string };
 
-function toRow(r: SessionRecord) {
+// 클라우드 행. 기기 전용 값(device · rev · cloud)은 넣지 않음
+export function toRow(r: SessionRecord) {
   return {
     id: r.id,
     created_at: r.createdAt,
@@ -459,6 +468,9 @@ function toRow(r: SessionRecord) {
     exit_velo_kmh: r.exitVeloKmh,
     bat_speed_kmh: r.batSpeedKmh,
     outcome_source: r.outcomeSource,
+    plate_x: r.plateX ?? null,
+    plate_z: r.plateZ ?? null,
+    launch_angle_deg: r.launchAngleDeg ?? null,
     setting: r.context?.setting ?? null,
     zone: r.context?.zone ?? null,
     pitch_type: r.context?.pitchType ?? null,
@@ -493,6 +505,9 @@ function fromRow(w: Row): SessionRecord {
     exitVeloKmh: w.exit_velo_kmh,
     batSpeedKmh: w.bat_speed_kmh,
     outcomeSource: w.outcome_source,
+    plateX: w.plate_x,
+    plateZ: w.plate_z,
+    launchAngleDeg: w.launch_angle_deg,
     context: {
       setting: w.setting,
       zone: w.zone,
@@ -777,6 +792,10 @@ const CSV_COLS: [string, (r: SessionRecord) => string | number | boolean | null]
   ["exit_velo_kmh", (r) => r.exitVeloKmh],
   ["bat_speed_kmh", (r) => r.batSpeedKmh],
   ["outcome_source", (r) => r.outcomeSource],
+  ["device", (r) => r.device ?? null],
+  ["plate_x", (r) => r.plateX ?? null],
+  ["plate_z", (r) => r.plateZ ?? null],
+  ["launch_angle_deg", (r) => r.launchAngleDeg ?? null],
   ["setting", (r) => r.context?.setting ?? null],
   ["zone", (r) => r.context?.zone ?? null],
   ["intended_zone", (r) => r.context?.intendedZone ?? null],
