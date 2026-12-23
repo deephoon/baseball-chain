@@ -266,8 +266,9 @@ const axisEnd = (m: MotionType) => EVENT_LABELS[AXIS_EVENTS[m].end];
 const who = (m: MotionType) => (m === "pitch" ? "투수" : "타자");
 
 // 골반선 · 머리 이동 문구(3D 안내선 칩 · 무대 숫자 · "골반 · 머리" 탭)
-// 수평선은 재는 기준선으로만 말하고, 투수 머리는 좌우 이동으로만 부름. 연관 선별 미통과 값이라 "참고"로만 씀(R-10)
+// 수평선은 재는 기준선으로만 말하고, 투수 머리는 좌우 이동으로만 부름. 연관 선별을 통과하지 못했거나 선별한 적이 없는 값이라 "참고"로만 씀(R-10)
 export const AXIS = {
+  guides: "3D 안내선",
   hipChip: "골반선",
   headChip: "머리 궤적",
   hipChipTitle: "양 고관절을 이은 실선과, 같은 방향의 수평 점선",
@@ -278,11 +279,12 @@ export const AXIS = {
   title: "골반선과 머리 위치",
   hint: "그래프를 누르거나 끌어서, 또는 화살표 키로 시점을 옮겨요.",
   tiltChart: "골반 기울기",
-  headChart: (m: MotionType) => (m === "pitch" ? "머리 좌우 이동" : "머리 이동 거리"),
+  headChart: (m: MotionType) => (m === "pitch" ? "머리 좌우 이동" : "시작 자리와 머리의 거리"),
   headBase: (m: MotionType) => `${axisFoot(m)} 때 머리 자리가 0이에요. 숫자는 ${axisFoot(m)}부터 ${axisEnd(m)}까지만 보여요.`,
   now: "지금",
   level: "수평",
   start: "시작 자리",
+  peak: "가장 멀어진 순간",
   chartAria: (name: string) => `${name} 곡선. 화살표로 한 프레임, Shift와 화살표로 열 프레임씩 옮겨요.`,
 
   rowsTitle: "측정 선수와 견준 위치",
@@ -316,14 +318,15 @@ export const AXIS = {
     } 회전과 머리 이동, 측정 선수 비교는 빼고 골반 기울기 곡선만 보여 드려요.`,
 
   notesTitle: "읽는 법",
-  noteLevel: "수평선은 기울기를 재는 자예요. 맞춰야 하는 목표가 아니에요.",
+  // 카메라가 골반보다 높아, 골반선이 카메라 쪽이나 반대쪽으로 비스듬하면 수평 점선도 화면에서 기움
+  noteLevel: "수평선은 기울기를 재는 자예요. 맞춰야 하는 목표가 아니에요. 3D에서는 보는 각도에 따라 수평 점선도 기울어 보여요. 실선의 앞발 쪽 끝이 점선보다 위에 있으면 +예요.",
   // 기준표를 읽은 뒤에만 덧붙이는 숫자 문장(이 선수 제외 분포)
   noteLevelStat: (m: MotionType, med: string, lo: string, hi: string) => `측정 ${who(m)}의 ${axisEnd(m)} 때 기울기는 중앙값 ${med}, 10~90%는 ${lo} ~ ${hi}예요.`,
   noteHead: (m: MotionType) =>
     m === "pitch"
       ? "투수는 홈으로 나아가며 던져 머리도 크게 움직여요. 그래서 전체 거리 대신 좌우 이동을 곡선으로 보여 드려요."
-      : `머리는 ${axisFoot(m)} 때 자리를 기준 위치로 두고, 거기서 얼마나 움직였는지 재요. 측정 타자도 이 구간에서 머리가 움직였어요.`,
-  noteHeadStat: (m: MotionType, med: string) => `측정 ${who(m)}의 ${m === "pitch" ? "앞뒤 이동" : "이동 거리"} 중앙값은 ${med}예요.`,
-  noteReference: "이 탭의 값은 모두 참고예요. 골반 기울기와 머리 이동은 연관 선별을 통과하지 못해 강점 · 보완점 판정에 넣지 않아요.",
+      : `머리는 ${axisFoot(m)} 때 자리를 기준 위치로 두고, 거기서 얼마나 떨어졌는지 재요. 가장 멀어진 거리는 구간 전체에서, 나머지 머리 값은 ${axisEnd(m)} 때 잰 값이에요. 측정 타자도 이 구간에서 머리가 움직였어요.`,
+  noteHeadStat: (m: MotionType, med: string) => `측정 ${who(m)}의 ${m === "pitch" ? "앞뒤 이동" : "가장 멀어진 거리"} 중앙값은 ${med}예요.`,
+  noteReference: "이 탭의 값은 모두 참고예요. 연관 선별을 통과하지 못했거나 선별한 적이 없는 값이라 강점 · 보완점 판정에 넣지 않아요.",
   sign: (d: AxisMetric, m: MotionType) => (d.plus ? `+ = ${d.plus(m)}` : null),
 } as const;

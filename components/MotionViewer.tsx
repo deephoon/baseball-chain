@@ -50,14 +50,14 @@ export function useThrottledFrame(clock: Clock, ms: number): number {
 
 // ---------- 골반선 · 머리 안내선 표시 ----------
 
-// 3D 안내선과 같은 모양 · 색의 작은 그림(색만으로 구분하지 않게). 골반선 = 실선 + 수평 점선, 머리 = 고리 + 점
+// 3D 안내선과 같은 모양 · 색의 작은 그림(색만으로 구분하지 않게). 골반선 = 실선 + 더 긴 흰색 수평 점선, 머리 = 고리 + 점
 export function GuideIcon({ kind }: { kind: "hip" | "head" }) {
   return (
     <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" className="inline-block shrink-0" fill="none" stroke={AXIS_COLOR[kind]} strokeWidth="1.8" strokeLinecap="round">
       {kind === "hip" ? (
         <>
-          <path d="M1 8.5L13 3.5" />
-          <path d="M1 6H13" strokeWidth="1.2" strokeDasharray="1.5 2.5" opacity="0.8" />
+          <path d="M0.7 6H13.3" stroke="#ffffff" strokeWidth="1.4" strokeDasharray="1.2 2.8" opacity="0.95" />
+          <path d="M3 8L11 4" />
         </>
       ) : (
         <>

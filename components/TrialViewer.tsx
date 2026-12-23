@@ -699,6 +699,18 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
             </div>
             {/* 1120px 이하: 붙어 있는 무대가 높아지지 않게 조작 줄을 한 줄 가로 스크롤로 */}
             <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] px-3 py-2.5 max-desktop:flex-nowrap max-desktop:overflow-x-auto max-desktop:[&>*]:flex-none">
+              {/* 좁은 화면에서 밀지 않아도 보이게 맨 앞에 둠 */}
+              <div role="group" aria-label={AXIS.guides} className="flex items-center gap-2">
+                <Chip pressed={hipLine} onClick={() => setHipLine((v) => !v)} title={AXIS.hipChipTitle}>
+                  <GuideIcon kind="hip" />
+                  {AXIS.hipChip}
+                </Chip>
+                <Chip pressed={headPath} disabled={!canHead} onClick={() => setHeadOn((v) => !v)} title={canHead ? AXIS.headChipTitle(motion) : AXIS.headOff(axis, motion)}>
+                  <GuideIcon kind="head" />
+                  {AXIS.headChip}
+                  {!canHead && <span className="sr-only"> ({AXIS.headOff(axis, motion)})</span>}
+                </Chip>
+              </div>
               <Segmented label="카메라 보기" value={view} onChange={chooseView} options={VIEWS} />
               <Segmented
                 label="몸 모델"
@@ -711,15 +723,6 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
               />
               <Chip pressed={follow} onClick={() => setFollow((v) => !v)}>
                 선수 따라가기
-              </Chip>
-              <Chip pressed={hipLine} onClick={() => setHipLine((v) => !v)} title={AXIS.hipChipTitle}>
-                <GuideIcon kind="hip" />
-                {AXIS.hipChip}
-              </Chip>
-              <Chip pressed={headPath} disabled={!canHead} onClick={() => setHeadOn((v) => !v)} title={canHead ? AXIS.headChipTitle(motion) : AXIS.headOff(axis, motion)}>
-                <GuideIcon kind="head" />
-                {AXIS.headChip}
-                {!canHead && <span className="sr-only"> ({AXIS.headOff(axis, motion)})</span>}
               </Chip>
               <Button
                 size="sm"

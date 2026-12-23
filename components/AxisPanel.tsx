@@ -206,7 +206,11 @@ function AxisChart({ kind, axis, motion, marks, clock, onScrub }: { kind: Kind; 
 
 // ---------- 지표 줄 ----------
 
-function MetricRow({ d, value, stats, mdc, trial, motion, onSeek }: { d: AxisMetric; value: number | null; stats: Stats | null; mdc: number | null; trial: Trial; motion: MotionType; onSeek: SeekFn }) {
+// 장면 버튼 시험(scripts/axis.test.ts)도 이 부품 사용
+export function MetricRow({ d, axis, stats, mdc, trial, motion, onSeek }: { d: AxisMetric; axis: AxisResult; stats: Stats | null; mdc: number | null; trial: Trial; motion: MotionType; onSeek: SeekFn }) {
+  const value = axis.summary?.[d.key] ?? null;
+  // 이벤트가 아닌 순간에 재는 지표의 시각
+  const peak = d.at === "peak" && axis.headMaxFrame !== null ? { ms: axis.t[axis.headMaxFrame], name: AXIS.peak } : undefined;
   const fmt = (v: number) => axisValue(v, d);
   const plain = (v: number) => axisValue(v, { ...d, plus: null });
   const status = judgeRange(value, stats);
@@ -221,6 +225,7 @@ function MetricRow({ d, value, stats, mdc, trial, motion, onSeek }: { d: AxisMet
         </span>
         <span className="inline-flex items-center gap-1.5">
           <strong className="font-mono text-[15px] font-semibold tabular-nums text-ink">{value === null ? AXIS.noValue : fmt(value)}</strong>
+          {peak && <span className="text-sup text-ink-3">{relTime(peak.ms, motion)}</span>}
           {value !== null && <EvidenceBadge kind="계산" />}
         </span>
       </div>
@@ -237,7 +242,7 @@ function MetricRow({ d, value, stats, mdc, trial, motion, onSeek }: { d: AxisMet
           {mdc !== null && gap !== null && <p className="text-sup text-ink-3">{AXIS.noise(plain(gap), plain(mdc), gap < mdc)}</p>}
         </>
       )}
-      <SceneButton trial={trial} event={AXIS_EVENTS[motion][d.at]} view={d.view} onSeek={onSeek} className="self-start" />
+      <SceneButton trial={trial} event={d.at === "peak" ? null : AXIS_EVENTS[motion][d.at]} at={peak} view={d.view} onSeek={onSeek} className="self-start" />
     </li>
   );
 }
@@ -277,8 +282,8 @@ export function AxisPanelView({ trial, axis, clock, onSeek, onScrub, refState, o
   const defOf = (k: AxisMetric["key"]) => rows.find((d) => d.key === k);
   const level = defOf("tiltEnd");
   const levelStats = peers?.stats.tiltEnd;
-  // 투수는 곡선이 좌우 이동이라 앞뒤 이동 크기를 글로 알림
-  const head = defOf(motion === "pitch" ? "headX" : "headDist");
+  // 투수는 곡선이 좌우 이동이라 앞뒤 이동 크기를, 타자는 가장 멀어진 거리를 글로 알림
+  const head = defOf(motion === "pitch" ? "headX" : "headMax");
   const headStats = head && peers?.stats[head.key];
 
   return (
@@ -309,7 +314,7 @@ export function AxisPanelView({ trial, axis, clock, onSeek, onScrub, refState, o
               <MetricRow
                 key={d.key}
                 d={d}
-                value={summary[d.key]}
+                axis={axis}
                 stats={peers?.stats[d.key] ?? null}
                 mdc={ref?.mdc95[motion][d.key] ?? null}
                 trial={trial}

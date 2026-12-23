@@ -2,7 +2,7 @@
 // - 입력은 원본 기록. 3D 모형용 보정본(lib/trialClean.ts)은 쓰지 않음
 // - 좌표계는 lib/trial.ts jointAt과 같은 y 위쪽(m). +x = 홈(투수) · 투수(타자) 방향, −z = 우투의 글러브 쪽 · 우타의 당기는 쪽
 // - 착지 이벤트 · 유효 시행 규칙은 pipeline/coach/common.py MOTION · valid_events와 같음
-// - 수평은 재는 기준선일 뿐 목표값이 아님(측정 타자도 임팩트 때 앞 골반이 높음)
+// - 수평은 재는 기준선일 뿐 목표값이 아님(측정 타자도 임팩트 때 앞발 쪽 골반이 높음)
 
 import { DEG, wrapPi, type Vec3Series } from "./chain";
 import { nearestIndex } from "./clock";
@@ -23,7 +23,7 @@ export const SWING_MAX_GAP_MS = 400;
 
 // ---------- 지표 목록 ----------
 
-export type AxisKey = "tiltFoot" | "tiltEnd" | "turn" | "headY" | "headX" | "headZ" | "headDist";
+export type AxisKey = "tiltFoot" | "tiltEnd" | "turn" | "headY" | "headX" | "headZ" | "headDist" | "headMax";
 
 export type AxisMetric = {
   key: AxisKey;
@@ -32,7 +32,9 @@ export type AxisMetric = {
   plus: ((m: MotionType) => string) | null;
   unit: "°" | "cm";
   digits: number;
-  at: "foot" | "end";
+  // peak = 머리가 시작 자리에서 가장 멀어진 순간(AxisResult.headMaxFrame)
+  at: "foot" | "end" | "peak";
+  // 재는 순간에 그 움직임이 잘 보이는 카메라
   view: "front" | "side" | "top";
   motions: readonly MotionType[];
 };
@@ -40,14 +42,18 @@ export type AxisMetric = {
 const BOTH = ["pitch", "swing"] as const;
 const eventName = (m: MotionType, at: "foot" | "end") => EVENT_LABELS[AXIS_EVENTS[m][at]];
 const forward = (m: MotionType) => (m === "pitch" ? "홈 쪽" : "투수 쪽");
-const leadUp = (m: MotionType) => `앞 골반(${forward(m)})이 높음`;
+// 앞 골반이 홈 · 투수 쪽인 것은 착지 때뿐(끝에는 돌아가 있음). 모든 순간에 맞는 "앞발 쪽"으로 부름
+const leadUp = () => "앞발 쪽 골반이 높음";
 
 export const AXIS_METRICS: readonly AxisMetric[] = [
-  { key: "tiltFoot", label: (m) => `${eventName(m, "foot")} 때 골반 기울기`, plus: leadUp, unit: "°", digits: 1, at: "foot", view: "front", motions: BOTH },
+  // 착지 때는 골반선이 앞 카메라를 향해 짧게 보이고 기울기가 뒤집혀 보임. 옆에서 봄
+  { key: "tiltFoot", label: (m) => `${eventName(m, "foot")} 때 골반 기울기`, plus: leadUp, unit: "°", digits: 1, at: "foot", view: "side", motions: BOTH },
   { key: "tiltEnd", label: (m) => `${eventName(m, "end")} 때 골반 기울기`, plus: leadUp, unit: "°", digits: 1, at: "end", view: "front", motions: BOTH },
   { key: "turn", label: (m) => `골반 회전(${eventName(m, "foot")}→${eventName(m, "end")})`, plus: () => "골반이 열리는 방향", unit: "°", digits: 1, at: "end", view: "top", motions: BOTH },
   // 투수의 거리는 대부분 홈 쪽 전진이라 headX와 겹침. 타자만 표시
-  { key: "headDist", label: () => "머리 이동 거리", plus: null, unit: "cm", digits: 1, at: "end", view: "side", motions: ["swing"] },
+  // 나갔다 돌아온 머리는 임팩트 때 거리(headDist)에 안 잡혀 구간 최댓값(headMax)을 함께 씀
+  { key: "headMax", label: () => "머리가 시작 자리에서 가장 멀어진 거리", plus: null, unit: "cm", digits: 1, at: "peak", view: "side", motions: ["swing"] },
+  { key: "headDist", label: (m) => `${eventName(m, "end")} 때 시작 자리와 머리의 거리`, plus: null, unit: "cm", digits: 1, at: "end", view: "side", motions: ["swing"] },
   { key: "headY", label: () => "머리 좌우 이동", plus: (m) => (m === "pitch" ? "글러브 쪽" : "당기는 쪽"), unit: "cm", digits: 1, at: "end", view: "front", motions: BOTH },
   { key: "headX", label: () => "머리 앞뒤 이동", plus: forward, unit: "cm", digits: 1, at: "end", view: "side", motions: BOTH },
   { key: "headZ", label: () => "머리 높이 변화", plus: () => "위쪽", unit: "cm", digits: 1, at: "end", view: "side", motions: BOTH },
@@ -90,6 +96,8 @@ export type AxisResult = {
   // 이벤트 프레임. 이벤트가 맞지 않으면 null이고 이유는 issue
   frames: { foot: number; end: number } | null;
   issue: AxisIssue | null;
+  // 착지 ~ 끝에서 headDist가 가장 큰 프레임(가려진 프레임 제외). 머리 요약 값이 없으면 null
+  headMaxFrame: number | null;
   // none = 머리 마커가 없는 기록, hidden = 마커는 있으나 착지 · 끝 순간에 가려짐
   headState: "ok" | "none" | "hidden";
   summary: Record<AxisKey, number | null> | null;
@@ -134,7 +142,7 @@ export function computeAxis(trial: Trial): AxisResult {
   const turn = nan(), headX = nan(), headY = nan(), headZ = nan(), headDist = nan();
   const base = { t, lead, rear, head, tilt, turn, headX, headY, headZ, headDist };
   const none = anyHead ? "hidden" : "none";
-  if (typeof ev === "string") return { ...base, frames: null, issue: ev, headState: none, summary: null };
+  if (typeof ev === "string") return { ...base, frames: null, issue: ev, headMaxFrame: null, headState: none, summary: null };
 
   const foot = nearestIndex(t, ev.foot), end = nearestIndex(t, ev.end);
   for (let f = 0; f < n; f++) {
@@ -144,6 +152,11 @@ export function computeAxis(trial: Trial): AxisResult {
     headZ[f] = (head[f * 3 + 1] - head[foot * 3 + 1]) * 100;
     headDist[f] = Math.hypot(headX[f], headY[f], headZ[f]);
   }
+  let headMaxFrame: number | null = null;
+  if (Number.isFinite(headDist[end])) {
+    headMaxFrame = foot;
+    for (let f = foot; f <= end; f++) if (headDist[f] > headDist[headMaxFrame]) headMaxFrame = f;
+  }
   const summary = {
     tiltFoot: orNull(tilt[foot]),
     tiltEnd: orNull(tilt[end]),
@@ -152,8 +165,9 @@ export function computeAxis(trial: Trial): AxisResult {
     headX: orNull(headX[end]),
     headZ: orNull(headZ[end]),
     headDist: orNull(headDist[end]),
+    headMax: headMaxFrame === null ? null : headDist[headMaxFrame],
   };
-  return { ...base, frames: { foot, end }, issue: null, headState: summary.headDist === null ? none : "ok", summary };
+  return { ...base, frames: { foot, end }, issue: null, headMaxFrame, headState: summary.headDist === null ? none : "ok", summary };
 }
 
 // 머리 이동 값이 뜻을 갖는 구간(착지 ~ 끝)인지

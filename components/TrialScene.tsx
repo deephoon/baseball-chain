@@ -12,6 +12,7 @@ import FlowPath from "./FlowPath";
 import SwingPath from "./SwingPath";
 import AxisGuides from "./AxisGuides";
 import type { AxisResult } from "@/lib/axis";
+import { sceneCenter, VIEW_OFFSET, type CameraView } from "@/lib/cameraView";
 import { flowField, thermal, type FlowField } from "@/lib/flow";
 import * as THREE from "three";
 import { matchFrames, type PoseReference } from "@/lib/poseComparison";
@@ -90,16 +91,7 @@ function apply(obj: THREE.Object3D, p: Pose) {
 // grf = 지면 반력 강조(몸 회색 · 화살표 굵게)
 export type ColorMode = "energy" | "flow" | "grf" | "plain";
 export type BodyModel = "human" | "mannequin";
-export type CameraView = "side" | "front" | "back" | "top" | "upper";
-
-// 카메라 위치(중심 기준). 선수는 +x 방향(포수 → 투수 또는 투수 쪽)으로 움직입니다.
-const VIEW_OFFSET: Record<CameraView, V3> = {
-  side: [-1.35, 0.45, 4.15],
-  front: [4.6, 0.45, 0.35],
-  back: [-4.6, 0.6, 0.35],
-  top: [0.0, 5.6, 0.7],
-  upper: [1.45, 0.18, 1.85],
-};
+export type { CameraView };
 
 type Controls = { target: THREE.Vector3; update: () => void };
 
@@ -459,24 +451,6 @@ function StageAlert({ text, onRetry }: { text: string; onRetry?: () => void }) {
   );
 }
 
-// 카메라 중심: 주요 동작 구간(기준 이벤트 250 ms 전 ~ 50 ms 후)의 무게중심 평균입니다.
-// 힘 전달이 일어나는 순간이 화면 가운데에 옵니다.
-function useCenter(trial: Trial): V3 {
-  return useMemo(() => {
-    const t = series(trial, "t_ms");
-    let x = 0, z = 0, n = 0;
-    for (let f = 0; f < trial.header.frames; f += 2) {
-      if (t && (t[f] < -250 || t[f] > 50)) continue;
-      const c = jointAt(trial, f, "com") ?? jointAt(trial, f, "lead_hip");
-      if (!c) continue;
-      x += c[0];
-      z += c[2];
-      n++;
-    }
-    return n ? [x / n, 0.9, z / n] : [0, 0.9, 0];
-  }, [trial]);
-}
-
 // 선수 중심을 겨냥하는 그림자 키 라이트 구성함
 function StudioLights({ center }: { center: V3 }) {
   const keyRef = useRef<THREE.DirectionalLight | null>(null);
@@ -599,7 +573,7 @@ export default function TrialScene({
 }: Props & { axis: AxisResult; hipLine: boolean; headPath: boolean; onPick: (segment: string) => void; reference?: PoseReference | null; model: BodyModel; view?: CameraView; viewNonce?: number; follow?: boolean }) {
   // 3D 장면 전용 복사본(시각화용 보정). 에너지 흐름 · 지표는 원본 trial로 계산
   const vis = useMemo(() => visualTrial(trial), [trial]);
-  const center = useCenter(vis);
+  const center = useMemo(() => sceneCenter(vis), [vis]);
   const flow = useMemo(() => flowField(trial), [trial]);
   const [status, setStatus] = useState<Partial<Record<ModelName, "loading" | "loaded" | "failed">>>({});
   // "loaded"는 불러오는 중 표시가 사라질 때 옴. 실패 뒤에 오면 실패 상태 유지

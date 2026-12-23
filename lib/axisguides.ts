@@ -6,6 +6,8 @@ import type { AxisResult } from "./axis";
 
 // 고관절 바깥으로 늘리는 길이(m). 몸통 옆으로 선 끝이 보이게 함
 const EXTEND = 0.16;
+// 수평 점선은 더 길게. 기울기가 작으면 실선과 거의 겹쳐 양 끝으로만 구분됨
+const LEVEL_EXTEND = 0.32;
 const UP = new Vector3(0, 1, 0);
 
 const a = new Vector3();
@@ -28,7 +30,13 @@ export function placeHip(axis: AxisResult, f: number, line: Object3D, level: Obj
   if (!level.visible) return;
   level.position.copy(line.position);
   level.quaternion.setFromUnitVectors(UP, dir.normalize());
-  level.scale.copy(line.scale);
+  level.scale.set(1, length + LEVEL_EXTEND * 2, 1);
+}
+
+// 착지 이벤트 때 머리 자리. 고리를 놓는 곳
+export function headStart(axis: AxisResult): [number, number, number] {
+  const i = axis.frames ? axis.frames.foot * 3 : 0;
+  return [axis.head[i], axis.head[i + 1], axis.head[i + 2]];
 }
 
 // 지금 머리 자리에 점을 놓음. 결측 프레임이면 숨김

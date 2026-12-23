@@ -4,9 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createElement } from "react";
+import { createElement, isValidElement, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Object3D, Vector3 } from "three";
+import { Object3D, PerspectiveCamera, Vector3 } from "three";
 import {
   AXIS_METRICS,
   axisEvents,
@@ -23,10 +23,16 @@ import { quantile } from "../lib/chain.ts";
 import { createClock } from "../lib/clock.ts";
 import { findBannedWords } from "../lib/coach.ts";
 import type { MotionType, Trial, TrialHeader } from "../lib/trial.ts";
-import { AxisPanelView } from "../components/AxisPanel.tsx";
-import { placeHead, placeHip } from "../lib/axisguides.ts";
+import { sceneCenter, VIEW_OFFSET } from "../lib/cameraView.ts";
+import { visualTrial } from "../lib/trialClean.ts";
+import * as Panel from "../components/AxisPanel.tsx";
+import { headStart, headTube, placeHead, placeHip } from "../lib/axisguides.ts";
 import { headText, StageHud, tiltText } from "../components/MotionViewer.tsx";
 import { AXIS, SIDE } from "../components/coach/copy.ts";
+import { SceneButton } from "../components/coach/parts.tsx";
+import SidePanel from "../components/coach/SidePanel.tsx";
+
+const { AxisPanelView } = Panel;
 
 const root = new URL("../", import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root), "utf8");
@@ -86,7 +92,7 @@ const at = (ms: number) => MS.indexOf(ms);
 // 착지(−150 ms)부터 0 ms까지 0 → 1
 const ramp = (ms: number) => Math.min(1, Math.max(0, (ms + 150) / 150));
 
-test("기울기: 앞 골반이 높으면 +, 낮으면 −, 좌우 손과 무관. 착지 · 끝 프레임 값", () => {
+test("기울기: 앞발 쪽 골반이 높으면 +, 낮으면 −, 좌우 손과 무관. 착지 · 끝 프레임 값", () => {
   for (const motion of ["pitch", "swing"] as const)
     for (const hand of ["R", "L"] as const) {
       const s = computeAxis(fake({ motion, hand, tilt: (ms) => -4 + 13 * ramp(ms) })).summary!;
@@ -143,6 +149,23 @@ test("머리 결측: 마커 하나만 가려져도 그 프레임 NaN, 착지 때
   }
 });
 
+test("머리 최대 거리: 나갔다 돌아온 머리도 셈. 구간 밖 · 가려진 프레임은 빼고, 머리 값이 없으면 null", () => {
+  // 착지 전 50 cm, 구간 안 −70 ms에 12 cm · −60 ms에 9 cm, 임팩트 때 제자리, 임팩트 뒤 80 cm
+  const head = (ms: number): P3 => [ms < -150 ? -0.5 : ms > 0 ? 0.8 : ms === -70 ? 0.12 : ms === -60 ? 0.09 : 0, 0, 1.7];
+  const a = computeAxis(fake({ head }));
+  near(a.summary!.headDist, 0);
+  near(a.summary!.headMax, 12);
+  assert.equal(a.headMaxFrame, at(-70));
+  const hid = computeAxis(fake({ head, hidden: (ms) => ms === -70 }));
+  near(hid.summary!.headMax, 9);
+  assert.equal(hid.headMaxFrame, at(-60));
+  for (const o of [{ markers: false }, { hidden: (ms: number) => ms === 0 }, { hidden: (ms: number) => ms === -150 }]) {
+    const none = computeAxis(fake({ head, ...o }));
+    assert.equal(none.summary!.headMax, null);
+    assert.equal(none.headMaxFrame, null);
+  }
+});
+
 test("이벤트: 투구는 foot_contact, 타격은 front_foot_plant를 씀(착지 이름이 비슷한 다른 이벤트 아님)", () => {
   assert.deepEqual(axisEvents(EVENTS.pitch, "pitch"), { foot: -150, end: 0 });
   assert.deepEqual(axisEvents(EVENTS.swing, "swing"), { foot: -150, end: 0 });
@@ -166,6 +189,34 @@ test("이벤트 유효 규칙(common.py valid_events): 타격 0 < 간격 ≤ 400
   // 골반 기울기 곡선은 이벤트 없이도 남음
   near(a.tilt[0], 7);
   assert.ok(a.turn.every(Number.isNaN) && a.headDist.every(Number.isNaN));
+});
+
+// 지표마다 이름 · 부호의 뜻 · 재는 순간 · 카메라. 코드에서 옮기지 않고 요구에서 적은 표
+// 착지 때 골반선은 홈 · 투수 쪽을 향해 옆에서, 끝에는 돌아가 있어 앞에서 보임. 앞 골반이 홈 · 투수 쪽인 것은 착지 때뿐이라 "앞발 쪽"으로 부름
+const TABLE: Record<MotionType, [AxisKey, string, string | null, "foot" | "end" | "peak", "side" | "front" | "top"][]> = {
+  pitch: [
+    ["tiltFoot", "앞발 착지 때 골반 기울기", "+ = 앞발 쪽 골반이 높음", "foot", "side"],
+    ["tiltEnd", "릴리스 때 골반 기울기", "+ = 앞발 쪽 골반이 높음", "end", "front"],
+    ["turn", "골반 회전(앞발 착지→릴리스)", "+ = 골반이 열리는 방향", "end", "top"],
+    ["headY", "머리 좌우 이동", "+ = 글러브 쪽", "end", "front"],
+    ["headX", "머리 앞뒤 이동", "+ = 홈 쪽", "end", "side"],
+    ["headZ", "머리 높이 변화", "+ = 위쪽", "end", "side"],
+  ],
+  swing: [
+    ["tiltFoot", "앞발 고정 때 골반 기울기", "+ = 앞발 쪽 골반이 높음", "foot", "side"],
+    ["tiltEnd", "임팩트 때 골반 기울기", "+ = 앞발 쪽 골반이 높음", "end", "front"],
+    ["turn", "골반 회전(앞발 고정→임팩트)", "+ = 골반이 열리는 방향", "end", "top"],
+    ["headMax", "머리가 시작 자리에서 가장 멀어진 거리", null, "peak", "side"],
+    ["headDist", "임팩트 때 시작 자리와 머리의 거리", null, "end", "side"],
+    ["headY", "머리 좌우 이동", "+ = 당기는 쪽", "end", "front"],
+    ["headX", "머리 앞뒤 이동", "+ = 투수 쪽", "end", "side"],
+    ["headZ", "머리 높이 변화", "+ = 위쪽", "end", "side"],
+  ],
+};
+
+test("지표 표: 순서 · 이름 · 부호의 뜻 · 재는 순간 · 카메라 보기", () => {
+  for (const m of ["pitch", "swing"] as const)
+    assert.deepEqual(axisMetrics(m).map((d) => [d.key, d.label(m), AXIS.sign(d, m), d.at, d.view]), TABLE[m]);
 });
 
 // ---------- 실제 기록 ----------
@@ -195,6 +246,59 @@ test("샘플 기록의 머리 이동 = pipeline/coach/results/features_*.csv(키
   }
 });
 
+// 좌우를 뒤집은 기록(우투 → 좌투). 원본 좌표계의 y 부호와 손만 바꿈
+function mirrored(trial: Trial): Trial {
+  const { columns, handedness } = trial.header;
+  const flip = columns.map((c) => c.endsWith("_y"));
+  const data = trial.data.map((v, i) => (flip[i % columns.length] ? -v : v));
+  return { ...trial, data, header: { ...trial.header, handedness: handedness === "R" ? "L" : "R" } };
+}
+
+test("골반 기울기 장면의 카메라: 앞발 쪽 끝의 화면 높낮이가 기울기 부호와 같고 선 길이가 대부분 보임(우 · 좌)", () => {
+  for (const { trial: original } of SAMPLES)
+    for (const trial of [original, mirrored(original)]) {
+      const a = computeAxis(trial);
+      const center = new Vector3(...sceneCenter(visualTrial(trial)));
+      for (const d of AXIS_METRICS.filter((x) => x.key === "tiltFoot" || x.key === "tiltEnd")) {
+        const name = `${trial.header.id} ${trial.header.handedness} ${d.key} ${d.view}`;
+        const f = d.key === "tiltFoot" ? a.frames!.foot : a.frames!.end;
+        const camera = new PerspectiveCamera(38, 1.5);
+        camera.position.copy(center).add(new Vector3(...VIEW_OFFSET[d.view]));
+        camera.lookAt(center);
+        camera.updateMatrixWorld();
+        const [lead, rear] = [a.lead, a.rear].map((s) => new Vector3().fromArray(s, f * 3));
+        const up = lead.clone().project(camera).y - rear.clone().project(camera).y;
+        assert.equal(Math.sign(up), Math.sign(a.tilt[f]), `${name}: 기울기 ${a.tilt[f].toFixed(1)}°, 화면 높이 차 ${up.toFixed(4)}`);
+        const ray = lead.clone().add(rear).multiplyScalar(0.5).sub(camera.position);
+        const seen = Math.sin(lead.clone().sub(rear).angleTo(ray));
+        assert.ok(seen > 0.7, `${name}: 보이는 길이 ${seen.toFixed(2)}`);
+      }
+    }
+});
+
+test("화면에서 읽는 법: 비스듬히 열린 골반도 실선의 앞발 쪽 끝이 점선보다 위면 +, 아래면 −(안내 문구와 같음)", () => {
+  for (const view of ["side", "front"] as const)
+    for (const yaw of [-50, 50])
+      for (const tilt of [-3, 3]) {
+        const trial = fake({ yaw: () => yaw, tilt: () => tilt });
+        const a = computeAxis(trial);
+        const center = new Vector3(...sceneCenter(trial));
+        const camera = new PerspectiveCamera(38, 1);
+        camera.position.copy(center).add(new Vector3(...VIEW_OFFSET[view]));
+        camera.lookAt(center);
+        camera.updateMatrixWorld();
+        const [line, level] = [new Object3D(), new Object3D()];
+        placeHip(a, 0, line, level);
+        // 화면에서 앞발 쪽 끝이 들린 각도
+        const [solid, dashed] = [line, level].map((o) => {
+          const [p, q] = ends(o).map((v) => v.project(camera));
+          return Math.atan2(p.y - q.y, Math.abs(p.x - q.x));
+        });
+        assert.equal(Math.sign(solid - dashed), Math.sign(tilt), `${view} ${yaw}° ${tilt}°`);
+      }
+  assert.match(AXIS.noteLevel, /실선의 앞발 쪽 끝이 점선보다 위에 있으면 \+/);
+});
+
 test("기준표: 시행 · 선수 수, 라이선스, 알려진 분포(타자 임팩트 기울기 · 머리 이동 거리), MDC95", () => {
   assert.deepEqual(REF.counts, { pitch: { trials: 402, athletes: 100, withHead: 402 }, swing: { trials: 643, athletes: 97, withHead: 623 } });
   assert.match(REF.license, /CC BY-NC-SA 4\.0/);
@@ -211,6 +315,8 @@ test("기준표: 시행 · 선수 수, 라이선스, 알려진 분포(타자 임
   near(q("headDist", 0.1), 3, 0.1);
   near(q("headDist", 0.9), 10.4, 0.1);
   near(REF.mdc95.swing.headDist!, 4.3, 0.1);
+  for (const r of REF.swing) assert.ok(r.headMax === null ? r.headDist === null : r.headMax! >= r.headDist!, r.id);
+  assert.ok(!REF.pitch.some((r) => "headMax" in r));
   near(REF.mdc95.swing.tiltEnd!, 5.7, 0.1);
   for (const m of ["pitch", "swing"] as const)
     for (const d of axisMetrics(m)) near(REF.mdc95[m][d.key]!, 1.96 * Math.SQRT2 * REF.sem[m][d.key]!, 0.02);
@@ -275,6 +381,8 @@ test("3D 골반선: 두 고관절 바깥까지 뻗고 기울기가 숫자와 같
   near(u.y, v.y, 1e-6);
   near(u.y, 1, 1e-6);
   near(Math.atan2(u.x - v.x, u.z - v.z), Math.atan2(p.x - q.x, p.z - q.z), 1e-6);
+  // 기울기가 작아도 점선이 실선에 가려지지 않게 양쪽 모두 12 cm 넘게 더 나감
+  assert.ok(u.distanceTo(v) / 2 - p.distanceTo(q) / 2 > 0.12);
   placeHip(a, at(-70), line, level);
   assert.ok(!line.visible && !level.visible);
 });
@@ -287,6 +395,34 @@ test("3D 머리 점: 마커 중심에 놓이고 가려진 프레임은 숨김", 
   near(dot.position.distanceTo(new Vector3(0.2, 1.7, -0.3)), 0, 1e-6);
   placeHead(a, at(-70), dot);
   assert.ok(!dot.visible);
+});
+
+test("3D 머리 길 · 고리: 길은 착지 자리에서 끝 자리까지, 고리는 착지 자리. 머리 값이 없으면 길 없음", () => {
+  const a = computeAxis(fake({ head: (ms) => [0.3 * ramp(ms), 0.1 * ramp(ms), 1.7], hidden: (ms) => ms === -70 }));
+  const path = headTube(a)!.parameters.path;
+  near(path.getPoint(0).distanceTo(new Vector3(0, 1.7, 0)), 0, 1e-6);
+  near(path.getPoint(1).distanceTo(new Vector3(0.3, 1.7, -0.1)), 0, 1e-6);
+  near(new Vector3(...headStart(a)).distanceTo(new Vector3(0, 1.7, 0)), 0, 1e-6);
+  assert.equal(headTube(computeAxis(fake({ markers: false }))), null);
+});
+
+// 장면 부품은 WebGL이 필요해 소스로 확인
+const source = (p: string) => read(p).replace(/\{?\/\*[\s\S]*?\*\/\}?/g, "").replace(/^\s*\/\/.*$/gm, "");
+
+test("3D 장면 연결: 무대가 안내선을 그리고 켬 · 끔 값을 넘김, 고리는 착지 자리", () => {
+  for (const [file, re] of [
+    ["components/TrialScene.tsx", /\n\s*<AxisGuides axis=\{axis\} frameRef=\{frameRef\} hip=\{hipLine\} head=\{headPath\} \/>/],
+    ["components/TrialViewer.tsx", /onPick=\{pickPart\}\s+axis=\{axis\}\s+hipLine=\{hipLine\}\s+headPath=\{headPath\}\s*\/>/],
+    ["components/AxisGuides.tsx", /<mesh ref=\{start\} geometry=\{ring\} position=\{headStart\(axis\)\}/],
+  ] as const)
+    assert.ok(re.test(source(file)), `${file}: ${re}`);
+});
+
+test("무대 조작 줄: 골반선 · 머리 궤적 칩이 이름 있는 묶음으로 맨 앞(390 px에서 가로로 밀지 않아도 보임)", () => {
+  const src = source("components/TrialViewer.tsx");
+  assert.ok(/ max-desktop:overflow-x-auto [^\n]*>\s*<div role="group" aria-label=\{AXIS\.guides\}[^>]*>\s*<Chip pressed=\{hipLine\}/.test(src), "조작 줄 첫 자리가 안내선 묶음이 아님");
+  const order = ["AXIS.hipChip}", "AXIS.headChip}", 'label="카메라 보기"', 'label="몸 모델"'].map((x) => src.indexOf(x));
+  assert.ok(order.every((v, i) => v > (order[i - 1] ?? 0)), String(order));
 });
 
 // ---------- 글자 ----------
@@ -339,7 +475,10 @@ test("탭 · 정상: 곡선 2개, 지표마다 값 · 계산 라벨 · 범위 �
     const html = panel(trial, OK);
     assert.equal(html.match(/role="slider"/g)?.length, 2);
     const rows = rowsOf(html);
-    assert.equal(rows.length, m === "pitch" ? 6 : 7);
+    assert.equal(rows.length, m === "pitch" ? 6 : 8);
+    // 기울기 곡선 아래 부호 설명은 모든 순간에 맞는 말
+    assert.match(text(html.split("</figure>")[0]), /\+ = 앞발 쪽 골반이 높음/);
+    assert.match(text(html), /통과하지 못했거나 선별한 적이 없는 값/);
     const s = computeAxis(trial).summary!;
     axisMetrics(m).forEach((d, i) => {
       const t = text(rows[i]);
@@ -357,6 +496,52 @@ test("탭 · 정상: 곡선 2개, 지표마다 값 · 계산 라벨 · 범위 �
   }
 });
 
+// 부품 나무에서 그 부품을 쓴 첫 요소를 찾음
+function find(node: ReactNode, type: unknown): ReactElement | null {
+  if (Array.isArray(node)) return node.reduce<ReactElement | null>((r, n) => r ?? find(n, type), null);
+  if (!isValidElement(node)) return null;
+  return node.type === type ? node : find((node.props as { children?: ReactNode }).children, type);
+}
+
+test("탭 · 장면 버튼: 지표마다 재는 순간의 시각과 카메라로 이동. 가장 멀어진 거리는 그 순간으로", () => {
+  const head = (ms: number): P3 => [ms === -70 ? 0.12 : 0, 0, 1.7];
+  for (const m of ["pitch", "swing"] as const) {
+    const trial = fake({ motion: m, head });
+    const axis = computeAxis(trial);
+    const rows = rowsOf(panel(trial, OK));
+    axisMetrics(m).forEach((d, i) => {
+      const seen: unknown[] = [];
+      const row = Panel.MetricRow({ d, axis, stats: null, mdc: null, trial, motion: m, onSeek: (...a) => seen.push(a) });
+      const button = SceneButton(find(row, SceneButton)!.props as ComponentProps<typeof SceneButton>) as ReactElement<{ onClick: () => void }>;
+      button.props.onClick();
+      const [, , , when, view] = TABLE[m][i];
+      assert.deepEqual(seen, [[{ foot: -150, end: 0, peak: -70 }[when], { pause: true, view }]], d.key);
+      if (when === "peak") assert.match(text(rows[i]), /12\.0 cm 임팩트 70 ms 전 계산 .*가장 멀어진 순간 장면 보기/);
+    });
+  }
+});
+
+test("탭 · 반복 흔들림 문장: 중앙값과의 차이가 MDC95보다 작으면 '안이에요', 크면 '보다 커요'", () => {
+  for (const m of ["pitch", "swing"] as const) {
+    const id = `${m}-0_1`;
+    const { stats } = axisStats(REF, m, id);
+    const mdc = REF.mdc95[m];
+    const [foot, end] = [stats.tiltFoot!.med + mdc.tiltFoot! / 2, stats.tiltEnd!.med + mdc.tiltEnd! * 2];
+    const [below, above] = rowsOf(panel(fake({ motion: m, tilt: (ms) => foot + (end - foot) * ramp(ms) }), OK)).map(text);
+    assert.match(below, /중앙값과의 차이 [\d.]+°, 반복 흔들림\([\d.]+°\) 안이에요\./);
+    assert.match(above, /중앙값과의 차이 [\d.]+°, 반복 흔들림\([\d.]+°\)보다 커요\./);
+  }
+});
+
+test("옆 패널에 '골반 · 머리' 탭이 있음(투구 · 타격)", () => {
+  for (const { trial } of SAMPLES) {
+    const noop = () => {};
+    const html = renderToStaticMarkup(createElement(SidePanel, { trial, motion: trial.motionType, clock: createClock(0), t: computeAxis(trial).t, onSeek: noop, phaseAt: () => "", wave: null, axis: null, metrics: null }));
+    const tabs = [...html.matchAll(/role="tab"[^>]*>([^<]+)</g)].map((x) => x[1]);
+    assert.deepEqual(tabs, ["강점 · 약점", "회전 속도 파형", "골반 · 머리", trial.motionType === "pitch" ? "에너지 흐름" : "타구 과정", "구간 곡선"]);
+  }
+});
+
 test("탭 · 기준표 대기 · 실패: 곡선과 값은 그대로, 막대만 없음. 실패면 다시 시도", () => {
   const { trial } = SAMPLES[1];
   const value = axisValue(computeAxis(trial).summary!.headDist!, AXIS_METRICS.find((d) => d.key === "headDist")!);
@@ -364,7 +549,7 @@ test("탭 · 기준표 대기 · 실패: 곡선과 값은 그대로, 막대만 �
   const fail = panel(trial, { key: "axis", ok: false, message: "x" });
   for (const html of [wait, fail]) {
     assert.equal(html.match(/role="slider"/g)?.length, 2);
-    assert.equal(rowsOf(html).length, 7);
+    assert.equal(rowsOf(html).length, 8);
     assert.ok(text(html).includes(value));
     assert.ok(!html.includes("비교군 범위 대비 위치"));
   }

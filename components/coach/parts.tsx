@@ -122,6 +122,7 @@ export function Tabs<T extends string>({
 export function SceneButton({
   trial,
   event,
+  at,
   view,
   onSeek,
   size = "sm",
@@ -129,16 +130,18 @@ export function SceneButton({
 }: {
   trial: Trial;
   event: string | null;
+  // 이벤트가 아닌 순간(시각과 이름). 주면 event 대신 씀
+  at?: { ms: number; name: string };
   view: CameraView;
   onSeek: SeekFn;
   size?: "sm" | "md";
   className?: string;
 }) {
-  const ms = eventMs(trial, event);
-  if (!event || ms === null) {
+  const ms = at ? at.ms : eventMs(trial, event);
+  const name = at ? at.name : event && (EVENT_LABELS[event] ?? event);
+  if (!name || ms === null) {
     return <span className={cx("text-sup text-ink-3", className)}>{event ? COPY.noSceneTime : COPY.noSceneEvent}</span>;
   }
-  const name = EVENT_LABELS[event] ?? event;
   return (
     <button type="button" className={cx("btn btn-s", size === "sm" ? "btn-sm" : "btn-md", className)} onClick={() => onSeek(ms, { pause: true, view })}>
       <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
