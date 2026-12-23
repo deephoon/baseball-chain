@@ -323,6 +323,8 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
       if (opts?.pause !== false) setPlaying(false);
       seekMs(ms);
       if (opts?.view) chooseView(opts.view);
+      // 기울기 장면은 골반선을 보는 곳이라 꺼져 있으면 켬
+      if (opts?.view && isHipView(opts.view)) setHipLine(true);
       const canvas = canvasRef.current;
       const grid = gridRef.current;
       if (!canvas || !grid) return;

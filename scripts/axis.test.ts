@@ -441,10 +441,12 @@ test("3D 장면 연결: 무대가 안내선을 그리고 켬 · 끔 값을 넘�
     assert.ok(re.test(source(file)), `${file}: ${re}`);
 });
 
-test("골반 높이 보기의 연결: 장면이 골반 중앙을 겨냥하고, 보는 동안만 보기 목록에 표시", () => {
+test("골반 높이 보기의 연결: 장면이 골반 중앙을 겨냥하고, 보는 동안만 보기 목록에 표시, 꺼 둔 골반선은 켬", () => {
   const scene = source("components/TrialScene.tsx");
   assert.match(scene, /const point = [^;]*isHipView\(view\)[^;]*targets\[f\]/);
   assert.match(scene, /isHipView\(view\)\) \{\s*out\.push\(hipCenter\(trial, f\)\)/);
+  // 꺼 둔 골반선도 기울기 장면 버튼을 누르면 켜짐
+  assert.match(source("components/TrialViewer.tsx"), /if \(opts\?\.view && isHipView\(opts\.view\)\) setHipLine\(true\)/);
   assert.match(source("components/TrialViewer.tsx"), /isHipView\(view\) \? \[\.\.\.VIEWS, \{ value: view, label: AXIS\.hipView/);
 });
 
