@@ -23,7 +23,7 @@ import { quantile } from "../lib/chain.ts";
 import { createClock } from "../lib/clock.ts";
 import { findBannedWords } from "../lib/coach.ts";
 import type { MotionType, Trial, TrialHeader } from "../lib/trial.ts";
-import { sceneCenter, VIEW_OFFSET } from "../lib/cameraView.ts";
+import { hipCenter, sceneCenter, VIEW_OFFSET } from "../lib/cameraView.ts";
 import { visualTrial } from "../lib/trialClean.ts";
 import * as Panel from "../components/AxisPanel.tsx";
 import { headStart, headTube, placeHead, placeHip } from "../lib/axisguides.ts";
@@ -195,16 +195,16 @@ test("이벤트 유효 규칙(common.py valid_events): 타격 0 < 간격 ≤ 400
 // 착지 때 골반선은 홈 · 투수 쪽을 향해 옆에서, 끝에는 돌아가 있어 앞에서 보임. 앞 골반이 홈 · 투수 쪽인 것은 착지 때뿐이라 "앞발 쪽"으로 부름
 const TABLE: Record<MotionType, [AxisKey, string, string | null, "foot" | "end" | "peak", "side" | "front" | "top"][]> = {
   pitch: [
-    ["tiltFoot", "앞발 착지 때 골반 기울기", "+ = 앞발 쪽 골반이 높음", "foot", "side"],
-    ["tiltEnd", "릴리스 때 골반 기울기", "+ = 앞발 쪽 골반이 높음", "end", "front"],
+    ["tiltFoot", "앞발 착지 때 골반 기울기", "+ = 앞발 쪽 골반이 높음", "foot", "hipSide"],
+    ["tiltEnd", "릴리스 때 골반 기울기", "+ = 앞발 쪽 골반이 높음", "end", "hipFront"],
     ["turn", "골반 회전(앞발 착지→릴리스)", "+ = 골반이 열리는 방향", "end", "top"],
     ["headY", "머리 좌우 이동", "+ = 글러브 쪽", "end", "front"],
     ["headX", "머리 앞뒤 이동", "+ = 홈 쪽", "end", "side"],
     ["headZ", "머리 높이 변화", "+ = 위쪽", "end", "side"],
   ],
   swing: [
-    ["tiltFoot", "앞발 고정 때 골반 기울기", "+ = 앞발 쪽 골반이 높음", "foot", "side"],
-    ["tiltEnd", "임팩트 때 골반 기울기", "+ = 앞발 쪽 골반이 높음", "end", "front"],
+    ["tiltFoot", "앞발 고정 때 골반 기울기", "+ = 앞발 쪽 골반이 높음", "foot", "hipSide"],
+    ["tiltEnd", "임팩트 때 골반 기울기", "+ = 앞발 쪽 골반이 높음", "end", "hipFront"],
     ["turn", "골반 회전(앞발 고정→임팩트)", "+ = 골반이 열리는 방향", "end", "top"],
     ["headMax", "머리가 시작 자리에서 가장 멀어진 거리", null, "peak", "side"],
     ["headDist", "임팩트 때 시작 자리와 머리의 거리", null, "end", "side"],
@@ -263,8 +263,9 @@ test("골반 기울기 장면의 카메라: 앞발 쪽 끝의 화면 높낮이�
         const name = `${trial.header.id} ${trial.header.handedness} ${d.key} ${d.view}`;
         const f = d.key === "tiltFoot" ? a.frames!.foot : a.frames!.end;
         const camera = new PerspectiveCamera(38, 1.5);
-        camera.position.copy(center).add(new Vector3(...VIEW_OFFSET[d.view]));
-        camera.lookAt(center);
+        const target = new Vector3(...(hipCenter(visualTrial(trial), f) ?? center.toArray()));
+        camera.position.copy(target).add(new Vector3(...VIEW_OFFSET[d.view]));
+        camera.lookAt(target);
         camera.updateMatrixWorld();
         const [lead, rear] = [a.lead, a.rear].map((s) => new Vector3().fromArray(s, f * 3));
         const up = lead.clone().project(camera).y - rear.clone().project(camera).y;
@@ -274,6 +275,28 @@ test("골반 기울기 장면의 카메라: 앞발 쪽 끝의 화면 높낮이�
         assert.ok(seen > 0.7, `${name}: 보이는 길이 ${seen.toFixed(2)}`);
       }
     }
+});
+
+test("골반 높이 보기: 골반이 비스듬히 열려도 수평 점선은 화면에서 수평, 실선의 높낮이는 기울기 부호와 같음", () => {
+  for (const view of ["hipSide", "hipFront"] as const)
+    for (const yaw of view === "hipSide" ? [-60, -30, 0, 30, 60] : [40, 70, 90, 110, 140])
+      for (const tilt of [-1, 1]) {
+        const trial = fake({ yaw: () => yaw, tilt: () => tilt });
+        const a = computeAxis(trial);
+        const target = new Vector3(...hipCenter(trial, 0)!);
+        const camera = new PerspectiveCamera(38, 1);
+        camera.position.copy(target).add(new Vector3(...VIEW_OFFSET[view]));
+        camera.lookAt(target);
+        camera.updateMatrixWorld();
+        const [line, level] = [new Object3D(), new Object3D()];
+        placeHip(a, 0, line, level);
+        const [solid, dashed] = [line, level].map((o) => {
+          const [p, q] = ends(o).map((v) => v.project(camera));
+          return p.y - q.y;
+        });
+        near(dashed, 0, 1e-6);
+        assert.equal(Math.sign(solid), Math.sign(tilt), `${view} ${yaw}° ${tilt}°`);
+      }
 });
 
 test("화면에서 읽는 법: 비스듬히 열린 골반도 실선의 앞발 쪽 끝이 점선보다 위면 +, 아래면 −(안내 문구와 같음)", () => {
@@ -416,6 +439,13 @@ test("3D 장면 연결: 무대가 안내선을 그리고 켬 · 끔 값을 넘�
     ["components/AxisGuides.tsx", /<mesh ref=\{start\} geometry=\{ring\} position=\{headStart\(axis\)\}/],
   ] as const)
     assert.ok(re.test(source(file)), `${file}: ${re}`);
+});
+
+test("골반 높이 보기의 연결: 장면이 골반 중앙을 겨냥하고, 보는 동안만 보기 목록에 표시", () => {
+  const scene = source("components/TrialScene.tsx");
+  assert.match(scene, /const point = [^;]*isHipView\(view\)[^;]*targets\[f\]/);
+  assert.match(scene, /isHipView\(view\)\) \{\s*out\.push\(hipCenter\(trial, f\)\)/);
+  assert.match(source("components/TrialViewer.tsx"), /isHipView\(view\) \? \[\.\.\.VIEWS, \{ value: view, label: AXIS\.hipView/);
 });
 
 test("무대 조작 줄: 골반선 · 머리 궤적 칩이 이름 있는 묶음으로 맨 앞(390 px에서 가로로 밀지 않아도 보임)", () => {

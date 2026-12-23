@@ -35,7 +35,7 @@ export type AxisMetric = {
   // peak = 머리가 시작 자리에서 가장 멀어진 순간(AxisResult.headMaxFrame)
   at: "foot" | "end" | "peak";
   // 재는 순간에 그 움직임이 잘 보이는 카메라
-  view: "front" | "side" | "top";
+  view: "front" | "side" | "top" | "hipFront" | "hipSide";
   motions: readonly MotionType[];
 };
 
@@ -47,8 +47,8 @@ const leadUp = () => "앞발 쪽 골반이 높음";
 
 export const AXIS_METRICS: readonly AxisMetric[] = [
   // 착지 때는 골반선이 앞 카메라를 향해 짧게 보이고 기울기가 뒤집혀 보임. 옆에서 봄
-  { key: "tiltFoot", label: (m) => `${eventName(m, "foot")} 때 골반 기울기`, plus: leadUp, unit: "°", digits: 1, at: "foot", view: "side", motions: BOTH },
-  { key: "tiltEnd", label: (m) => `${eventName(m, "end")} 때 골반 기울기`, plus: leadUp, unit: "°", digits: 1, at: "end", view: "front", motions: BOTH },
+  { key: "tiltFoot", label: (m) => `${eventName(m, "foot")} 때 골반 기울기`, plus: leadUp, unit: "°", digits: 1, at: "foot", view: "hipSide", motions: BOTH },
+  { key: "tiltEnd", label: (m) => `${eventName(m, "end")} 때 골반 기울기`, plus: leadUp, unit: "°", digits: 1, at: "end", view: "hipFront", motions: BOTH },
   { key: "turn", label: (m) => `골반 회전(${eventName(m, "foot")}→${eventName(m, "end")})`, plus: () => "골반이 열리는 방향", unit: "°", digits: 1, at: "end", view: "top", motions: BOTH },
   // 투수의 거리는 대부분 홈 쪽 전진이라 headX와 겹침. 타자만 표시
   // 나갔다 돌아온 머리는 임팩트 때 거리(headDist)에 안 잡혀 구간 최댓값(headMax)을 함께 씀

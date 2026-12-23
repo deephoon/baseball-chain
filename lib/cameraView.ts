@@ -4,7 +4,8 @@
 import type { V3 } from "./rig";
 import { jointAt, series, type Trial } from "./trial";
 
-export type CameraView = "side" | "front" | "back" | "top" | "upper";
+// hipSide · hipFront = 골반 높이에서 봄. 기울기 장면 버튼용
+export type CameraView = "side" | "front" | "back" | "top" | "upper" | "hipSide" | "hipFront";
 
 // 카메라 위치(중심 기준). 선수는 +x 방향(투수는 홈 쪽, 타자는 투수 쪽)으로 움직임
 export const VIEW_OFFSET: Record<CameraView, V3> = {
@@ -13,7 +14,19 @@ export const VIEW_OFFSET: Record<CameraView, V3> = {
   back: [-4.6, 0.6, 0.35],
   top: [0.0, 5.6, 0.7],
   upper: [1.45, 0.18, 1.85],
+  // 높이 차 0: 골반 중앙과 같은 높이라 수평선이 화면에서도 수평. 높이 차가 있으면 비스듬히 열린 골반의 기울기가 뒤집혀 보임
+  // 정옆. side처럼 비스듬하면 우투수 착지의 골반선이 짧게 보임
+  hipSide: [0, 0, 4.36],
+  hipFront: [4.6, 0, 0.35],
 };
+
+export const isHipView = (view: CameraView) => view === "hipSide" || view === "hipFront";
+
+// 골반선 가운데. 골반 높이 보기가 겨냥하는 점
+export function hipCenter(trial: Trial, f: number): V3 | null {
+  const a = jointAt(trial, f, "lead_hip"), b = jointAt(trial, f, "rear_hip");
+  return a && b && [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+}
 
 // 카메라 중심: 주요 동작 구간(기준 이벤트 250 ms 전 ~ 50 ms 후)의 무게중심 평균
 // 힘 전달이 일어나는 순간이 화면 가운데에 옴

@@ -12,7 +12,7 @@ import FlowPath from "./FlowPath";
 import SwingPath from "./SwingPath";
 import AxisGuides from "./AxisGuides";
 import type { AxisResult } from "@/lib/axis";
-import { sceneCenter, VIEW_OFFSET, type CameraView } from "@/lib/cameraView";
+import { hipCenter, isHipView, sceneCenter, VIEW_OFFSET, type CameraView } from "@/lib/cameraView";
 import { flowField, thermal, type FlowField } from "@/lib/flow";
 import * as THREE from "three";
 import { matchFrames, type PoseReference } from "@/lib/poseComparison";
@@ -113,7 +113,7 @@ function CameraRig({ trial, frameRef, view, nonce, follow, center }: {
   useEffect(() => {
     if (!controls) return;
     const f = Math.round(frameRef.current ?? 0);
-    const point = follow || view === "upper" ? targets[f] : null;
+    const point = follow || view === "upper" || isHipView(view) ? targets[f] : null;
     const base = new THREE.Vector3(...(point ?? center));
     const o = VIEW_OFFSET[view];
     startAnim(anim, camera.position, controls.target, base, o);
@@ -154,6 +154,8 @@ function cameraTargets(trial: Trial, view: CameraView, height: number): (V3 | nu
       const left = jointAt(trial, f, `${armL}_shoulder`);
       const right = jointAt(trial, f, `${armR}_shoulder`);
       out.push(left && right ? mid(left, right) : jointAt(trial, f, "thorax_prox"));
+    } else if (isHipView(view)) {
+      out.push(hipCenter(trial, f));
     } else {
       const c = jointAt(trial, f, "com") ?? jointAt(trial, f, "lead_hip");
       out.push(c && [c[0], height, c[2]]);

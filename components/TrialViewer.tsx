@@ -13,6 +13,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode
 import type { BodyModel, CameraView } from "./TrialScene";
 import { syncEvents, type PoseReference } from "@/lib/poseComparison";
 import { computeAxis } from "@/lib/axis";
+import { isHipView } from "@/lib/cameraView";
 import { createClock, nearestIndex } from "@/lib/clock";
 import { hasBatchim, loadCoach, topicParticle } from "@/lib/coach";
 import {
@@ -711,7 +712,8 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
                   {!canHead && <span className="sr-only"> ({AXIS.headOff(axis, motion)})</span>}
                 </Chip>
               </div>
-              <Segmented label="카메라 보기" value={view} onChange={chooseView} options={VIEWS} />
+              {/* 골반 높이 보기는 기울기 장면 버튼으로만 들어감. 보는 동안만 목록에 표시 */}
+              <Segmented label="카메라 보기" value={view} onChange={chooseView} options={isHipView(view) ? [...VIEWS, { value: view, label: AXIS.hipView, title: AXIS.hipViewTitle }] : VIEWS} />
               <Segmented
                 label="몸 모델"
                 value={model}
