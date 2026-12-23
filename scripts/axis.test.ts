@@ -23,7 +23,7 @@ import { quantile } from "../lib/chain.ts";
 import { createClock } from "../lib/clock.ts";
 import { findBannedWords } from "../lib/coach.ts";
 import type { MotionType, Trial, TrialHeader } from "../lib/trial.ts";
-import { hipCenter, maxPolar, sceneCenter, VIEW_OFFSET, type CameraView } from "../lib/cameraView.ts";
+import { cameraMotion, followsPlayer, hipCenter, isHipView, maxPolar, sceneCenter, VIEW_OFFSET, type CameraView } from "../lib/cameraView.ts";
 import { visualTrial } from "../lib/trialClean.ts";
 import * as Panel from "../components/AxisPanel.tsx";
 import { headStart, headTube, placeHead, placeHip } from "../lib/axisguides.ts";
@@ -441,9 +441,46 @@ test("3D 장면 연결: 무대가 안내선을 그리고 켬 · 끔 값을 넘�
     assert.ok(re.test(source(file)), `${file}: ${re}`);
 });
 
-test("각도 제한이 카메라 자리를 밀어 올리지 않음(밀리면 골반 높이 보기의 수평 점선이 기울어짐)", () => {
-  for (const [view, [x, y, z]] of Object.entries(VIEW_OFFSET) as [CameraView, [number, number, number]][])
+test("각도 제한: 카메라 자리를 밀어 올리지 않음(밀리면 수평 점선이 기울어짐). 수평까지는 골반 높이 보기만, 나머지는 바닥 밑으로 못 감", () => {
+  for (const [view, [x, y, z]] of Object.entries(VIEW_OFFSET) as [CameraView, [number, number, number]][]) {
     assert.ok(Math.acos(y / Math.hypot(x, y, z)) <= maxPolar(view) + 1e-9, view);
+    if (isHipView(view)) assert.equal(maxPolar(view), Math.PI / 2);
+    else assert.ok(maxPolar(view) < Math.PI / 2, view);
+  }
+});
+
+test("카메라 움직임: 보기 자리에 도착하고, 골반 높이 보기는 시점을 옮겨도 골반과 같은 높이, 따라가기를 끄면 그대로", () => {
+  for (const { trial } of SAMPLES) {
+    const vis = visualTrial(trial);
+    const center = sceneCenter(vis);
+    const foot = computeAxis(trial).frames!.foot;
+    const last = vis.header.frames - 1;
+    for (const view of Object.keys(VIEW_OFFSET) as CameraView[])
+      for (const follow of [false, true]) {
+        const name = `${trial.header.id} ${view} ${follow}`;
+        const tracks = followsPlayer(view, follow);
+        assert.equal(tracks, follow || view === "hipSide" || view === "hipFront", name);
+        const m = cameraMotion(vis, view, tracks, center);
+        const pose = { position: new Vector3(9, 9, 9), target: new Vector3(5, 5, 5) };
+        const offset = new Vector3(...VIEW_OFFSET[view]);
+        const inPlace = () => assert.ok(pose.position.clone().sub(pose.target).distanceTo(offset) < 1e-6, name);
+        m.start(pose, foot);
+        // 옮겨 가는 0.6초 동안에도 시점이 흐름
+        let f = foot;
+        for (let i = 0; i < 40; i++) m.step(pose, (f = Math.min(last, f + 1)), 1 / 60);
+        inPlace();
+        const arrived = pose.target.clone();
+        for (f = 0; f <= last; f++) {
+          assert.equal(m.step(pose, f, 1 / 60), tracks, name);
+          inPlace();
+          const hip = hipCenter(vis, f);
+          if (isHipView(view) && hip) assert.ok(pose.target.distanceTo(new Vector3(...hip)) < 1e-6 && Math.abs(pose.position.y - hip[1]) < 1e-6, `${name} ${f}`);
+        }
+        if (tracks) assert.ok(pose.target.distanceTo(arrived) > 0.01, name);
+        else assert.ok(pose.target.equals(arrived), name);
+        if (!tracks && view !== "upper") assert.ok(arrived.distanceTo(new Vector3(...center)) < 1e-6, name);
+      }
+  }
 });
 
 test("3D 안내선 그리기: 실선 · 점선 자리를 바꾸지 않고, 점은 매 프레임 옮기고, 점선은 또렷함", () => {
@@ -470,10 +507,11 @@ test("읽는 법의 머리 중앙값 = 기준표에서 같은 지표의 중앙�
 
 test("골반 높이 보기의 연결: 장면이 골반 중앙을 겨냥하고, 보는 동안만 보기 목록에 표시, 꺼 둔 골반선은 켬", () => {
   const scene = source("components/TrialScene.tsx");
-  assert.match(scene, /follow=\{follow \|\| isHipView\(view\)\}/);
-  assert.match(scene, /const point = follow \|\| view === "upper" \? targets\[f\]/);
-  // 카메라 자리를 표에서 읽어 옮기고, 각도 제한도 같은 파일의 값을 씀
-  assert.match(scene, /const o = VIEW_OFFSET\[view\];\s*startAnim\(anim, camera\.position, controls\.target, base, o\)/);
+  // 카메라 움직임은 위 시험이 확인한 cameraMotion을 그대로 씀
+  assert.match(scene, /<CameraRig trial=\{vis\} frameRef=\{frameRef\} view=\{view\} nonce=\{viewNonce\} follow=\{follow\} center=\{center\} \/>/);
+  assert.match(scene, /const tracks = followsPlayer\(view, follow\);\s*const motion = useMemo\(\(\) => cameraMotion\(trial, view, tracks, center\), \[trial, view, tracks, center\]\)/);
+  assert.match(scene, /if \(controls\) motion\.start\(\{ position: camera\.position, target: controls\.target \}, Math\.round\(frameRef\.current \?\? 0\)\);\s*\}, \[motion, nonce, /);
+  assert.match(scene, /if \(controls && motion\.step\(\{ position: camera\.position, target: controls\.target \}, Math\.round\(frameRef\.current \?\? 0\), dt\)\) controls\.update\(\)/);
   assert.match(scene, /maxPolarAngle=\{maxPolar\(view\)\}/);
   // 수평 카메라에서도 격자가 그림자 바닥에 가려지지 않음
   assert.match(scene, /<Grid\s+renderOrder=\{-1\}/);
@@ -481,19 +519,40 @@ test("골반 높이 보기의 연결: 장면이 골반 중앙을 겨냥하고, �
   assert.match(source("components/TrialViewer.tsx"), /if \(opts\?\.view\) chooseView\(opts\.view\);/);
   assert.match(source("components/TrialViewer.tsx"), /const chooseView = [^}]*setView\(v\);/);
   assert.match(source("components/TrialViewer.tsx"), /view=\{view\}\s*viewNonce=\{viewNonce\}/);
-  assert.match(scene, /isHipView\(view\)\) \{\s*out\.push\(hipCenter\(trial, f\)\)/);
   // 꺼 둔 골반선도 기울기 장면 버튼을 누르면 켜짐
   assert.match(source("components/TrialViewer.tsx"), /if \(opts\?\.view && isHipView\(opts\.view\)\) setHipLine\(true\)/);
   assert.match(source("components/TrialViewer.tsx"), /isHipView\(view\) \? \[\.\.\.VIEWS, \{ value: view, label: AXIS\.hipView/);
 });
 
-test("무대 숫자 자리: 좁은 화면에서 골반 · 머리 숫자는 무대 바닥 쪽(던지는 손을 가리지 않음), 범례가 있는 모드는 위쪽 그대로", () => {
+test("무대 숫자 자리: 좁은 화면은 무대 밖 아래 줄(선수 · 다시 시도 버튼과 겹치지 않음), 넓은 화면만 무대 위에 겹침", () => {
   const trial = SAMPLES[0].trial;
   const axis = computeAxis(trial);
-  const html = (mode: "plain" | "grf") =>
-    renderToStaticMarkup(createElement(StageHud, { clock: createClock(axis.frames!.end), t: axis.t, trial, motion: "pitch", foot: -150, peaks: { pelvis: -80, torso: -50, arm: -20, hand: 0 }, curve: [], offset: 0, mode, axis, hipLine: true, headPath: true }));
-  assert.match(html("plain"), /max-tablet:bottom-2[^>]*>.*골반 기울기/);
-  assert.doesNotMatch(html("grf"), /max-tablet:bottom-2/);
+  for (const mode of ["plain", "flow", "energy", "grf"] as const) {
+    const curve = { ms: [], values: { pelvis: [], torso: [], arm: [], hand: [] } } as never;
+    const html = renderToStaticMarkup(createElement(StageHud, { clock: createClock(axis.frames!.end), t: axis.t, trial, motion: "pitch", foot: -150, peaks: { pelvis: -80, torso: -50, arm: -20, hand: 0 }, curve, offset: 0, mode, axis, hipLine: true, headPath: true }));
+    // 겹치게 하는 클래스는 모두 넓은 화면(tablet:)에만 있음
+    const cls = [...html.matchAll(/class="([^"]*)"/g)].flatMap((x) => x[1].split(" "));
+    assert.ok(cls.includes("tablet:absolute"), mode);
+    assert.deepEqual(cls.filter((c) => /^(max-\S+:)?(absolute|fixed|-\S+|translate\S*)$/.test(c)), [], mode);
+  }
+  // 3D 무대 칸이 닫힌 바로 뒤에 놓임. 넓은 화면에서 겹치는 기준은 무대 틀
+  const src = source("components/TrialViewer.tsx");
+  assert.match(src, /<PartReadout [^\n]*\n\s*\)\}\s*<\/div>\s*<StageHud /);
+  assert.match(src, /className="stage-shell relative /);
+});
+
+test("붙어 있는 무대가 옆 패널을 덮지 않음(휴대폰 360x740 · 390x844, 머리글 160px), 넉넉한 화면의 3D 칸은 32dvh 그대로", () => {
+  const src = source("components/TrialViewer.tsx");
+  const [low, dvh, rest, high] = src.match(/max-tablet:h-\[clamp\((\d+)px,min\((\d+)dvh,100dvh-var\(--header-h,59px\)-(\d+)px\),(\d+)px\)\]/)!.slice(1).map(Number);
+  const panelMin = Number(src.match(/max-desktop:min-h-\[(\d+)px\]/)![1]);
+  const header = 160, strip = 58, controls = 69;
+  const canvas = (h: number) => Math.min(high, Math.max(low, Math.min((h * dvh) / 100, h - header - rest)));
+  for (const h of [740, 844]) assert.ok(header + canvas(h) + strip + controls <= h - panelMin, String(h));
+  assert.equal(canvas(844), 844 * 0.32);
+});
+
+test("선수 따라가기 칩: 골반 높이 보기에서는 켜짐 · 누를 수 없음", () => {
+  assert.match(source("components/TrialViewer.tsx"), /<Chip pressed=\{followsPlayer\(view, follow\)\} disabled=\{isHipView\(view\)\} title=\{isHipView\(view\) \? AXIS\.hipFollowTitle : undefined\}/);
 });
 
 test("무대 조작 줄: 골반선 · 머리 궤적 칩이 이름 있는 묶음으로 맨 앞(390 px에서 가로로 밀지 않아도 보임)", () => {

@@ -150,16 +150,20 @@ export const StageHud = memo(function StageHud({
       </span>
     );
   }
-  // 좁은 화면의 "동작" 모드: 숫자가 위에서 두 줄로 접히면 던지는 손을 가림. 범례가 없어 비어 있는 무대 바닥 쪽에 둠
-  // 글자 · 여백을 줄인 것은 폭 360px에서도 한 줄로 두어 발을 가리지 않기 위함
-  const low = mode === "plain" ? "max-tablet:absolute max-tablet:bottom-2 max-tablet:left-1 max-tablet:max-w-[calc(100%-0.5rem)] max-tablet:px-1.5 max-tablet:text-[11px]" : "";
+  // 좁은 화면: 무대가 낮아 위 · 아래 어디에 겹쳐도 손이나 발을 가림. 무대 밖 바로 아래 두 줄로 둠. 넓은 화면은 무대 위쪽에 겹침
+  // 재생 중 숫자가 나왔다 없어지는 모드는 두 줄 높이를 비워 두어 아래 내용이 흔들리지 않게 함
   return (
-    <div className="pointer-events-none absolute inset-0 flex flex-wrap content-start items-start justify-between gap-2 bg-gradient-to-b from-[#07070b]/70 to-transparent bg-[length:100%_60px] bg-no-repeat p-3">
+    <div
+      className={cx(
+        "pointer-events-none flex flex-col items-start gap-1 px-2 pb-1.5 pt-2 tablet:absolute tablet:inset-x-0 tablet:top-0 tablet:flex-row tablet:flex-wrap tablet:justify-between tablet:gap-2 tablet:bg-gradient-to-b tablet:from-[#07070b]/70 tablet:to-transparent tablet:p-3 tablet:pb-6",
+        mode !== "plain" && "max-tablet:min-h-[58px]",
+      )}
+    >
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="badge b-n min-w-[66px] justify-center font-mono tabular-nums">{signedInt(ms)} ms</span>
         <span className="badge b-brand">{phase}</span>
       </div>
-      {right && <span className={cx("rounded-full bg-[#07070b]/70 px-2.5 py-0.5 text-sup text-ink-2 backdrop-blur-sm", low)}>{right}</span>}
+      {right && <span className="text-[11px] text-ink-2 max-[359px]:[&_svg]:hidden tablet:rounded-full tablet:bg-[#07070b]/70 tablet:px-2.5 tablet:py-0.5 tablet:text-sup tablet:backdrop-blur-sm">{right}</span>}
     </div>
   );
 });
@@ -214,7 +218,7 @@ export function PartReadout({
   const v = value(trial, f, col);
   const t = trial.col("t_ms");
   return (
-    <div className="absolute bottom-3 right-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-[10px] border max-tablet:bottom-12 border-line-strong bg-raised/90 px-3 py-2 text-sup text-ink-2 shadow-pop backdrop-blur-sm" role="status">
+    <div className="absolute bottom-3 right-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-[10px] border border-line-strong bg-raised/90 px-3 py-2 text-sup text-ink-2 shadow-pop backdrop-blur-sm" role="status">
       <span className="text-h4 text-ink">{segmentLabel(part, trial.header.handedness)}</span>
       <EvidenceBadge kind="추정" />
       <span className="font-mono tabular-nums text-ink">{Number.isFinite(v) ? `${fixedNum(v, 1)} J` : "값 없음"}</span>

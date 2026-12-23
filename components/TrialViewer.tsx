@@ -9,11 +9,11 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { BodyModel, CameraView } from "./TrialScene";
 import { syncEvents, type PoseReference } from "@/lib/poseComparison";
 import { computeAxis } from "@/lib/axis";
-import { isHipView } from "@/lib/cameraView";
+import { followsPlayer, isHipView } from "@/lib/cameraView";
 import { createClock, nearestIndex } from "@/lib/clock";
 import { hasBatchim, loadCoach, topicParticle } from "@/lib/coach";
 import {
@@ -81,7 +81,8 @@ const Bat = memo(BatPanel);
 // 무대 크기: 넓은 화면은 화면 높이에 맞춰(재생 막대까지 한 화면), 1120px 이하 16:10(화면 높이 64% 이하), 760px 이하 정사각형
 // 크기를 미리 정해 3D 로딩 전후 레이아웃이 움직이지 않음
 // 1120px 이하는 무대를 화면 위에 붙여 두므로(sticky) 높이를 화면의 약 38%(760px 이하 32%)로 줄여 아래 패널과 함께 보이게 함
-const STAGE_SIZE = "max-tablet:h-[clamp(180px,32dvh,360px)] tablet:max-desktop:h-[clamp(200px,38dvh,440px)] desktop:h-[clamp(340px,calc(100dvh-500px),640px)]";
+// 좁은 화면의 407px = 옆 패널 최소 높이 280 + 숫자 줄 58 + 조작 줄 69. 짧은 화면에서 붙어 있는 무대가 패널 탭을 덮지 않게 3D 칸을 줄임
+const STAGE_SIZE = "max-tablet:h-[clamp(150px,min(32dvh,100dvh-var(--header-h,59px)-407px),360px)] tablet:max-desktop:h-[clamp(200px,38dvh,440px)] desktop:h-[clamp(340px,calc(100dvh-500px),640px)]";
 
 // 시각 표시 부품 외에 Player가 쓰는 재생 위치 갱신 간격(코칭 자리 · 접근성 라벨). 약 15 Hz
 const COARSE_MS = 66;
@@ -285,16 +286,19 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   const togglePlay = useCallback(() => setPlaying((p) => !p), []);
 
   // 머리글 · 무대 실제 높이(좁은 화면 머리글 두 줄, 비교 상태 줄 포함)를 --header-h · --stage-h로 넘김
-  // 1120px 이하에서 무대를 붙이는 위치와 패널 높이 계산에 씀
-  useEffect(() => {
+  // 1120px 이하에서 무대를 붙이는 위치와 패널 높이, 좁은 화면의 3D 칸 높이 계산에 씀
+  // 첫 화면을 그리기 전에 한 번 재서 3D 칸 높이가 처음에 바뀌어 보이지 않게 함
+  useLayoutEffect(() => {
     const stage = stageRef.current;
     const grid = gridRef.current;
     const header = document.querySelector<HTMLElement>(".app-header");
     if (!stage || !grid) return;
     const sync = () => {
-      grid.style.setProperty("--stage-h", `${stage.offsetHeight}px`);
+      // 3D 칸 높이가 머리글 높이에 달려 있어 머리글 먼저
       if (header) grid.style.setProperty("--header-h", `${header.offsetHeight}px`);
+      grid.style.setProperty("--stage-h", `${stage.offsetHeight}px`);
     };
+    sync();
     const ro = new ResizeObserver(sync);
     ro.observe(stage);
     if (header) ro.observe(header);
@@ -677,7 +681,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
           {/* 왼쪽: 3D 무대. 1120px 이하는 머리글 아래에 붙여 두고(sticky) 아래 패널만 스크롤 */}
           <div
             ref={stageRef}
-            className="stage-shell flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default max-desktop:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
+            className="stage-shell relative flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default max-desktop:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
           >
             <div ref={canvasRef} className={`relative w-full ${STAGE_SIZE}`} role="group" aria-label={`3D 동작 무대 · ${relTime(nowMs, motion)}`}>
               <Scene
@@ -694,12 +698,13 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
                 hipLine={hipLine}
                 headPath={headPath}
               />
-              <StageHud clock={clock} t={t} trial={trial} motion={motion} foot={foot} peaks={wave.peaks} curve={chain.curve} offset={offset} mode={mode} axis={axis} hipLine={hipLine} headPath={headPath} />
               <StageLegend mode={mode} jointLight={hasEnergyFlow ? flowEvidence : null} />
               {part && (
                 <PartReadout clock={clock} trial={trial} part={part} onJump={(f) => seekFramePaused(f)} onClose={() => setPart("")} />
               )}
             </div>
+            {/* 좁은 화면은 무대 밖 아래 줄, 넓은 화면은 무대 위에 겹침 */}
+            <StageHud clock={clock} t={t} trial={trial} motion={motion} foot={foot} peaks={wave.peaks} curve={chain.curve} offset={offset} mode={mode} axis={axis} hipLine={hipLine} headPath={headPath} />
             {/* 1120px 이하: 붙어 있는 무대가 높아지지 않게 조작 줄을 한 줄 가로 스크롤로 */}
             <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] px-3 py-2.5 max-desktop:flex-nowrap max-desktop:overflow-x-auto max-desktop:[&>*]:flex-none">
               {/* 좁은 화면에서 밀지 않아도 보이게 맨 앞에 둠 */}
@@ -725,7 +730,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
                   { value: "human", label: "유니폼" },
                 ]}
               />
-              <Chip pressed={follow} onClick={() => setFollow((v) => !v)}>
+              <Chip pressed={followsPlayer(view, follow)} disabled={isHipView(view)} title={isHipView(view) ? AXIS.hipFollowTitle : undefined} onClick={() => setFollow((v) => !v)}>
                 선수 따라가기
               </Chip>
               <Button

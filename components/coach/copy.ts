@@ -273,6 +273,7 @@ export const AXIS = {
   headChip: "머리 궤적",
   hipView: "골반",
   hipViewTitle: "골반 높이에서 봐서 수평 점선이 화면에서도 수평",
+  hipFollowTitle: "골반 보기에서는 늘 선수를 따라가요",
   hipChipTitle: "양 고관절을 이은 실선과, 같은 방향의 수평 점선",
   headChipTitle: (m: MotionType) => `${axisFoot(m)} 때 머리 자리(고리)에서 ${axisEnd(m)}까지의 길과 지금 자리(점)`,
   hudTilt: "골반 기울기",
