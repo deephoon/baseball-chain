@@ -1,7 +1,7 @@
 "use client";
 
 // 동작 비교 화면(/trial/[id]). 사양서 docs/DESIGN_V3_SPEC.md 4.3
-// 위치 · 기록 머리(비교 기준) → 동작 재생(3D 무대 + 옆 데이터 패널(강점 · 약점 · 파형 · 에너지 · 곡선 · 주요 지표) + 재생 막대)
+// 위치 · 기록 머리(비교 기준) → 동작 재생(3D 무대 + 옆 데이터 패널(강점 · 약점 · 파형 · 골반 · 머리 · 에너지 · 곡선 · 주요 지표) + 재생 막대)
 // → 요약 카드 → 코칭 전체 보기 · 근거와 한계 → 부위별 최고 속도 시점 → 핵심 지표별 기준 위치 → 배트 지표 → 데이터 근거
 // 재생 위치는 lib/clock.ts 저장소: 3D는 ref를 매 프레임 직접 읽고, 시각 표시 부품만 구독해 다시 그림
 // 비교 기준은 URL(?cmp=h2h&vs=<id>)에 둠. 새로 고침 · 링크 공유 뒤에도 같은 비교
@@ -12,6 +12,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { BodyModel, CameraView } from "./TrialScene";
 import { syncEvents, type PoseReference } from "@/lib/poseComparison";
+import { computeAxis } from "@/lib/axis";
 import { createClock, nearestIndex } from "@/lib/clock";
 import { hasBatchim, loadCoach, topicParticle } from "@/lib/coach";
 import {
@@ -38,12 +39,15 @@ import { handLabel, judgeRange, levelLabel, shortId, signedInt, type ObpRow } fr
 import { EVENT_LABELS, frameAtTime, jointAt, kmh, loadTrial, motionOf, relTime, segmentLabel, series, zeroLabel, type Trial } from "@/lib/trial";
 import type { TrialRow } from "@/lib/levels";
 import { fixedNum, formatSpeed, speedIn, unitLabel, type SpeedUnit } from "@/lib/units";
+import AxisPanel from "./AxisPanel";
 import BatPanel from "./BatPanel";
 // 3D 옆 데이터 패널: 나눠 불러오지 않음. 나눠 받으면 3D 장면(WebGL 준비)과 같은 차례에 붙어
 // 패널 표시가 WebGL 준비 시간만큼 늦어짐(측정 약 0.27초). 첫 번들 약 18KB(gzip) 증가
+import { AXIS } from "./coach/copy";
 import SidePanel from "./coach/SidePanel";
 import { MetricList, MetricTable, SummaryCards, TimingSection } from "./CompareSections";
 import {
+  GuideIcon,
   PartReadout,
   sceneChips,
   StageHud,
@@ -222,6 +226,13 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   );
   const foot = footEvent(h.events_ms);
   const win = useMemo(() => waveWindow(wave.ms[0] ?? -220, wave.ms[wave.ms.length - 1] ?? 30, foot, wave.peaks.pelvis), [wave, foot]);
+
+  // 골반선 · 머리 이동. 3D 안내선 · 무대 숫자 · 옆 패널이 같은 결과를 씀
+  const axis = useMemo(() => computeAxis(trial), [trial]);
+  const canHead = axis.headState === "ok";
+  const [hipLine, setHipLine] = useState(true);
+  const [headOn, setHeadOn] = useState(true);
+  const headPath = headOn && canHead;
 
   // 첫 화면은 골반 회전이 가장 빠른 순간(하체가 힘을 만들기 시작하는 장면)
   const [clock] = useState(() => createClock(nearestIndex(t, wave.peaks.pelvis)));
@@ -537,6 +548,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
     ),
     [wave, win, foot, zero, ghost, clock, t, onWaveSeek],
   );
+  const axisNode = useMemo(() => <AxisPanel trial={trial} axis={axis} clock={clock} onSeek={onSeek} onScrub={onWaveSeek} />, [trial, axis, clock, onSeek, onWaveSeek]);
   const metricsNode = useMemo(() => (row ? <MetricList rows={metrics} unit={unit} cohortLabel={h2h && bRow ? "" : cohortText} h2h={h2h && bRow != null} /> : null), [row, metrics, unit, cohortText, h2h, bRow]);
 
   return (
@@ -675,8 +687,11 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
                 follow={follow}
                 reference={reference}
                 onPick={pickPart}
+                axis={axis}
+                hipLine={hipLine}
+                headPath={headPath}
               />
-              <StageHud clock={clock} t={t} trial={trial} motion={motion} foot={foot} peaks={wave.peaks} curve={chain.curve} offset={offset} mode={mode} />
+              <StageHud clock={clock} t={t} trial={trial} motion={motion} foot={foot} peaks={wave.peaks} curve={chain.curve} offset={offset} mode={mode} axis={axis} hipLine={hipLine} headPath={headPath} />
               <StageLegend mode={mode} jointLight={hasEnergyFlow ? flowEvidence : null} />
               {part && (
                 <PartReadout clock={clock} trial={trial} part={part} onJump={(f) => seekFramePaused(f)} onClose={() => setPart("")} />
@@ -696,6 +711,15 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
               />
               <Chip pressed={follow} onClick={() => setFollow((v) => !v)}>
                 선수 따라가기
+              </Chip>
+              <Chip pressed={hipLine} onClick={() => setHipLine((v) => !v)} title={AXIS.hipChipTitle}>
+                <GuideIcon kind="hip" />
+                {AXIS.hipChip}
+              </Chip>
+              <Chip pressed={headPath} disabled={!canHead} onClick={() => setHeadOn((v) => !v)} title={canHead ? AXIS.headChipTitle(motion) : AXIS.headOff(axis, motion)}>
+                <GuideIcon kind="head" />
+                {AXIS.headChip}
+                {!canHead && <span className="sr-only"> ({AXIS.headOff(axis, motion)})</span>}
               </Chip>
               <Button
                 size="sm"
@@ -735,7 +759,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
               1120px 이하는 무대 아래. 높이 = 화면 − 머리글 − 붙어 있는 무대(--stage-h) − 칸 사이 간격이라 무대와 패널이 한 화면에 함께 보임 */}
           <div className="relative min-w-0 max-desktop:h-[calc(100dvh-var(--header-h,59px)-var(--stage-h,50dvh)-1rem)] max-desktop:min-h-[280px]">
             <div className="flex h-full min-h-0 flex-col desktop:absolute desktop:inset-0">
-              <SidePanel trial={trial} motion={motion} clock={clock} t={t} onSeek={onSeek} phaseAt={phaseAt} wave={waveNode} metrics={metricsNode} />
+              <SidePanel trial={trial} motion={motion} clock={clock} t={t} onSeek={onSeek} phaseAt={phaseAt} wave={waveNode} axis={axisNode} metrics={metricsNode} />
             </div>
           </div>
         </div>

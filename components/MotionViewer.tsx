@@ -5,6 +5,7 @@
 // 시각은 모두 기록 시각(릴리스 · 임팩트 = 0 ms)
 
 import { memo, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
+import { AXIS_COLOR, axisValue, headKeyOf, inHeadWindow, AXIS_METRICS, type AxisKey, type AxisResult } from "@/lib/axis";
 import { nearestIndex, type Clock } from "@/lib/clock";
 import { activeSegment, grfAt, KEYS4, phaseName, type ChainKey4 } from "@/lib/compare";
 import type { ChainResult } from "@/lib/chain";
@@ -14,6 +15,7 @@ import { signedInt } from "@/lib/obp";
 import { fixedNum } from "@/lib/units";
 import { EVENT_HINTS, relTime, segmentLabel, value, type MotionType, type Trial } from "@/lib/trial";
 import { CHAIN4, CHAIN4_LABEL } from "@/lib/viz";
+import { AXIS } from "./coach/copy";
 import { Button, Chip, EvidenceBadge, Segmented } from "./ui";
 
 export type VizMode = "plain" | "flow" | "energy" | "grf";
@@ -46,6 +48,40 @@ export function useThrottledFrame(clock: Clock, ms: number): number {
   return f;
 }
 
+// ---------- 골반선 · 머리 안내선 표시 ----------
+
+// 3D 안내선과 같은 모양 · 색의 작은 그림(색만으로 구분하지 않게). 골반선 = 실선 + 수평 점선, 머리 = 고리 + 점
+export function GuideIcon({ kind }: { kind: "hip" | "head" }) {
+  return (
+    <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" className="inline-block shrink-0" fill="none" stroke={AXIS_COLOR[kind]} strokeWidth="1.8" strokeLinecap="round">
+      {kind === "hip" ? (
+        <>
+          <path d="M1 8.5L13 3.5" />
+          <path d="M1 6H13" strokeWidth="1.2" strokeDasharray="1.5 2.5" opacity="0.8" />
+        </>
+      ) : (
+        <>
+          <circle cx="5" cy="6" r="3.8" />
+          <circle cx="11.5" cy="6" r="1.4" fill={AXIS_COLOR.head} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+const metricOf = (k: AxisKey) => AXIS_METRICS.find((d) => d.key === k)!;
+
+// 지금 프레임의 골반 기울기 글자. 결측은 "—"
+export function tiltText(a: AxisResult, f: number): string {
+  return Number.isFinite(a.tilt[f]) ? axisValue(a.tilt[f], metricOf("tiltEnd")) : "—";
+}
+
+// 지금 프레임의 머리 이동 글자. 착지 ~ 끝 구간 밖과 결측은 "—"
+export function headText(a: AxisResult, f: number, motion: MotionType): string {
+  const k = headKeyOf(motion);
+  return inHeadWindow(a, f) && Number.isFinite(a[k][f]) ? axisValue(a[k][f], metricOf(k)) : "—";
+}
+
 // ---------- 무대 HUD ----------
 
 export const StageHud = memo(function StageHud({
@@ -58,6 +94,9 @@ export const StageHud = memo(function StageHud({
   curve,
   offset,
   mode,
+  axis,
+  hipLine,
+  headPath,
 }: {
   clock: Clock;
   t: Float32Array;
@@ -68,6 +107,9 @@ export const StageHud = memo(function StageHud({
   curve: ChainResult["curve"];
   offset: number;
   mode: VizMode;
+  axis: AxisResult;
+  hipLine: boolean;
+  headPath: boolean;
 }) {
   const f = useClockFrame(clock);
   const ms = t[f] ?? 0;
@@ -88,6 +130,25 @@ export const StageHud = memo(function StageHud({
         에너지가 가장 큰 부위: <b className="font-semibold text-ink">{CHAIN4_LABEL[a.key]}</b> <span className="font-mono tabular-nums">({Math.round(a.value * 100)}%)</span>
       </>
     ) : null;
+  } else if (hipLine || headPath) {
+    right = (
+      <span className="flex flex-wrap items-center gap-x-1.5">
+        {hipLine && (
+          <span className="inline-flex items-center gap-1">
+            <GuideIcon kind="hip" />
+            {AXIS.hudTilt} <b className="font-mono font-semibold tabular-nums" style={{ color: AXIS_COLOR.hip }}>{tiltText(axis, f)}</b>
+          </span>
+        )}
+        {hipLine && headPath && <span aria-hidden="true">·</span>}
+        {headPath && (
+          <span className="inline-flex items-center gap-1">
+            <GuideIcon kind="head" />
+            {AXIS.hudHead(motion)} <b className="font-mono font-semibold tabular-nums" style={{ color: AXIS_COLOR.head }}>{headText(axis, f, motion)}</b>
+          </span>
+        )}
+        <EvidenceBadge kind="계산" />
+      </span>
+    );
   }
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 bg-gradient-to-b from-[#07070b]/70 to-transparent p-3 pb-6">

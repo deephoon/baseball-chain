@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:pipeline": "cd pipeline && python3 -m pytest -q tests",
     "test:web": "node --import ./scripts/ts-resolve.mjs --test --experimental-strip-types --no-warnings scripts/*.test.ts",
-    "chain-ref": "node --experimental-strip-types --no-warnings scripts/chain-ref.ts"
+    "chain-ref": "node --experimental-strip-types --no-warnings scripts/chain-ref.ts",
+    "axis-ref": "node --import ./scripts/ts-resolve.mjs --experimental-strip-types --no-warnings scripts/axis-ref.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.4.0",

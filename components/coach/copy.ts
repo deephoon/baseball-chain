@@ -2,7 +2,8 @@
 // "약점"은 코스 기록 문구(COURSE)와 정의 줄을 함께 보이는 강점 · 약점 패널 문구(SW)에만 씀. 그 밖의 동작 지표는 "낮은 항목"
 // 속도 값은 호출 쪽에서 단위 설정대로 바꾼 글자(formatSpeed)로 넘김
 
-import type { MotionType } from "../../lib/trial";
+import { AXIS_EVENTS, type AxisIssue, type AxisMetric, type AxisResult } from "../../lib/axis";
+import { EVENT_LABELS, type MotionType } from "../../lib/trial";
 import { formatValue, hasBatchim, SW_DEFINITION_MARK, subjectParticle } from "../../lib/coach";
 import { fixedNum } from "../../lib/units";
 import { rankText } from "./model";
@@ -257,5 +258,72 @@ export const SW = {
 // 3D 옆 데이터 패널 탭 이름
 export const SIDE = {
   label: "동작 데이터",
-  tabs: { sw: "강점 · 약점", wave: "회전 속도 파형", energy: "에너지 흐름", batted: "타구 과정", curve: "구간 곡선", metrics: "주요 지표" },
+  tabs: { sw: "강점 · 약점", wave: "회전 속도 파형", energy: "에너지 흐름", batted: "타구 과정", curve: "구간 곡선", metrics: "주요 지표", axis: "골반 · 머리" },
+} as const;
+
+const axisFoot = (m: MotionType) => EVENT_LABELS[AXIS_EVENTS[m].foot];
+const axisEnd = (m: MotionType) => EVENT_LABELS[AXIS_EVENTS[m].end];
+const who = (m: MotionType) => (m === "pitch" ? "투수" : "타자");
+
+// 골반선 · 머리 이동 문구(3D 안내선 칩 · 무대 숫자 · "골반 · 머리" 탭)
+// 수평선은 재는 기준선으로만 말하고, 투수 머리는 좌우 이동으로만 부름. 연관 선별 미통과 값이라 "참고"로만 씀(R-10)
+export const AXIS = {
+  hipChip: "골반선",
+  headChip: "머리 궤적",
+  hipChipTitle: "양 고관절을 이은 실선과, 같은 방향의 수평 점선",
+  headChipTitle: (m: MotionType) => `${axisFoot(m)} 때 머리 자리(고리)에서 ${axisEnd(m)}까지의 길과 지금 자리(점)`,
+  hudTilt: "골반 기울기",
+  hudHead: (m: MotionType) => (m === "pitch" ? "머리 좌우" : "머리 이동"),
+
+  title: "골반선과 머리 위치",
+  hint: "그래프를 누르거나 끌어서, 또는 화살표 키로 시점을 옮겨요.",
+  tiltChart: "골반 기울기",
+  headChart: (m: MotionType) => (m === "pitch" ? "머리 좌우 이동" : "머리 이동 거리"),
+  headBase: (m: MotionType) => `${axisFoot(m)} 때 머리 자리가 0이에요. 숫자는 ${axisFoot(m)}부터 ${axisEnd(m)}까지만 보여요.`,
+  now: "지금",
+  level: "수평",
+  start: "시작 자리",
+  chartAria: (name: string) => `${name} 곡선. 화살표로 한 프레임, Shift와 화살표로 열 프레임씩 옮겨요.`,
+
+  rowsTitle: "측정 선수와 견준 위치",
+  // nHead = 머리 값이 있는 선수 수(마커 없는 기록 때문에 n보다 적을 수 있음)
+  rowsHint: (m: MotionType, n: number, nHead: number) =>
+    `측정 ${who(m)} ${n}명${nHead < n ? `(머리는 ${nHead}명)` : ""}의 값이고, 이 선수의 시행은 모두 뺐어요. 막대는 10~90%(옅게)와 25~75%(짙게), 세로 눈금은 중앙값이에요. 범위 밖이라고 나쁘다는 뜻은 아니에요.`,
+  noiseHint: "반복 흔들림(MDC95)은 같은 선수가 같은 날 되풀이해도 흔히 생기는 차이예요. 이보다 작은 차이는 동작 한 번으로 가려낼 수 없어요.",
+  status: { in: "가운데 절반(25~75%)", edge: "10~90% 안", out: "10~90% 밖" },
+  range: (med: string, lo: string, hi: string) => `중앙값 ${med} · 10~90% ${lo} ~ ${hi}`,
+  noise: (gap: string, mdc: string, within: boolean) =>
+    gap === mdc
+      ? `중앙값과의 차이 ${gap}, 반복 흔들림(${mdc})과 같은 수준이에요.`
+      : `중앙값과의 차이 ${gap}, 반복 흔들림(${mdc})${within ? " 안이에요" : "보다 커요"}.`,
+  noValue: "측정 없음",
+
+  loading: "측정 선수 기준표를 불러오는 중...",
+  errorTitle: "측정 선수 기준표를 불러오지 못했어요",
+  errorDetail: "이 기록의 곡선과 값은 그대로 볼 수 있어요. 연결을 확인하고 다시 시도해 주세요.",
+
+  headOff: (a: Pick<AxisResult, "issue" | "headState">, m: MotionType) =>
+    a.headState === "none"
+      ? "이 기록에는 머리 마커가 없어 머리 이동을 계산하지 않았어요."
+      : a.issue
+        ? "기준 장면 시각이 맞지 않아 머리 이동을 계산하지 않았어요."
+        : `${axisFoot(m)} 또는 ${axisEnd(m)} 순간에 머리 마커가 가려져 머리 이동을 계산하지 않았어요.`,
+  headOffTitle: "머리 이동 · 측정 없음",
+  eventsTitle: "기준 장면을 찾지 못했어요",
+  eventsDetail: (issue: AxisIssue, m: MotionType) =>
+    `${issue === "missing" ? "이 기록에는" : "이 기록은"} ${m === "pitch" ? "다리 들기 · 앞발 착지 · 레이백 · 릴리스" : "앞발 고정 · 임팩트"} ${
+      issue === "missing" ? "시각 중 없는 것이 있어요." : m === "pitch" ? "순서가 맞지 않아요." : "사이 간격이 0~400 ms를 벗어나요."
+    } 회전과 머리 이동, 측정 선수 비교는 빼고 골반 기울기 곡선만 보여 드려요.`,
+
+  notesTitle: "읽는 법",
+  noteLevel: "수평선은 기울기를 재는 자예요. 맞춰야 하는 목표가 아니에요.",
+  // 기준표를 읽은 뒤에만 덧붙이는 숫자 문장(이 선수 제외 분포)
+  noteLevelStat: (m: MotionType, med: string, lo: string, hi: string) => `측정 ${who(m)}의 ${axisEnd(m)} 때 기울기는 중앙값 ${med}, 10~90%는 ${lo} ~ ${hi}예요.`,
+  noteHead: (m: MotionType) =>
+    m === "pitch"
+      ? "투수는 홈으로 나아가며 던져 머리도 크게 움직여요. 그래서 전체 거리 대신 좌우 이동을 곡선으로 보여 드려요."
+      : `머리는 ${axisFoot(m)} 때 자리를 기준 위치로 두고, 거기서 얼마나 움직였는지 재요. 측정 타자도 이 구간에서 머리가 움직였어요.`,
+  noteHeadStat: (m: MotionType, med: string) => `측정 ${who(m)}의 ${m === "pitch" ? "앞뒤 이동" : "이동 거리"} 중앙값은 ${med}예요.`,
+  noteReference: "이 탭의 값은 모두 참고예요. 골반 기울기와 머리 이동은 연관 선별을 통과하지 못해 강점 · 보완점 판정에 넣지 않아요.",
+  sign: (d: AxisMetric, m: MotionType) => (d.plus ? `+ = ${d.plus(m)}` : null),
 } as const;

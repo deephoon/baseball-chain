@@ -165,8 +165,8 @@ function unwrap(a: Float64Array): Float64Array {
   return out;
 }
 
-const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-const DEG = 180 / Math.PI;
+export const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+export const DEG = 180 / Math.PI;
 
 // 수평면(x-z)에서 본 선분의 방향각입니다. 골반선과 어깨선의 회전을 구합니다.
 function yaw(from: Vec3Series, to: Vec3Series): Float64Array {

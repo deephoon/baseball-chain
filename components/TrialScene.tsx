@@ -10,6 +10,8 @@ import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState,
 import HumanBody, { PLAYER_GLB } from "./HumanBody";
 import FlowPath from "./FlowPath";
 import SwingPath from "./SwingPath";
+import AxisGuides from "./AxisGuides";
+import type { AxisResult } from "@/lib/axis";
 import { flowField, thermal, type FlowField } from "@/lib/flow";
 import * as THREE from "three";
 import { matchFrames, type PoseReference } from "@/lib/poseComparison";
@@ -591,7 +593,10 @@ export default function TrialScene({
   follow = false,
   reference,
   onPick,
-}: Props & { onPick: (segment: string) => void; reference?: PoseReference | null; model: BodyModel; view?: CameraView; viewNonce?: number; follow?: boolean }) {
+  axis,
+  hipLine,
+  headPath,
+}: Props & { axis: AxisResult; hipLine: boolean; headPath: boolean; onPick: (segment: string) => void; reference?: PoseReference | null; model: BodyModel; view?: CameraView; viewNonce?: number; follow?: boolean }) {
   // 3D 장면 전용 복사본(시각화용 보정). 에너지 흐름 · 지표는 원본 trial로 계산
   const vis = useMemo(() => visualTrial(trial), [trial]);
   const center = useCenter(vis);
@@ -700,6 +705,8 @@ export default function TrialScene({
           )}
           {mode === "flow" && <FlowPath trial={vis} frameRef={frameRef} flow={flow} />}
           {mode !== "plain" && trial.motionType === "swing" && <SwingPath trial={vis} />}
+          {/* 골반선 · 머리 궤적: 숫자와 같은 원본 좌표. 시각화 모드 · 몸 모델과 상관없이 표시 */}
+          <AxisGuides axis={axis} frameRef={frameRef} hip={hipLine} head={headPath} />
           {/* 바닥 그림자 수신 평면 + 접지 부드러운 그림자 */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center[0], 0.0005, center[2]]} receiveShadow>
             <planeGeometry args={[12, 12]} />

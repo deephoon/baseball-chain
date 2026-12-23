@@ -1,9 +1,9 @@
 "use client";
 
-// 3D 옆 데이터 패널(동작 재생 카드 오른쪽 칸). 탭: 강점 · 약점(기본) · 회전 속도 파형 · 에너지 흐름/타구 과정 · 구간 곡선 · 주요 지표
+// 3D 옆 데이터 패널(동작 재생 카드 오른쪽 칸). 탭: 강점 · 약점(기본) · 회전 속도 파형 · 골반 · 머리 · 에너지 흐름/타구 과정 · 구간 곡선 · 주요 지표
 // 3D와 같은 시계(lib/clock.ts)를 씀. 지금 시각 줄 · 구간 곡선 · 항목 "지금 장면"만 시계를 구독하고, 패널 몸체는 재생 중 다시 그리지 않음
 // 항목 · 곡선 · 표의 장면 버튼은 onSeek(시각, 카메라 보기)로 3D를 그 장면으로 옮김
-// 파형 · 주요 지표 칸은 화면(TrialViewer)이 만든 요소를 받음(코칭 자료 없이도 보임)
+// 파형 · 골반 · 머리 · 주요 지표 칸은 화면(TrialViewer)이 만든 요소를 받음(코칭 자료 없이도 보임)
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "@/lib/clock";
@@ -50,10 +50,11 @@ type Props = {
   onSeek: SeekFn;
   phaseAt: (ms: number) => string;
   wave: ReactNode;
+  axis: ReactNode;
   metrics: ReactNode | null;
 };
 
-function SidePanel({ trial, motion, clock, t, onSeek, phaseAt, wave, metrics }: Props) {
+function SidePanel({ trial, motion, clock, t, onSeek, phaseAt, wave, axis, metrics }: Props) {
   const [load, setLoad] = useState<Loaded<"pitch" | "swing", CoachData> | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => startLoad(motion, loadCoach, setLoad), [motion, attempt]);
@@ -66,7 +67,7 @@ function SidePanel({ trial, motion, clock, t, onSeek, phaseAt, wave, metrics }: 
   });
   const seek = useCallback<SeekFn>((ms, opts) => seekRef.current(ms, opts), []);
 
-  const keys: TabKey[] = ["sw", "wave", motion === "pitch" ? "energy" : "batted", "curve", ...(metrics ? (["metrics"] as const) : [])];
+  const keys: TabKey[] = ["sw", "wave", "axis", motion === "pitch" ? "energy" : "batted", "curve", ...(metrics ? (["metrics"] as const) : [])];
   const [tab, setTab] = useState<TabKey>("sw");
   // 한 번 연 탭은 숨겨 둔 채 유지(곡선 채널 · 펼침 상태 보존)
   const [opened, setOpened] = useState<Set<TabKey>>(() => new Set(["sw"]));
@@ -116,6 +117,7 @@ function SidePanel({ trial, motion, clock, t, onSeek, phaseAt, wave, metrics }: 
 
   const body = (k: TabKey): ReactNode => {
     if (k === "wave") return wave;
+    if (k === "axis") return axis;
     if (k === "metrics") return metrics;
     const wait = coachState(k !== "curve");
     if (wait || !data) return wait;
