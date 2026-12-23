@@ -22,6 +22,9 @@ export const VIEW_OFFSET: Record<CameraView, V3> = {
 
 export const isHipView = (view: CameraView) => view === "hipSide" || view === "hipFront";
 
+// 카메라를 내릴 수 있는 한계(위에서 잰 각도). 보통은 바닥 밑으로 안 가게 수평 직전까지, 골반 높이 보기는 정확히 수평까지
+export const maxPolar = (view: CameraView) => (isHipView(view) ? Math.PI / 2 : Math.PI * 0.495);
+
 // 골반선 가운데. 골반 높이 보기가 겨냥하는 점
 export function hipCenter(trial: Trial, f: number): V3 | null {
   const a = jointAt(trial, f, "lead_hip"), b = jointAt(trial, f, "rear_hip");

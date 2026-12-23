@@ -12,7 +12,7 @@ import FlowPath from "./FlowPath";
 import SwingPath from "./SwingPath";
 import AxisGuides from "./AxisGuides";
 import type { AxisResult } from "@/lib/axis";
-import { hipCenter, isHipView, sceneCenter, VIEW_OFFSET, type CameraView } from "@/lib/cameraView";
+import { hipCenter, isHipView, maxPolar, sceneCenter, VIEW_OFFSET, type CameraView } from "@/lib/cameraView";
 import { flowField, thermal, type FlowField } from "@/lib/flow";
 import * as THREE from "three";
 import { matchFrames, type PoseReference } from "@/lib/poseComparison";
@@ -113,7 +113,7 @@ function CameraRig({ trial, frameRef, view, nonce, follow, center }: {
   useEffect(() => {
     if (!controls) return;
     const f = Math.round(frameRef.current ?? 0);
-    const point = follow || view === "upper" || isHipView(view) ? targets[f] : null;
+    const point = follow || view === "upper" ? targets[f] : null;
     const base = new THREE.Vector3(...(point ?? center));
     const o = VIEW_OFFSET[view];
     startAnim(anim, camera.position, controls.target, base, o);
@@ -689,7 +689,9 @@ export default function TrialScene({
             <shadowMaterial transparent opacity={0.38} />
           </mesh>
           <ContactShadows position={[center[0], 0.001, center[2]]} resolution={256} scale={8} blur={2.4} opacity={0.45} far={2.5} />
+          {/* 격자를 그림자 바닥보다 먼저 그림. 카메라가 정확히 수평이면 거리가 같아져 순서가 뒤집히고 격자가 가려짐 */}
           <Grid
+            renderOrder={-1}
             position={[center[0], 0, center[2]]}
             args={[10, 10]}
             cellSize={0.5}
@@ -699,8 +701,9 @@ export default function TrialScene({
             fadeDistance={6}
             infiniteGrid
           />
-          <OrbitControls target={center} enableDamping makeDefault minDistance={1.2} maxDistance={14} maxPolarAngle={Math.PI * 0.495} />
-          <CameraRig trial={vis} frameRef={frameRef} view={view} nonce={viewNonce} follow={follow} center={center} />
+          <OrbitControls target={center} enableDamping makeDefault minDistance={1.2} maxDistance={14} maxPolarAngle={maxPolar(view)} />
+          {/* 골반 높이 보기는 늘 따라감. 시점을 옮겨도 카메라가 골반과 같은 높이라 점선이 수평으로 남음 */}
+          <CameraRig trial={vis} frameRef={frameRef} view={view} nonce={viewNonce} follow={follow || isHipView(view)} center={center} />
         </Canvas>
       </SceneBoundary>
       {notice && (

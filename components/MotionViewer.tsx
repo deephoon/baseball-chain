@@ -16,7 +16,7 @@ import { fixedNum } from "@/lib/units";
 import { EVENT_HINTS, relTime, segmentLabel, value, type MotionType, type Trial } from "@/lib/trial";
 import { CHAIN4, CHAIN4_LABEL } from "@/lib/viz";
 import { AXIS } from "./coach/copy";
-import { Button, Chip, EvidenceBadge, Segmented } from "./ui";
+import { Button, Chip, EvidenceBadge, Segmented, cx } from "./ui";
 
 export type VizMode = "plain" | "flow" | "energy" | "grf";
 
@@ -132,14 +132,14 @@ export const StageHud = memo(function StageHud({
     ) : null;
   } else if (hipLine || headPath) {
     right = (
-      <span className="flex flex-wrap items-center gap-x-1.5">
+      <span className="flex flex-wrap items-center gap-x-1.5 max-tablet:gap-x-1">
         {hipLine && (
           <span className="inline-flex items-center gap-1">
             <GuideIcon kind="hip" />
             {AXIS.hudTilt} <b className="font-mono font-semibold tabular-nums" style={{ color: AXIS_COLOR.hip }}>{tiltText(axis, f)}</b>
           </span>
         )}
-        {hipLine && headPath && <span aria-hidden="true">·</span>}
+        {hipLine && headPath && <span aria-hidden="true" className="max-tablet:hidden">·</span>}
         {headPath && (
           <span className="inline-flex items-center gap-1">
             <GuideIcon kind="head" />
@@ -150,13 +150,16 @@ export const StageHud = memo(function StageHud({
       </span>
     );
   }
+  // 좁은 화면의 "동작" 모드: 숫자가 위에서 두 줄로 접히면 던지는 손을 가림. 범례가 없어 비어 있는 무대 바닥 쪽에 둠
+  // 글자 · 여백을 줄인 것은 폭 360px에서도 한 줄로 두어 발을 가리지 않기 위함
+  const low = mode === "plain" ? "max-tablet:absolute max-tablet:bottom-2 max-tablet:left-1 max-tablet:max-w-[calc(100%-0.5rem)] max-tablet:px-1.5 max-tablet:text-[11px]" : "";
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 bg-gradient-to-b from-[#07070b]/70 to-transparent p-3 pb-6">
+    <div className="pointer-events-none absolute inset-0 flex flex-wrap content-start items-start justify-between gap-2 bg-gradient-to-b from-[#07070b]/70 to-transparent bg-[length:100%_60px] bg-no-repeat p-3">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="badge b-n min-w-[66px] justify-center font-mono tabular-nums">{signedInt(ms)} ms</span>
         <span className="badge b-brand">{phase}</span>
       </div>
-      {right && <span className="rounded-full bg-[#07070b]/70 px-2.5 py-0.5 text-sup text-ink-2 backdrop-blur-sm">{right}</span>}
+      {right && <span className={cx("rounded-full bg-[#07070b]/70 px-2.5 py-0.5 text-sup text-ink-2 backdrop-blur-sm", low)}>{right}</span>}
     </div>
   );
 });
@@ -211,7 +214,7 @@ export function PartReadout({
   const v = value(trial, f, col);
   const t = trial.col("t_ms");
   return (
-    <div className="absolute bottom-3 right-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-[10px] border border-line-strong bg-raised/90 px-3 py-2 text-sup text-ink-2 shadow-pop backdrop-blur-sm" role="status">
+    <div className="absolute bottom-3 right-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-[10px] border max-tablet:bottom-12 border-line-strong bg-raised/90 px-3 py-2 text-sup text-ink-2 shadow-pop backdrop-blur-sm" role="status">
       <span className="text-h4 text-ink">{segmentLabel(part, trial.header.handedness)}</span>
       <EvidenceBadge kind="추정" />
       <span className="font-mono tabular-nums text-ink">{Number.isFinite(v) ? `${fixedNum(v, 1)} J` : "값 없음"}</span>

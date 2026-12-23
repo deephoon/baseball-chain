@@ -23,7 +23,7 @@ import { quantile } from "../lib/chain.ts";
 import { createClock } from "../lib/clock.ts";
 import { findBannedWords } from "../lib/coach.ts";
 import type { MotionType, Trial, TrialHeader } from "../lib/trial.ts";
-import { hipCenter, sceneCenter, VIEW_OFFSET } from "../lib/cameraView.ts";
+import { hipCenter, maxPolar, sceneCenter, VIEW_OFFSET, type CameraView } from "../lib/cameraView.ts";
 import { visualTrial } from "../lib/trialClean.ts";
 import * as Panel from "../components/AxisPanel.tsx";
 import { headStart, headTube, placeHead, placeHip } from "../lib/axisguides.ts";
@@ -441,13 +441,59 @@ test("3D 장면 연결: 무대가 안내선을 그리고 켬 · 끔 값을 넘�
     assert.ok(re.test(source(file)), `${file}: ${re}`);
 });
 
+test("각도 제한이 카메라 자리를 밀어 올리지 않음(밀리면 골반 높이 보기의 수평 점선이 기울어짐)", () => {
+  for (const [view, [x, y, z]] of Object.entries(VIEW_OFFSET) as [CameraView, [number, number, number]][])
+    assert.ok(Math.acos(y / Math.hypot(x, y, z)) <= maxPolar(view) + 1e-9, view);
+});
+
+test("3D 안내선 그리기: 실선 · 점선 자리를 바꾸지 않고, 점은 매 프레임 옮기고, 점선은 또렷함", () => {
+  const src = source("components/AxisGuides.tsx");
+  assert.match(src, /placeHip\(axis, f, line\.current, level\.current\)/);
+  assert.match(src, /if \(dot\.current\) placeHead\(axis, f, dot\.current\)/);
+  const level = src.slice(src.indexOf("<group ref={level}"), src.indexOf("</group>"));
+  const solid = src.slice(src.indexOf("<mesh ref={line}"), src.indexOf("</mesh>", src.indexOf("<mesh ref={line}")));
+  assert.ok(Number(level.match(/opacity=\{([\d.]+)\}/)![1]) >= 0.9);
+  const [dash, main] = [Number(level.match(/scale=\{\[([\d.]+)/)![1]), Number(solid.match(/args=\{\[([\d.]+)/)![1])];
+  assert.ok(dash >= 0.005 && dash < main, `${dash} ${main}`);
+  assert.match(solid, /AXIS_COLOR\.hip/);
+});
+
+test("읽는 법의 머리 중앙값 = 기준표에서 같은 지표의 중앙값(투수 앞뒤 이동, 타자 가장 멀어진 거리)", () => {
+  for (const { trial } of SAMPLES) {
+    const m = trial.motionType;
+    const key = m === "pitch" ? "headX" : "headMax";
+    const med = axisStats(REF, m, trial.header.id).stats[key]!.med;
+    const html = text(panel(trial, OK));
+    assert.ok(html.includes(AXIS.noteHeadStat(m, axisValue(med, AXIS_METRICS.find((d) => d.key === key)!))), `${m} ${med}`);
+  }
+});
+
 test("골반 높이 보기의 연결: 장면이 골반 중앙을 겨냥하고, 보는 동안만 보기 목록에 표시, 꺼 둔 골반선은 켬", () => {
   const scene = source("components/TrialScene.tsx");
-  assert.match(scene, /const point = [^;]*isHipView\(view\)[^;]*targets\[f\]/);
+  assert.match(scene, /follow=\{follow \|\| isHipView\(view\)\}/);
+  assert.match(scene, /const point = follow \|\| view === "upper" \? targets\[f\]/);
+  // 카메라 자리를 표에서 읽어 옮기고, 각도 제한도 같은 파일의 값을 씀
+  assert.match(scene, /const o = VIEW_OFFSET\[view\];\s*startAnim\(anim, camera\.position, controls\.target, base, o\)/);
+  assert.match(scene, /maxPolarAngle=\{maxPolar\(view\)\}/);
+  // 수평 카메라에서도 격자가 그림자 바닥에 가려지지 않음
+  assert.match(scene, /<Grid\s+renderOrder=\{-1\}/);
+  // 장면 버튼이 고른 보기를 실제로 적용함
+  assert.match(source("components/TrialViewer.tsx"), /if \(opts\?\.view\) chooseView\(opts\.view\);/);
+  assert.match(source("components/TrialViewer.tsx"), /const chooseView = [^}]*setView\(v\);/);
+  assert.match(source("components/TrialViewer.tsx"), /view=\{view\}\s*viewNonce=\{viewNonce\}/);
   assert.match(scene, /isHipView\(view\)\) \{\s*out\.push\(hipCenter\(trial, f\)\)/);
   // 꺼 둔 골반선도 기울기 장면 버튼을 누르면 켜짐
   assert.match(source("components/TrialViewer.tsx"), /if \(opts\?\.view && isHipView\(opts\.view\)\) setHipLine\(true\)/);
   assert.match(source("components/TrialViewer.tsx"), /isHipView\(view\) \? \[\.\.\.VIEWS, \{ value: view, label: AXIS\.hipView/);
+});
+
+test("무대 숫자 자리: 좁은 화면에서 골반 · 머리 숫자는 무대 바닥 쪽(던지는 손을 가리지 않음), 범례가 있는 모드는 위쪽 그대로", () => {
+  const trial = SAMPLES[0].trial;
+  const axis = computeAxis(trial);
+  const html = (mode: "plain" | "grf") =>
+    renderToStaticMarkup(createElement(StageHud, { clock: createClock(axis.frames!.end), t: axis.t, trial, motion: "pitch", foot: -150, peaks: { pelvis: -80, torso: -50, arm: -20, hand: 0 }, curve: [], offset: 0, mode, axis, hipLine: true, headPath: true }));
+  assert.match(html("plain"), /max-tablet:bottom-2[^>]*>.*골반 기울기/);
+  assert.doesNotMatch(html("grf"), /max-tablet:bottom-2/);
 });
 
 test("무대 조작 줄: 골반선 · 머리 궤적 칩이 이름 있는 묶음으로 맨 앞(390 px에서 가로로 밀지 않아도 보임)", () => {
@@ -477,10 +523,10 @@ test("무대 숫자: 켠 안내선만, 머리는 착지 ~ 끝 사이만, 근거 
     const curve = { ms: [], values: { pelvis: [], torso: [], arm: [], hand: [] } } as never;
     return text(renderToStaticMarkup(createElement(StageHud, { clock: createClock(at(ms)), t: axis.t, trial, motion, foot: -150, peaks: { pelvis: -80, torso: -50, arm: -20, hand: 0 }, curve, offset: 0, mode, axis, hipLine, headPath })));
   };
-  assert.match(hud("swing", 0, true, true), /골반 기울기 \+9\.0° · 머리 이동 7\.8 cm 계산/);
+  assert.match(hud("swing", 0, true, true), /골반 기울기 \+9\.0° · 머리 벗어남 7\.8 cm 계산/);
   assert.match(hud("pitch", 0, true, true), /머리 좌우 \+5\.0 cm/);
-  assert.match(hud("swing", -200, true, true), /머리 이동 —/);
-  assert.match(hud("swing", 50, true, true), /머리 이동 —/);
+  assert.match(hud("swing", -200, true, true), /머리 벗어남 —/);
+  assert.match(hud("swing", 50, true, true), /머리 벗어남 —/);
   assert.ok(!hud("swing", 0, true, false).includes("머리"));
   assert.ok(!hud("swing", 0, false, true).includes("골반 기울기"));
   assert.ok(!hud("swing", 0, false, false).includes("계산"));

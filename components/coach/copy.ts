@@ -276,7 +276,7 @@ export const AXIS = {
   hipChipTitle: "양 고관절을 이은 실선과, 같은 방향의 수평 점선",
   headChipTitle: (m: MotionType) => `${axisFoot(m)} 때 머리 자리(고리)에서 ${axisEnd(m)}까지의 길과 지금 자리(점)`,
   hudTilt: "골반 기울기",
-  hudHead: (m: MotionType) => (m === "pitch" ? "머리 좌우" : "머리 이동"),
+  hudHead: (m: MotionType) => (m === "pitch" ? "머리 좌우" : "머리 벗어남"),
 
   title: "골반선과 머리 위치",
   hint: "그래프를 누르거나 끌어서, 또는 화살표 키로 시점을 옮겨요.",
@@ -321,7 +321,7 @@ export const AXIS = {
 
   notesTitle: "읽는 법",
   // 카메라가 골반보다 높아, 골반선이 카메라 쪽이나 반대쪽으로 비스듬하면 수평 점선도 화면에서 기움
-  noteLevel: "수평선은 기울기를 재는 자예요. 맞춰야 하는 목표가 아니에요. 기울기 장면 버튼은 골반 높이에서 보여 드려서 수평 점선이 화면에서도 수평이에요. 다른 각도에서는 점선도 기울어 보여요. 어느 쪽이든 실선의 앞발 쪽 끝이 점선보다 위에 있으면 +예요.",
+  noteLevel: "수평선은 기울기를 재는 자예요. 맞춰야 하는 목표가 아니에요. 기울기 장면 버튼을 누르면 골반 높이에서 보여 드려서 수평 점선이 화면에서도 수평이에요. 다른 각도로 돌리면 점선도 기울어 보여요. 어느 쪽이든 실선의 앞발 쪽 끝이 점선보다 위에 있으면 +예요.",
   // 기준표를 읽은 뒤에만 덧붙이는 숫자 문장(이 선수 제외 분포)
   noteLevelStat: (m: MotionType, med: string, lo: string, hi: string) => `측정 ${who(m)}의 ${axisEnd(m)} 때 기울기는 중앙값 ${med}, 10~90%는 ${lo} ~ ${hi}예요.`,
   noteHead: (m: MotionType) =>
