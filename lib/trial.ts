@@ -34,7 +34,7 @@ export type Trial = {
   header: TrialHeader;
   data: Float32Array;
   motionType: MotionType;
-  source: "storage" | "sample";
+  source: "storage" | "sample" | "local";
   col: (name: string) => number;
 };
 
@@ -62,15 +62,32 @@ function storageBase(): string | null {
 }
 
 async function fetchPair(base: string, motion: MotionType, id: string) {
+  const signal = AbortSignal.timeout(12000);
   const [h, b] = await Promise.all([
-    fetch(`${base}/${motion}/${id}.json`),
-    fetch(`${base}/${motion}/${id}.bin`),
+    fetch(`${base}/${motion}/${id}.json`, { signal }),
+    fetch(`${base}/${motion}/${id}.bin`, { signal }),
   ]);
   if (!h.ok || !b.ok) throw new Error(`기록 파일을 찾지 못했어요: ${id}`);
   const header = (await h.json()) as TrialHeader;
   const data = new Float32Array(await b.arrayBuffer());
-  if (data.length !== header.frames * header.columns.length) {
-    throw new Error(`기록 파일 크기가 헤더와 달라요: ${id}`);
+  if (header.id !== id || !Number.isInteger(header.frames) || header.frames < 1 ||
+      data.length !== header.frames * header.columns.length) {
+    throw new Error(`동작 파일이 기록 정보와 맞지 않아요: ${id}`);
+  }
+  // 어느 한 축이라도 기록 전체에서 빠졌다면 보간이 불가능하다.
+  const shoulders = motion === "pitch" ? ["throw_shoulder", "glove_shoulder"] : ["lead_shoulder", "rear_shoulder"];
+  for (const joint of ["lead_hip", "rear_hip", "thorax_prox", "thorax_dist", ...shoulders]) {
+    const col = header.columns.indexOf(header.joints[joint] + "_x");
+    let valid = false;
+    if (col >= 0 && col + 2 < header.columns.length) {
+      for (let i = col; i < data.length; i += header.columns.length) {
+        if (Number.isFinite(data[i]) && Number.isFinite(data[i+1]) && Number.isFinite(data[i+2])) {
+          valid = true;
+          break;
+        }
+      }
+    }
+    if (!valid) throw new Error("몸통이나 어깨의 위치 정보가 부족해 자세를 표시할 수 없어요.");
   }
   return { header, data };
 }
@@ -81,17 +98,31 @@ export async function loadTrial(id: string): Promise<Trial> {
   const base = storageBase();
   let pair: { header: TrialHeader; data: Float32Array } | null = null;
   let source: Trial["source"] = "storage";
+  let storageError: unknown;
   if (base) {
+    // 내장 샘플은 즉시 전환하고 나머지는 같은 기록만 한 번 더 요청한다.
     try {
       pair = await fetchPair(base, motionType, id);
     } catch {
-      pair = null;
+      if (!canOpenTrial(id, false)) {
+        await new Promise(resolve => setTimeout(resolve, 400));
+        try {
+          pair = await fetchPair(base, motionType, id);
+        } catch (error) {
+          storageError = error;
+        }
+      }
     }
   }
-  if (!pair) {
+  if (!pair && canOpenTrial(id, false)) {
     pair = await fetchPair("/samples", motionType, id);
     source = "sample";
   }
+  if (!pair && process.env.NODE_ENV === "development") {
+    pair = await fetchPair("/api/local-trials", motionType, id).catch(() => null);
+    source = "local";
+  }
+  if (!pair) throw storageError ?? new Error("이 기록의 동작 파일에 연결할 수 없어요.");
   const index = new Map(pair.header.columns.map((c, i) => [c, i]));
   return {
     ...pair,
@@ -118,7 +149,7 @@ export function jointAt(
   const x = value(trial, frame, ix);
   const y = value(trial, frame, ix + 1);
   const z = value(trial, frame, ix + 2);
-  if (Number.isNaN(x) || Number.isNaN(y) || Number.isNaN(z)) return null;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
   return [x, z, -y];
 }
 
@@ -129,7 +160,7 @@ export function markerAt(trial: Trial, frame: number, name: string): [number, nu
   const x = value(trial, frame, ix);
   const y = value(trial, frame, ix + 1);
   const z = value(trial, frame, ix + 2);
-  if (Number.isNaN(x) || Number.isNaN(y) || Number.isNaN(z)) return null;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
   return [x, z, -y];
 }
 

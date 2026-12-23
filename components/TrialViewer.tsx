@@ -230,7 +230,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>("0.25");
   const [mode, setMode] = useState<VizMode>("plain");
-  const [model, setModel] = useState<BodyModel>("human");
+  const [model, setModel] = useState<BodyModel>("mannequin");
   const [view, setView] = useState<CameraView>("side");
   const [viewNonce, setViewNonce] = useState(0);
   const [follow, setFollow] = useState(false);
@@ -573,6 +573,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
                 <EvidenceBadge kind={swingEvidence("attackDeg")} />
               </span>
             )}
+            {trial.source === "local" && <Badge title="개발 서버의 동일한 기록 ID로 대체">로컬 전처리 기록</Badge>}
             {trial.source === "sample" && <Badge title="Storage 연결 없이 앱에 포함된 기록 파일">앱 내장 샘플</Badge>}
           </div>
           <p className="text-[13px] text-ink-2">{desc}</p>

@@ -15,6 +15,7 @@ export type Shape =
   | "abdomen"
   | "chest"
   | "neck"
+  | "cap"
   | "head"
   | "clavicle"
   | "upper_arm"
@@ -59,7 +60,12 @@ export const norm = (a: V3): V3 => {
 };
 export const mid = (a: V3, b: V3): V3 => mul(add(a, b), 0.5);
 // a에서 b 방향 성분을 뺀 단위 벡터입니다.
-export const ortho = (a: V3, b: V3): V3 => norm(sub(a, mul(b, dot(a, b))));
+export const ortho = (a: V3, b: V3): V3 => {
+  const projected = sub(a, mul(b, dot(a, b)));
+  if (len(projected) > 1e-7) return norm(projected);
+  // 관절이 일직선이 되더라도 회전축이 서로 겹치지 않도록 한다.
+  return norm(cross(b, Math.abs(b[0]) < 0.8 ? [1,0,0] : [0,1,0]));
+};
 
 const HIDDEN: Pose = { visible: false, origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], scale: [1, 1, 1] };
 
@@ -78,6 +84,7 @@ export function sides(trial: Trial) {
 
 export type Rig = {
   parts: Part[];
+  scale: number;
   hasMarkers: boolean;
   pose: (frame: number, out: Pose[]) => void;
 };
@@ -123,10 +130,13 @@ export function buildRig(trial: Trial): Rig {
 
   // 신체 크기 배율: 다리 길이(허벅지+정강이) ÷ 0.88 m(키 180 cm 기준).
   const scale = (() => {
-    const f = 0;
-    const h = J(f, "lead_hip"), k = J(f, "lead_knee"), a = J(f, "lead_ankle");
-    if (!h || !k || !a) return 1;
-    return Math.min(1.15, Math.max(0.85, (len(sub(h, k)) + len(sub(k, a))) / 0.88));
+    const lengths: number[] = [];
+    for (let f = 0; f < trial.header.frames; f += 10) {
+      const h = J(f, "lead_hip"), k = J(f, "lead_knee"), a = J(f, "lead_ankle");
+      if (h && k && a) lengths.push(len(sub(h,k)) + len(sub(k,a)));
+    }
+    lengths.sort((a,b) => a-b);
+    return lengths.length ? Math.min(1.15, Math.max(0.85, lengths[lengths.length >> 1] / 0.88)) : 1;
   })();
 
   const arm = (side: Side, lr: "R" | "L") => {
@@ -155,6 +165,7 @@ export function buildRig(trial: Trial): Rig {
     { key: "chest", shape: "chest", keSegment: "torso", estimated: false },
     { key: "neck", shape: "neck", keSegment: "torso", estimated: !hasMarkers },
     { key: "head", shape: "head", keSegment: "torso", estimated: !hasMarkers },
+    { key: "cap", shape: "cap", keSegment: "torso", estimated: true },
     ...arm(s.armR, "R"),
     ...arm(s.armL, "L"),
     ...leg(s.legR as "lead" | "rear", "R"),
@@ -164,7 +175,7 @@ export function buildRig(trial: Trial): Rig {
   ];
   const index = new Map(parts.map((p, i) => [p.key, i]));
 
-  const pose = (f: number, out: Pose[]) => {
+  const measure = (f: number, out: Pose[]) => {
     for (let i = 0; i < parts.length; i++) out[i] = HIDDEN;
     const set = (key: string, p: Pose) => {
       const i = index.get(key);
@@ -263,10 +274,20 @@ export function buildRig(trial: Trial): Rig {
     const hc = avg(lf, rf, lb, rb);
     if (hc && lf && rf && lb && rb) {
       const hr = norm(sub(add(rf, rb), add(lf, lb)));
-      const hf = ortho(sub(add(lf, rf), add(lb, rb)), hr);
+      // 이마·뒤통수 마커의 부착 경사를 그대로 쓰면 턱이 과하게 들린다.
+      const front = ortho(sub(add(lf, rf), add(lb, rb)), hr);
+      const up = cross(hr, front);
+      const lift = Math.asin(Math.max(0, Math.min(1, front[1])));
+      const angle = 0.85 * (lift - 0.08 * Math.tanh(lift / 0.08));
+      const hf = add(mul(front, Math.cos(angle)), mul(up, -Math.sin(angle)));
       const hu = cross(hr, hf);
       const halfW = 0.094 * scale;
-      const chin = add(hc, add(mul(hu, -0.15 * scale), mul(hf, 0.01)));
+      // 머리 마커는 이마에 붙어 있다. 숙일 때 마커 이동을 목 길이로 옮기지 않는다.
+      const pivot = add(hc, add(mul(hu, -0.11 * scale), mul(hf, 0.01)));
+      const neck = sub(pivot, neckBase);
+      const dir = len(neck) > 0.001 ? norm(neck) : cUp;
+      const reach = Math.max(0.065 * scale, Math.min(0.135 * scale, len(neck)));
+      const chin = sub(add(neckBase, mul(dir, reach)), mul(hu, 0.04 * scale));
       set("head", { visible: true, origin: chin, x: mul(hr, -1), y: hu, z: hf, scale: [halfW * 0.95, 0.222 * scale, halfW * 1.1] });
       limb("neck", neckBase, add(chin, mul(hu, 0.04 * scale)), 0.05, 0.052, hr, 0.05);
     } else {
@@ -280,13 +301,14 @@ export function buildRig(trial: Trial): Rig {
       });
     }
 
+    set("cap", out[index.get("head")!]);
     const bp = batPose(trial, f);
     // 팔: 쇄골(추정) → 위팔 → 아래팔 → 손.
     for (const [side, lr] of [[s.armR, "R"], [s.armL, "L"]] as const) {
       const sh = lr === "R" ? shR : shL;
       const el = J(f, `${side}_elbow`), wr = J(f, `${side}_wrist`), hd = J(f, `${side}_hand`);
-      const clavStart = clav ? add(clav, mul(cFwd, -0.03 * scale)) : add(tp, mul(tUp, -0.03 * scale));
-      limb(`clavicle_${lr}`, clavStart, sh, 0.048, 0.045, tFwd);
+      const clavStart = clav ? add(clav, mul(cFwd, -0.058 * scale)) : add(tp, mul(tUp, -0.03 * scale));
+      limb(`clavicle_${lr}`, clavStart, sh, 0.053, 0.043, tFwd);
       ball(`joint_shoulder_${lr}`, sh, 0.05);
       if (!el) continue;
       limb(`upper_arm_${lr}`, sh, el, 0.05, 0.048, tFwd, 0.04);
@@ -310,11 +332,11 @@ export function buildRig(trial: Trial): Rig {
         // 손(마커 실측): 손목 두 점의 중점 → 손가락 마커(3번째 손허리뼈 머리) 방향.
         // 손가락은 마커보다 앞으로 0.85배 더 늘려 덮습니다(손가락 길이는 추정).
         const wc = mid(wa, wb);
-        const tip = add(wc, mul(sub(fin, wc), 1.85));
-        limb(`hand_${lr}`, wc, tip, len(sub(wa, wb)) / 2 + 0.006, 0.03, sub(wa, wb));
+        const tip = add(wr, mul(norm(sub(fin, wc)), Math.min(0.19 * scale, len(sub(fin, wc)) * 1.85)));
+        limb(`hand_${lr}`, wr, tip, Math.min(0.052 * scale, len(sub(wa, wb)) / 2 + 0.006), 0.03, sub(wa, wb));
       } else if (hd) {
         // 손: 손목 → 손 중심 방향으로 2.1배 늘려 손가락 끝까지 덮습니다.
-        const tip = add(wr, mul(sub(hd, wr), 2.1));
+        const tip = add(wr, mul(norm(sub(hd, wr)), Math.min(0.19 * scale, len(sub(hd, wr)) * 2.1)));
         const palmSide = cross(sub(wr, el), sub(hd, wr));
         limb(`hand_${lr}`, wr, tip, 0.042, 0.03, len(palmSide) > 1e-6 ? palmSide : undefined);
       }
@@ -344,8 +366,10 @@ export function buildRig(trial: Trial): Rig {
         const up = sub(an, hee);
         let side = lat && med ? sub(lat, med) : cross(fd, up);
         if (dot(cross(side, fd), up) < 0) side = mul(side, -1);
-        const sole = mul(norm(cross(side, fd)), -0.025);
-        limb(`foot_${lr}`, add(add(hee, mul(fd, -0.01)), sole), add(add(toeM, mul(fd, 0.06)), sole), 0.047, 0.035, side);
+        const sole = mul(norm(cross(side, fd)), -0.018);
+        const heel = add(add(hee, mul(fd, -0.01)), sole);
+        const shoe = len(sub(toeM, hee)) + 0.037 * scale;
+        limb(`foot_${lr}`, heel, add(heel, mul(fd, shoe)), 0.049, 0.04, side);
         continue;
       }
       const { heel, toe, fwd } = estimateFoot(hp, kn, an, pFwd, scale);
@@ -356,5 +380,40 @@ export function buildRig(trial: Trial): Rig {
     if (bp) set("bat", bp);
   };
 
-  return { parts, hasMarkers, pose };
+  // 관절이 펴질 때 굽힘 면의 부호가 바뀌면 한 프레임에 180도 뒤집힐 수 있다.
+  // 측정한 길이·진행 방향은 보존하고 단면의 부호만 시간순으로 정한다.
+  // 프레임별 부호를 저장하므로 역재생·임의 탐색에서도 동일한 자세가 나온다.
+  const axes = parts.flatMap(({shape}, i) =>
+    ["upper_arm", "forearm", "hand", "thigh", "shank", "foot", "bat"].includes(shape) ? [i] : []);
+  const reverse = new Uint8Array(trial.header.frames * parts.length);
+  const last: (V3 | undefined)[] = [];
+  const sample: Pose[] = [];
+  let computed = -1;
+  const pose = (frame: number, out: Pose[]) => {
+    const f = Number.isFinite(frame) ? Math.max(0, Math.min(trial.header.frames - 1, Math.round(frame))) : 0;
+    const cached = f <= computed;
+    while (computed < f) {
+      computed++;
+      const current = computed === f ? out : sample;
+      measure(computed, current);
+      for (const i of axes) {
+        const p = current[i], previous = last[i];
+        if (!p.visible) continue;
+        const flip = previous && dot(previous, p.x) < 0;
+        reverse[computed * parts.length + i] = flip ? 1 : 0;
+        last[i] = flip ? mul(p.x,-1) : p.x;
+      }
+    }
+    if (cached) measure(f, out);
+    for (const i of axes) {
+      if (!reverse[f * parts.length + i]) continue;
+      // 발등을 바로잡을 때 발바닥 쪽으로 내린 원점도 같은 방향으로 옮긴다.
+      if (parts[i].shape === "foot" && M(f, parts[i].key.endsWith("_R") ? "RHEE" : "LHEE")) {
+        out[i].origin = add(out[i].origin, mul(out[i].z,0.036));
+      }
+      out[i].x = mul(out[i].x,-1);
+      out[i].z = mul(out[i].z,-1);
+    }
+  };
+  return { parts, scale, hasMarkers, pose };
 }
