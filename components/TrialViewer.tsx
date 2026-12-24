@@ -681,30 +681,30 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
           {/* 왼쪽: 3D 무대. 1120px 이하는 머리글 아래에 붙여 두고(sticky) 아래 패널만 스크롤 */}
           <div
             ref={stageRef}
-            className="stage-shell relative flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default max-desktop:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
+            className="stage-shell flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default max-desktop:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
           >
-            <div ref={canvasRef} className={`relative w-full ${STAGE_SIZE}`} role="group" aria-label={`3D 동작 무대 · ${relTime(nowMs, motion)}`}>
-              <Scene
-                trial={trial}
-                frameRef={clock.ref}
-                mode={mode}
-                model={model}
-                view={view}
-                viewNonce={viewNonce}
-                follow={follow}
-                reference={reference}
-                onPick={pickPart}
-                axis={axis}
-                hipLine={hipLine}
-                headPath={headPath}
-              />
-              <StageLegend mode={mode} jointLight={hasEnergyFlow ? flowEvidence : null} />
-              {part && (
-                <PartReadout clock={clock} trial={trial} part={part} onJump={(f) => seekFramePaused(f)} onClose={() => setPart("")} />
-              )}
+            <div className="relative">
+              <div ref={canvasRef} className={`relative w-full ${STAGE_SIZE}`} role="group" aria-label={`3D 동작 무대 · ${relTime(nowMs, motion)}`}>
+                <Scene
+                  trial={trial}
+                  frameRef={clock.ref}
+                  mode={mode}
+                  model={model}
+                  view={view}
+                  viewNonce={viewNonce}
+                  follow={follow}
+                  reference={reference}
+                  onPick={pickPart}
+                  axis={axis}
+                  hipLine={hipLine}
+                  headPath={headPath}
+                />
+                <StageLegend mode={mode} jointLight={hasEnergyFlow ? flowEvidence : null} />
+              </div>
+              {/* 숫자 · 부위 창: 좁은 화면은 3D 칸 밖 아래 줄, 넓은 화면은 3D 칸 위에 겹침(바깥 틀 높이 = 3D 칸 높이) */}
+              <StageHud clock={clock} t={t} trial={trial} motion={motion} foot={foot} peaks={wave.peaks} curve={chain.curve} offset={offset} mode={mode} axis={axis} hipLine={hipLine} headPath={headPath} partOpen={keParts.includes(part)} />
+              {keParts.includes(part) && <PartReadout clock={clock} trial={trial} part={part} onJump={(f) => seekFramePaused(f)} onClose={() => setPart("")} />}
             </div>
-            {/* 좁은 화면은 무대 밖 아래 줄, 넓은 화면은 무대 위에 겹침 */}
-            <StageHud clock={clock} t={t} trial={trial} motion={motion} foot={foot} peaks={wave.peaks} curve={chain.curve} offset={offset} mode={mode} axis={axis} hipLine={hipLine} headPath={headPath} />
             {/* 1120px 이하: 붙어 있는 무대가 높아지지 않게 조작 줄을 한 줄 가로 스크롤로 */}
             <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] px-3 py-2.5 max-desktop:flex-nowrap max-desktop:overflow-x-auto max-desktop:[&>*]:flex-none">
               {/* 좁은 화면에서 밀지 않아도 보이게 맨 앞에 둠 */}

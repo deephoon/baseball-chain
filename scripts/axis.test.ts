@@ -27,7 +27,7 @@ import { cameraMotion, followsPlayer, hipCenter, isHipView, maxPolar, sceneCente
 import { visualTrial } from "../lib/trialClean.ts";
 import * as Panel from "../components/AxisPanel.tsx";
 import { headStart, headTube, placeHead, placeHip } from "../lib/axisguides.ts";
-import { headText, StageHud, tiltText } from "../components/MotionViewer.tsx";
+import { headText, PartReadout, StageHud, tiltText } from "../components/MotionViewer.tsx";
 import { AXIS, SIDE } from "../components/coach/copy.ts";
 import { SceneButton } from "../components/coach/parts.tsx";
 import SidePanel from "../components/coach/SidePanel.tsx";
@@ -529,16 +529,44 @@ test("무대 숫자 자리: 좁은 화면은 무대 밖 아래 줄(선수 · 다
   const axis = computeAxis(trial);
   for (const mode of ["plain", "flow", "energy", "grf"] as const) {
     const curve = { ms: [], values: { pelvis: [], torso: [], arm: [], hand: [] } } as never;
-    const html = renderToStaticMarkup(createElement(StageHud, { clock: createClock(axis.frames!.end), t: axis.t, trial, motion: "pitch", foot: -150, peaks: { pelvis: -80, torso: -50, arm: -20, hand: 0 }, curve, offset: 0, mode, axis, hipLine: true, headPath: true }));
+    const html = renderToStaticMarkup(createElement(StageHud, { clock: createClock(axis.frames!.end), t: axis.t, trial, motion: "pitch", foot: -150, peaks: { pelvis: -80, torso: -50, arm: -20, hand: 0 }, curve, offset: 0, mode, axis, hipLine: true, headPath: true, partOpen: false }));
     // 겹치게 하는 클래스는 모두 넓은 화면(tablet:)에만 있음
     const cls = [...html.matchAll(/class="([^"]*)"/g)].flatMap((x) => x[1].split(" "));
     assert.ok(cls.includes("tablet:absolute"), mode);
     assert.deepEqual(cls.filter((c) => /^(max-\S+:)?(absolute|fixed|-\S+|translate\S*)$/.test(c)), [], mode);
   }
-  // 3D 무대 칸이 닫힌 바로 뒤에 놓임. 넓은 화면에서 겹치는 기준은 무대 틀
+  // 3D 칸이 닫힌 바로 뒤에 숫자 · 부위 창 순서로 놓임. 넓은 화면에서 겹치는 기준은 3D 칸과 높이가 같은 바깥 틀
   const src = source("components/TrialViewer.tsx");
-  assert.match(src, /<PartReadout [^\n]*\n\s*\)\}\s*<\/div>\s*<StageHud /);
-  assert.match(src, /className="stage-shell relative /);
+  assert.match(src, /<div className="relative">\s*<div ref=\{canvasRef\}[^\n]*>\s*<Scene\s[\s\S]*?\/>\s*<StageLegend [^\n]*\/>\s*<\/div>\s*<StageHud [^\n]* partOpen=\{keParts\.includes\(part\)\} \/>\s*\{keParts\.includes\(part\) && <PartReadout [^\n]*\/>\}\s*<\/div>/);
+});
+
+test("부위 창: 좁은 화면은 3D 칸 밖 숫자 줄의 둘째 줄(범례 · 다시 시도 버튼과 겹치지 않고 줄 높이 58px 그대로), 넓은 화면은 3D 칸 오른쪽 아래", () => {
+  const { trial } = SAMPLES[0];
+  const axis = computeAxis(trial);
+  const clock = createClock(axis.frames!.end);
+  const segment = trial.header.columns.find((c) => c.startsWith("ke_"))!.slice(3);
+  const html = renderToStaticMarkup(createElement(PartReadout, { clock, trial, part: segment, onJump: () => {}, onClose: () => {} }));
+  const box = html.match(/^<div class="([^"]*)"/)![1].split(" ");
+  assert.ok(["tablet:absolute", "tablet:bottom-3", "tablet:right-3"].every((c) => box.includes(c)), box.join(" "));
+  assert.deepEqual(box.filter((c) => /^(max-\S+:)?(absolute|fixed|bottom-\S+|-\S+|translate\S*)$/.test(c)), []);
+  // 한 줄 유지: 줄바꿈 없음, 긴 부위 이름만 줄임. 최고점 시각은 좁은 화면에서도 화면 낭독기에 남음
+  assert.ok(box.includes("max-tablet:whitespace-nowrap") && !box.includes("flex-wrap"));
+  assert.match(html, /max-tablet:truncate/);
+  assert.match(html, /최고점<span class="max-\[359px\]:sr-only"> [\d.]+ J<\/span><span class="max-tablet:sr-only"> · [^<]+로 이동<\/span>/);
+
+  // 버튼은 보이는 높이 28px(줄 안에 들어감), 누르는 영역은 위아래 7px씩 넓힘(안쪽 26 + 14 = 40)
+  for (const c of html.matchAll(/<button [^>]*class="([^"]*)"/g)) assert.ok(["max-tablet:min-h-7", "max-tablet:after:-inset-y-[7px]"].every((x) => c[1].split(" ").includes(x)), c[1]);
+
+  const hud = (partOpen: boolean, on: boolean) =>
+    renderToStaticMarkup(createElement(StageHud, { clock, t: axis.t, trial, motion: "pitch", foot: -150, peaks: { pelvis: -80, torso: -50, arm: -20, hand: 0 }, curve: { ms: [], values: { pelvis: [], torso: [], arm: [], hand: [] } } as never, offset: 0, mode: "plain", axis, hipLine: on, headPath: on, partOpen }));
+  // 숫자 줄 높이 = 위 여백 8 + 배지 20 + 부위 창 30 = 닫혔을 때 최소 높이. 안내선을 모두 꺼도 같음
+  const closed = Number(hud(false, true).match(/max-tablet:min-h-\[(\d+)px\]/)![1]);
+  assert.equal(8 + 20 + Number(box.join(" ").match(/max-tablet:h-\[(\d+)px\]/)![1]), closed);
+  assert.match(hud(false, false), new RegExp(`max-tablet:min-h-\\[${closed}px\\]`));
+  // 열린 동안 좁은 화면에서는 골반 · 머리 숫자를 숨기고 시각은 남김. 넓은 화면은 둘 다 보임
+  assert.doesNotMatch(hud(true, true), /max-tablet:min-h-/);
+  assert.match(hud(true, true), / ms<\/span>[\s\S]*<span class="[^"]*max-tablet:hidden"><span/);
+  assert.doesNotMatch(hud(false, true), /class="text-\[11px\][^"]*max-tablet:hidden"/);
 });
 
 test("붙어 있는 무대가 옆 패널을 덮지 않음(휴대폰 360x740 · 390x844, 머리글 160px), 넉넉한 화면의 3D 칸은 32dvh 그대로", () => {
@@ -580,7 +608,7 @@ test("무대 숫자: 켠 안내선만, 머리는 착지 ~ 끝 사이만, 근거 
     const trial = fake({ motion, tilt: () => 9, head });
     const axis = computeAxis(trial);
     const curve = { ms: [], values: { pelvis: [], torso: [], arm: [], hand: [] } } as never;
-    return text(renderToStaticMarkup(createElement(StageHud, { clock: createClock(at(ms)), t: axis.t, trial, motion, foot: -150, peaks: { pelvis: -80, torso: -50, arm: -20, hand: 0 }, curve, offset: 0, mode, axis, hipLine, headPath })));
+    return text(renderToStaticMarkup(createElement(StageHud, { clock: createClock(at(ms)), t: axis.t, trial, motion, foot: -150, peaks: { pelvis: -80, torso: -50, arm: -20, hand: 0 }, curve, offset: 0, mode, axis, hipLine, headPath, partOpen: false })));
   };
   assert.match(hud("swing", 0, true, true), /골반 기울기 \+9\.0° · 머리 벗어남 7\.8 cm 계산/);
   assert.match(hud("pitch", 0, true, true), /머리 좌우 \+5\.0 cm/);
