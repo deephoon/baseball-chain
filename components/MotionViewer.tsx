@@ -196,11 +196,13 @@ export function StageLegend({ mode, jointLight }: { mode: VizMode; jointLight: E
 // 좁은 화면 부위 창 버튼: 30px 줄에 들어가게 보이는 높이는 28px, 누르는 영역은 위아래로 넓혀 다른 버튼과 같은 40px
 const SLIM = "max-tablet:relative max-tablet:min-h-7 max-tablet:after:absolute max-tablet:after:inset-x-0 max-tablet:after:-inset-y-[7px] max-tablet:after:content-['']";
 
-// 부위 창 자리(바깥 틀의 아래쪽 끝)가 화면 아래로 벗어났을 때 내릴 거리(px). 보이면 0
-// 아래에 8px 여유를 둠. 3D 칸 위쪽이 머리글 밑으로 들어갈 만큼은 내리지 않음(무대가 이미 위에 붙은 낮은 화면은 0)
+// 부위 창 자리(바깥 틀의 아래쪽 58px = 좁은 화면 숫자 줄, 넓은 화면 겹친 창 46 + 아래 간격 12)가 화면 밖일 때 옮길 거리(px, + = 아래). 보이면 0
+// 아래로 벗어나면 8px 여유까지 내림. 머리글 뒤로 벗어나면 3D 칸 맨 위가 보이게 올리되, 낮은 화면에서 창이 다시 아래로 벗어나지 않는 만큼만
 export function partScroll(frame: { top: number; bottom: number }, headerBottom: number, viewHeight: number): number {
-  if (frame.bottom <= viewHeight) return 0;
-  return Math.max(0, Math.min(frame.bottom - viewHeight + 8, frame.top - headerBottom));
+  const down = frame.bottom - viewHeight + 8;
+  if (frame.bottom > viewHeight) return down;
+  if (frame.bottom - 58 < headerBottom) return Math.max(frame.top - headerBottom - 8, down);
+  return 0;
 }
 
 // 넓은 화면: 3D 칸 오른쪽 아래에 겹침. 좁은 화면: 숫자 줄의 둘째 줄 자리에 한 줄로 두어 선수 · 범례 · 「다시 시도」를 가리지 않음

@@ -82,6 +82,7 @@ const Bat = memo(BatPanel);
 // 무대 크기: 넓은 화면은 화면 높이에 맞춰(재생 막대까지 한 화면), 1120px 이하 16:10(화면 높이 64% 이하), 760px 이하 정사각형
 // 크기를 미리 정해 3D 로딩 전후 레이아웃이 움직이지 않음
 // 1120px 이하는 무대를 화면 위에 붙여 두므로(sticky) 높이를 화면의 약 38%(760px 이하 32%)로 줄여 아래 패널과 함께 보이게 함
+// 화면 높이 500px 미만(눕힌 휴대폰 등)은 머리글 + 무대가 화면을 다 차지해 패널이 무대 뒤에 묻히므로 붙이지 않고 함께 스크롤
 // 좁은 화면의 407px = 옆 패널 최소 높이 280 + 숫자 줄 58 + 조작 줄 69. 짧은 화면에서 붙어 있는 무대가 패널 탭을 덮지 않게 3D 칸을 줄임
 const STAGE_SIZE = "max-tablet:h-[clamp(150px,min(32dvh,100dvh-var(--header-h,59px)-407px),360px)] tablet:max-desktop:h-[clamp(200px,38dvh,440px)] desktop:h-[clamp(340px,calc(100dvh-500px),640px)]";
 
@@ -385,10 +386,10 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
       setPlaying(false);
       seekFrame(clock.frame());
       setPart(segment);
-      // 창이 화면 아래에 열려 반응이 없어 보이는 것을 막음. 바깥 틀 크기는 창을 열어도 같아 열기 전에 재도 됨
+      // 창이 화면 밖에 열려 반응이 없어 보이는 것을 막음. 바깥 틀 크기는 창을 열어도 같아 열기 전에 재도 됨
       const frame = boxRef.current;
-      const down = frame ? partScroll(frame.getBoundingClientRect(), headerBottom(), window.innerHeight) : 0;
-      if (down > 0) scrollPage(down);
+      const move = frame ? partScroll(frame.getBoundingClientRect(), headerBottom(), window.innerHeight) : 0;
+      if (move) scrollPage(move);
     },
     [seekFrame, clock],
   );
@@ -687,10 +688,10 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
         </div>
 
         <div ref={gridRef} className="grid grid-cols-[1.35fr_1fr] items-stretch gap-4 max-desktop:grid-cols-1">
-          {/* 왼쪽: 3D 무대. 1120px 이하는 머리글 아래에 붙여 두고(sticky) 아래 패널만 스크롤 */}
+          {/* 왼쪽: 3D 무대. 1120px 이하는 머리글 아래에 붙여 두고(sticky) 아래 패널만 스크롤. 높이 500px 미만은 붙이지 않음 */}
           <div
             ref={stageRef}
-            className="stage-shell flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default max-desktop:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
+            className="stage-shell flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default max-desktop:[@media(min-height:500px)]:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
           >
             <div ref={boxRef} className="relative">
               <div ref={canvasRef} className={`relative w-full ${STAGE_SIZE}`} role="group" aria-label={`3D 동작 무대 · ${relTime(nowMs, motion)}`}>

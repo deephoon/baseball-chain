@@ -572,19 +572,44 @@ test("부위 창: 좁은 화면은 3D 칸 밖 숫자 줄의 둘째 줄(범례 ·
   assert.doesNotMatch(hud(false, true), /class="text-\[11px\][^"]*max-tablet:hidden"/);
 });
 
-test("부위 창이 화면 아래로 벗어나면 보일 만큼만 내림. 보이거나 더 내릴 수 없으면 그대로", () => {
+test("부위 창 자리가 화면 밖이면 보일 만큼만 옮김. 보이면 그대로, 다시 골라도 더 움직이지 않음", () => {
   assert.equal(partScroll({ top: 445, bottom: 773 }, 160, 844), 0);
   assert.equal(partScroll({ top: 445, bottom: 844 }, 160, 844), 0);
+  // 아래로 벗어남: 아래 8px 여유까지 내림. 3D 칸 + 숫자 줄이 화면보다 높아도 창은 보임(740x300)
   assert.equal(partScroll({ top: 600, bottom: 928 }, 160, 844), 92);
-  // 3D 칸 위쪽이 머리글 밑으로 들어가지 않음. 이미 붙어 있으면 누를 때마다 더 내려가지 않음
-  assert.equal(partScroll({ top: 200, bottom: 408 }, 160, 360), 40);
-  assert.equal(partScroll({ top: 160, bottom: 368 }, 160, 360), 0);
-  assert.equal(partScroll({ top: 100, bottom: 440 }, 160, 360), 0);
-  // 부위를 고르는 두 길(3D · 목록)이 모두 pickPart를 지나고, 잰 만큼만 내림
+  assert.equal(partScroll({ top: 124, bottom: 332 }, 116, 300), 40);
+  // 머리글 뒤(위)로 벗어남: 3D 칸 맨 위까지 올리되, 낮은 화면은 창이 다시 아래로 벗어나지 않는 만큼만
+  assert.equal(partScroll({ top: -300, bottom: 100 }, 59, 600), -367);
+  assert.equal(partScroll({ top: -100, bottom: 108 }, 116, 300), -184);
+  // 창 자리(아래쪽 58px)가 머리글에 걸리기 직전까지는 그대로
+  assert.equal(partScroll({ top: -34, bottom: 174 }, 116, 300), 0);
+  assert.ok(partScroll({ top: -35, bottom: 173 }, 116, 300) < 0);
+  // 옮긴 뒤 다시 고르면 0
+  for (const [frame, header, view] of [[{ top: 124, bottom: 332 }, 116, 300], [{ top: -100, bottom: 108 }, 116, 300], [{ top: -300, bottom: 100 }, 59, 600], [{ top: 400, bottom: 608 }, 160, 256]] as const) {
+    const d = partScroll(frame, header, view);
+    assert.notEqual(d, 0);
+    assert.equal(partScroll({ top: frame.top - d, bottom: frame.bottom - d }, header, view), 0, JSON.stringify([frame, header, view]));
+  }
+  // 부위를 고르는 두 길(3D · 목록)이 모두 pickPart를 지나고, 잰 만큼만 옮김
   const src = source("components/TrialViewer.tsx");
-  assert.match(src, /setPart\(segment\);[\s\S]{0,200}const frame = boxRef\.current;\s*const down = frame \? partScroll\(frame\.getBoundingClientRect\(\), headerBottom\(\), window\.innerHeight\) : 0;\s*if \(down > 0\) scrollPage\(down\);/);
+  assert.match(src, /setPart\(segment\);[\s\S]{0,200}const frame = boxRef\.current;\s*const move = frame \? partScroll\(frame\.getBoundingClientRect\(\), headerBottom\(\), window\.innerHeight\) : 0;\s*if \(move\) scrollPage\(move\);/);
   assert.match(src, /onPick=\{pickPart\}/);
   assert.match(src, /e\.target\.value \? pickPart\(e\.target\.value\)/);
+});
+
+test("낮은 화면(눕힌 휴대폰)에서는 무대를 붙여 두지 않음. 붙이는 가장 낮은 화면에서도 무대 아래로 옆 패널이 보임", () => {
+  const src = source("components/TrialViewer.tsx");
+  const cls = src.match(/ref=\{stageRef\}\s*className="([^"]*)"/)![1].split(" ");
+  const sticky = cls.filter((c) => /(^|:)(sticky|fixed)$/.test(c));
+  assert.equal(sticky.length, 1, sticky.join(" "));
+  const from = Number(sticky[0].match(/^max-desktop:\[@media\(min-height:(\d+)px\)\]:sticky$/)![1]);
+  // 눕힌 휴대폰 높이(440px 이하)는 붙이지 않음, 세로 휴대폰(주소창이 보일 때 약 550px 이상)은 그대로 붙임
+  assert.ok(from > 440 && from <= 550, String(from));
+  // 머리글 + 3D 칸 최소 높이 + 숫자 줄 + 조작 줄 아래로 탭 한 줄(40px)이 남음
+  const small = Number(src.match(/max-tablet:h-\[clamp\((\d+)px/)![1]);
+  const wide = Number(src.match(/tablet:max-desktop:h-\[clamp\((\d+)px/)![1]);
+  assert.ok(160 + small + 58 + 69 + 40 <= from);
+  assert.ok(106 + wide + 57 + 40 <= from);
 });
 
 test("붙어 있는 무대가 옆 패널을 덮지 않음(휴대폰 360x740 · 390x844, 머리글 160px), 넉넉한 화면의 3D 칸은 32dvh 그대로", () => {
