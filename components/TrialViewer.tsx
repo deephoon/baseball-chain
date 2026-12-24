@@ -328,6 +328,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   // 시점 이동(코칭 패널 · 파형 · 장면 칩 공용). pause 기본 true, view를 주면 카메라 보기도 바꿈
   // 3D 캔버스가 실제로 보이는 높이(머리글 아래 ~ 화면 아래)가 절반 미만일 때만 스크롤(아래쪽 코칭 패널에서 부를 때 등)
   // 조작 줄만 걸친 경우도 스크롤. 옆 패널에서 누르면 무대가 위에 붙어 있어 보통 스크롤 없음(누른 항목 유지)
+  // 무대를 붙이지 않는 낮은 화면(높이 500px 미만)은 3D와 패널이 함께 들어가지 않아 3D가 보이게 올라감
   // 스크롤 목표는 무대 · 패널 칸 맨 위. 붙어 있는 무대 자체의 위치는 실제 자리와 달라 기준으로 쓰지 않음
   const onSeek = useCallback(
     (ms: number, opts?: { pause?: boolean; view?: CameraView }) => {

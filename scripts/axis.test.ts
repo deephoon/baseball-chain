@@ -610,6 +610,9 @@ test("낮은 화면(눕힌 휴대폰)에서는 무대를 붙여 두지 않음. �
   const wide = Number(src.match(/tablet:max-desktop:h-\[clamp\((\d+)px/)![1]);
   assert.ok(160 + small + 58 + 69 + 40 <= from);
   assert.ok(106 + wide + 57 + 40 <= from);
+  // 무대를 붙이지 않는 높이에서는 패널 본문이 화면을 채움. 본문 끝에서 민 만큼 페이지로 넘어가야 3D · 재생 막대로 갈 수 있음
+  const body = source("components/coach/SidePanel.tsx").match(/className="([^"]*overflow-y-auto[^"]*)"/)![1].split(" ");
+  assert.deepEqual(body.filter((c) => c.includes("overscroll")), [`[@media(min-height:${from}px)]:overscroll-contain`]);
 });
 
 test("붙어 있는 무대가 옆 패널을 덮지 않음(휴대폰 360x740 · 390x844, 머리글 160px), 넉넉한 화면의 3D 칸은 32dvh 그대로", () => {
