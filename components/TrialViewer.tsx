@@ -82,6 +82,7 @@ const Bat = memo(BatPanel);
 // 무대 크기: 넓은 화면은 화면 높이에 맞춰(재생 막대까지 한 화면), 1120px 이하 16:10(화면 높이 64% 이하), 760px 이하 정사각형
 // 크기를 미리 정해 3D 로딩 전후 레이아웃이 움직이지 않음
 // 1120px 이하는 무대를 화면 위에 붙여 두므로(sticky) 높이를 화면의 약 38%(760px 이하 32%)로 줄여 아래 패널과 함께 보이게 함
+// 화면 높이 500px 미만(눕힌 휴대폰 등)은 머리글 + 무대가 화면을 다 차지해 패널이 무대 뒤에 묻히므로 붙이지 않고 함께 스크롤
 // 좁은 화면의 407px = 옆 패널 최소 높이 280 + 숫자 줄 58 + 조작 줄 69. 짧은 화면에서 붙어 있는 무대가 패널 탭을 덮지 않게 3D 칸을 줄임
 const STAGE_SIZE = "max-tablet:h-[clamp(150px,min(32dvh,100dvh-var(--header-h,59px)-407px),360px)] tablet:max-desktop:h-[clamp(200px,38dvh,440px)] desktop:h-[clamp(340px,calc(100dvh-500px),640px)]";
 
@@ -327,6 +328,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   // 시점 이동(코칭 패널 · 파형 · 장면 칩 공용). pause 기본 true, view를 주면 카메라 보기도 바꿈
   // 3D 캔버스가 실제로 보이는 높이(머리글 아래 ~ 화면 아래)가 절반 미만일 때만 스크롤(아래쪽 코칭 패널에서 부를 때 등)
   // 조작 줄만 걸친 경우도 스크롤. 옆 패널에서 누르면 무대가 위에 붙어 있어 보통 스크롤 없음(누른 항목 유지)
+  // 무대를 붙이지 않는 낮은 화면(높이 500px 미만)은 3D와 패널이 함께 들어가지 않아 3D가 보이게 올라감
   // 스크롤 목표는 무대 · 패널 칸 맨 위. 붙어 있는 무대 자체의 위치는 실제 자리와 달라 기준으로 쓰지 않음
   const onSeek = useCallback(
     (ms: number, opts?: { pause?: boolean; view?: CameraView }) => {
@@ -385,10 +387,10 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
       setPlaying(false);
       seekFrame(clock.frame());
       setPart(segment);
-      // 창이 화면 아래에 열려 반응이 없어 보이는 것을 막음. 바깥 틀 크기는 창을 열어도 같아 열기 전에 재도 됨
+      // 창이 화면 밖에 열려 반응이 없어 보이는 것을 막음. 바깥 틀 크기는 창을 열어도 같아 열기 전에 재도 됨
       const frame = boxRef.current;
-      const down = frame ? partScroll(frame.getBoundingClientRect(), headerBottom(), window.innerHeight) : 0;
-      if (down > 0) scrollPage(down);
+      const move = frame ? partScroll(frame.getBoundingClientRect(), headerBottom(), window.innerHeight) : 0;
+      if (move) scrollPage(move);
     },
     [seekFrame, clock],
   );
@@ -687,10 +689,10 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
         </div>
 
         <div ref={gridRef} className="grid grid-cols-[1.35fr_1fr] items-stretch gap-4 max-desktop:grid-cols-1">
-          {/* 왼쪽: 3D 무대. 1120px 이하는 머리글 아래에 붙여 두고(sticky) 아래 패널만 스크롤 */}
+          {/* 왼쪽: 3D 무대. 1120px 이하는 머리글 아래에 붙여 두고(sticky) 아래 패널만 스크롤. 높이 500px 미만은 붙이지 않음 */}
           <div
             ref={stageRef}
-            className="stage-shell flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default max-desktop:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
+            className="stage-shell flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default max-desktop:[@media(min-height:500px)]:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
           >
             <div ref={boxRef} className="relative">
               <div ref={canvasRef} className={`relative w-full ${STAGE_SIZE}`} role="group" aria-label={`3D 동작 무대 · ${relTime(nowMs, motion)}`}>

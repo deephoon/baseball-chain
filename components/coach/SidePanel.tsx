@@ -148,7 +148,8 @@ function SidePanel({ trial, motion, clock, t, onSeek, phaseAt, wave, axis, metri
         />
       </div>
       <NowBar clock={clock} t={t} motion={motion} phaseAt={phaseAt} />
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      {/* 높이 500px 미만(눕힌 휴대폰 등)은 본문이 화면을 채우므로, 끝까지 밀면 페이지가 이어서 스크롤되게 둠(TrialViewer 무대를 붙이는 높이와 같은 값) */}
+      <div className="min-h-0 flex-1 overflow-y-auto [@media(min-height:500px)]:overscroll-contain">
         {keys.map((k) =>
           opened.has(k) ? (
             <div
