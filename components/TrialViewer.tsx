@@ -50,6 +50,7 @@ import { MetricList, MetricTable, SummaryCards, TimingSection } from "./CompareS
 import {
   GuideIcon,
   PartReadout,
+  partScroll,
   sceneChips,
   StageHud,
   StageLegend,
@@ -86,6 +87,10 @@ const STAGE_SIZE = "max-tablet:h-[clamp(150px,min(32dvh,100dvh-var(--header-h,59
 
 // 시각 표시 부품 외에 Player가 쓰는 재생 위치 갱신 간격(코칭 자리 · 접근성 라벨). 약 15 Hz
 const COARSE_MS = 66;
+
+const headerBottom = () => document.querySelector(".app-header")?.getBoundingClientRect().bottom ?? 0;
+// 화면을 지금 자리에서 top(px)만큼 부드럽게 옮김(+ = 아래). "움직임 줄이기"를 켠 기기는 바로 이동
+const scrollPage = (top: number) => window.scrollBy({ top, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
 export type TrialMeta = Pick<TrialRow, "mph" | "level"> | null;
 
@@ -253,6 +258,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   const [syncEvent, setSyncEvent] = useState("");
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
   // ---- 재생 ----
@@ -332,12 +338,11 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
       const canvas = canvasRef.current;
       const grid = gridRef.current;
       if (!canvas || !grid) return;
-      const top = document.querySelector(".app-header")?.getBoundingClientRect().bottom ?? 0;
+      const top = headerBottom();
       const r = canvas.getBoundingClientRect();
       const visible = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, top);
       if (visible >= r.height / 2) return;
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollBy({ top: grid.getBoundingClientRect().top - top - 8, behavior: reduce ? "auto" : "smooth" });
+      scrollPage(grid.getBoundingClientRect().top - top - 8);
     },
     [seekMs, chooseView],
   );
@@ -380,6 +385,10 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
       setPlaying(false);
       seekFrame(clock.frame());
       setPart(segment);
+      // 창이 화면 아래에 열려 반응이 없어 보이는 것을 막음. 바깥 틀 크기는 창을 열어도 같아 열기 전에 재도 됨
+      const frame = boxRef.current;
+      const down = frame ? partScroll(frame.getBoundingClientRect(), headerBottom(), window.innerHeight) : 0;
+      if (down > 0) scrollPage(down);
     },
     [seekFrame, clock],
   );
@@ -683,7 +692,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
             ref={stageRef}
             className="stage-shell flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default max-desktop:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
           >
-            <div className="relative">
+            <div ref={boxRef} className="relative">
               <div ref={canvasRef} className={`relative w-full ${STAGE_SIZE}`} role="group" aria-label={`3D 동작 무대 · ${relTime(nowMs, motion)}`}>
                 <Scene
                   trial={trial}

@@ -27,7 +27,7 @@ import { cameraMotion, followsPlayer, hipCenter, isHipView, maxPolar, sceneCente
 import { visualTrial } from "../lib/trialClean.ts";
 import * as Panel from "../components/AxisPanel.tsx";
 import { headStart, headTube, placeHead, placeHip } from "../lib/axisguides.ts";
-import { headText, PartReadout, StageHud, tiltText } from "../components/MotionViewer.tsx";
+import { headText, PartReadout, partScroll, StageHud, tiltText } from "../components/MotionViewer.tsx";
 import { AXIS, SIDE } from "../components/coach/copy.ts";
 import { SceneButton } from "../components/coach/parts.tsx";
 import SidePanel from "../components/coach/SidePanel.tsx";
@@ -537,7 +537,7 @@ test("무대 숫자 자리: 좁은 화면은 무대 밖 아래 줄(선수 · 다
   }
   // 3D 칸이 닫힌 바로 뒤에 숫자 · 부위 창 순서로 놓임. 넓은 화면에서 겹치는 기준은 3D 칸과 높이가 같은 바깥 틀
   const src = source("components/TrialViewer.tsx");
-  assert.match(src, /<div className="relative">\s*<div ref=\{canvasRef\}[^\n]*>\s*<Scene\s[\s\S]*?\/>\s*<StageLegend [^\n]*\/>\s*<\/div>\s*<StageHud [^\n]* partOpen=\{keParts\.includes\(part\)\} \/>\s*\{keParts\.includes\(part\) && <PartReadout [^\n]*\/>\}\s*<\/div>/);
+  assert.match(src, /<div ref=\{boxRef\} className="relative">\s*<div ref=\{canvasRef\}[^\n]*>\s*<Scene\s[\s\S]*?\/>\s*<StageLegend [^\n]*\/>\s*<\/div>\s*<StageHud [^\n]* partOpen=\{keParts\.includes\(part\)\} \/>\s*\{keParts\.includes\(part\) && <PartReadout [^\n]*\/>\}\s*<\/div>/);
 });
 
 test("부위 창: 좁은 화면은 3D 칸 밖 숫자 줄의 둘째 줄(범례 · 다시 시도 버튼과 겹치지 않고 줄 높이 58px 그대로), 넓은 화면은 3D 칸 오른쪽 아래", () => {
@@ -552,7 +552,8 @@ test("부위 창: 좁은 화면은 3D 칸 밖 숫자 줄의 둘째 줄(범례 ·
   // 한 줄 유지: 줄바꿈 없음, 긴 부위 이름만 줄임. 최고점 시각은 좁은 화면에서도 화면 낭독기에 남음
   assert.ok(box.includes("max-tablet:whitespace-nowrap") && !box.includes("flex-wrap"));
   assert.match(html, /max-tablet:truncate/);
-  assert.match(html, /최고점<span class="max-\[359px\]:sr-only"> [\d.]+ J<\/span><span class="max-tablet:sr-only"> · [^<]+로 이동<\/span>/);
+  // 글자는 한 덩어리(버튼의 조각 사이 간격이 붙지 않음)
+  assert.match(html, /<button [^>]*><span>최고점<span class="max-\[359px\]:sr-only"> [\d.]+ J<\/span><span class="max-tablet:sr-only"> · [^<]+로 이동<\/span><\/span><\/button>/);
 
   // 버튼은 보이는 높이 28px(줄 안에 들어감), 누르는 영역은 위아래 7px씩 넓힘(안쪽 26 + 14 = 40)
   for (const c of html.matchAll(/<button [^>]*class="([^"]*)"/g)) assert.ok(["max-tablet:min-h-7", "max-tablet:after:-inset-y-[7px]"].every((x) => c[1].split(" ").includes(x)), c[1]);
@@ -565,8 +566,25 @@ test("부위 창: 좁은 화면은 3D 칸 밖 숫자 줄의 둘째 줄(범례 ·
   assert.match(hud(false, false), new RegExp(`max-tablet:min-h-\\[${closed}px\\]`));
   // 열린 동안 좁은 화면에서는 골반 · 머리 숫자를 숨기고 시각은 남김. 넓은 화면은 둘 다 보임
   assert.doesNotMatch(hud(true, true), /max-tablet:min-h-/);
+  // 좁은 화면 아래 여백은 열림 · 닫힘 모두 없음. 여백이 바뀌면 "움직임 줄이기" 기기에서 무대가 한순간 커짐
+  for (const open of [true, false]) assert.doesNotMatch(hud(open, true), /^<div class="[^"]*(max-tablet:| )pb-/);
   assert.match(hud(true, true), / ms<\/span>[\s\S]*<span class="[^"]*max-tablet:hidden"><span/);
   assert.doesNotMatch(hud(false, true), /class="text-\[11px\][^"]*max-tablet:hidden"/);
+});
+
+test("부위 창이 화면 아래로 벗어나면 보일 만큼만 내림. 보이거나 더 내릴 수 없으면 그대로", () => {
+  assert.equal(partScroll({ top: 445, bottom: 773 }, 160, 844), 0);
+  assert.equal(partScroll({ top: 445, bottom: 844 }, 160, 844), 0);
+  assert.equal(partScroll({ top: 600, bottom: 928 }, 160, 844), 92);
+  // 3D 칸 위쪽이 머리글 밑으로 들어가지 않음. 이미 붙어 있으면 누를 때마다 더 내려가지 않음
+  assert.equal(partScroll({ top: 200, bottom: 408 }, 160, 360), 40);
+  assert.equal(partScroll({ top: 160, bottom: 368 }, 160, 360), 0);
+  assert.equal(partScroll({ top: 100, bottom: 440 }, 160, 360), 0);
+  // 부위를 고르는 두 길(3D · 목록)이 모두 pickPart를 지나고, 잰 만큼만 내림
+  const src = source("components/TrialViewer.tsx");
+  assert.match(src, /setPart\(segment\);[\s\S]{0,200}const frame = boxRef\.current;\s*const down = frame \? partScroll\(frame\.getBoundingClientRect\(\), headerBottom\(\), window\.innerHeight\) : 0;\s*if \(down > 0\) scrollPage\(down\);/);
+  assert.match(src, /onPick=\{pickPart\}/);
+  assert.match(src, /e\.target\.value \? pickPart\(e\.target\.value\)/);
 });
 
 test("붙어 있는 무대가 옆 패널을 덮지 않음(휴대폰 360x740 · 390x844, 머리글 160px), 넉넉한 화면의 3D 칸은 32dvh 그대로", () => {
