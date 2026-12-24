@@ -16,7 +16,7 @@ Application source code in this repository is separate from the data and is not 
 
 | 자산 | 위치 | 조건 |
 | --- | --- | --- |
-| OBP 파생 데이터(시행 파일, 샘플, 선수 기준표, 배트 기준표) | `public/samples/`, `public/data/chain-ref.json`, `public/data/bat-ref.json`, Storage `trials` | CC BY-NC-SA 4.0, 프로 구단·금융 분석사 관계자 사용 금지 |
+| OBP 파생 데이터(시행 파일, 샘플, 선수 기준표, 배트 기준표, 골반 · 머리 기준표) | `public/samples/`, `public/data/chain-ref.json`, `public/data/bat-ref.json`, `public/data/axis-ref.json`, Storage `trials` | CC BY-NC-SA 4.0, 프로 구단·금융 분석사 관계자 사용 금지 |
 | MotionBERT 가중치(Human3.6M 학습) | `public/models/motionbert-full-q8.onnx` | 비상업 연구용 |
 | Statcast 파생 결과 | `pipeline/statcast/results/` | MLB 약관상 개인·비상업. 원자료·모델은 앱에 싣지 않음. 앱은 약점 규칙의 식과 이 검증으로 정한 κ = 20·표시 문턱(50/100스윙)만 씀 |
 | 공·배트 검출기 학습 데이터 | (아직 없음) | 도입 시 데이터별 라이선스 기록 |

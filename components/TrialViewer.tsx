@@ -1,7 +1,7 @@
 "use client";
 
 // 동작 비교 화면(/trial/[id]). 사양서 docs/DESIGN_V3_SPEC.md 4.3
-// 위치 · 기록 머리(비교 기준) → 동작 재생(3D 무대 + 옆 데이터 패널(강점 · 약점 · 파형 · 에너지 · 곡선 · 주요 지표) + 재생 막대)
+// 위치 · 기록 머리(비교 기준) → 동작 재생(3D 무대 + 옆 데이터 패널(강점 · 약점 · 파형 · 골반 · 머리 · 에너지 · 곡선 · 주요 지표) + 재생 막대)
 // → 요약 카드 → 코칭 전체 보기 · 근거와 한계 → 부위별 최고 속도 시점 → 핵심 지표별 기준 위치 → 배트 지표 → 데이터 근거
 // 재생 위치는 lib/clock.ts 저장소: 3D는 ref를 매 프레임 직접 읽고, 시각 표시 부품만 구독해 다시 그림
 // 비교 기준은 URL(?cmp=h2h&vs=<id>)에 둠. 새로 고침 · 링크 공유 뒤에도 같은 비교
@@ -9,9 +9,11 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { BodyModel, CameraView } from "./TrialScene";
 import { syncEvents, type PoseReference } from "@/lib/poseComparison";
+import { computeAxis } from "@/lib/axis";
+import { followsPlayer, isHipView } from "@/lib/cameraView";
 import { createClock, nearestIndex } from "@/lib/clock";
 import { hasBatchim, loadCoach, topicParticle } from "@/lib/coach";
 import {
@@ -38,13 +40,17 @@ import { handLabel, judgeRange, levelLabel, shortId, signedInt, type ObpRow } fr
 import { EVENT_LABELS, frameAtTime, jointAt, kmh, loadTrial, motionOf, relTime, segmentLabel, series, zeroLabel, type Trial } from "@/lib/trial";
 import type { TrialRow } from "@/lib/levels";
 import { fixedNum, formatSpeed, speedIn, unitLabel, type SpeedUnit } from "@/lib/units";
+import AxisPanel from "./AxisPanel";
 import BatPanel from "./BatPanel";
 // 3D 옆 데이터 패널: 나눠 불러오지 않음. 나눠 받으면 3D 장면(WebGL 준비)과 같은 차례에 붙어
 // 패널 표시가 WebGL 준비 시간만큼 늦어짐(측정 약 0.27초). 첫 번들 약 18KB(gzip) 증가
+import { AXIS } from "./coach/copy";
 import SidePanel from "./coach/SidePanel";
 import { MetricList, MetricTable, SummaryCards, TimingSection } from "./CompareSections";
 import {
+  GuideIcon,
   PartReadout,
+  partScroll,
   sceneChips,
   StageHud,
   StageLegend,
@@ -76,10 +82,15 @@ const Bat = memo(BatPanel);
 // 무대 크기: 넓은 화면은 화면 높이에 맞춰(재생 막대까지 한 화면), 1120px 이하 16:10(화면 높이 64% 이하), 760px 이하 정사각형
 // 크기를 미리 정해 3D 로딩 전후 레이아웃이 움직이지 않음
 // 1120px 이하는 무대를 화면 위에 붙여 두므로(sticky) 높이를 화면의 약 38%(760px 이하 32%)로 줄여 아래 패널과 함께 보이게 함
-const STAGE_SIZE = "max-tablet:h-[clamp(180px,32dvh,360px)] tablet:max-desktop:h-[clamp(200px,38dvh,440px)] desktop:h-[clamp(340px,calc(100dvh-500px),640px)]";
+// 좁은 화면의 407px = 옆 패널 최소 높이 280 + 숫자 줄 58 + 조작 줄 69. 짧은 화면에서 붙어 있는 무대가 패널 탭을 덮지 않게 3D 칸을 줄임
+const STAGE_SIZE = "max-tablet:h-[clamp(150px,min(32dvh,100dvh-var(--header-h,59px)-407px),360px)] tablet:max-desktop:h-[clamp(200px,38dvh,440px)] desktop:h-[clamp(340px,calc(100dvh-500px),640px)]";
 
 // 시각 표시 부품 외에 Player가 쓰는 재생 위치 갱신 간격(코칭 자리 · 접근성 라벨). 약 15 Hz
 const COARSE_MS = 66;
+
+const headerBottom = () => document.querySelector(".app-header")?.getBoundingClientRect().bottom ?? 0;
+// 화면을 지금 자리에서 top(px)만큼 부드럽게 옮김(+ = 아래). "움직임 줄이기"를 켠 기기는 바로 이동
+const scrollPage = (top: number) => window.scrollBy({ top, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
 export type TrialMeta = Pick<TrialRow, "mph" | "level"> | null;
 
@@ -223,6 +234,13 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   const foot = footEvent(h.events_ms);
   const win = useMemo(() => waveWindow(wave.ms[0] ?? -220, wave.ms[wave.ms.length - 1] ?? 30, foot, wave.peaks.pelvis), [wave, foot]);
 
+  // 골반선 · 머리 이동. 3D 안내선 · 무대 숫자 · 옆 패널이 같은 결과를 씀
+  const axis = useMemo(() => computeAxis(trial), [trial]);
+  const canHead = axis.headState === "ok";
+  const [hipLine, setHipLine] = useState(true);
+  const [headOn, setHeadOn] = useState(true);
+  const headPath = headOn && canHead;
+
   // 첫 화면은 골반 회전이 가장 빠른 순간(하체가 힘을 만들기 시작하는 장면)
   const [clock] = useState(() => createClock(nearestIndex(t, wave.peaks.pelvis)));
   const nowMs = t[useThrottledFrame(clock, COARSE_MS)] ?? 0;
@@ -240,6 +258,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   const [syncEvent, setSyncEvent] = useState("");
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
   // ---- 재생 ----
@@ -273,16 +292,19 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   const togglePlay = useCallback(() => setPlaying((p) => !p), []);
 
   // 머리글 · 무대 실제 높이(좁은 화면 머리글 두 줄, 비교 상태 줄 포함)를 --header-h · --stage-h로 넘김
-  // 1120px 이하에서 무대를 붙이는 위치와 패널 높이 계산에 씀
-  useEffect(() => {
+  // 1120px 이하에서 무대를 붙이는 위치와 패널 높이, 좁은 화면의 3D 칸 높이 계산에 씀
+  // 첫 화면을 그리기 전에 한 번 재서 3D 칸 높이가 처음에 바뀌어 보이지 않게 함
+  useLayoutEffect(() => {
     const stage = stageRef.current;
     const grid = gridRef.current;
     const header = document.querySelector<HTMLElement>(".app-header");
     if (!stage || !grid) return;
     const sync = () => {
-      grid.style.setProperty("--stage-h", `${stage.offsetHeight}px`);
+      // 3D 칸 높이가 머리글 높이에 달려 있어 머리글 먼저
       if (header) grid.style.setProperty("--header-h", `${header.offsetHeight}px`);
+      grid.style.setProperty("--stage-h", `${stage.offsetHeight}px`);
     };
+    sync();
     const ro = new ResizeObserver(sync);
     ro.observe(stage);
     if (header) ro.observe(header);
@@ -311,15 +333,16 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
       if (opts?.pause !== false) setPlaying(false);
       seekMs(ms);
       if (opts?.view) chooseView(opts.view);
+      // 기울기 장면은 골반선을 보는 곳이라 꺼져 있으면 켬
+      if (opts?.view && isHipView(opts.view)) setHipLine(true);
       const canvas = canvasRef.current;
       const grid = gridRef.current;
       if (!canvas || !grid) return;
-      const top = document.querySelector(".app-header")?.getBoundingClientRect().bottom ?? 0;
+      const top = headerBottom();
       const r = canvas.getBoundingClientRect();
       const visible = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, top);
       if (visible >= r.height / 2) return;
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollBy({ top: grid.getBoundingClientRect().top - top - 8, behavior: reduce ? "auto" : "smooth" });
+      scrollPage(grid.getBoundingClientRect().top - top - 8);
     },
     [seekMs, chooseView],
   );
@@ -362,6 +385,10 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
       setPlaying(false);
       seekFrame(clock.frame());
       setPart(segment);
+      // 창이 화면 아래에 열려 반응이 없어 보이는 것을 막음. 바깥 틀 크기는 창을 열어도 같아 열기 전에 재도 됨
+      const frame = boxRef.current;
+      const down = frame ? partScroll(frame.getBoundingClientRect(), headerBottom(), window.innerHeight) : 0;
+      if (down > 0) scrollPage(down);
     },
     [seekFrame, clock],
   );
@@ -537,6 +564,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
     ),
     [wave, win, foot, zero, ghost, clock, t, onWaveSeek],
   );
+  const axisNode = useMemo(() => <AxisPanel trial={trial} axis={axis} clock={clock} onSeek={onSeek} onScrub={onWaveSeek} />, [trial, axis, clock, onSeek, onWaveSeek]);
   const metricsNode = useMemo(() => (row ? <MetricList rows={metrics} unit={unit} cohortLabel={h2h && bRow ? "" : cohortText} h2h={h2h && bRow != null} /> : null), [row, metrics, unit, cohortText, h2h, bRow]);
 
   return (
@@ -664,27 +692,44 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
             ref={stageRef}
             className="stage-shell flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default max-desktop:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
           >
-            <div ref={canvasRef} className={`relative w-full ${STAGE_SIZE}`} role="group" aria-label={`3D 동작 무대 · ${relTime(nowMs, motion)}`}>
-              <Scene
-                trial={trial}
-                frameRef={clock.ref}
-                mode={mode}
-                model={model}
-                view={view}
-                viewNonce={viewNonce}
-                follow={follow}
-                reference={reference}
-                onPick={pickPart}
-              />
-              <StageHud clock={clock} t={t} trial={trial} motion={motion} foot={foot} peaks={wave.peaks} curve={chain.curve} offset={offset} mode={mode} />
-              <StageLegend mode={mode} jointLight={hasEnergyFlow ? flowEvidence : null} />
-              {part && (
-                <PartReadout clock={clock} trial={trial} part={part} onJump={(f) => seekFramePaused(f)} onClose={() => setPart("")} />
-              )}
+            <div ref={boxRef} className="relative">
+              <div ref={canvasRef} className={`relative w-full ${STAGE_SIZE}`} role="group" aria-label={`3D 동작 무대 · ${relTime(nowMs, motion)}`}>
+                <Scene
+                  trial={trial}
+                  frameRef={clock.ref}
+                  mode={mode}
+                  model={model}
+                  view={view}
+                  viewNonce={viewNonce}
+                  follow={follow}
+                  reference={reference}
+                  onPick={pickPart}
+                  axis={axis}
+                  hipLine={hipLine}
+                  headPath={headPath}
+                />
+                <StageLegend mode={mode} jointLight={hasEnergyFlow ? flowEvidence : null} />
+              </div>
+              {/* 숫자 · 부위 창: 좁은 화면은 3D 칸 밖 아래 줄, 넓은 화면은 3D 칸 위에 겹침(바깥 틀 높이 = 3D 칸 높이) */}
+              <StageHud clock={clock} t={t} trial={trial} motion={motion} foot={foot} peaks={wave.peaks} curve={chain.curve} offset={offset} mode={mode} axis={axis} hipLine={hipLine} headPath={headPath} partOpen={keParts.includes(part)} />
+              {keParts.includes(part) && <PartReadout clock={clock} trial={trial} part={part} onJump={(f) => seekFramePaused(f)} onClose={() => setPart("")} />}
             </div>
             {/* 1120px 이하: 붙어 있는 무대가 높아지지 않게 조작 줄을 한 줄 가로 스크롤로 */}
             <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] px-3 py-2.5 max-desktop:flex-nowrap max-desktop:overflow-x-auto max-desktop:[&>*]:flex-none">
-              <Segmented label="카메라 보기" value={view} onChange={chooseView} options={VIEWS} />
+              {/* 좁은 화면에서 밀지 않아도 보이게 맨 앞에 둠 */}
+              <div role="group" aria-label={AXIS.guides} className="flex items-center gap-2">
+                <Chip pressed={hipLine} onClick={() => setHipLine((v) => !v)} title={AXIS.hipChipTitle}>
+                  <GuideIcon kind="hip" />
+                  {AXIS.hipChip}
+                </Chip>
+                <Chip pressed={headPath} disabled={!canHead} onClick={() => setHeadOn((v) => !v)} title={canHead ? AXIS.headChipTitle(motion) : AXIS.headOff(axis, motion)}>
+                  <GuideIcon kind="head" />
+                  {AXIS.headChip}
+                  {!canHead && <span className="sr-only"> ({AXIS.headOff(axis, motion)})</span>}
+                </Chip>
+              </div>
+              {/* 골반 높이 보기는 기울기 장면 버튼으로만 들어감. 보는 동안만 목록에 표시 */}
+              <Segmented label="카메라 보기" value={view} onChange={chooseView} options={isHipView(view) ? [...VIEWS, { value: view, label: AXIS.hipView, title: AXIS.hipViewTitle }] : VIEWS} />
               <Segmented
                 label="몸 모델"
                 value={model}
@@ -694,7 +739,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
                   { value: "human", label: "유니폼" },
                 ]}
               />
-              <Chip pressed={follow} onClick={() => setFollow((v) => !v)}>
+              <Chip pressed={followsPlayer(view, follow)} disabled={isHipView(view)} title={isHipView(view) ? AXIS.hipFollowTitle : undefined} onClick={() => setFollow((v) => !v)}>
                 선수 따라가기
               </Chip>
               <Button
@@ -735,7 +780,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
               1120px 이하는 무대 아래. 높이 = 화면 − 머리글 − 붙어 있는 무대(--stage-h) − 칸 사이 간격이라 무대와 패널이 한 화면에 함께 보임 */}
           <div className="relative min-w-0 max-desktop:h-[calc(100dvh-var(--header-h,59px)-var(--stage-h,50dvh)-1rem)] max-desktop:min-h-[280px]">
             <div className="flex h-full min-h-0 flex-col desktop:absolute desktop:inset-0">
-              <SidePanel trial={trial} motion={motion} clock={clock} t={t} onSeek={onSeek} phaseAt={phaseAt} wave={waveNode} metrics={metricsNode} />
+              <SidePanel trial={trial} motion={motion} clock={clock} t={t} onSeek={onSeek} phaseAt={phaseAt} wave={waveNode} axis={axisNode} metrics={metricsNode} />
             </div>
           </div>
         </div>

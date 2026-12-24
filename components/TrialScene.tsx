@@ -10,12 +10,15 @@ import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState,
 import HumanBody, { PLAYER_GLB } from "./HumanBody";
 import FlowPath from "./FlowPath";
 import SwingPath from "./SwingPath";
+import AxisGuides from "./AxisGuides";
+import type { AxisResult } from "@/lib/axis";
+import { cameraMotion, followsPlayer, maxPolar, sceneCenter, type CameraView } from "@/lib/cameraView";
 import { flowField, thermal, type FlowField } from "@/lib/flow";
 import * as THREE from "three";
 import { matchFrames, type PoseReference } from "@/lib/poseComparison";
 import { frameAtTime, jointAt, markerAt, series, value, type Trial } from "@/lib/trial";
 import { COP_ALONG, footPrefix, forceSigns, SOLE_BELOW_MARKER } from "@/lib/grf";
-import { buildRig, mid, sides, type Pose, type Shape, type V3 } from "@/lib/rig";
+import { buildRig, sides, type Pose, type Shape, type V3 } from "@/lib/rig";
 import { visualTrial } from "@/lib/trialClean";
 import { createTorso } from "@/lib/torso";
 import { hasWebGL } from "@/lib/webgl";
@@ -88,20 +91,11 @@ function apply(obj: THREE.Object3D, p: Pose) {
 // grf = 지면 반력 강조(몸 회색 · 화살표 굵게)
 export type ColorMode = "energy" | "flow" | "grf" | "plain";
 export type BodyModel = "human" | "mannequin";
-export type CameraView = "side" | "front" | "back" | "top" | "upper";
-
-// 카메라 위치(중심 기준). 선수는 +x 방향(포수 → 투수 또는 투수 쪽)으로 움직입니다.
-const VIEW_OFFSET: Record<CameraView, V3> = {
-  side: [-1.35, 0.45, 4.15],
-  front: [4.6, 0.45, 0.35],
-  back: [-4.6, 0.6, 0.35],
-  top: [0.0, 5.6, 0.7],
-  upper: [1.45, 0.18, 1.85],
-};
+export type { CameraView };
 
 type Controls = { target: THREE.Vector3; update: () => void };
 
-// 카메라 프리셋으로 부드럽게 옮기고(0.6초), "따라가기"면 무게중심을 따라 함께 움직입니다.
+// 카메라를 보기 자리로 옮기고 선수를 따라가게 함. 자리 계산은 lib/cameraView.ts의 cameraMotion
 function CameraRig({ trial, frameRef, view, nonce, follow, center }: {
   trial: Trial;
   frameRef: RefObject<number>;
@@ -112,83 +106,18 @@ function CameraRig({ trial, frameRef, view, nonce, follow, center }: {
 }) {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as unknown as Controls | null;
-  const anim = useRef<{ from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number } | null>(null);
-  const lastTarget = useRef<THREE.Vector3 | null>(null);
-  const targets = useMemo(() => cameraTargets(trial, view, center[1]), [trial, view, center]);
+  const tracks = followsPlayer(view, follow);
+  const motion = useMemo(() => cameraMotion(trial, view, tracks, center), [trial, view, tracks, center]);
 
   useEffect(() => {
-    if (!controls) return;
-    const f = Math.round(frameRef.current ?? 0);
-    const point = follow || view === "upper" ? targets[f] : null;
-    const base = new THREE.Vector3(...(point ?? center));
-    const o = VIEW_OFFSET[view];
-    startAnim(anim, camera.position, controls.target, base, o);
-    lastTarget.current = follow && point ? base.clone() : null;
-  }, [view, nonce, follow, controls, camera, center, targets, frameRef]);
+    if (controls) motion.start({ position: camera.position, target: controls.target }, Math.round(frameRef.current ?? 0));
+  }, [motion, nonce, controls, camera, frameRef]);
 
   useFrame((_, dt) => {
-    if (!controls) return;
-    if (follow) {
-      const point = targets[Math.round(frameRef.current ?? 0)];
-      if (point) {
-        const now = new THREE.Vector3(...point);
-        if (lastTarget.current) {
-          const delta = now.clone().sub(lastTarget.current);
-          if (anim.current) {
-            // 프리셋으로 이동하는 동안에도 재생 중인 선수의 위치를 반영한다.
-            anim.current.to.add(delta);
-            anim.current.tTo.add(delta);
-          } else {
-            camera.position.add(delta);
-            controls.target.add(delta);
-            controls.update();
-          }
-        }
-        lastTarget.current = now;
-      }
-    }
-    stepCamera(anim, camera, controls, dt);
+    if (controls && motion.step({ position: camera.position, target: controls.target }, Math.round(frameRef.current ?? 0), dt)) controls.update();
   });
   return null;
 }
-
-function cameraTargets(trial: Trial, view: CameraView, height: number): (V3 | null)[] {
-  const out: (V3 | null)[] = [];
-  const { armL, armR } = sides(trial);
-  for (let f = 0; f < trial.header.frames; f++) {
-    if (view === "upper") {
-      const left = jointAt(trial, f, `${armL}_shoulder`);
-      const right = jointAt(trial, f, `${armR}_shoulder`);
-      out.push(left && right ? mid(left, right) : jointAt(trial, f, "thorax_prox"));
-    } else {
-      const c = jointAt(trial, f, "com") ?? jointAt(trial, f, "lead_hip");
-      out.push(c && [c[0], height, c[2]]);
-    }
-  }
-  return out;
-}
-
-type Anim = { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t: number };
-function startAnim(anim: RefObject<Anim | null>, pos: THREE.Vector3, target: THREE.Vector3, base: THREE.Vector3, o: V3) {
-  anim.current = {
-    from: pos.clone(),
-    to: base.clone().add(new THREE.Vector3(...o)),
-    tFrom: target.clone(),
-    tTo: base.clone(),
-    t: 0,
-  };
-}
-function stepCamera(anim: RefObject<Anim | null>, camera: THREE.Camera, controls: Controls, dt: number) {
-  const a = anim.current;
-  if (!a) return;
-  a.t = Math.min(1, a.t + dt / 0.6);
-  const k = 1 - Math.pow(1 - a.t, 3);
-  camera.position.lerpVectors(a.from, a.to, k);
-  controls.target.lerpVectors(a.tFrom, a.tTo, k);
-  controls.update();
-  if (a.t >= 1) anim.current = null;
-}
-
 
 type Props = {
   trial: Trial;
@@ -457,24 +386,6 @@ function StageAlert({ text, onRetry }: { text: string; onRetry?: () => void }) {
   );
 }
 
-// 카메라 중심: 주요 동작 구간(기준 이벤트 250 ms 전 ~ 50 ms 후)의 무게중심 평균입니다.
-// 힘 전달이 일어나는 순간이 화면 가운데에 옵니다.
-function useCenter(trial: Trial): V3 {
-  return useMemo(() => {
-    const t = series(trial, "t_ms");
-    let x = 0, z = 0, n = 0;
-    for (let f = 0; f < trial.header.frames; f += 2) {
-      if (t && (t[f] < -250 || t[f] > 50)) continue;
-      const c = jointAt(trial, f, "com") ?? jointAt(trial, f, "lead_hip");
-      if (!c) continue;
-      x += c[0];
-      z += c[2];
-      n++;
-    }
-    return n ? [x / n, 0.9, z / n] : [0, 0.9, 0];
-  }, [trial]);
-}
-
 // 선수 중심을 겨냥하는 그림자 키 라이트 구성함
 function StudioLights({ center }: { center: V3 }) {
   const keyRef = useRef<THREE.DirectionalLight | null>(null);
@@ -591,10 +502,13 @@ export default function TrialScene({
   follow = false,
   reference,
   onPick,
-}: Props & { onPick: (segment: string) => void; reference?: PoseReference | null; model: BodyModel; view?: CameraView; viewNonce?: number; follow?: boolean }) {
+  axis,
+  hipLine,
+  headPath,
+}: Props & { axis: AxisResult; hipLine: boolean; headPath: boolean; onPick: (segment: string) => void; reference?: PoseReference | null; model: BodyModel; view?: CameraView; viewNonce?: number; follow?: boolean }) {
   // 3D 장면 전용 복사본(시각화용 보정). 에너지 흐름 · 지표는 원본 trial로 계산
   const vis = useMemo(() => visualTrial(trial), [trial]);
-  const center = useCenter(vis);
+  const center = useMemo(() => sceneCenter(vis), [vis]);
   const flow = useMemo(() => flowField(trial), [trial]);
   const [status, setStatus] = useState<Partial<Record<ModelName, "loading" | "loaded" | "failed">>>({});
   // "loaded"는 불러오는 중 표시가 사라질 때 옴. 실패 뒤에 오면 실패 상태 유지
@@ -700,13 +614,17 @@ export default function TrialScene({
           )}
           {mode === "flow" && <FlowPath trial={vis} frameRef={frameRef} flow={flow} />}
           {mode !== "plain" && trial.motionType === "swing" && <SwingPath trial={vis} />}
+          {/* 골반선 · 머리 궤적: 숫자와 같은 원본 좌표. 시각화 모드 · 몸 모델과 상관없이 표시 */}
+          <AxisGuides axis={axis} frameRef={frameRef} hip={hipLine} head={headPath} />
           {/* 바닥 그림자 수신 평면 + 접지 부드러운 그림자 */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center[0], 0.0005, center[2]]} receiveShadow>
             <planeGeometry args={[12, 12]} />
             <shadowMaterial transparent opacity={0.38} />
           </mesh>
           <ContactShadows position={[center[0], 0.001, center[2]]} resolution={256} scale={8} blur={2.4} opacity={0.45} far={2.5} />
+          {/* 격자를 그림자 바닥보다 먼저 그림. 카메라가 정확히 수평이면 거리가 같아져 순서가 뒤집히고 격자가 가려짐 */}
           <Grid
+            renderOrder={-1}
             position={[center[0], 0, center[2]]}
             args={[10, 10]}
             cellSize={0.5}
@@ -716,7 +634,7 @@ export default function TrialScene({
             fadeDistance={6}
             infiniteGrid
           />
-          <OrbitControls target={center} enableDamping makeDefault minDistance={1.2} maxDistance={14} maxPolarAngle={Math.PI * 0.495} />
+          <OrbitControls target={center} enableDamping makeDefault minDistance={1.2} maxDistance={14} maxPolarAngle={maxPolar(view)} />
           <CameraRig trial={vis} frameRef={frameRef} view={view} nonce={viewNonce} follow={follow} center={center} />
         </Canvas>
       </SceneBoundary>

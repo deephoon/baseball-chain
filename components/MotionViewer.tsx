@@ -5,6 +5,7 @@
 // 시각은 모두 기록 시각(릴리스 · 임팩트 = 0 ms)
 
 import { memo, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
+import { AXIS_COLOR, axisValue, headKeyOf, inHeadWindow, AXIS_METRICS, type AxisKey, type AxisResult } from "@/lib/axis";
 import { nearestIndex, type Clock } from "@/lib/clock";
 import { activeSegment, grfAt, KEYS4, phaseName, type ChainKey4 } from "@/lib/compare";
 import type { ChainResult } from "@/lib/chain";
@@ -14,7 +15,8 @@ import { signedInt } from "@/lib/obp";
 import { fixedNum } from "@/lib/units";
 import { EVENT_HINTS, relTime, segmentLabel, value, type MotionType, type Trial } from "@/lib/trial";
 import { CHAIN4, CHAIN4_LABEL } from "@/lib/viz";
-import { Button, Chip, EvidenceBadge, Segmented } from "./ui";
+import { AXIS } from "./coach/copy";
+import { Button, Chip, EvidenceBadge, Segmented, cx } from "./ui";
 
 export type VizMode = "plain" | "flow" | "energy" | "grf";
 
@@ -46,6 +48,40 @@ export function useThrottledFrame(clock: Clock, ms: number): number {
   return f;
 }
 
+// ---------- 골반선 · 머리 안내선 표시 ----------
+
+// 3D 안내선과 같은 모양 · 색의 작은 그림(색만으로 구분하지 않게). 골반선 = 실선 + 더 긴 흰색 수평 점선, 머리 = 고리 + 점
+export function GuideIcon({ kind }: { kind: "hip" | "head" }) {
+  return (
+    <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" className="inline-block shrink-0" fill="none" stroke={AXIS_COLOR[kind]} strokeWidth="1.8" strokeLinecap="round">
+      {kind === "hip" ? (
+        <>
+          <path d="M0.7 6H13.3" stroke="#ffffff" strokeWidth="1.4" strokeDasharray="1.2 2.8" opacity="0.95" />
+          <path d="M3 8L11 4" />
+        </>
+      ) : (
+        <>
+          <circle cx="5" cy="6" r="3.8" />
+          <circle cx="11.5" cy="6" r="1.4" fill={AXIS_COLOR.head} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+const metricOf = (k: AxisKey) => AXIS_METRICS.find((d) => d.key === k)!;
+
+// 지금 프레임의 골반 기울기 글자. 결측은 "—"
+export function tiltText(a: AxisResult, f: number): string {
+  return Number.isFinite(a.tilt[f]) ? axisValue(a.tilt[f], metricOf("tiltEnd")) : "—";
+}
+
+// 지금 프레임의 머리 이동 글자. 착지 ~ 끝 구간 밖과 결측은 "—"
+export function headText(a: AxisResult, f: number, motion: MotionType): string {
+  const k = headKeyOf(motion);
+  return inHeadWindow(a, f) && Number.isFinite(a[k][f]) ? axisValue(a[k][f], metricOf(k)) : "—";
+}
+
 // ---------- 무대 HUD ----------
 
 export const StageHud = memo(function StageHud({
@@ -58,6 +94,10 @@ export const StageHud = memo(function StageHud({
   curve,
   offset,
   mode,
+  axis,
+  hipLine,
+  headPath,
+  partOpen,
 }: {
   clock: Clock;
   t: Float32Array;
@@ -68,6 +108,10 @@ export const StageHud = memo(function StageHud({
   curve: ChainResult["curve"];
   offset: number;
   mode: VizMode;
+  axis: AxisResult;
+  hipLine: boolean;
+  headPath: boolean;
+  partOpen: boolean;
 }) {
   const f = useClockFrame(clock);
   const ms = t[f] ?? 0;
@@ -88,14 +132,40 @@ export const StageHud = memo(function StageHud({
         에너지가 가장 큰 부위: <b className="font-semibold text-ink">{CHAIN4_LABEL[a.key]}</b> <span className="font-mono tabular-nums">({Math.round(a.value * 100)}%)</span>
       </>
     ) : null;
+  } else if (hipLine || headPath) {
+    right = (
+      <span className="flex flex-wrap items-center gap-x-1.5 max-tablet:gap-x-1">
+        {hipLine && (
+          <span className="inline-flex items-center gap-1">
+            <GuideIcon kind="hip" />
+            {AXIS.hudTilt} <b className="font-mono font-semibold tabular-nums" style={{ color: AXIS_COLOR.hip }}>{tiltText(axis, f)}</b>
+          </span>
+        )}
+        {hipLine && headPath && <span aria-hidden="true" className="max-tablet:hidden">·</span>}
+        {headPath && (
+          <span className="inline-flex items-center gap-1">
+            <GuideIcon kind="head" />
+            {AXIS.hudHead(motion)} <b className="font-mono font-semibold tabular-nums" style={{ color: AXIS_COLOR.head }}>{headText(axis, f, motion)}</b>
+          </span>
+        )}
+        <EvidenceBadge kind="계산" />
+      </span>
+    );
   }
+  // 좁은 화면: 무대가 낮아 위 · 아래 어디에 겹쳐도 손이나 발을 가림. 무대 밖 바로 아래 두 줄로 둠. 넓은 화면은 무대 위쪽에 겹침
+  // 좁은 화면은 숫자가 없어도 두 줄 높이(58px)를 비워 두어 아래 내용이 흔들리지 않게 함. 부위 창이 열리면 둘째 줄을 부위 창(PartReadout 30px)에 내줌
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 bg-gradient-to-b from-[#07070b]/70 to-transparent p-3 pb-6">
+    <div
+      className={cx(
+        "pointer-events-none flex flex-col items-start gap-1 px-2 pt-2 tablet:absolute tablet:inset-x-0 tablet:top-0 tablet:flex-row tablet:flex-wrap tablet:justify-between tablet:gap-2 tablet:bg-gradient-to-b tablet:from-[#07070b]/70 tablet:to-transparent tablet:p-3 tablet:pb-6",
+        !partOpen && "max-tablet:min-h-[58px]",
+      )}
+    >
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="badge b-n min-w-[66px] justify-center font-mono tabular-nums">{signedInt(ms)} ms</span>
         <span className="badge b-brand">{phase}</span>
       </div>
-      {right && <span className="rounded-full bg-[#07070b]/70 px-2.5 py-0.5 text-sup text-ink-2 backdrop-blur-sm">{right}</span>}
+      {right && <span className={cx("text-[11px] text-ink-2 max-[359px]:[&_svg]:hidden tablet:rounded-full tablet:bg-[#07070b]/70 tablet:px-2.5 tablet:py-0.5 tablet:text-sup tablet:backdrop-blur-sm", partOpen && "max-tablet:hidden")}>{right}</span>}
     </div>
   );
 });
@@ -123,6 +193,17 @@ export function StageLegend({ mode, jointLight }: { mode: VizMode; jointLight: E
 
 // ---------- 부위 운동 에너지(3D에서 누른 부위) ----------
 
+// 좁은 화면 부위 창 버튼: 30px 줄에 들어가게 보이는 높이는 28px, 누르는 영역은 위아래로 넓혀 다른 버튼과 같은 40px
+const SLIM = "max-tablet:relative max-tablet:min-h-7 max-tablet:after:absolute max-tablet:after:inset-x-0 max-tablet:after:-inset-y-[7px] max-tablet:after:content-['']";
+
+// 부위 창 자리(바깥 틀의 아래쪽 끝)가 화면 아래로 벗어났을 때 내릴 거리(px). 보이면 0
+// 아래에 8px 여유를 둠. 3D 칸 위쪽이 머리글 밑으로 들어갈 만큼은 내리지 않음(무대가 이미 위에 붙은 낮은 화면은 0)
+export function partScroll(frame: { top: number; bottom: number }, headerBottom: number, viewHeight: number): number {
+  if (frame.bottom <= viewHeight) return 0;
+  return Math.max(0, Math.min(frame.bottom - viewHeight + 8, frame.top - headerBottom));
+}
+
+// 넓은 화면: 3D 칸 오른쪽 아래에 겹침. 좁은 화면: 숫자 줄의 둘째 줄 자리에 한 줄로 두어 선수 · 범례 · 「다시 시도」를 가리지 않음
 export function PartReadout({
   clock,
   trial,
@@ -150,16 +231,22 @@ export function PartReadout({
   const v = value(trial, f, col);
   const t = trial.col("t_ms");
   return (
-    <div className="absolute bottom-3 right-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-[10px] border border-line-strong bg-raised/90 px-3 py-2 text-sup text-ink-2 shadow-pop backdrop-blur-sm" role="status">
-      <span className="text-h4 text-ink">{segmentLabel(part, trial.header.handedness)}</span>
+    <div
+      className="flex items-center gap-1 px-2 text-sup text-ink-2 max-tablet:h-[30px] max-tablet:whitespace-nowrap tablet:absolute tablet:bottom-3 tablet:right-3 tablet:max-w-[calc(100%-1.5rem)] tablet:flex-wrap tablet:gap-2 tablet:rounded-[10px] tablet:border tablet:border-line-strong tablet:bg-raised/90 tablet:px-3 tablet:py-2 tablet:shadow-pop tablet:backdrop-blur-sm"
+      role="status"
+    >
+      <span className="min-w-0 text-h4 text-ink max-tablet:truncate max-tablet:text-sup max-tablet:font-semibold">{segmentLabel(part, trial.header.handedness)}</span>
       <EvidenceBadge kind="추정" />
       <span className="font-mono tabular-nums text-ink">{Number.isFinite(v) ? `${fixedNum(v, 1)} J` : "값 없음"}</span>
       {peak >= 0 && (
-        <Button size="sm" variant="secondary" onClick={() => onJump(peak)}>
-          최고점 {fixedNum(value(trial, peak, col), 1)} J · {relTime(value(trial, peak, t), trial.motionType)}로 이동
+        <Button size="sm" variant="secondary" className={SLIM} onClick={() => onJump(peak)}>
+          {/* 버튼이 조각 사이를 벌리지(gap) 않게 한 덩어리로 묶음 */}
+          <span>
+            최고점<span className="max-[359px]:sr-only"> {fixedNum(value(trial, peak, col), 1)} J</span><span className="max-tablet:sr-only"> · {relTime(value(trial, peak, t), trial.motionType)}로 이동</span>
+          </span>
         </Button>
       )}
-      <Button size="sm" variant="ghost" aria-label="부위 에너지 닫기" onClick={onClose}>
+      <Button size="sm" variant="ghost" aria-label="부위 에너지 닫기" className={cx(SLIM, "max-tablet:ml-auto max-tablet:px-2")} onClick={onClose}>
         ✕
       </Button>
     </div>
