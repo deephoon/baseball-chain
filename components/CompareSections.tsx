@@ -12,11 +12,11 @@ import { CHAIN4, CHAIN4_LABEL, type ChainMotion } from "@/lib/viz";
 import { TermTip } from "./overlays";
 import RangeBar from "./RangeBar";
 import { TimingAxis, TimingRow } from "./TimingTrack";
-import { Card, EvidenceBadge, StatusMark, TableRegion, cx } from "./ui";
+import { EvidenceBadge, Fold, StatusMark, TableRegion, cx } from "./ui";
 
 const RANGE_COLOR: Record<RangeStatus, string> = { in: "var(--range-in)", edge: "var(--range-edge)", out: "var(--range-out)" };
 
-// ---------- 요약 카드 3 ----------
+// ---------- 요약 한 줄(3칸) ----------
 
 export const SummaryCards = memo(function SummaryCards({
   row,
@@ -46,40 +46,43 @@ export const SummaryCards = memo(function SummaryCards({
   }
 
   return (
-    <section className="grid grid-cols-3 gap-4 max-desktop:grid-cols-2 max-tablet:grid-cols-1" aria-label="동작 요약">
-      <article className="card card-p flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-lab text-ink-2">핵심 지표 {metrics.length}개 분포 요약</span>
+    <section className="grid grid-cols-3 gap-x-14 gap-y-9 py-8 max-tablet:grid-cols-1" aria-label="동작 요약">
+      <article className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <span className="text-[13px] text-ink-3">핵심 지표 {metrics.length}개 요약</span>
           <EvidenceBadge kind="계산" />
         </div>
-        <div className="mt-1 flex h-2 gap-1" aria-hidden="true">
+        <p className="text-d3 text-ink">
+          {counts.in}개 <span className="text-[15px] tracking-normal text-ink-3">기준 범위 안</span>
+        </p>
+        <div className="flex h-0.5 max-w-[240px] gap-1" aria-hidden="true">
           {(["in", "edge", "out"] as const).map((s) =>
-            counts[s] ? <span key={s} className="h-2 rounded-[3px]" style={{ flex: counts[s], background: RANGE_COLOR[s] }} /> : null,
+            counts[s] ? <span key={s} className="h-0.5" style={{ flex: counts[s], background: RANGE_COLOR[s] }} /> : null,
           )}
         </div>
-        <p className="mt-1 text-sup text-ink-3">
-          기준 범위 {counts.in} · 경계 {counts.edge} · 이탈 {counts.out}
+        <p className="text-sup text-ink-3">
+          경계 {counts.edge} · 범위 밖 {counts.out}
           {missing > 0 && ` · 값 없음 ${missing}`}
         </p>
       </article>
 
-      <article className="card card-p flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-lab text-ink-2">힘 전달 순서</span>
+      <article className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <span className="text-[13px] text-ink-3">힘 전달 순서</span>
           <EvidenceBadge kind="계산" />
         </div>
-        <p className={cx("text-h2", row.inOrder ? "text-ink" : "text-range-out")}>{row.inOrder ? "순서 정상" : "순서 역전"}</p>
+        <p className={cx("text-d3", row.inOrder ? "text-ink" : "text-range-out")}>{row.inOrder ? "순서대로" : "순서 어긋남"}</p>
         <p className="text-sup text-ink-3">
-          골반 → 몸통 → 팔 → 손{peerInOrderPct != null && ` · 비교군 중 순서 정상 ${peerInOrderPct}%`}
+          골반, 몸통, 팔 순서를 봐요.{peerInOrderPct != null && ` 비교군에서는 ${peerInOrderPct}%가 순서대로예요.`}
         </p>
       </article>
 
-      <article className="card card-p flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-lab text-ink-2">골반 → 손 전체 소요 시간</span>
+      <article className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <span className="text-[13px] text-ink-3">골반에서 손까지 걸린 시간</span>
           <EvidenceBadge kind="계산" />
         </div>
-        <p className="font-mono text-h2 tabular-nums text-ink">{dur} ms</p>
+        <p className="font-mono text-d3 tabular-nums text-ink">{dur} ms</p>
         <p className="text-sup text-ink-3">{durNote}</p>
       </article>
 
@@ -88,6 +91,17 @@ export const SummaryCards = memo(function SummaryCards({
 });
 
 // ---------- 부위별 최고 속도 시점 ----------
+
+// 접힌 제목 옆 한 줄: 손 최고 속도(0 ms)와 견준 골반 · 몸통 · 팔의 시각
+function timingAnswer(row: ObpRow): string {
+  const parts = (["pelvis", "torso", "arm"] as const).map((k) => {
+    const ms = Math.round(row[k]);
+    // 세 이름 모두 받침으로 끝나 조사는 "은"
+    const name = `${CHAIN4_LABEL[k]}은`;
+    return ms === 0 ? `${name} 같은 순간` : `${name} ${Math.abs(ms)} ms ${ms < 0 ? "먼저" : "늦게"}`;
+  });
+  return `손과 비교하면 ${parts.join(", ")} 최고 속도에 도달했어요.`;
+}
 
 export const TimingSection = memo(function TimingSection({
   row,
@@ -102,7 +116,7 @@ export const TimingSection = memo(function TimingSection({
   row: ObpRow;
   unit: SpeedUnit;
   zeroLabel: "릴리스" | "임팩트";
-  // 이 기록 손 최고 속도의 기록 시각(ms). 위 파형 기준과의 차이 안내용
+  // 이 기록 손 최고 속도의 기록 시각(ms). 위 회전 속도 그래프 기준과의 차이 안내용
   zeroOffset: number;
   peerMedian: { pelvis: number; torso: number; arm: number } | null;
   cohortLabel: string;
@@ -111,13 +125,10 @@ export const TimingSection = memo(function TimingSection({
   motion: ChainMotion;
 }) {
   return (
-    <Card as="section" pad="p" className="flex flex-col gap-4" aria-labelledby="timing-title">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <Fold id="timing-title" title="부위별 최고 속도 시점" answer={timingAnswer(row)}>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="timing-title" className="text-h3 text-ink">
-            부위별 최고 속도 시점 비교
-          </h2>
-          <p className="mt-1 text-sup text-ink-3">
+          <p className="text-sup text-ink-3">
             여기서는 손 최고 속도 = 0 ms예요. 왼쪽에 있을수록 먼저 최고 속도에 도달했어요.
           </p>
           <p className="mt-0.5 text-sup text-ink-3">{zeroShiftNote(zeroOffset, zeroLabel)}</p>
@@ -141,13 +152,13 @@ export const TimingSection = memo(function TimingSection({
         ) : null}
         <TimingAxis motion={motion} />
       </div>
-    </Card>
+    </Fold>
   );
 });
 
 // ---------- 핵심 지표별 기준 위치 ----------
 
-// 3D 옆 데이터 패널 "주요 지표" 탭: 핵심 지표 표(MetricTable)의 좁은 폭 목록판. 값 · 비교군 범위 막대 · 판정
+// 3D 옆 데이터 패널 "핵심 지표" 탭: 핵심 지표 표(MetricTable)의 좁은 폭 목록판. 값 · 비교군 범위 막대 · 판정
 // 비교 대상 B가 있으면 막대에 B 마름모도. 전체 열(중앙값 · 10~90% · 차이)은 아래 MetricTable에서
 export const MetricList = memo(function MetricList({ rows, unit, cohortLabel, h2h }: { rows: MetricRow[]; unit: SpeedUnit; cohortLabel: string; h2h: boolean }) {
   const fmt = (m: MetricRow) => (v: number) => {
@@ -157,16 +168,16 @@ export const MetricList = memo(function MetricList({ rows, unit, cohortLabel, h2
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h3 className="text-h4 text-ink">핵심 지표별 기준 위치</h3>
+        <h3 className="text-h4 text-ink">핵심 지표 위치</h3>
         <p className="mt-1 text-sup text-ink-3">
           {cohortLabel ? `${cohortLabel} 비교군의 ` : "비교군의 "}10~90%(옅은 막대) · 중앙값(세로 눈금) 위에 이 동작(점)을 놓았어요.{h2h && " 하늘색 마름모는 비교 대상 B예요."} ms 지표는 손 최고 속도 = 0 ms 기준이에요. 전체 표는 아래에 있어요.
         </p>
       </div>
-      <ul className="flex flex-col divide-y divide-line rounded-el border border-line">
+      <ul className="flex flex-col divide-y divide-line border-y border-line">
         {rows.map((m) => {
           const a = m.val == null ? null : metricParts(m.def.unit, m.val, unit);
           return (
-            <li key={m.def.key} className="flex flex-col gap-1.5 px-3 py-2.5">
+            <li key={m.def.key} className="flex flex-col gap-1.5 py-3">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="inline-flex min-w-0 items-center gap-1.5">
                   <span className="text-[13px] font-semibold text-ink">{m.def.label}</span>
@@ -200,21 +211,18 @@ export const MetricTable = memo(function MetricTable({
   bId: string | null;
 }) {
   const h2h = bId != null;
+  const away = rows.filter((m) => m.status === "out").map((m) => m.def.label);
   const parts = (m: MetricRow, v: number | null) => (v == null ? null : metricParts(m.def.unit, v, unit));
   const fmt = (m: MetricRow) => (v: number) => {
     const p = metricParts(m.def.unit, v, unit);
     return `${p.num}${p.unit}`;
   };
   return (
-    <Card as="section" className="overflow-hidden" aria-labelledby="metrics-title">
-      <div className="card-p flex flex-wrap items-start justify-between gap-3 pb-2.5">
+    <Fold id="metrics-title" title="핵심 지표 위치" answer={away.length ? `기준 범위를 벗어난 지표는 ${away.join(", ")}예요.` : "값이 있는 지표가 모두 기준 범위와 그 경계 안에 있어요."}>
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
         <div>
-          <h2 id="metrics-title" className="text-h3 text-ink">
-            핵심 지표별 기준 위치
-          </h2>
-          <p className="mt-1 max-w-[720px] text-sup text-ink-3">
-            회색 막대는 비교군 가운데 80%(10~90%), 세로 눈금은 중앙값, 점은 이 동작이에요. ms 지표는 손 최고 속도 = 0 ms 기준이에요.{h2h && " 하늘색 마름모는 비교 대상 B예요."} 범위
-            이탈이 ‘나쁨’을 뜻하지는 않아요. 먼저 살펴볼 곳을 알려 줄 뿐이에요.
+          <p className="max-w-[720px] text-sup text-ink-3">
+            회색 막대는 비교군 가운데 80%(10~90%), 세로 눈금은 중앙값, 점은 이 동작이에요. ms 지표는 손 최고 속도 = 0 ms 기준이에요.{h2h && " 하늘색 마름모는 비교 대상 B예요."} 범위 밖이라고 나쁘다는 뜻은 아니에요. 먼저 살펴볼 곳을 알려 줄 뿐이에요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -225,7 +233,7 @@ export const MetricTable = memo(function MetricTable({
       </div>
       <TableRegion label="핵심 지표별 위치 비교표">
         <table className="tbl tbl-responsive">
-          <caption className="sr-only">핵심 지표별 비교군 기준 위치</caption>
+          <caption className="sr-only">핵심 지표별 비교군 안 위치</caption>
           <thead>
             {h2h ? (
               <tr>
@@ -233,7 +241,7 @@ export const MetricTable = memo(function MetricTable({
                 <th scope="col" className="ra">
                   동작 A (#{shortId(aId)})
                 </th>
-                <th scope="col">분포 위 비교 (● A / ◆ B)</th>
+                <th scope="col">분포에서 본 위치 (● A / ◆ B)</th>
                 <th scope="col" className="ra">
                   동작 B (#{shortId(bId)})
                 </th>
@@ -248,7 +256,7 @@ export const MetricTable = memo(function MetricTable({
                 <th scope="col" className="ra">
                   선택 동작
                 </th>
-                <th scope="col">비교군 내 위치 (10~90%)</th>
+                <th scope="col">비교군 안 위치 (10~90%)</th>
                 <th scope="col" className="ra">
                   중앙값
                 </th>
@@ -293,7 +301,7 @@ export const MetricTable = memo(function MetricTable({
                       <span className="text-ink-3">—</span>
                     )}
                   </td>
-                  <td data-label={h2h ? "분포 위 비교" : "비교군 내 위치"}>
+                  <td data-label={h2h ? "분포에서 본 위치" : "비교군 안 위치"}>
                     <RangeBar value={m.val} stats={m.st} width={235} valueB={h2h ? m.valB : null} format={fmt(m)} />
                   </td>
                   {h2h ? (
@@ -330,6 +338,6 @@ export const MetricTable = memo(function MetricTable({
           </tbody>
         </table>
       </TableRegion>
-    </Card>
+    </Fold>
   );
 });

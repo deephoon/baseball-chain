@@ -35,7 +35,7 @@ export function fmtPlusMinus(v: number, unit: string): string {
   return `±${fmtValue(Math.abs(v), unit)}`;
 }
 
-// 점검 목록 · 낮은 항목 · 재현성의 빈 상태 판별. nValues = 값이 있는 통과 지표 수
+// 점검 목록 · 낮은 항목 · 일관성의 빈 상태 판별. nValues = 값이 있는 통과 지표 수
 // 값 있는 통과 지표가 0개(통과 0개 자료 포함, PREREG)면 "모두 빠른 쪽" 대신 값 없음 안내
 export function emptyKind(nItems: number, nValues: number): "list" | "positive" | "noValues" {
   if (nItems > 0) return "list";
@@ -61,13 +61,13 @@ export function distStats(data: CoachData, code: string, excludeAthlete: string 
   return calcStats(xs);
 }
 
-// 통과 지표(점검 대상)별 빠른 쪽 방향 백분위. 낮은 항목 · 재현성 목록용(강점 · 약점 판정은 엔진 strengthWeakness)
+// 통과 지표(점검 대상)별 빠른 쪽 방향 백분위. 낮은 항목 · 일관성 목록용(강점 · 약점 판정은 엔진 strengthWeakness)
 export type Position = {
   code: string;
   name: string;
   unit: string;
   value: number;
-  // 빠른 쪽 방향 기준 백분위(0~100). 클수록 빠른 선수 경향과 가까움
+  // 빠른 쪽 기준 백분위(0~100). 클수록 빠른 선수 경향과 가까움
   percentile: number;
   dir: 1 | -1;
   tier: Tier;
@@ -153,7 +153,7 @@ export function viewFor(m: { code: string; part: string }): CameraView {
   return "side";
 }
 
-// ---------- 전체 성적표 ----------
+// ---------- 전체 지표 ----------
 
 // 국면 표시 순서(동작 시간 순). 목록에 없는 국면은 뒤에 처음 나온 순서로 붙임
 export const PHASE_ORDER: Record<MotionType, string[]> = {
@@ -487,7 +487,7 @@ export function referenceRows(data: CoachData) {
   });
 }
 
-// ---------- 재현성 ----------
+// ---------- 일관성 ----------
 
 export type Repeat = {
   icc: number | null;

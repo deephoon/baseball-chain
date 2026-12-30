@@ -1,6 +1,6 @@
-// 연쇄 패턴 분석(/patterns) 집계(순수 함수). 서버 · 브라우저 · 시험 공용
+// 힘 전달 패턴(/patterns) 집계(순수 함수). 서버 · 브라우저 · 시험 공용
 // - 퍼널: lib/obp.ts chainFunnel(1단계 전체 → 2단계 골반 먼저 → 3단계 몸통 먼저)
-// - 열지도: 리그 4 × 속도 구간 5 칸마다 지표값. 표본 5건 미만 칸은 값을 숨김(MIN_HEAT_SAMPLE)
+// - 히트맵: 리그 4 × 속도 구간 5 칸마다 지표값. 표본 5건 미만 칸은 값을 숨김(MIN_HEAT_SAMPLE)
 // - CSV: 엑셀 수식 주입 방어(=, +, -, @, 탭, CR로 시작하는 글자 앞에 ' 붙임)
 
 import { LEVEL_ORDER } from "./levels";
@@ -8,13 +8,13 @@ import { bucketOf, chainFunnel, SPEED_BUCKETS, type Mode, type ObpData, type Obp
 import { quantile } from "./chain";
 import { MIN_HEAT_SAMPLE } from "./viz";
 
-// ---------- 열지도 지표 ----------
+// ---------- 히트맵 지표 ----------
 
 export type HeatMetric = "inOrder" | "tp" | "sepMax" | "attack";
 
 // label = 지표 전환 버튼, name = 제목 속 지표 이름, unit = 값 뒤 단위
 export const HEAT_METRICS: Record<HeatMetric, { label: string; name: string; unit: string }> = {
-  inOrder: { label: "정상 연쇄 비율", name: "정상 연쇄 비율", unit: "%" },
+  inOrder: { label: "순서 일치율", name: "순서 일치율", unit: "%" },
   tp: { label: "골반 → 몸통 간격", name: "골반 → 몸통 간격 중앙값", unit: " ms" },
   sepMax: { label: "최대 분리각", name: "최대 분리각 중앙값", unit: "°" },
   attack: { label: "어택 앵글", name: "어택 앵글 중앙값", unit: "°" },

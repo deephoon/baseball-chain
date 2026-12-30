@@ -185,7 +185,7 @@ export default function QuickLog() {
     setError(null);
     setRun((r) => afterUndo(r, n, last.id));
     const where = last.context?.zone ? zoneName(last.context.zone) : null;
-    toast(where ? `${where} 직전 입력을 되돌렸어요.` : "직전 입력을 되돌렸어요.");
+    toast(where ? `방금 남긴 ${where} 기록을 되돌렸어요.` : "방금 남긴 기록을 되돌렸어요.");
   };
 
   const pickPitcher = (z: Zone) => {
@@ -213,8 +213,8 @@ export default function QuickLog() {
           </h2>
           <p className="mt-1 text-sup text-ink-3">
             {batter
-              ? "공이 들어온 칸을 누르고 결과를 누르면 바로 저장돼요. 영상 없이도 쌓이고, 존 안 스윙 50개부터 약점 · 강점 지도가 열려요."
-              : "노린 칸을 누르고 실제로 들어간 칸을 누르면 저장돼요. 노린 칸별 제구 지도가 쌓여요."}
+              ? "공이 들어온 칸과 결과를 차례로 누르면 바로 저장돼요. 영상 없이도 쌓이고, 존 안 50스윙부터 약점 · 강점 지도가 열려요."
+              : "노린 칸과 실제로 들어간 칸을 차례로 누르면 저장돼요. 노린 칸별 제구 지도가 쌓여요."}
           </p>
         </div>
         <Segmented
@@ -273,7 +273,7 @@ export default function QuickLog() {
               count={intended ? undefined : (z) => counts[z] ?? 0}
             />
           )}
-          <p className="text-[11px] text-ink-3">{batter ? "칸 숫자 = 그 칸에 남긴 기록 수(타자 기준 몸쪽 · 바깥쪽)" : intended ? "노린 칸은 금색 ‘노림’으로 보여요" : "칸 숫자 = 그 칸을 노린 투구 수"}</p>
+          <p className="text-[11px] text-ink-3">{batter ? "칸 숫자는 그 칸에 남긴 기록 수예요(타자 기준 몸쪽 · 바깥쪽)." : intended ? "노린 칸은 금색 ‘노림’으로 보여요." : "칸 숫자는 그 칸을 노린 투구 수예요."}</p>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -298,10 +298,10 @@ export default function QuickLog() {
               <p className="text-sup text-ink-3" aria-live="polite">
                 {zone ? (
                   <>
-                    <span className="font-semibold text-ink">{zoneName(zone)}</span> 선택됨 · 결과를 누르면 저장돼요
+                    <span className="font-semibold text-ink">{zoneName(zone)}</span> 선택됨 · 결과를 누르면 저장돼요.
                   </>
                 ) : (
-                  "먼저 왼쪽에서 공이 들어온 칸을 눌러 주세요"
+                  "먼저 공이 들어온 칸을 눌러 주세요."
                 )}
               </p>
             </>
@@ -324,8 +324,8 @@ export default function QuickLog() {
           <div className="card-inset mt-1 flex flex-col gap-2 px-3.5 py-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sup tabular-nums text-ink-2">
-                오늘 {batter ? "타격" : "투구"} 기록 <span className="font-mono font-semibold text-ink">{todayCount}</span>개
-                {run.count > 0 && <span className="text-ink-3"> · 이번 묶음 {run.count}개</span>}
+                오늘 {batter ? "타격" : "투구"} 기록 <span className="font-mono font-semibold text-ink">{todayCount}</span>건
+                {run.count > 0 && <span className="text-ink-3"> · 이번에 {run.count}건</span>}
               </p>
               <Spinner className={busy ? undefined : "invisible"} />
             </div>
@@ -335,7 +335,7 @@ export default function QuickLog() {
                   방금 <span className="text-ink">{lastText}</span>
                 </>
               ) : (
-                "아직 이번 묶음에 남긴 공이 없어요"
+                "이번에 남긴 기록은 아직 없어요."
               )}
             </p>
             <Button size="sm" disabled={!last || busy} onClick={() => exclusive(undo)} className="self-start">
@@ -349,7 +349,7 @@ export default function QuickLog() {
       <div className="flex flex-col gap-2 border-t border-line pt-3">
         <div role="status">
           <ul className="flex flex-col gap-1 text-sup text-ink-3">
-            {(lines.length ? lines : ["이 기기에 먼저 저장해요. 클라우드는 뒤에서 맞춰요."]).map((l) => (
+            {(lines.length ? lines : ["이 기기에 먼저 저장해요. 클라우드와도 자동으로 맞춰요."]).map((l) => (
               <li key={l} className="flex items-start gap-2">
                 <span className={cx("dot mt-[5px]", lines.length ? "bg-range-edge" : "bg-ink-3")} aria-hidden="true" />
                 {l}

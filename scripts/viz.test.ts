@@ -1,4 +1,4 @@
-// lib/viz.ts 시험: 체인 스트립 겹침 해소 · 역전선, 타이밍 라벨 겹침, 범위 막대 축, 열지도 단계
+// lib/viz.ts 시험: 체인 스트립 겹침 해소 · 역전선, 타이밍 라벨 겹침, 범위 막대 축, 히트맵 단계
 // 실행: node --import ./scripts/ts-resolve.mjs --test --experimental-strip-types --no-warnings scripts/viz.test.ts
 
 import { test } from "node:test";
@@ -32,8 +32,8 @@ test("체인 스트립: 역전 구간에만 연결선(tp < 0 → 골반-몸통, 
   assert.deepEqual(b.reversals.map(([p, q]) => `${p.key}-${q.key}`), ["torso-arm"]);
 });
 
-// P2: 축은 동작별(투구 -150 ~ +30, 타격 -200 ~ +60 ms). 축 밖 값은 끝에 고정하고 clamped로 알림
-test("체인 스트립: 축 밖 값은 끝에 고정", () => {
+// P2: 축은 동작별(투구 -150 ~ +30, 타격 -200 ~ +60 ms). 표시 범위 밖은 끝에 고정하고 clamped로 알림
+test("체인 스트립: 표시 범위 밖은 끝에 고정", () => {
   const l = chainStripLayout({ pelvis: -400, torso: -60, arm: 90, tp: 340, at: 150 }, "pitch", 168);
   assert.equal(l.dots[0].x, 10);
   assert.equal(l.dots[2].x, 158);
@@ -61,8 +61,8 @@ test("범위 막대: 값이 분포 밖이어도 막대 안(10 ~ 폭-10)에 그�
   assert.ok(l.xVal < l.x10 && l.xB! > l.xMed);
 });
 
-// 질문 결정 2: 축 밖 값은 끝에 고정하고 그 사실을 clamped로 알림(막대에 화살표 · "축 밖 값(실제 N)")
-test("Q2 rangeBarLayout: 축 밖 값이면 clamped low · high, 축 안이면 null", () => {
+// 질문 결정 2: 표시 범위 밖은 끝에 고정하고 그 사실을 clamped로 알림(막대에 화살표 · "표시 범위 밖(실제 N)")
+test("Q2 rangeBarLayout: 표시 범위 밖이면 clamped low · high, 축 안이면 null", () => {
   const st = { n: 95, min: 107.4, p10: 118.7, p25: 122.5, med: 133.4, p75: 144.9, p90: 150.9, max: 159 };
   type L = ReturnType<typeof rangeBarLayout> & { clamped?: unknown };
   const hi = rangeBarLayout(400, st, 230) as L;
@@ -76,7 +76,7 @@ test("Q2 rangeBarLayout: 축 밖 값이면 clamped low · high, 축 안이면 nu
   assert.equal((rangeBarLayout(200, st, 230) as L).clamped, "high");
 });
 
-test("열지도 단계: 최소 0 · 최대 5, 최소 = 최대면 가운데", () => {
+test("히트맵 단계: 최소 0 · 최대 5, 최소 = 최대면 가운데", () => {
   assert.equal(heatRampIndex(60, 60, 95), 0);
   assert.equal(heatRampIndex(95, 60, 95), HM_RAMP.length - 1);
   assert.equal(heatRampIndex(77.5, 60, 95), 3);
@@ -168,7 +168,7 @@ test("P2 축: 투구 · 타격 각각 chain-ref.json 실제 행(골반 · 몸통
   }
 });
 
-// viz.ts에서 축을 쓰는 레이아웃 함수 전부(이름이 *Layout인 내보낸 함수, 열지도 단계 제외)가 축 밖 판정을 돌려줌
+// viz.ts에서 축을 쓰는 레이아웃 함수 전부(이름이 *Layout인 내보낸 함수, 히트맵 단계 제외)가 축 밖 판정을 돌려줌
 // 새 레이아웃 함수가 생기면 이 목록에 사례를 넣어야 통과
 const AXIS_LAYOUTS: Record<string, () => { inside: unknown[]; outside: unknown[] }> = {
   chainStripLayout: () => ({
@@ -225,7 +225,7 @@ test("P2 자료 전수: 투구 · 타격 모든 행에서 축 밖 점만 clamped
   assert.equal(l.dots[0].clamped, "low");
 });
 
-test("P2 렌더: ChainStrip · TimingRow가 축 밖 점에 끝 화살표 + '축 밖 값(실제 N ms)'(툴팁 · aria), 축 안이면 없음", async () => {
+test("P2 렌더: ChainStrip · TimingRow가 축 밖 점에 끝 화살표 + '표시 범위 밖(실제 N ms)'(툴팁 · aria), 축 안이면 없음", async () => {
   const { createElement } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
   const { default: ChainStrip } = await import("../components/ChainStrip.tsx");
@@ -235,16 +235,16 @@ test("P2 렌더: ChainStrip · TimingRow가 축 밖 점에 끝 화살표 + '축 
   const s1 = renderToStaticMarkup(createElement(ChainStrip, { chain: out, inOrder: true, motion: "pitch" }));
   assert.match(s1, /data-clamped="low"/);
   assert.match(s1, /data-clamped="high"/);
-  assert.match(s1, /aria-label="[^"]*골반 축 밖 값\(실제 -400 ms\)[^"]*팔 축 밖 값\(실제 \+90 ms\)/);
-  assert.match(s1, /<title>골반 축 밖 값\(실제 -400 ms\)<\/title>/);
+  assert.match(s1, /aria-label="[^"]*골반 표시 범위 밖\(실제 -400 ms\)[^"]*팔 표시 범위 밖\(실제 \+90 ms\)/);
+  assert.match(s1, /<title>골반 표시 범위 밖\(실제 -400 ms\)<\/title>/);
   const s2 = renderToStaticMarkup(createElement(ChainStrip, { chain: ok, inOrder: true, motion: "pitch" }));
-  assert.ok(!s2.includes("data-clamped") && !s2.includes("축 밖 값"));
+  assert.ok(!s2.includes("data-clamped") && !s2.includes("표시 범위 밖"));
   const t1 = renderToStaticMarkup(createElement(TimingRow, { title: "A", chain: out, motion: "swing" }));
   assert.match(t1, /data-clamped="low"/);
-  assert.match(t1, /aria-label="[^"]*골반 축 밖 값\(실제 -400 ms\)/);
-  assert.match(t1, /title="팔 축 밖 값\(실제 \+90 ms\)"/);
+  assert.match(t1, /aria-label="[^"]*골반 표시 범위 밖\(실제 -400 ms\)/);
+  assert.match(t1, /title="팔 표시 범위 밖\(실제 \+90 ms\)"/);
   const t2 = renderToStaticMarkup(createElement(TimingRow, { title: "A", chain: ok, motion: "swing" }));
-  assert.ok(!t2.includes("data-clamped") && !t2.includes("축 밖 값"));
+  assert.ok(!t2.includes("data-clamped") && !t2.includes("표시 범위 밖"));
   // 축 눈금은 동작별 축 왼끝부터
   assert.match(renderToStaticMarkup(createElement(TimingAxis, { motion: "swing" })), /-200 ms/);
   assert.match(renderToStaticMarkup(createElement(TimingAxis, { motion: "pitch" })), /-150 ms/);

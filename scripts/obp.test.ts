@@ -32,7 +32,7 @@ const DATA = joinObp(read("chain-ref.json"), read("bat-ref.json"));
 
 const ST = { n: 100, min: 0, p10: 10, p25: 25, med: 50, p75: 75, p90: 90, max: 100 };
 
-test("judgeRange: p10/p90 밖 = 범위 이탈, 경계값은 안쪽", () => {
+test("judgeRange: p10/p90 밖 = 범위 밖, 경계값은 안쪽", () => {
   assert.equal(judgeRange(9.99, ST), "out");
   assert.equal(judgeRange(10, ST), "edge");
   assert.equal(judgeRange(90, ST), "edge");
@@ -124,7 +124,7 @@ test("실데이터: 대표 투구 #1031_2 비교군 = 대학 140~150 km/h 93건(
   assert.equal(c.peers.length, 93);
   assert.equal(cohortLabel(c, "pitch", "kmh"), "대학 140~150 km/h 투수 기록 93건");
   assert.equal(cohortLabel(c, "pitch", "mph"), "대학 87~93 mph 투수 기록 93건");
-  // 앞무릎 각도 115.8°는 비교군 p10(본인 세션 제외 119.3°)보다 작아 범위 이탈
+  // 앞무릎 각도 115.8°는 비교군 p10(본인 세션 제외 119.3°)보다 작아 범위 밖
   const st = calcStats(c.peers.map((r) => r.kneeFoot))!;
   assert.equal(st.p10.toFixed(1), "119.3");
   assert.equal(st.p90.toFixed(1), "151.2");

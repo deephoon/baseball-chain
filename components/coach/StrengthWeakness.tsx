@@ -26,7 +26,7 @@ function NowMark({ clock, t, ms, hz }: { clock: Clock; t: Float32Array; ms: numb
   if (!near) return null;
   return (
     // 재생 중 자주 켜지고 꺼져 낭독하지 않음(지금 시각 줄과 같은 aria-live="off")
-    <span className="inline-flex items-center gap-1 rounded-full bg-brand/15 px-2 py-0.5 text-[11px] font-semibold text-ink" aria-live="off">
+    <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink" aria-live="off">
       <span className="dot bg-brand" aria-hidden="true" />
       {SW.nowScene}
     </span>
@@ -42,18 +42,18 @@ function Item({ it, ctx }: { it: SwItem; ctx: Ctx }) {
   return (
     <li
       className={cx(
-        "flex min-w-0 flex-col gap-2 rounded-el border p-3",
-        strong ? "border-gold/30 bg-inset" : "border-range-out-border bg-range-out-bg",
+        "flex min-w-0 flex-col gap-2 border-l py-1 pl-4",
+        strong ? "border-gold/50" : "border-range-out",
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={strong ? "ok" : "out"}>{strong ? SW.strength : SW.weakness}</Badge>
-        <h5 className="min-w-0 flex-1 text-[14px] font-semibold text-ink">{it.name}</h5>
+        <h5 className="min-w-0 flex-1 text-[14px] font-medium text-ink">{it.name}</h5>
         <NowMark clock={ctx.clock} t={ctx.t} ms={eventMs(ctx.trial, it.event)} hz={ctx.trial.header.sample_hz} />
       </div>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <span className="inline-flex items-center gap-1.5">
-          <span className="font-mono text-[18px] font-bold tabular-nums text-ink">{fmt(it.value)}</span>
+          <span className="font-mono text-[22px] leading-7 tracking-[-0.02em] tabular-nums text-ink">{fmt(it.value)}</span>
           <EvidenceBadge kind={it.evidence} />
         </span>
         <span className="h-4 w-px bg-line" aria-hidden="true" />
@@ -117,7 +117,7 @@ export const StrengthWeakness = memo(function StrengthWeakness({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <h3 className="text-h4 text-ink">{SW.title}</h3>
-        <p className="rounded-el border border-line bg-inset px-3 py-2 text-sup leading-[1.55] text-ink-2">{SW.definition(SW_CUT)}</p>
+        <p className="text-sup leading-[1.7] text-ink-3">{SW.definition(SW_CUT)}</p>
       </div>
 
       {sw.items.length === 0 ? (
@@ -131,9 +131,9 @@ export const StrengthWeakness = memo(function StrengthWeakness({
             <span className="text-sup text-ink-3">{SW.midTitle(mid.length)}</span>
           </p>
           {strong.length === 0 && weak.length === 0 ? (
-            <p className="text-[14px] leading-[1.55] font-semibold text-ink">{SW.noneBoth(SW_CUT)}</p>
+            <p className="text-[15px] leading-[1.65] text-ink">{SW.noneBoth(SW_CUT)}</p>
           ) : (
-            <p className="text-[14px] leading-[1.55] font-semibold text-ink">
+            <p className="text-[15px] leading-[1.65] text-ink">
               <EvidenceBadge kind="계산" className="mr-1.5 align-middle" />
               {strong[0] && SW.topStrength(strong[0].name, strong[0].percentile)}
               {strong[0] && weak.length > 0 && " "}
@@ -152,14 +152,13 @@ export const StrengthWeakness = memo(function StrengthWeakness({
           className="group/sw"
         >
           <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-el text-[13px] font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
-            <span className="inline-block h-3 w-1 rounded-full bg-brand" aria-hidden="true" />
             <h4>{g.label}</h4>
             <span className="font-mono text-sup font-normal text-ink-3">{g.items.length}</span>
             <svg width="10" height="10" viewBox="0 0 10 10" className="ml-auto transition-transform duration-150 group-open/sw:rotate-180" aria-hidden="true">
               <path d="M1 3L5 7L9 3" fill="none" stroke="currentColor" strokeWidth="1.6" />
             </svg>
           </summary>
-          <ul className="mt-1 flex flex-col gap-2">
+          <ul className="mt-3 mb-5 flex flex-col gap-7">
             {g.items.map((it) => (
               <Item key={it.code} it={it} ctx={ctx} />
             ))}
@@ -168,8 +167,8 @@ export const StrengthWeakness = memo(function StrengthWeakness({
       ))}
 
       {mid.length > 0 && (
-        <details className="group rounded-el border border-line">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 px-3 text-[13px] font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+        <details className="group border-t border-line">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-[13px] font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
             {SW.midTitle(mid.length)}
             <svg width="10" height="10" viewBox="0 0 10 10" className="transition-transform duration-150 group-open:rotate-180" aria-hidden="true">
               <path d="M1 3L5 7L9 3" fill="none" stroke="currentColor" strokeWidth="1.6" />
@@ -177,7 +176,7 @@ export const StrengthWeakness = memo(function StrengthWeakness({
           </summary>
           <ul className="flex flex-col divide-y divide-line border-t border-line">
             {mid.map((it) => (
-              <li key={it.code} data-sw-mid={it.code} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-2">
+              <li key={it.code} data-sw-mid={it.code} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-3">
                 <span className="min-w-0">
                   <span className="block text-[13px] text-ink">{it.name}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sup text-ink-3">

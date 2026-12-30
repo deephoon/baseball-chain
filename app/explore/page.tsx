@@ -8,7 +8,7 @@ import { toExploreRows } from "@/lib/explore";
 import { OBP } from "@/lib/obp-data";
 import { SAMPLE_TRIALS, hasTrialStorage } from "@/lib/trial";
 
-export const metadata: Metadata = { title: "동작 탐색 · Baseball Chain" };
+export const metadata: Metadata = { title: "기록 찾기 · Baseball Chain" };
 
 // 목록 = OBP 기준표(chain-ref + bat-ref) + Supabase 카탈로그 선수 번호
 // 카탈로그를 못 읽으면 기준표만으로 목록을 보이고, 3D는 앱에 든 샘플(또는 Storage 연결 시 전부)만 열림
@@ -32,25 +32,24 @@ function ExploreSkeleton() {
   return (
     <div className="flex flex-col gap-5" aria-busy="true">
       <div>
-        <p className="text-eyebrow text-ink-3">01 · 모션캡처 실측 기록</p>
-        <h1 className="mt-3 text-h1 text-ink">동작 탐색</h1>
-        <p className="mt-1 text-ink-2">리그와 투구 손으로 좁혀 보고, 궁금한 투구를 골라 같은 구속대 비교군이나 다른 선수와 견줘 보세요.</p>
+        <h1 className="text-h1 text-ink">기록 찾기</h1>
+        <p className="mt-3 max-w-[640px] text-[15px] leading-[1.7] text-ink-3">리그와 던지는 손으로 좁혀 보고, 궁금한 투구를 골라 같은 구속대 비교군이나 다른 선수와 비교해 보세요.</p>
       </div>
-      <div className="card flex flex-wrap gap-2 px-3.5 py-3">
+      <div className="flex flex-wrap gap-4">
         {[64, 52, 52, 72, 64, 96, 88].map((w, i) => (
-          <Skeleton key={i} className="h-7 rounded-full" style={{ width: w }} />
+          <Skeleton key={i} className="h-7" style={{ width: w }} />
         ))}
       </div>
-      <div className="grid grid-cols-4 gap-4 max-desktop:grid-cols-2 max-tablet:grid-cols-1">
+      <div className="grid grid-cols-4 gap-x-14 gap-y-9 py-6 max-desktop:grid-cols-2 max-tablet:grid-cols-1">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="card card-p flex h-[136px] flex-col gap-3">
+          <div key={i} className="flex h-[92px] flex-col gap-3">
             <Skeleton className="h-3 w-24" />
             <Skeleton className="h-8 w-20" />
             <Skeleton className="h-3 w-40" />
           </div>
         ))}
       </div>
-      <div className="card p-4">
+      <div>
         <LoadingState />
       </div>
     </div>

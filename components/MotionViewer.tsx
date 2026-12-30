@@ -1,6 +1,6 @@
 "use client";
 
-// 동작 비교 화면의 모션 뷰어 부품: 무대 HUD · 범례 · 분절별 회전 속도 파형 · 재생 막대 · 부위 에너지 표시
+// 동작 비교 화면의 모션 뷰어 부품: 무대 HUD · 범례 · 분절별 회전 속도 그래프 · 재생 막대 · 부위 에너지 표시
 // 재생 위치는 lib/clock.ts 저장소를 구독. 시각이 바뀔 때 이 부품들만 다시 그림(Player 전체 리렌더 없음)
 // 시각은 모두 기록 시각(릴리스 · 임팩트 = 0 ms)
 
@@ -173,7 +173,7 @@ export const StageHud = memo(function StageHud({
 // ---------- 무대 범례(모드별) ----------
 
 const LEGEND: Record<Exclude<VizMode, "plain">, { bar: string; width: number; name: string; note: string }> = {
-  flow: { bar: THERMAL_CSS, width: 96, name: "힘 전달 열화상", note: "밝을수록 지금 에너지가 많이 들어오는 부위" },
+  flow: { bar: THERMAL_CSS, width: 96, name: "힘 전달 색", note: "밝을수록 지금 에너지가 많이 들어오는 부위" },
   energy: { bar: "linear-gradient(90deg,#3b82f6,#f6c445,#ef4444)", width: 96, name: "운동 에너지", note: "파랑(낮음) → 노랑 → 빨강(최고)" },
   grf: { bar: "#22c55e", width: 20, name: "지면 반력 (체중 배수 · BW)", note: "화살표 35 cm = 체중 1배" },
 };
@@ -255,7 +255,7 @@ export function PartReadout({
   );
 }
 
-// ---------- 분절별 회전 속도 파형 ----------
+// ---------- 분절별 회전 속도 그래프 ----------
 
 export type Wave = {
   ms: number[]; // 기록 시각
@@ -564,7 +564,7 @@ export const Transport = memo(function Transport({
           </button>
         </div>
 
-        {/* 스크러버: 기록 전체. 회전 속도 파형 범위는 옅은 띠, 이벤트는 눈금 */}
+        {/* 스크러버: 기록 전체. 회전 속도 그래프 범위는 옅은 띠, 이벤트는 눈금 */}
         <div className="relative order-1 min-w-[200px] flex-1 basis-full tablet:order-none tablet:basis-0">
           <div className="pointer-events-none absolute inset-x-2 top-1/2 h-3.5 -translate-y-1/2">
             <span className="absolute inset-y-0 rounded-sm bg-white/[0.045]" style={{ left: pos(w0), width: `calc(${pos(w1)} - ${pos(w0)})` }} />
@@ -603,7 +603,7 @@ export const Transport = memo(function Transport({
       </div>
 
       <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] tablet:flex-wrap tablet:overflow-visible">
-        <span className="mr-1 shrink-0 text-sup text-ink-3">핵심 장면 이동</span>
+        <span className="mr-1 shrink-0 text-sup text-ink-3">주요 장면</span>
         {chips.map((c) => (
           <Chip
             key={c.key}

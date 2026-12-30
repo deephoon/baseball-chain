@@ -9,16 +9,16 @@ type ScreenId = "all" | "home" | "explore" | "trial" | "patterns" | "analyze" | 
 
 const SCREEN_TABS: { id: ScreenId; label: string }[] = [
   { id: "all", label: "전체" },
-  { id: "home", label: "개요 /" },
-  { id: "explore", label: "동작 탐색" },
-  { id: "trial", label: "동작 비교 · 3D" },
-  { id: "patterns", label: "연쇄 패턴" },
-  { id: "analyze", label: "영상 진단" },
+  { id: "home", label: "홈 /" },
+  { id: "explore", label: "기록 찾기" },
+  { id: "trial", label: "3D 동작 비교" },
+  { id: "patterns", label: "힘 전달 패턴" },
+  { id: "analyze", label: "영상 분석" },
   { id: "report", label: "빠른 기록" },
 ];
 
 const ACTIVE_NODES: Record<Exclude<ScreenId, "all">, string[]> = {
-  home: ["src", "build", "upload", "storage", "chainref", "poiref", "ref", "obp", "srv", "pages"],
+  home: ["src", "build", "upload", "storage", "chainref", "poiref", "ref", "assets", "static", "obp", "srv", "pages", "bcalc"],
   explore: ["src", "build", "upload", "storage", "chainref", "poiref", "ref", "pg", "catalog", "obp", "srv", "pages", "bcalc"],
   trial: ["src", "build", "upload", "storage", "chainref", "poiref", "coach", "ref", "coachjson", "assets", "static", "pg", "catalog", "obp", "srv", "pages", "bcalc"],
   patterns: ["src", "build", "upload", "storage", "chainref", "poiref", "ref", "obp", "srv", "pages", "bcalc"],
@@ -29,13 +29,13 @@ const ACTIVE_NODES: Record<Exclude<ScreenId, "all">, string[]> = {
 function notesFor(total: number): Record<ScreenId, string> {
   const n = total.toLocaleString("ko-KR");
   return {
-    all: "전체 경로 표시 중입니다. 화면 선택 시 해당 화면의 읽기 경로만 강조합니다.",
-    home: "개요(/)는 기준표 2종(chain-ref · bat-ref)만 사용합니다. 서버가 퍼널 · 대표 투구 비교군 · 기준일을 계산해 HTML로 전송합니다.",
-    explore: "동작 탐색(/explore)은 기준표에 Postgres 목록 선수 번호를 결합해 표를 생성합니다. 필터 · 정렬 · 페이지 상태는 URL에 유지되며 브라우저가 필터링합니다.",
-    trial: "동작 비교(/trial/[id])는 서버가 비교군과 핵심 지표 통계를 산출하고, 브라우저가 Storage 동작 파일 · 코칭 자료 · 3D 모델을 수신합니다. Storage 미연결 시 내장 샘플을 사용합니다.",
-    patterns: `연쇄 패턴(/patterns)은 서버가 기준표 ${n}줄을 1회 집계해 결과만 브라우저로 전송합니다. CSV도 동일 기준표 기반입니다.`,
-    analyze: "영상 진단(/analyze · 개발 중)은 브라우저 내부 MediaPipe로 자세를 추정하고 chain-ref.json · 코칭 영상 신뢰 기준으로 비교합니다. 결과는 기기에 우선 저장합니다.",
-    report: "빠른 기록(/report)은 측정 데이터를 사용하지 않고 개인 기록만으로 약점 · 강점 지도와 제구 지도를 산출합니다.",
+    all: "전체 경로를 보여 주는 중입니다. 화면을 고르면 그 화면의 읽기 경로만 강조합니다.",
+    home: "홈(/)은 서버가 기준표 2종(chain-ref · bat-ref)에서 기록 수와 순서 어긋남 건수를 계산하고, 브라우저가 대표 투구 동작 파일과 유니폼 모델을 받아 스크롤에 맞춰 재생합니다.",
+    explore: "기록 찾기(/explore)은 기준표에 Postgres 목록의 선수 번호를 합쳐 표를 만듭니다. 필터 · 정렬 · 페이지 상태는 URL에 그대로 남고 브라우저가 필터링합니다.",
+    trial: "3D 동작 비교(/trial/[id])는 서버가 비교군과 핵심 지표 통계를 계산하고, 브라우저가 Storage 동작 파일 · 코칭 자료 · 3D 모델을 불러옵니다. Storage가 연결되지 않으면 내장 샘플을 사용합니다.",
+    patterns: `힘 전달 패턴(/patterns)은 서버가 기준표 ${n}줄을 한 번 집계해 결과만 브라우저로 보냅니다. CSV도 같은 기준표로 만듭니다.`,
+    analyze: "영상 분석(/analyze · 시험 버전)은 브라우저 안의 MediaPipe로 자세를 추정하고 chain-ref.json과 코칭 영상 신뢰 기준으로 비교합니다. 결과는 기기에 먼저 저장합니다.",
+    report: "빠른 기록(/report)은 측정 데이터를 쓰지 않고 개인 기록만으로 약점 · 강점 지도와 제구 지도를 만듭니다.",
   };
 }
 
@@ -106,7 +106,7 @@ export default function TechArchDiagram({ total }: { total: number }) {
             viewBox="0 0 1200 610"
             className="block h-auto w-full min-w-[900px]"
             role="img"
-            aria-label="원천 데이터가 로컬 전처리를 거쳐 Supabase와 앱 저장소에 보관되고 서버와 브라우저가 화면을 구성하는 흐름. 사용자 기록은 기기 저장소에서 Supabase로 동기화됨."
+            aria-label="원천 데이터가 로컬 전처리를 거쳐 Supabase와 앱 저장소에 보관되고 서버와 브라우저가 화면을 구성하는 흐름입니다. 사용자 기록은 기기 저장소에서 Supabase로 동기화됩니다."
           >
             <defs>
               <marker id="arch-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -152,7 +152,7 @@ export default function TechArchDiagram({ total }: { total: number }) {
             <g opacity={boxProps("build").opacity} className="transition-opacity duration-200">
               <rect x="226" y="50" width="200" height="78" rx="10" fill="var(--bg-surface)" stroke={boxProps("build").stroke} strokeWidth={boxProps("build").strokeWidth} />
               <text x="238" y="70" fill="var(--text-primary)" fontSize="13" fontWeight="700">build.py</text>
-              <text x="238" y="86" fill="var(--text-secondary)" fontSize="11.5">시행별 단일 표 결합</text>
+              <text x="238" y="86" fill="var(--text-secondary)" fontSize="11.5">기록마다 한 표로 결합</text>
               <text x="238" y="102" fill="var(--text-secondary)" fontSize="11.5">좌표 · 힘 · 에너지 · 마커</text>
               <text x="238" y="118" fill="var(--text-secondary)" fontSize="11.5">힘 부호 보정, 0 ms 정렬</text>
             </g>
@@ -215,7 +215,7 @@ export default function TechArchDiagram({ total }: { total: number }) {
             <g opacity={boxProps("vs", true).opacity} className="transition-opacity duration-200">
               <rect x="466" y="520" width="220" height="70" rx="10" fill="var(--bg-surface)" stroke={boxProps("vs", true).stroke} strokeWidth={boxProps("vs", true).strokeWidth} />
               <text x="478" y="542" fill="var(--text-primary)" fontSize="13" fontWeight="700">Postgres video_sessions</text>
-              <text x="478" y="560" fill="var(--text-secondary)" fontSize="11.5">동작 1번 = 1행 (영상 · 빠른 기록)</text>
+              <text x="478" y="560" fill="var(--text-secondary)" fontSize="11.5">동작 1건 = 1행 (영상 · 빠른 기록)</text>
               <text x="478" y="576" fill="var(--text-secondary)" fontSize="11.5">본인 행 전용 (RLS)</text>
             </g>
 
@@ -234,9 +234,9 @@ export default function TechArchDiagram({ total }: { total: number }) {
             <g opacity={boxProps("srv").opacity} className="transition-opacity duration-200">
               <rect x="726" y="292" width="200" height="110" rx="10" fill="var(--bg-surface)" stroke={boxProps("srv").stroke} strokeWidth={boxProps("srv").strokeWidth} />
               <text x="738" y="314" fill="var(--text-primary)" fontSize="13" fontWeight="700">서버 계산</text>
-              <text x="738" y="334" fill="var(--text-secondary)" fontSize="11.5">개요 수치 · 퍼널</text>
+              <text x="738" y="334" fill="var(--text-secondary)" fontSize="11.5">기록 수 · 순서 어긋남 건수</text>
               <text x="738" y="350" fill="var(--text-secondary)" fontSize="11.5">탐색 표 줄 · 비교군</text>
-              <text x="738" y="366" fill="var(--text-secondary)" fontSize="11.5">연쇄 패턴 열지도</text>
+              <text x="738" y="366" fill="var(--text-secondary)" fontSize="11.5">힘 전달 패턴 히트맵</text>
               <text x="738" y="382" fill="var(--text-secondary)" fontSize="11.5">CSV 내려받기</text>
             </g>
 
@@ -244,18 +244,18 @@ export default function TechArchDiagram({ total }: { total: number }) {
             <g opacity={boxProps("pages").opacity} className="transition-opacity duration-200">
               <rect x="966" y="50" width="218" height="200" rx="10" fill="var(--bg-surface)" stroke={boxProps("pages").stroke} strokeWidth={boxProps("pages").strokeWidth} />
               <text x="978" y="72" fill="var(--text-primary)" fontSize="13" fontWeight="700">화면 6개</text>
-              <text x="978" y="96" fill="var(--text-secondary)" fontSize="11.5">/ 개요</text>
-              <text x="978" y="120" fill="var(--text-secondary)" fontSize="11.5">/explore 동작 탐색</text>
-              <text x="978" y="144" fill="var(--text-secondary)" fontSize="11.5">/trial/[id] 동작 비교 · 3D</text>
-              <text x="978" y="168" fill="var(--text-secondary)" fontSize="11.5">/patterns 연쇄 패턴 분석</text>
-              <text x="978" y="192" fill="var(--text-secondary)" fontSize="11.5">/analyze 영상 진단 (개발 중)</text>
+              <text x="978" y="96" fill="var(--text-secondary)" fontSize="11.5">/ 홈</text>
+              <text x="978" y="120" fill="var(--text-secondary)" fontSize="11.5">/explore 기록 찾기</text>
+              <text x="978" y="144" fill="var(--text-secondary)" fontSize="11.5">/trial/[id] 3D 동작 비교</text>
+              <text x="978" y="168" fill="var(--text-secondary)" fontSize="11.5">/patterns 힘 전달 패턴</text>
+              <text x="978" y="192" fill="var(--text-secondary)" fontSize="11.5">/analyze 영상 분석 (시험 버전)</text>
               <text x="978" y="216" fill="var(--text-secondary)" fontSize="11.5">/report 빠른 기록 · 약점 지도</text>
             </g>
             <g opacity={boxProps("bcalc").opacity} className="transition-opacity duration-200">
               <rect x="966" y="270" width="218" height="140" rx="10" fill="var(--bg-surface)" stroke={boxProps("bcalc").stroke} strokeWidth={boxProps("bcalc").strokeWidth} />
               <text x="978" y="292" fill="var(--text-primary)" fontSize="13" fontWeight="700">브라우저 계산</text>
-              <text x="978" y="312" fill="var(--text-secondary)" fontSize="11.5">동작 파일 → 3D 모델 구동</text>
-              <text x="978" y="330" fill="var(--text-secondary)" fontSize="11.5">체인 · 힘 전달 열 · 지면 반력</text>
+              <text x="978" y="312" fill="var(--text-secondary)" fontSize="11.5">동작 파일 → 3D 모델 재생</text>
+              <text x="978" y="330" fill="var(--text-secondary)" fontSize="11.5">회전 순서 · 힘 전달 · 지면 반력</text>
               <text x="978" y="348" fill="var(--text-secondary)" fontSize="11.5">코칭 패널 (백분위 · 곡선)</text>
               <text x="978" y="366" fill="var(--text-secondary)" fontSize="11.5">영상 자세 추정 (기기 내)</text>
               <text x="978" y="384" fill="var(--text-secondary)" fontSize="11.5">약점 지도 · 제구 지도 계산</text>
@@ -263,8 +263,8 @@ export default function TechArchDiagram({ total }: { total: number }) {
             <g opacity={boxProps("idb", true).opacity} className="transition-opacity duration-200">
               <rect x="966" y="520" width="218" height="70" rx="10" fill="var(--bg-surface)" stroke={boxProps("idb", true).stroke} strokeWidth={boxProps("idb", true).strokeWidth} />
               <text x="978" y="542" fill="var(--text-primary)" fontSize="13" fontWeight="700">IndexedDB (기기)</text>
-              <text x="978" y="560" fill="var(--text-secondary)" fontSize="11.5">기록 우선 저장</text>
-              <text x="978" y="576" fill="var(--text-secondary)" fontSize="11.5">영상 파일 미저장</text>
+              <text x="978" y="560" fill="var(--text-secondary)" fontSize="11.5">기기에 먼저 저장</text>
+              <text x="978" y="576" fill="var(--text-secondary)" fontSize="11.5">영상 파일 저장 안 함</text>
             </g>
 
             {/* 화살표 */}
@@ -290,7 +290,7 @@ export default function TechArchDiagram({ total }: { total: number }) {
           </svg>
         </div>
         <figcaption className="text-sup text-ink-3">
-          빌드 시 기준표(chain-ref · bat-ref)는 서버 번들에 포함되며, 코칭 자료와 모델은 public/ 경로에서 브라우저가 수신합니다.
+          빌드할 때 기준표(chain-ref · bat-ref)는 서버 번들에 들어가고, 코칭 자료와 모델은 public/ 경로에서 브라우저가 불러옵니다.
         </figcaption>
       </figure>
 

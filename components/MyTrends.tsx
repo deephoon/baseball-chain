@@ -10,7 +10,7 @@ import { MIN_REPS, MIN_TRIALS, TREND_METRICS, judgeTrend, trendSessions, type Co
 import { Badge, ButtonLink, Card, EmptyState, EvidenceBadge, Segmented, TableRegion } from "./ui";
 
 const SOURCE_NAME: Record<SessionRecord["source"], string> = { manual: "직접 기록", device: "장비", video: "영상" };
-const SWING_NAME: Record<string, string> = { ball: "실타", tee: "티", empty: "빈 스윙" };
+const SWING_NAME: Record<string, string> = { ball: "실제 타격", tee: "티배팅", empty: "빈 스윙" };
 // 출처 + 비교 조건(선수 · 스윙 종류 · 자세 모델 · 계산 버전 중 값이 있는 것)
 const sourceOf = (s: TrendSession) => {
   const src = s.source === "device" ? (s.device ? `장비 · ${s.device}` : "장비(이름 모름)") : SOURCE_NAME[s.source];
@@ -43,10 +43,10 @@ export default function MyTrends() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-[260px]">
           <h2 id="trends-title" className="text-h3 text-ink">
-            내 추세
+            기록 추이
           </h2>
           <p className="mt-1 text-sup text-ink-3">
-            같은 날 · 같은 출처 · 같은 조건(선수 · 스윙 종류 · 자세 모델 · 계산 버전) 기록을 한 세션으로 묶어 날짜별로 보여 줘요. 두 세션 차이가 내 기록의 같은 날 반복 흔들림보다 클 때만 차이가 있다고 말해요.
+            같은 날 · 같은 출처 · 같은 조건(선수 · 스윙 종류 · 자세 모델 · 계산 버전)의 기록을 한 세션으로 묶어 날짜별로 보여 줘요. 두 세션 차이가 같은 날 반복 오차보다 클 때만 차이가 있다고 봐요.
           </p>
         </div>
         <Segmented
@@ -66,7 +66,7 @@ export default function MyTrends() {
       {!current || !verdict ? (
         <EmptyState
           title={`아직 ${motion === "swing" ? "타격" : "투구"} 추세를 그릴 기록이 없어요`}
-          detail="영상 진단 결과를 저장하거나 빠른 기록을 남기면 날짜별로 쌓여요."
+          detail="영상 분석 결과를 저장하거나 빠른 기록을 남기면 날짜별로 쌓여요."
           action={
             <ButtonLink href="/report" size="sm">
               빠른 기록 남기기 →
@@ -105,7 +105,7 @@ export default function MyTrends() {
             </div>
             <p className="text-body text-ink-2">{verdict.text}</p>
             {current.m.kind === "value" && (
-              <p className="text-sup text-ink-3">같은 날 반복 흔들림 기준이라 날마다 달라지는 촬영 조건은 반영하지 않아요.</p>
+              <p className="text-sup text-ink-3">같은 날 반복 오차 기준이라 날마다 달라지는 촬영 조건은 반영하지 않아요.</p>
             )}
           </div>
 
@@ -133,8 +133,8 @@ export default function MyTrends() {
 
           <p className="text-[11px] leading-relaxed text-ink-3">
             {current.m.kind === "rate"
-              ? `비율 지표는 두 세션 비율 차이의 95% 범위가 0을 포함하지 않을 때만 차이가 있다고 말해요. 세션마다 ${MIN_TRIALS}개 이상 있어야 판정해요.`
-              : `반복 흔들림(MDC)은 내 기록의 같은 날 반복 값이 흩어진 정도(SEM)로 계산해요. MDC = 1.96 × √2 × SEM. 세션마다 ${MIN_REPS}회 이상 있어야 판정해요.`}{" "}
+              ? `비율 지표는 두 세션 비율 차이의 95% 범위가 0을 포함하지 않을 때만 차이가 있다고 봐요. 세션마다 ${MIN_TRIALS}건 이상 있어야 판정해요.`
+              : `반복 오차(MDC)은 내 기록의 같은 날 반복 값이 흩어진 정도(SEM)로 계산해요. MDC = 1.96 × √2 × SEM. 세션마다 ${MIN_REPS}회 이상 있어야 판정해요.`}{" "}
             차이가 있다는 판정은 기록 값이 그렇게 나왔다는 사실만 뜻해요.
           </p>
         </>
@@ -223,7 +223,7 @@ function SessionTable({ sessions, metric }: { sessions: TrendSession[]; metric: 
             <th scope="col">날짜</th>
             <th scope="col">출처</th>
             <th scope="col" className="ra">
-              {rate ? "개수" : "횟수"}
+              {rate ? "건수" : "횟수"}
             </th>
             <th scope="col" className="ra">
               {rate ? metric.what : "평균"}
@@ -244,7 +244,7 @@ function SessionTable({ sessions, metric }: { sessions: TrendSession[]; metric: 
               <td data-label="출처" className="text-ink-2">
                 {sourceOf(s)}
               </td>
-              <td data-label={rate ? "개수" : "횟수"} className="ra text-ink-2">
+              <td data-label={rate ? "건수" : "횟수"} className="ra text-ink-2">
                 <span className="font-mono tabular-nums">{rate ? `${s.values.reduce((a, b) => a + b, 0)}/${s.n}` : s.n}</span>
               </td>
               <td data-label={rate ? metric.what : "평균"} className="ra text-ink-2">

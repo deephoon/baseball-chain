@@ -156,7 +156,7 @@ test("eventMs · viewFor: 이벤트 시각, 없으면 null · 부위별 카메�
   for (const d of [DATA.pitch, DATA.swing]) for (const m of cueMetrics(d)) assert.ok(m.event === null || known.has(m.event), `${m.code} ${m.event}`);
 });
 
-// ---------- 전체 성적표 ----------
+// ---------- 전체 지표 ----------
 
 test("scorecard: 값 있는 지표 전부 한 번씩, 국면 순서, 국면 안 통과 먼저", () => {
   for (const [motion, d] of [["pitch", DATA.pitch], ["swing", DATA.swing]] as const) {
@@ -413,7 +413,7 @@ test("비슷한 선수 문장: 화면이 숫자로 만들고 mph 없음, fractio
   assert.equal(fmtValue(0.0097, "fraction"), "키의 1.0%");
 });
 
-// ---------- 재현성 · 기준값 ----------
+// ---------- 일관성 · 기준값 ----------
 
 test("repeatability: ICC 단계 · 같은 날 차이(REPORT F SEM · MDC95) · 빠른−느린 뚜렷함", () => {
   assert.deepEqual([0.95, 0.9, 0.8, 0.6, 0.43, null].map(iccLevel), [3, 3, 2, 1, 0, null]);
@@ -611,7 +611,7 @@ test("F6 근거 대조: 자료 · lib/compare METRICS · 화면 고정 라벨이
   for (const f of ["components/coach/PeerList.tsx", "components/coach/BattedBall.tsx"]) assert.ok(!src(f).includes('kind="실측"'), f);
 });
 
-test("F6 근거 누락: 비슷한 선수 차이 수치 · 패턴 열지도 · 비교 띠 · 통과율에 근거 라벨", () => {
+test("F6 근거 누락: 비슷한 선수 차이 수치 · 패턴 히트맵 · 비교 띠 · 통과율에 근거 라벨", () => {
   const peer = src("components/coach/PeerList.tsx");
   assert.match(peer, /<EvidenceBadge kind=\{d\.evidence\}/);
   assert.match(peer, /<EvidenceBadge kind=\{data\.outcome\.evidence\}/);
@@ -683,29 +683,29 @@ test("G1 energyTag: 흐름도 '보완해 볼 부분'은 이 기록 약점 지표
   assert.match(flow, /COPY\.fastMedianNote/);
   assert.equal(COPY.cueBadge, "보완해 볼 부분");
   assert.equal(COPY.energyAssoc, "연관 지표");
-  assert.equal(COPY.scoreFail, "연관 선별 미통과");
+  assert.equal(COPY.scoreFail, "뚜렷한 연관 없음");
 });
 
 // ---------- Q5: 정의가 다른 두 분리각 이름 구분 ----------
 
-test("Q5 분리각 이름: 핵심 지표 표(체인 계산)와 코칭(POI)이 다른 정의임을 이름 · 근거 · 툴팁으로 구분", async () => {
+test("Q5 분리각 이름: 핵심 지표 표(앱 계산)와 코칭(POI)이 다른 정의임을 이름 · 근거 · 툴팁으로 구분", async () => {
   const { METRICS } = await import("../lib/compare.ts");
   const { TERMS } = await import("../lib/glossary.ts");
   for (const mode of ["pitch", "swing"] as const) {
     const sep = METRICS[mode].find((m) => m.key === "sepMax")!;
-    assert.match(sep.label, /체인 계산/);
+    assert.match(sep.label, /앱 계산/);
     assert.equal(sep.evidence, "계산");
   }
   const poi = DATA.pitch.metrics.find((m) => m.code === "max_rotation_hip_shoulder_separation")!;
   assert.match(poi.name, /\(POI\)$/);
   assert.equal(poi.evidence, "계산");
-  assert.match(TERMS.sep.body, /체인 계산/);
+  assert.match(TERMS.sep.body, /앱 계산/);
   assert.match(TERMS.sep.body, /POI/);
 });
 
-// ---------- 사소: 제목 개수 · 숫자 단위 띄어쓰기 · 카드형 단위 · 열지도 읽기 이름 ----------
+// ---------- 사소: 제목 개수 · 숫자 단위 띄어쓰기 · 카드형 단위 · 히트맵 읽기 이름 ----------
 
-test("사소: 강점 · 약점 개수 글자, ms 값은 한 칸 띄움, 좁은 화면 카드에 속도 단위, 열지도 칸 이름에 값", () => {
+test("사소: 강점 · 약점 개수 글자, ms 값은 한 칸 띄움, 좁은 화면 카드에 속도 단위, 히트맵 칸 이름에 값", () => {
   // 점검 제목(COPY.cuesTitle · CueList)은 점검 Top 3가 강점 · 약점 탭으로 바뀌어 없앰. 개수 글자는 SW.count
   assert.equal(SW.count(2, 1), "강점 2개 · 약점 1개");
   assert.match(src("components/coach/StrengthWeakness.tsx"), /SW\.count\(strong\.length, weak\.length\)/);
@@ -718,9 +718,9 @@ test("사소: 강점 · 약점 개수 글자, ms 값은 한 칸 띄움, 좁은 �
   assert.match(src("components/HeatCell.tsx"), /aria-label=\{ariaLabel \?\? title\}/);
 });
 
-// ---------- G8 · G9 · G4: 빈 상태 · 재현성 SEM 표기 · 근거 라벨 ----------
+// ---------- G8 · G9 · G4: 빈 상태 · 일관성 SEM 표기 · 근거 라벨 ----------
 
-test("G8 emptyKind: 통과 지표 값이 하나도 없으면 '모두 빠른 쪽' 대신 값 없음 안내(PREREG 통과 0개), 낮은 항목 · 재현성 · 강점 · 약점 탭이 같은 판별", async () => {
+test("G8 emptyKind: 통과 지표 값이 하나도 없으면 '모두 빠른 쪽' 대신 값 없음 안내(PREREG 통과 0개), 낮은 항목 · 일관성 · 강점 · 약점 탭이 같은 판별", async () => {
   const model = (await import("../components/coach/model.ts")) as unknown as { emptyKind?: (nItems: number, nValues: number) => "list" | "positive" | "noValues" };
   assert.equal(typeof model.emptyKind, "function");
   const k = model.emptyKind!;
@@ -741,7 +741,7 @@ test("G8 emptyKind: 통과 지표 값이 하나도 없으면 '모두 빠른 쪽'
   assert.match(rep, /<EmptyState/);
 });
 
-test("G9 재현성 SEM: 키 대비 비율은 '키의 ±2.4%', 나머지는 '±값'", async () => {
+test("G9 일관성 SEM: 키 대비 비율은 '키의 ±2.4%', 나머지는 '±값'", async () => {
   const model = (await import("../components/coach/model.ts")) as unknown as { fmtPlusMinus?: (v: number, unit: string) => string };
   assert.equal(typeof model.fmtPlusMinus, "function");
   const pm = model.fmtPlusMinus!;
@@ -753,7 +753,7 @@ test("G9 재현성 SEM: 키 대비 비율은 '키의 ±2.4%', 나머지는 '±�
   assert.ok(!src("components/coach/Repeatability.tsx").includes("`±${fmtValue"), "± 앞붙이기 없음");
 });
 
-test("G4 근거 라벨: 재현성은 행마다 그 지표의 근거, /explore 표는 배트 속도 · 골반→몸통 · 어택 앵글 등 수치 열 머리와 카드형 칸에 근거", () => {
+test("G4 근거 라벨: 일관성은 행마다 그 지표의 근거, /explore 표는 배트 속도 · 골반→몸통 · 어택 앵글 등 수치 열 머리와 카드형 칸에 근거", () => {
   const rep = src("components/coach/Repeatability.tsx");
   assert.match(rep, /<EvidenceBadge kind=\{p\.evidence\}/);
   const ex = src("components/Explore.tsx");
@@ -807,7 +807,7 @@ test("sideOf: 경계 30%(반올림 백분위로 판정, 화면 순위 글자와 
   assert.equal(sideOf(80, 20), "strength");
 });
 
-test("strengthWeakness: 통과 지표만 · 빠른 쪽 방향 · 그 선수 시행 모두 뺀 분포 · 반복 흔들림 비교", () => {
+test("strengthWeakness: 통과 지표만 · 빠른 쪽 방향 · 그 선수 시행 모두 뺀 분포 · 반복 오차 비교", () => {
   const d = swFixture();
   const sw = strengthWeakness(d, "me-1");
   // 통과 지표만(미통과 · 설명용은 참고)

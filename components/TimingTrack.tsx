@@ -1,5 +1,5 @@
 // 부위별 최고 속도 시점 트랙. 왼쪽 제목 · 부제, 오른쪽 동작별 시간 축(lib/viz.ts CHAIN_AXIS) 위 네 점(속 빈 점 = 비교군 중앙값)
-// 축 밖 값은 끝에 고정하고 바깥쪽 화살표 · "축 밖 값(실제 N ms)"(RangeBar와 같은 방식)
+// 표시 범위 밖은 끝에 고정하고 바깥쪽 화살표 · "표시 범위 밖(실제 N ms)"(RangeBar와 같은 방식)
 // 좌표는 lib/viz.ts(680 기준 폭)를 %로 바꿔 HTML로 그림. 폭이 줄어도 숫자 글자는 줄지 않음
 // 축 눈금도 실제 시각 위치에 둠(시안은 균등 배치라 위치가 어긋남)
 
@@ -25,7 +25,7 @@ export function TimingRow({
   hollow?: boolean;
 }) {
   const l = timingLayout(chain, motion);
-  const out = (t: number) => `축 밖 값(실제 ${signedInt(t)} ms)`;
+  const out = (t: number) => `표시 범위 밖(실제 ${signedInt(t)} ms)`;
   const outs = l.dots.filter((d) => d.clamped).map((d) => `${CHAIN4_LABEL[d.key]} ${out(d.t)}`);
   const label =
     `${title} 부위별 최고 속도 시점: 골반 ${signedInt(chain.pelvis)} ms, 몸통 ${signedInt(chain.torso)} ms, 팔 ${signedInt(chain.arm)} ms, 손 0 ms` +

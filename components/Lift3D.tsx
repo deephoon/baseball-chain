@@ -49,14 +49,14 @@ function rows(motion: MotionKind): Row[] {
       unit: "ms",
       get: (r) => r.turn.torso - r.turn.pelvis,
       better: "3d",
-      note: "몸통이 골반보다 얼마나 늦게 도는지",
+      note: "몸통이 골반보다 늦게 도는 시간",
     },
     {
       label: "골반–어깨 최대 분리각",
       unit: "°",
       get: (r) => r.sepMaxDeg,
       better: "none",
-      note: "둘 다 실제보다 25~40° 작게 나와요. 참고만 해 주세요",
+      note: "둘 다 실제보다 25~40° 작게 나와요. 참고만 해 주세요.",
     },
   ];
 }
@@ -117,7 +117,7 @@ export default function Lift3D({
           3D 보정 <Badge>실험</Badge>
         </h2>
         <p className="mt-1 text-sup text-ink-3">
-          화면 속 관절 좌표를 시간 흐름까지 함께 보는 3D 모델(MotionBERT)로 다시 계산해요. 몸통 회전 시각은 기본 분석보다 모션캡처에 가까웠어요. 위 판정은 그대로 둬요.
+          화면 속 관절 좌표를 시간 흐름까지 함께 보는 3D 모델(MotionBERT)로 다시 계산해요. 몸통 회전 시각은 기본 분석보다 모션캡처에 가까웠어요. 위 판정은 바뀌지 않아요.
         </p>
       </div>
       {state.kind === "idle" && (
@@ -193,7 +193,7 @@ export default function Lift3D({
             </table>
           </TableRegion>
           <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3">
-            <EvidenceBadge kind="추정" /> 모든 값은 영상 추정이에요. 굵은 값이 검증에서 더 정확했던 쪽이고, 검증은 렌더링한 측정 선수 기록 2개뿐이라 확정이 아니에요. 계산{" "}
+            <EvidenceBadge kind="추정" /> 모든 값은 영상 추정이에요. 굵은 값이 검증에서 더 정확했던 쪽이고, 검증은 측정 선수 기록을 3D로 만든 영상 2건뿐이라 단정하기 어려워요. 계산{" "}
             {(state.ms / 1000).toFixed(1)}초. 모델: MotionBERT(Apache-2.0), Human3.6M 학습 가중치(비상업 연구용).
           </p>
         </div>

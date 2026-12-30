@@ -1,7 +1,7 @@
 "use client";
 
-// 재현성: 통과 지표마다 같은 선수 안 변동(consistency ICC · SEM · MDC95)과 빠른 − 느린 시행 차이(fast_vs_slow)를 쉬운 말로
-// 근거 라벨: 지표 값 옆은 그 지표의 근거, 재현성 수치 칸은 "계산"(같은 선수 시행끼리 계산한 값)
+// 일관성: 통과 지표마다 같은 선수 안 변동(consistency ICC · SEM · MDC95)과 빠른 − 느린 시행 차이(fast_vs_slow)를 쉬운 말로
+// 근거 라벨: 지표 값 옆은 그 지표의 근거, 일관성 수치 칸은 "계산"(같은 선수 시행끼리 계산한 값)
 
 import { memo } from "react";
 import type { CoachData } from "@/lib/coach";

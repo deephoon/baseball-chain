@@ -8,7 +8,7 @@ import { Dialog } from "./overlays";
 import { Chip, EvidenceBadge, Kbd } from "./ui";
 
 const SHORTCUTS: { label: string; keys: string[] }[] = [
-  { label: "모션 재생 / 일시정지", keys: ["Space"] },
+  { label: "동작 재생 / 일시정지", keys: ["Space"] },
   { label: "한 프레임씩 앞뒤로 이동", keys: ["←", "→"] },
   { label: "번호 검색 바로가기", keys: ["/"] },
   { label: "속도 단위 전환", keys: ["U"] },
@@ -60,7 +60,7 @@ export default function GuideDialog({ open, onClose, counts }: { open: boolean; 
               </div>
             ))}
           </div>
-          <p className="text-sup text-ink-3">Space와 ← →는 동작 비교 화면에서 써요. 입력칸에 글을 쓰는 동안에는 단축키가 꺼져요.</p>
+          <p className="text-sup text-ink-3">Space와 ← →는 3D 동작 비교 화면에서 써요. 입력칸에 글을 쓰는 동안에는 단축키가 꺼져요.</p>
         </section>
 
         <section className="flex flex-col gap-2" aria-labelledby={`${titleId}-ev`}>

@@ -1,7 +1,7 @@
 "use client";
 
 // 동작 비교 화면(/trial/[id]). 사양서 docs/DESIGN_V3_SPEC.md 4.3
-// 위치 · 기록 머리(비교 기준) → 동작 재생(3D 무대 + 옆 데이터 패널(강점 · 약점 · 파형 · 골반 · 머리 · 에너지 · 곡선 · 주요 지표) + 재생 막대)
+// 위치 · 기록 머리(비교 기준) → 동작 재생(3D 무대 + 옆 데이터 패널(강점 · 약점 · 회전 속도 그래프 · 골반 · 머리 · 에너지 · 곡선 · 핵심 지표) + 재생 막대)
 // → 요약 카드 → 코칭 전체 보기 · 근거와 한계 → 부위별 최고 속도 시점 → 핵심 지표별 기준 위치 → 배트 지표 → 데이터 근거
 // 재생 위치는 lib/clock.ts 저장소: 3D는 ref를 매 프레임 직접 읽고, 시각 표시 부품만 구독해 다시 그림
 // 비교 기준은 URL(?cmp=h2h&vs=<id>)에 둠. 새로 고침 · 링크 공유 뒤에도 같은 비교
@@ -64,7 +64,7 @@ import {
   type WaveGhost,
 } from "./MotionViewer";
 import { useSpeedUnit } from "./Speed";
-import { Badge, Button, ButtonLink, Card, Chip, EmptyState, EvidenceBadge, Kbd, Segmented, Skeleton, evidenceOf } from "./ui";
+import { Badge, Button, ButtonLink, Card, Chip, EmptyState, EvidenceBadge, Fold, Kbd, Segmented, Skeleton, evidenceOf } from "./ui";
 
 const TrialScene = dynamic(() => import("./TrialScene"), {
   ssr: false,
@@ -84,7 +84,7 @@ const Bat = memo(BatPanel);
 // 1120px 이하는 무대를 화면 위에 붙여 두므로(sticky) 높이를 화면의 약 38%(760px 이하 32%)로 줄여 아래 패널과 함께 보이게 함
 // 화면 높이 500px 미만(눕힌 휴대폰 등)은 머리글 + 무대가 화면을 다 차지해 패널이 무대 뒤에 묻히므로 붙이지 않고 함께 스크롤
 // 좁은 화면의 407px = 옆 패널 최소 높이 280 + 숫자 줄 58 + 조작 줄 69. 짧은 화면에서 붙어 있는 무대가 패널 탭을 덮지 않게 3D 칸을 줄임
-const STAGE_SIZE = "max-tablet:h-[clamp(150px,min(32dvh,100dvh-var(--header-h,59px)-407px),360px)] tablet:max-desktop:h-[clamp(200px,38dvh,440px)] desktop:h-[clamp(340px,calc(100dvh-500px),640px)]";
+const STAGE_SIZE = "max-tablet:h-[clamp(150px,min(32dvh,100dvh-var(--header-h,59px)-407px),360px)] tablet:max-desktop:h-[clamp(200px,38dvh,440px)] desktop:h-[clamp(360px,calc(100dvh-475px),820px)]";
 
 // 시각 표시 부품 외에 Player가 쓰는 재생 위치 갱신 간격(코칭 자리 · 접근성 라벨). 약 15 Hz
 const COARSE_MS = 66;
@@ -134,10 +134,10 @@ export default function TrialViewer({ id, meta, compare, picks, bat }: Props) {
               다시 시도
             </Button>
             <ButtonLink href="/explore" variant="secondary" size="md">
-              동작 탐색으로
+              기록 찾기로
             </ButtonLink>
             <ButtonLink href="/" variant="ghost" size="md">
-              개요로
+              홈으로
             </ButtonLink>
           </div>
         </Card>
@@ -154,12 +154,12 @@ function TopBar({ id, picks }: { id: string; picks: ObpRow[] }) {
   const unit = useSpeedUnit();
   const mode = motionOf(id);
   const optionText = (r: ObpRow) =>
-    `[${r.mode === "pitch" ? "투구" : "타격"}] #${shortId(r.id)} · ${levelLabel(r.level, true)} ${handLabel(r.hand, r.mode)} · ${formatSpeed(r.kmh, unit)} · ${r.inOrder ? "순서 정상" : "순서 역전"}`;
+    `[${r.mode === "pitch" ? "투구" : "타격"}] #${shortId(r.id)} · ${levelLabel(r.level, true)} ${handLabel(r.hand, r.mode)} · ${formatSpeed(r.kmh, unit)} · ${r.inOrder ? "순서대로" : "순서 어긋남"}`;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <nav aria-label="현재 위치" className="flex items-center gap-2 text-sup text-ink-3">
         <Link href="/explore" className="btn btn-g btn-sm h-6 px-1.5">
-          ← 동작 탐색
+          ← 기록 찾기
         </Link>
         <span aria-hidden="true">/</span>
         <Link href={`/explore?m=${mode}`} className="transition-colors duration-150 hover:text-ink">
@@ -217,7 +217,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   const t = useMemo(() => series(trial, "t_ms") ?? new Float32Array([0]), [trial]);
   const last = h.frames - 1;
 
-  // 회전 순서 계산(영상 진단 · 선수 기준표와 같은 lib/chain.ts). 파형은 측정 속도 그대로(360 Hz)
+  // 회전 순서 계산(영상 분석 · 선수 기준표와 같은 lib/chain.ts). 회전 속도 그래프는 측정 속도 그대로(360 Hz)
   const chain = useMemo(
     () => computeChain(inputFromTrial(h, trial.data, motion), { postEventMs: POST_EVENT_MS[motion], curveHz: h.sample_hz }),
     [h, trial.data, motion],
@@ -325,7 +325,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
     setViewNonce((n) => n + 1);
   }, []);
 
-  // 시점 이동(코칭 패널 · 파형 · 장면 칩 공용). pause 기본 true, view를 주면 카메라 보기도 바꿈
+  // 시점 이동(코칭 패널 · 회전 속도 그래프 · 장면 칩 공용). pause 기본 true, view를 주면 카메라 보기도 바꿈
   // 3D 캔버스가 실제로 보이는 높이(머리글 아래 ~ 화면 아래)가 절반 미만일 때만 스크롤(아래쪽 코칭 패널에서 부를 때 등)
   // 조작 줄만 걸친 경우도 스크롤. 옆 패널에서 누르면 무대가 위에 붙어 있어 보통 스크롤 없음(누른 항목 유지)
   // 무대를 붙이지 않는 낮은 화면(높이 500px 미만)은 3D와 패널이 함께 들어가지 않아 3D가 보이게 올라감
@@ -348,7 +348,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
     },
     [seekMs, chooseView],
   );
-  // 파형 클릭 · 드래그: 무대 스크롤 없이 이동(작은 화면에서 끌다가 화면이 튀지 않게)
+  // 회전 속도 그래프 클릭 · 드래그: 무대 스크롤 없이 이동(작은 화면에서 끌다가 화면이 튀지 않게)
   const onWaveSeek = useCallback(
     (ms: number) => {
       setPlaying(false);
@@ -403,7 +403,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
   const vsOk = vs != null && compare.candidates.some((c) => c.id === vs);
   const cmp = params.get("cmp");
   const h2h = compare.candidates.length > 0 && (cmp === "h2h" || (cmp == null && vsOk)) && (vs == null || vsOk);
-  const vsNote = vs != null && !vsOk ? `#${shortId(vs)}${topicParticle(shortId(vs))} 이 기록과 같은 ${isPitch ? "투구" : "타격"} 기준표에 없어 1:1 맞비교를 열지 않았어요. 비교 기준에서 다른 기록을 골라 보세요.` : null;
+  const vsNote = vs != null && !vsOk ? `#${shortId(vs)}${topicParticle(shortId(vs))} 이 기록과 같은 ${isPitch ? "투구" : "타격"} 기준표에 없어 1:1 비교를 열지 않았어요. 비교 기준에서 다른 기록을 골라 보세요.` : null;
   const bId = h2h ? (vsOk ? vs : compare.defaultB) : null;
   const bRow = useMemo(() => (bId ? (compare.candidates.find((c) => c.id === bId) ?? null) : null), [bId, compare.candidates]);
   const setQuery = (next: Record<string, string | null>) => {
@@ -416,7 +416,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
     window.history.replaceState(null, "", q ? `?${q}` : window.location.pathname);
   };
 
-  // B 기록 파일(3D 자세 겹쳐 보기 · 파형 점선). 없으면 지표만 비교
+  // B 기록 파일(3D 자세 겹쳐 보기 · 회전 속도 그래프 점선). 없으면 지표만 비교
   const [other, setOther] = useState<Loaded<string, Trial> | null>(null);
   useEffect(() => (bId ? startLoad(bId, loadTrial, setOther) : undefined), [bId]);
   // 실패면 trial null(지표만 비교)
@@ -441,7 +441,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
     return null;
   }, [fixed, trial, h2h, overlay, bTrial, bEvent]);
 
-  // B 파형: 기록 파일이 있으면 회전 속도 곡선(B 기록 시각), 없으면 chain-ref 최고점(A의 손 최고 속도에 맞춤)
+  // B 회전 속도 그래프: 기록 파일이 있으면 회전 속도 곡선(B 기록 시각), 없으면 chain-ref 최고점(A의 손 최고 속도에 맞춤)
   const ghost = useMemo<WaveGhost | null>(() => {
     if (!bId) return null;
     if (bTrial && bTrial.motionType === motion) {
@@ -496,7 +496,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
           const a = `#${shortId(row.id)} (${formatSpeed(row.kmh, unit)})`;
           return `${a}${hasBatchim(a) ? "과" : "와"} #${shortId(bRow.id)} (${formatSpeed(bRow.kmh, unit)}) 두 동작의 힘 전달 타이밍과 지표를 1:1로 겹쳐 비교해요.`;
         })()
-      : `${cohortText}${hasBatchim(cohortText) ? "과" : "와"} 나란히 놓고 기준 범위(10~90%) 안에서의 위치를 확인해요.`;
+      : `${cohortText}${hasBatchim(cohortText) ? "과" : "와"} 나란히 놓고 기준 범위(10~90%)에서 어디쯤인지 봐요.`;
   const cohortOption = `${compare.cohortScope === "level" ? "같은 리그 전체" : isPitch ? "같은 구속대" : "같은 타구 속도대"} (${compare.cohortCount ?? "—"})`;
 
   const bStatus: ReactNode = (() => {
@@ -551,7 +551,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="text-h4 text-ink">부위별 회전 속도 파형</h3>
+              <h3 className="text-h4 text-ink">부위별 회전 속도 그래프</h3>
               <EvidenceBadge kind="계산" />
             </div>
             <p className="mt-0.5 text-sup text-ink-3">그래프를 누르거나 끌어서 원하는 시점으로 이동해요.</p>
@@ -573,14 +573,14 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
     <div className="flex flex-col gap-5">
       {/* 기록 머리: 속도 · 번호 · 리그 · 투타 / 비교 기준 */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
-            <h1 className="text-d3 tabular-nums text-ink">
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1.5">
+            <h1 className="-ml-[0.05em] text-[clamp(40px,4.4vw,64px)] leading-none font-light tracking-[-0.04em] tabular-nums text-ink">
               <span className="sr-only">{isPitch ? "구속" : "타구 속도"} </span>
               {speedKmh != null ? (
                 <>
                   {fixedNum(speedIn(speedKmh, unit), 1)}
-                  <span className="ml-1 text-[16px] leading-[18px] font-normal text-ink-3">{unitLabel(unit)}</span>
+                  <span className="ml-1.5 text-[18px] font-normal tracking-normal text-ink-3">{unitLabel(unit)}</span>
                 </>
               ) : (
                 `${isPitch ? "투구" : "타격"} 기록`
@@ -588,7 +588,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
             </h1>
             {speedKmh != null && <span className="font-mono text-sup text-ink-3">({formatSpeed(speedKmh, otherUnit)})</span>}
             {speedKmh != null && <EvidenceBadge kind="실측" />}
-            <span className="font-mono text-h3 text-ink">#{shortId(h.id)}</span>
+            <span className="font-mono text-[15px] text-ink-2">#{shortId(h.id)}</span>
             {level && <Badge>{levelLabel(level)}</Badge>}
             {hand && <Badge>{handLabel(hand, motion)}</Badge>}
             {!isPitch && row?.batSpeedKmh != null && (
@@ -603,8 +603,8 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
                 <EvidenceBadge kind={swingEvidence("attackDeg")} />
               </span>
             )}
-            {trial.source === "local" && <Badge title="개발 서버의 동일한 기록 ID로 대체">로컬 전처리 기록</Badge>}
-            {trial.source === "sample" && <Badge title="Storage 연결 없이 앱에 포함된 기록 파일">앱 내장 샘플</Badge>}
+            {trial.source === "local" && <Badge title="개발 서버에 있는 같은 번호의 기록">로컬 전처리 기록</Badge>}
+            {trial.source === "sample" && <Badge title="Storage 연결 없이 앱에 포함된 동작 파일">앱 내장 샘플</Badge>}
           </div>
           <p className="text-[13px] text-ink-2">{desc}</p>
           {vsNote && (
@@ -621,7 +621,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
               onChange={(v) => setQuery({ cmp: v === "h2h" ? "h2h" : null, vs: v === "h2h" ? (bId ?? compare.defaultB) : null })}
               options={[
                 { value: "cohort", label: cohortOption },
-                { value: "h2h", label: "1:1 맞비교", disabled: compare.candidates.length === 0 },
+                { value: "h2h", label: "1:1 비교", disabled: compare.candidates.length === 0 },
               ]}
             />
             {h2h && bId && (
@@ -646,16 +646,14 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
       </div>
 
       {/* 동작 재생 */}
-      <section className="card card-p flex flex-col gap-4 max-tablet:p-3.5" aria-labelledby="motion-title">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 id="motion-title" className="text-h3 text-ink">
-                동작 재생
-              </h2>
-              <EvidenceBadge kind={modeEvidence} />
-            </div>
-            <p className="mt-1 text-sup text-ink-3">
+      <section className="flex flex-col gap-4" aria-labelledby="motion-title">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 id="motion-title" className="sr-only">
+              동작 재생
+            </h2>
+            <EvidenceBadge kind={modeEvidence} />
+            <p className="text-sup text-ink-3">
               자세를 확인하고 부위를 눌러 운동 에너지를 살펴보세요.
               <span className="hide-mobile">
                 {" "}
@@ -665,12 +663,12 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
             </p>
           </div>
           <Segmented
-            label="시각화 모드"
+            label="보기 모드"
             value={mode}
             onChange={setMode}
             options={[
               { value: "plain", label: "동작", title: "자세와 움직임만 보기" },
-              { value: "flow", label: "힘 전달", title: "부위로 에너지가 들어오는 순간을 열화상 색으로 표시" },
+              { value: "flow", label: "힘 전달", title: "부위로 에너지가 들어오는 순간을 색으로 표시" },
               { value: "energy", label: "운동 에너지", title: "부위별 운동 에너지(최고치 대비)" },
               {
                 value: "grf",
@@ -688,14 +686,14 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
           />
         </div>
 
-        <div ref={gridRef} className="grid grid-cols-[1.35fr_1fr] items-stretch gap-4 max-desktop:grid-cols-1">
+        <div ref={gridRef} className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-stretch gap-8 max-desktop:grid-cols-1 max-desktop:gap-4">
           {/* 왼쪽: 3D 무대. 1120px 이하는 머리글 아래에 붙여 두고(sticky) 아래 패널만 스크롤. 높이 500px 미만은 붙이지 않음 */}
           <div
             ref={stageRef}
-            className="stage-shell flex min-w-0 flex-col overflow-hidden rounded-card border border-line-default max-desktop:[@media(min-height:500px)]:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
+            className="stage-shell flex min-w-0 flex-col overflow-hidden max-desktop:[@media(min-height:500px)]:sticky max-desktop:top-[var(--header-h,59px)] max-desktop:z-20"
           >
             <div ref={boxRef} className="relative">
-              <div ref={canvasRef} className={`relative w-full ${STAGE_SIZE}`} role="group" aria-label={`3D 동작 무대 · ${relTime(nowMs, motion)}`}>
+              <div ref={canvasRef} className={`relative w-full ${STAGE_SIZE}`} role="group" aria-label={`3D 화면 · ${relTime(nowMs, motion)}`}>
                 <Scene
                   trial={trial}
                   frameRef={clock.ref}
@@ -717,7 +715,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
               {keParts.includes(part) && <PartReadout clock={clock} trial={trial} part={part} onJump={(f) => seekFramePaused(f)} onClose={() => setPart("")} />}
             </div>
             {/* 1120px 이하: 붙어 있는 무대가 높아지지 않게 조작 줄을 한 줄 가로 스크롤로 */}
-            <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] px-3 py-2.5 max-desktop:flex-nowrap max-desktop:overflow-x-auto max-desktop:[&>*]:flex-none">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 py-2.5 max-desktop:flex-nowrap max-desktop:overflow-x-auto max-desktop:[&>*]:flex-none">
               {/* 좁은 화면에서 밀지 않아도 보이게 맨 앞에 둠 */}
               <div role="group" aria-label={AXIS.guides} className="flex items-center gap-2">
                 <Chip pressed={hipLine} onClick={() => setHipLine((v) => !v)} title={AXIS.hipChipTitle}>
@@ -772,7 +770,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
               )}
             </div>
             {bStatus && (
-              <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] px-3 py-2 text-sup text-ink-2" role="status">
+              <div className="flex flex-wrap items-center gap-2 py-2 text-sup text-ink-2" role="status">
                 {bStatus}
               </div>
             )}
@@ -808,10 +806,10 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
       ) : (
         <EmptyState
           title="비교군 지표를 보여 줄 수 없어요"
-          detail="이 기록은 OBP 기준표(투구 411구 · 타격 677스윙)에 없어요. 위 3D 동작과 회전 속도 파형은 그대로 볼 수 있어요."
+          detail="이 기록은 OBP 기준표(투구 411구 · 타격 677스윙)에 없어요. 위 3D 동작과 회전 속도 그래프는 그대로 볼 수 있어요."
           action={
             <ButtonLink href="/explore" size="sm" variant="secondary">
-              동작 탐색에서 다른 기록 고르기
+              기록 찾기에서 다른 기록 고르기
             </ButtonLink>
           }
         />
@@ -833,14 +831,8 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
 function EvidenceDetails({ trial, isPitch, hasForce, hasEnergyFlow, cohortText }: { trial: Trial; isPitch: boolean; hasForce: boolean; hasEnergyFlow: boolean; cohortText: string }) {
   const h = trial.header;
   return (
-    <details className="card group">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
-        <span className="text-h4 text-ink">데이터 근거 · 기록 정보</span>
-        <span className="text-sup text-ink-3 transition-transform duration-150 ease-out group-open:rotate-180" aria-hidden="true">
-          ▾
-        </span>
-      </summary>
-      <div className="grid grid-cols-[1.4fr_1fr] gap-6 border-t border-line px-5 py-4 max-desktop:grid-cols-1">
+    <Fold id="evidence-title" title="데이터 근거와 기록 정보" answer="무엇을 직접 쟀고, 무엇을 계산하거나 추정했는지 볼 수 있어요.">
+      <div className="grid grid-cols-[1.4fr_1fr] gap-10 max-desktop:grid-cols-1">
         <ul className="flex flex-col gap-2.5 text-[13px] leading-relaxed text-ink-2">
           <EvidenceRow kind="실측">관절 위치{hasForce ? " · 지면 반력" : ""} · {fixedNum(h.sample_hz, 0)} Hz 측정</EvidenceRow>
           {(h.markers?.length ?? 0) > 0 ? (
@@ -851,12 +843,12 @@ function EvidenceDetails({ trial, isPitch, hasForce, hasEnergyFlow, cohortText }
           ) : (
             <EvidenceRow kind="추정">척추 · 쇄골 · 목 · 머리 · 발 위치 · 표준 신체 비율</EvidenceRow>
           )}
-          <EvidenceRow kind="추정">장비와 등번호는 시각화용이며 실제 선수를 식별하지 않아요.</EvidenceRow>
+          <EvidenceRow kind="추정">장비와 등번호는 화면 표현용이며 실제 선수를 나타내지 않아요.</EvidenceRow>
           <EvidenceRow kind="계산">
             힘 전달 순서 · 골반선 · 어깨선 회전 속도, 팔 각속도, 손 속도{cohortText ? ` · 비교군(${cohortText}) 분포와 비교` : ""}
           </EvidenceRow>
           <EvidenceRow kind="추정">부위별 운동 에너지(J) · 부위 무게중심 속도 기준, 회전 제외 · 표준 질량 비율</EvidenceRow>
-          <EvidenceRow kind="추정">힘 전달 열화상 · 운동 에너지가 늘어나는 속도 기준</EvidenceRow>
+          <EvidenceRow kind="추정">힘 전달 색 · 운동 에너지가 늘어나는 속도 기준</EvidenceRow>
           {hasEnergyFlow && <EvidenceRow kind="계산">관절 에너지 전달량 · OBP가 제공한 계산 값 · 힘 전달 화면의 관절 빛</EvidenceRow>}
         </ul>
         <dl className="grid grid-cols-2 content-start gap-x-4 gap-y-3 text-[13px]">
@@ -869,7 +861,7 @@ function EvidenceDetails({ trial, isPitch, hasForce, hasEnergyFlow, cohortText }
           <p className="col-span-2 border-t border-line pt-3 text-sup leading-relaxed text-ink-3">{h.license}</p>
         </dl>
       </div>
-    </details>
+    </Fold>
   );
 }
 
@@ -913,17 +905,17 @@ export function ViewerSkeleton({ withTop = true }: { withTop?: boolean }) {
         <Skeleton className="h-9 w-80 max-w-full" />
         <Skeleton className="h-4 w-[460px] max-w-full" />
       </div>
-      <div className="card card-p flex flex-col gap-4 max-tablet:p-3.5">
+      <div className="flex flex-col gap-4">
         <div className="flex flex-wrap justify-between gap-3">
           <Skeleton className="h-10 w-72 max-w-full" />
           <Skeleton className="h-8 w-56" />
         </div>
-        <div className="grid grid-cols-[1.35fr_1fr] gap-4 max-desktop:grid-cols-1">
-          <div className="stage-shell flex flex-col overflow-hidden rounded-card border border-line-default">
+        <div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] gap-8 max-desktop:grid-cols-1 max-desktop:gap-4">
+          <div className="stage-shell flex flex-col overflow-hidden">
             <div className={`relative w-full ${STAGE_SIZE}`}>
               <StageSkeleton />
             </div>
-            <div className="h-[49px] border-t border-white/[0.06]" />
+            <div className="h-[49px]" />
           </div>
           <div className="card-inset flex flex-col gap-3 p-4 max-desktop:h-[min(640px,80dvh)]">
             <Skeleton className="h-5 w-48" />

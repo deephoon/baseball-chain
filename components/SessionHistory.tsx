@@ -1,6 +1,6 @@
 "use client";
 
-// 내 기록 목록(/analyze#records). 영상 진단 기록과 빠른 기록(손 기록)을 보고 지우고 CSV로 내려받음
+// 내 기록 목록(/analyze#records). 영상 분석 기록과 빠른 기록(손 기록)을 보고 지우고 CSV로 내려받음
 // 결과값(구속 · 타구 속도)을 적은 영상 기록이 쌓이면 영상 지표와 결과를 점그림으로 나란히 보여 줌. 기록이 적으면 해석하지 말라고 안내
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -95,7 +95,7 @@ export default function SessionHistory() {
           내 기록
         </h2>
         <p className="mt-1 text-sup text-ink-3">
-          이 기기에 저장한 영상 진단 기록과 빠른 기록(손 기록)이에요. 점 그래프는 영상 기록만 쓰고, CSV로 내려받아 다른 기록과 합칠 수 있어요. 영상은 저장하지 않아요.
+          이 기기에 저장한 영상 분석 기록과 빠른 기록이에요. 점 그래프는 영상 기록만 쓰고, CSV로 내려받아 다른 기록과 합칠 수 있어요. 영상은 저장하지 않아요.
         </p>
       </div>
       {right}
@@ -113,7 +113,7 @@ export default function SessionHistory() {
         ) : (
           <EmptyState
             title="아직 저장한 기록이 없어요"
-            detail="영상 진단 결과를 저장하거나, 빠른 기록에서 공 하나마다 칸을 누르면 여기에 쌓여요."
+            detail="영상 분석 결과를 저장하거나, 빠른 기록에서 공 하나마다 칸을 누르면 여기에 쌓여요."
             action={
               <ButtonLink href="/report" size="sm">
                 빠른 기록 남기기 →
@@ -200,7 +200,7 @@ export default function SessionHistory() {
                       <span className="font-mono tabular-nums">{r.recordedOn}</span>
                     </td>
                     <td data-label="이름" className="text-ink-2">
-                      {r.source === "manual" ? <span className="text-ink-3">손 기록</span> : (r.label ?? "—")}
+                      {r.source === "manual" ? <span className="text-ink-3">빠른 기록</span> : (r.label ?? "—")}
                       {r.source !== "manual" && r.swingKind && <span className="ml-1 text-ink-3">· {KIND_LABEL[r.swingKind]}</span>}
                       {r.poseModel?.includes("motionbert") && (
                         <Badge tone="neutral" className="ml-1">
@@ -282,7 +282,7 @@ function Relation({ rows, xKey, setXKey }: { rows: SessionRecord[]; xKey: XKey; 
         <EvidenceBadge kind="추정" />
       </div>
       {n >= 3 ? (
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-el border border-line bg-inset" role="img" aria-label={`${opt.label}와 결과값의 관계, 기록 ${n}개`}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-el border border-line bg-inset" role="img" aria-label={`${opt.label} · 결과값 관계, 기록 ${n}건`}>
           <line x1={P} y1={H - P} x2={W - P} y2={H - P} stroke="#343445" />
           <line x1={P} y1={P} x2={P} y2={H - P} stroke="#343445" />
           <text x={P} y={H - 8} fill="#8d8da2" fontSize="11">
@@ -304,12 +304,12 @@ function Relation({ rows, xKey, setXKey }: { rows: SessionRecord[]; xKey: XKey; 
           ))}
         </svg>
       ) : (
-        <p className="card-inset px-4 py-6 text-center text-sup text-ink-3">결과값을 적은 영상 기록이 3개 이상이면 점 그래프가 보여요.</p>
+        <p className="card-inset px-4 py-6 text-center text-sup text-ink-3">결과값을 적은 영상 기록이 3건 이상이면 점 그래프가 보여요.</p>
       )}
       <p className="text-[11px] leading-relaxed text-ink-3">
         {n < 10
-          ? `결과값이 있는 기록 ${n}개. 10개가 쌓이기 전에는 관계를 읽지 않는 게 좋아요.`
-          : `결과값이 있는 기록 ${n}개, 상관계수 r = ${r!.toFixed(2)}. 함께 움직여도 한쪽이 다른 쪽을 바꾼다는 뜻은 아니에요. 같은 날 · 같은 조건 기록끼리 비교하면 더 정확해요.`}
+          ? `결과값이 있는 기록이 ${n}건이에요. 10건이 쌓이기 전에는 관계를 읽지 않는 게 좋아요.`
+          : `결과값이 있는 기록 ${n}건, 상관계수 r = ${r!.toFixed(2)}. 함께 움직여도 한쪽이 다른 쪽을 바꾼다는 뜻은 아니에요. 같은 날 · 같은 조건의 기록끼리 비교하면 더 정확해요.`}
       </p>
     </div>
   );

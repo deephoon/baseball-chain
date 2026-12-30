@@ -147,7 +147,7 @@ test("선수별 대표 1건: 선수 번호(athlete) 기준 최고 속도 1건. i
   assert.equal(filterRows(rows, { ...s, unique: false }, true).length, 5);
 });
 
-test("필터: 리그 · 투타 · 구간(min ≤ v < max) · 순서 역전만 · 검색(# 무시, 선수 번호 · 리그 글자)", () => {
+test("필터: 리그 · 투타 · 구간(min ≤ v < max) · 어긋난 기록만 · 검색(# 무시, 선수 번호 · 리그 글자)", () => {
   const rows = [
     row("pitch-1_1", { kmh: 129.99 }),
     row("pitch-2_1", { kmh: 130, hand: "L" }),
@@ -295,7 +295,7 @@ test("쪽 나누기: 쪽당 12줄, 범위 밖 쪽은 끝 쪽으로", () => {
   assert.equal(paginate([], 4).pages, 1);
 });
 
-test("실데이터: 투구 411구 KPI(정상 연쇄 351건 = 85%), 순서 역전만 = 60건", () => {
+test("실데이터: 투구 411구 KPI(정상 연쇄 351건 = 85%), 어긋난 기록만 = 60건", () => {
   const pitch = filterRows(ROWS, { ...DEFAULT_STATE }, false);
   const k = exploreKpis(pitch);
   assert.equal(k.n, 411);
@@ -309,7 +309,7 @@ test("실데이터: 투구 411구 KPI(정상 연쇄 351건 = 85%), 순서 역전
 
 test("빈 결과 안내: 지금 조건을 현장 어휘로 요약", () => {
   const s: ExploreState = { ...DEFAULT_STATE, hand: "L", level: "milb", bucket: "0", broken: true };
-  assert.equal(filterSummary(s, "kmh"), "좌투 · 마이너 · 130 km/h 미만 · 순서 역전만");
+  assert.equal(filterSummary(s, "kmh"), "좌투 · 마이너 · 130 km/h 미만 · 어긋난 기록만");
   assert.equal(filterSummary({ ...s, mode: "swing", bucket: "4", broken: false }, "mph"), "좌타 · 마이너 · 99+ mph");
 });
 

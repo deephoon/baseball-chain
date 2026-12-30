@@ -1,6 +1,6 @@
 // 동작 비교 화면 계산(순수 함수). 근거: docs/DESIGN_V3_SPEC.md 4.3 · 5.3
 // - 서버(app/trial/[id]/page.tsx): 비교군 요약 · 지표 통계 · 1:1 후보(buildCompare, quickPicks)
-// - 브라우저: 국면 이름 · 최고 활성 부위 · 파형 범위 · 지면 반력
+// - 브라우저: 국면 이름 · 최고 활성 부위 · 회전 속도 그래프 범위 · 지면 반력
 // 시각 기준 두 가지: chain-ref 값(pelvis · footMs 등)은 손 최고 속도 = 0 ms,
 // 기록 파일 시각(t_ms · events_ms)은 릴리스 · 임팩트 = 0 ms. 둘 사이 차이 = 기록의 손 최고 속도 시각
 
@@ -21,22 +21,22 @@ export type MetricDef = { key: MetricKey; label: string; unit: "ms" | "deg" | "s
 // 앞발 착지 시점은 chain-ref 검출기 값이라 계산(사양서 4.3 ⚠). 배트 속도만 센서 실측
 export const METRICS: Record<Mode, MetricDef[]> = {
   pitch: [
-    { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms)보다 얼마나 먼저 앞발이 땅에 닿았는지. 착지 검출기 값이라 위 장면 칩의 앞발 착지와 다를 수 있어요" },
-    { key: "kneeFoot", label: "착지 시 앞무릎 각도", unit: "deg", evidence: "계산", term: "knee", desc: "180°에 가까울수록 앞다리가 단단히 버텨요(블로킹)" },
-    { key: "sepFoot", label: "착지 시 상·하체 분리각", unit: "deg", evidence: "계산", term: "sep", desc: "앞발 착지 순간 골반과 어깨의 회전 각도 차이" },
-    { key: "sepMax", label: "최대 상·하체 분리각 (체인 계산)", unit: "deg", evidence: "계산", term: "sep", desc: "고관절선과 어깨선의 수평 각도 차가 앞발 착지 150 ms 전 ~ 손 최고 속도 사이에서 가장 컸을 때. 코칭의 '골반-어깨 분리(POI)'와 정의가 달라요" },
-    { key: "tp", label: "골반 → 몸통 간격", unit: "ms", evidence: "계산", term: "tp", desc: "골반이 최고 속도에 닿은 뒤 몸통이 최고 속도에 닿기까지 걸린 시간" },
-    { key: "at", label: "몸통 → 팔 간격", unit: "ms", evidence: "계산", term: "chain", desc: "몸통이 최고 속도에 닿은 뒤 팔이 최고 속도에 닿기까지 걸린 시간" },
-    { key: "ha", label: "팔 → 손 간격", unit: "ms", evidence: "계산", term: "chain", desc: "0 ms에 가까울수록 팔과 손이 거의 동시에 최고 속도에 닿아요" },
+    { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms)보다 앞발이 얼마나 먼저 땅에 닿았는지 보여 줘요. 앱이 계산한 착지 시각이라 위 장면 칩의 앞발 착지와 다를 수 있어요." },
+    { key: "kneeFoot", label: "착지 때 앞무릎 각도", unit: "deg", evidence: "계산", term: "knee", desc: "180°에 가까울수록 앞다리가 단단히 버텨요(블로킹)." },
+    { key: "sepFoot", label: "착지 때 상·하체 분리각", unit: "deg", evidence: "계산", term: "sep", desc: "앞발 착지 순간 골반과 어깨의 회전 각도 차이예요." },
+    { key: "sepMax", label: "최대 상·하체 분리각 (앱 계산)", unit: "deg", evidence: "계산", term: "sep", desc: "앞발 착지 150 ms 전부터 손 최고 속도 사이에서 고관절선과 어깨선의 수평 각도 차가 가장 컸을 때의 값이에요. 코칭의 '골반-어깨 분리(POI)'와 정의가 달라요." },
+    { key: "tp", label: "골반 → 몸통 간격", unit: "ms", evidence: "계산", term: "tp", desc: "골반이 최고 속도에 닿은 뒤 몸통이 최고 속도에 닿기까지 걸린 시간이에요." },
+    { key: "at", label: "몸통 → 팔 간격", unit: "ms", evidence: "계산", term: "chain", desc: "몸통이 최고 속도에 닿은 뒤 팔이 최고 속도에 닿기까지 걸린 시간이에요." },
+    { key: "ha", label: "팔 → 손 간격", unit: "ms", evidence: "계산", term: "chain", desc: "0 ms에 가까울수록 팔과 손이 거의 동시에 최고 속도에 닿아요." },
   ],
   swing: [
-    { key: "batSpeedKmh", label: "배트 속도 (Blast 센서)", unit: "speed", evidence: "실측", desc: "센서로 직접 잰 스위트 스폿 속도" },
-    { key: "attackDeg", label: "어택 앵글 (배트 진입각)", unit: "deg", evidence: "계산", term: "attack", desc: "임팩트 직전 배트가 공으로 들어가는 수직 각도" },
-    { key: "kneeFoot", label: "착지 시 앞무릎 각도", unit: "deg", evidence: "계산", term: "knee", desc: "임팩트 전 앞다리가 체중을 버티는 각도" },
-    { key: "sepMax", label: "최대 상·하체 분리각 (체인 계산)", unit: "deg", evidence: "계산", term: "sep", desc: "고관절선과 어깨선의 수평 각도 차가 앞발 착지 150 ms 전 ~ 손 최고 속도 사이에서 가장 컸을 때. 코칭 지표와 정의가 달라요" },
-    { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms) 기준 앞발 착지 시각. 착지 검출기 값이라 위 장면 칩의 앞발 착지와 다를 수 있어요" },
-    { key: "tp", label: "골반 → 몸통 간격", unit: "ms", evidence: "계산", term: "tp", desc: "골반이 최고 속도에 닿은 뒤 몸통이 최고 속도에 닿기까지 걸린 시간" },
-    { key: "at", label: "몸통 → 팔 간격", unit: "ms", evidence: "계산", term: "chain", desc: "몸통이 최고 속도에 닿은 뒤 팔이 최고 속도에 닿기까지 걸린 시간" },
+    { key: "batSpeedKmh", label: "배트 속도 (Blast 센서)", unit: "speed", evidence: "실측", desc: "센서로 직접 잰 스위트 스폿 속도예요." },
+    { key: "attackDeg", label: "어택 앵글 (배트 진입각)", unit: "deg", evidence: "계산", term: "attack", desc: "임팩트 직전 배트가 공으로 들어가는 수직 각도예요." },
+    { key: "kneeFoot", label: "착지 때 앞무릎 각도", unit: "deg", evidence: "계산", term: "knee", desc: "임팩트 전 앞다리가 체중을 버티는 각도예요." },
+    { key: "sepMax", label: "최대 상·하체 분리각 (앱 계산)", unit: "deg", evidence: "계산", term: "sep", desc: "앞발 착지 150 ms 전부터 손 최고 속도 사이에서 고관절선과 어깨선의 수평 각도 차가 가장 컸을 때의 값이에요. 코칭 지표와 정의가 달라요." },
+    { key: "footMs", label: "앞발 착지 시점", unit: "ms", evidence: "계산", term: "foot", desc: "손이 가장 빠른 순간(0 ms)을 기준으로 한 앞발 착지 시각이에요. 앱이 계산한 값이라 위 장면 칩의 앞발 착지와 다를 수 있어요." },
+    { key: "tp", label: "골반 → 몸통 간격", unit: "ms", evidence: "계산", term: "tp", desc: "골반이 최고 속도에 닿은 뒤 몸통이 최고 속도에 닿기까지 걸린 시간이에요." },
+    { key: "at", label: "몸통 → 팔 간격", unit: "ms", evidence: "계산", term: "chain", desc: "몸통이 최고 속도에 닿은 뒤 팔이 최고 속도에 닿기까지 걸린 시간이에요." },
   ],
 };
 
@@ -58,7 +58,7 @@ export type CompareData = {
   // 비교군 부위별 최고 속도 시각 중앙값(손 = 0 ms, 정수)
   peerMedian: { pelvis: number; torso: number; arm: number } | null;
   peerInOrderPct: number | null;
-  // 1:1 맞비교 후보(같은 동작 · 같은 투타, 속도가 가까운 순, 최대 40건)와 기본 B
+  // 1:1 비교 후보(같은 동작 · 같은 투타, 속도가 가까운 순, 최대 40건)와 기본 B
   candidates: ObpRow[];
   defaultB: string | null;
 };
@@ -71,7 +71,7 @@ export function normalizeTrialId(v: string | null | undefined, mode: Mode): stri
 
 const MAX_CANDIDATES = 40;
 
-// vs: 주소로 받은 1:1 비교 대상(동작 탐색 비교 도크). 같은 동작 기준표에 있으면 후보 맨 앞에 넣음(투타 · 속도 조건과 무관)
+// vs: 주소로 받은 1:1 비교 대상(기록 찾기 비교 도크). 같은 동작 기준표에 있으면 후보 맨 앞에 넣음(투타 · 속도 조건과 무관)
 export function buildCompare(
   id: string,
   pool: readonly ObpRow[],
@@ -147,10 +147,10 @@ export type MetricRow = { def: MetricDef; val: number | null; valB: number | nul
 
 // ---------- 0 ms 기준 안내 ----------
 
-// 아래 비교 구역(chain-ref, 손 최고 속도 = 0 ms)과 위 파형 · 장면 칩(기록 시각, 릴리스 · 임팩트 = 0 ms)의 차이 안내
+// 아래 비교 구역(chain-ref, 손 최고 속도 = 0 ms)과 위 회전 속도 그래프 · 장면 칩(기록 시각, 릴리스 · 임팩트 = 0 ms)의 차이 안내
 // offset = 이 기록에서 손 최고 속도의 기록 시각(ms). 같은 순간의 chain-ref 값 = 기록 시각 − offset
 export function zeroShiftNote(offset: number, zero: "릴리스" | "임팩트"): string {
-  const head = `위 파형 · 장면 칩은 ${zero} = 0 ms 기준이에요.`;
+  const head = `위 그래프 · 장면 칩은 ${zero} = 0 ms 기준이에요.`;
   // 크기를 반올림(−19.5 → 20)
   const n = Math.round(Math.abs(offset));
   if (n === 0) return `${head} 이 기록은 손 최고 속도와 ${zero}가 거의 같은 순간이라 두 기준이 같아요.`;
@@ -172,7 +172,7 @@ export function phaseName(t: number, p: { motion: MotionType; foot: number | nul
   if (p.foot != null && Math.abs(t - p.foot) <= 14) return "앞발 착지 · 지지 시작";
   if (p.foot != null && t > p.foot && t <= p.pelvis + 10) {
     // 몸통이 골반보다 먼저 정점에 닿은 기록은 "하체 리드"라고 하지 않음
-    return p.torso >= p.pelvis ? "상·하체 분리 · 하체 리드" : "상·하체 분리";
+    return p.torso >= p.pelvis ? "상·하체 분리 · 골반이 먼저" : "상·하체 분리";
   }
   if (t > p.pelvis + 10) return "몸통 → 팔 가속 전달";
   return "준비 · 스트라이드";
@@ -191,7 +191,7 @@ export function activeSegment(curve: ChainResult["curve"], chainMs: number): { k
   return best;
 }
 
-// 파형 시간 범위(기록 시각). 앞발 착지 · 골반 피크 50 ms 전(10 ms 단위 내림) ~ +30 ms, 곡선 범위 안으로 자름
+// 회전 속도 그래프 시간 범위(기록 시각). 앞발 착지 · 골반 피크 50 ms 전(10 ms 단위 내림) ~ +30 ms, 곡선 범위 안으로 자름
 export function waveWindow(curveLo: number, curveHi: number, foot: number | null, pelvis: number): [number, number] {
   const first = Math.min(foot ?? pelvis, pelvis);
   const lo = Math.max(curveLo, Math.floor((first - 50) / 10) * 10);

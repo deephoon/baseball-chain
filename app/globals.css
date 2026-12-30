@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 /*
- * Baseball Chain 디자인 기준 v3 (docs/DESIGN_V3_SPEC.md 2장)
+ * Baseball Chain 디자인 기준 v3 (docs/DESIGN_V3_SPEC.md 2장) + 고요한 무대(2장 위에 덮어쓴 모양)
+ * - 면은 테두리 · 그림자 없이 옅은 밝기 차이로만 구분. 선택 표시는 채운 면 대신 글자 밝기 + 밑줄
  * - 어두운 테마 하나만 씀(color-scheme: dark 고정). 강제 색 모드만 따로 대응
  * - 화면 틀은 무채색. 빨강(--brand-primary)은 주 버튼 · 현재 위치 · 핵심 힘 데이터에만 씀
  * - 강조색: 분절 열 스펙트럼 크림슨 → 레드 → 오렌지 → 골드(--seg-*)
@@ -13,22 +14,22 @@
   color-scheme: dark;
 
   /* 서피스 */
-  --bg-canvas: #07070b;
-  --bg-surface: #0e0e14;
-  --bg-card: #13131c;
-  --bg-raised: #1b1b26;
-  --bg-inset: #0a0a0f;
-  --bg-glass: rgba(9, 9, 14, 0.84);
+  --bg-canvas: #060607;
+  --bg-surface: #0c0c0e;
+  --bg-card: #111113;
+  --bg-raised: #1a1a1d;
+  --bg-inset: #0a0a0b;
+  --bg-glass: rgba(6, 6, 7, 0.78);
 
   /* 경계선 */
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-default: rgba(255, 255, 255, 0.12);
-  --border-strong: #343445;
+  --border-strong: #37373c;
 
   /* 글자. 셋 다 --bg-surface 대비 4.5:1 이상 */
   --text-primary: #f0f0f5;
-  --text-secondary: #b6b6c7;
-  --text-tertiary: #8d8da2;
+  --text-secondary: #b9b9be;
+  --text-tertiary: #8f8f96;
   --text-on-brand: #ffffff;
   --text-on-light: #09090e;
 
@@ -56,7 +57,7 @@
   --ev-estimated-bg: rgba(245, 158, 11, 0.15);
   --ev-estimated-fg: #fcd34d;
 
-  /* 범위 판정: 기준 범위 ● · 경계 구간 ○ · 범위 이탈 ▲ */
+  /* 범위 판정: 기준 범위 ● · 경계 구간 ○ · 범위 밖 ▲ */
   --range-in: #d4d4dc;
   --range-edge: #fcd34d;
   --range-out: #ff7a6b;
@@ -76,10 +77,10 @@
   --league-4: #f0f0f5;
 
   /* 반경 */
-  --r-inner: 4px;
-  --r-el: 8px;
-  --r-card: 12px;
-  --r-lg: 16px;
+  --r-inner: 2px;
+  --r-el: 3px;
+  --r-card: 4px;
+  --r-lg: 6px;
   --r-full: 999px;
 
   /* 모션 */
@@ -90,12 +91,12 @@
   --dur-base: 220ms;
   --dur-slow: 450ms;
 
-  /* 글꼴. 본문 Pretendard(동적 서브셋, app/layout.tsx), 숫자 Geist Mono(next/font/local) */
+  /* 글꼴 하나(Pretendard 동적 서브셋, app/layout.tsx). 숫자도 같은 글꼴의 고정폭 숫자(tabular-nums) */
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: var(--font-sans);
 
   /* 그림자 */
-  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 8px 24px -12px rgba(0, 0, 0, 0.65);
+  --shadow-card: none;
   --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 16px 40px -8px rgba(0, 0, 0, 0.75);
 }
 
@@ -156,26 +157,26 @@
   --font-mono: var(--font-mono);
 
   /* 글자 단계(px). html 글자 크기는 16px 그대로 두어 rem 간격이 줄지 않게 함 */
-  --text-d1: clamp(28px, 3.6vw, 42px);
-  --text-d1--line-height: 1.18;
-  --text-d1--letter-spacing: -0.025em;
-  --text-d1--font-weight: 700;
-  --text-d3: 29px;
-  --text-d3--line-height: 36px;
-  --text-d3--letter-spacing: -0.02em;
-  --text-d3--font-weight: 700;
-  --text-h1: 24px;
-  --text-h1--line-height: 32px;
-  --text-h1--letter-spacing: -0.015em;
-  --text-h1--font-weight: 700;
+  --text-d1: clamp(32px, 3.7vw, 54px);
+  --text-d1--line-height: 1.16;
+  --text-d1--letter-spacing: -0.035em;
+  --text-d1--font-weight: 500;
+  --text-d3: 32px;
+  --text-d3--line-height: 38px;
+  --text-d3--letter-spacing: -0.03em;
+  --text-d3--font-weight: 400;
+  --text-h1: clamp(28px, 3vw, 40px);
+  --text-h1--line-height: 1.2;
+  --text-h1--letter-spacing: -0.03em;
+  --text-h1--font-weight: 500;
   --text-h2: 20px;
   --text-h2--line-height: 28px;
   --text-h2--letter-spacing: -0.01em;
-  --text-h2--font-weight: 600;
+  --text-h2--font-weight: 500;
   --text-h3: 17px;
   --text-h3--line-height: 24px;
   --text-h3--letter-spacing: -0.01em;
-  --text-h3--font-weight: 600;
+  --text-h3--font-weight: 500;
   --text-h4: 14px;
   --text-h4--line-height: 20px;
   --text-h4--font-weight: 600;
@@ -225,8 +226,7 @@ html {
 body {
   min-height: 100dvh;
   background:
-    radial-gradient(900px 420px at 82% -80px, rgba(215, 25, 47, 0.11), transparent 65%),
-    radial-gradient(640px 340px at 12% -100px, rgba(246, 196, 69, 0.05), transparent 60%),
+    radial-gradient(1100px 520px at 88% -160px, rgba(178, 190, 214, 0.075), transparent 68%),
     var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
@@ -247,6 +247,11 @@ body {
 }
 
 @layer components {
+  /* 숫자 자리 폭을 같게 해 재생 중 값이 바뀌어도 글자가 흔들리지 않게 함 */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
   /* ---------- 글 안 링크 ---------- */
   .link {
     color: var(--focus-ring);
@@ -258,10 +263,7 @@ body {
     position: sticky;
     top: 0;
     z-index: 40;
-    border-bottom: 1px solid var(--border-subtle);
-    background: var(--bg-glass);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
+    background: linear-gradient(180deg, var(--bg-canvas) 84%, transparent 100%);
   }
   .header-inner {
     display: flex;
@@ -278,18 +280,13 @@ body {
     border-radius: var(--r-el);
     color: var(--text-primary);
     font-size: 15px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.02em;
   }
   .brand-pill {
-    padding: 1px 6px;
-    border: 1px solid rgba(246, 196, 69, 0.28);
-    border-radius: var(--r-full);
-    background: rgba(246, 196, 69, 0.12);
-    color: var(--brand-gold);
+    color: var(--text-tertiary);
     font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
+    font-weight: 400;
   }
   .main-nav {
     display: flex;
@@ -326,18 +323,15 @@ body {
     transform: scale(0.97);
   }
   .nav-btn[aria-current="page"] {
-    background: var(--bg-raised);
     color: var(--text-primary);
-    font-weight: 600;
   }
   .nav-btn[aria-current="page"]::after {
     content: "";
     position: absolute;
-    right: 10px;
-    bottom: 0;
-    left: 10px;
-    border-bottom: 2px solid var(--brand-primary);
-    border-radius: 2px;
+    right: 11px;
+    bottom: 2px;
+    left: 11px;
+    border-bottom: 1px solid var(--brand-primary);
   }
   .nav-count {
     color: var(--text-tertiary);
@@ -354,21 +348,20 @@ body {
 
   /* ---------- 카드 ---------- */
   .card {
-    border: 1px solid var(--border-subtle);
+    border: 1px solid transparent;
     border-radius: var(--r-card);
-    background: var(--bg-surface);
-    box-shadow: var(--shadow-card);
+    background: rgba(255, 255, 255, 0.022);
   }
   .card-p {
-    padding: 20px;
+    padding: 24px;
   }
   .card-sm {
     padding: 14px 16px;
   }
   .card-inset {
-    border: 1px solid var(--border-subtle);
+    border: 1px solid transparent;
     border-radius: var(--r-el);
-    background: var(--bg-inset);
+    background: rgba(255, 255, 255, 0.022);
   }
   .card-interactive {
     transition:
@@ -381,7 +374,7 @@ body {
   }
   .card-alert {
     border-color: var(--range-out-border);
-    background: linear-gradient(180deg, rgba(255, 122, 107, 0.06), rgba(14, 14, 20, 0.96));
+    background: rgba(255, 122, 107, 0.05);
   }
 
   /* ---------- 버튼 ---------- */
@@ -395,7 +388,7 @@ body {
     border: 1px solid transparent;
     border-radius: var(--r-el);
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
     transition:
@@ -417,14 +410,13 @@ body {
   .btn-p {
     background: var(--brand-primary);
     color: var(--text-on-brand);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   }
   .btn-p:active:not(:disabled, [aria-disabled="true"]) {
     background: var(--brand-pressed);
   }
   .btn-s {
     border-color: var(--border-strong);
-    background: var(--bg-raised);
+    background: transparent;
     color: var(--text-primary);
   }
   .btn-g {
@@ -456,19 +448,14 @@ body {
   .seg {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    padding: 2px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--r-el);
-    background: var(--bg-inset);
+    gap: 16px;
   }
   .seg > button {
+    position: relative;
     height: 28px;
-    padding: 0 11px;
-    border-radius: 6px;
-    color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 600;
+    color: var(--text-tertiary);
+    font-size: 13px;
+    font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
     transition:
@@ -485,8 +472,17 @@ body {
   }
   .seg > button[aria-checked="true"],
   .seg > button[aria-selected="true"] {
-    background: var(--text-primary);
-    color: var(--text-on-light);
+    color: var(--text-primary);
+  }
+  .seg > button[aria-checked="true"]::after,
+  .seg > button[aria-selected="true"]::after,
+  .chip[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 2px;
+    left: 0;
+    border-bottom: 1px solid currentColor;
   }
 
   /* ---------- 칩(필터) ---------- */
@@ -494,13 +490,11 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    position: relative;
     height: 28px;
-    padding: 0 10px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--r-full);
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 12px;
+    margin-right: 10px;
+    color: var(--text-tertiary);
+    font-size: 13px;
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
@@ -518,14 +512,6 @@ body {
     cursor: not-allowed;
   }
   .chip[aria-pressed="true"] {
-    border-color: var(--brand-primary);
-    background: var(--brand-subtle);
-    color: #ffffff;
-    font-weight: 600;
-  }
-  .chip.chip-neutral[aria-pressed="true"] {
-    border-color: rgba(240, 240, 245, 0.42);
-    background: rgba(240, 240, 245, 0.13);
     color: var(--text-primary);
   }
 
@@ -533,10 +519,11 @@ body {
   .input,
   .select {
     height: 32px;
-    padding: 0 10px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--r-el);
-    background: var(--bg-inset);
+    padding: 0 2px;
+    border: 0;
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: 0;
+    background: transparent;
     color: var(--text-primary);
     font-size: 13px;
     transition:
@@ -550,6 +537,9 @@ body {
     padding-right: 26px;
     cursor: pointer;
   }
+  .select option {
+    background: var(--bg-raised);
+  }
 
   /* ---------- 배지 · 판정 ---------- */
   .badge {
@@ -558,43 +548,40 @@ body {
     align-items: center;
     gap: 4px;
     height: 20px;
-    padding: 0 7px;
-    border-radius: var(--r-inner);
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 500;
     line-height: 20px;
-    letter-spacing: 0.01em;
     white-space: nowrap;
   }
+  /* 근거 라벨: 색 점 + 글자. 채운 면이 없어 숫자가 먼저 읽힘 */
+  .ev-m::before,
+  .ev-c::before,
+  .ev-e::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 99px;
+    background: currentColor;
+  }
   .ev-m {
-    background: var(--ev-measured-bg);
     color: var(--ev-measured-fg);
   }
   .ev-c {
-    background: var(--ev-calculated-bg);
     color: var(--ev-calculated-fg);
   }
   .ev-e {
-    background: var(--ev-estimated-bg);
     color: var(--ev-estimated-fg);
   }
   .b-n {
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-raised);
-    color: var(--text-secondary);
+    color: var(--text-tertiary);
   }
   .b-brand {
-    border: 1px solid var(--brand-border);
-    background: var(--brand-subtle);
     color: #ff9b8f;
   }
   .b-ok {
-    background: rgba(34, 197, 94, 0.14);
     color: #86efac;
   }
   .b-out {
-    border: 1px solid var(--range-out-border);
-    background: var(--range-out-bg);
     color: var(--range-out);
   }
   .st {
@@ -753,11 +740,11 @@ body {
     top: 0;
     z-index: 2;
     padding: 10px 12px;
-    border-bottom: 1px solid var(--border-default);
-    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-canvas);
     color: var(--text-tertiary);
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
     white-space: nowrap;
   }
@@ -805,9 +792,9 @@ body {
     opacity: 0.25;
   }
   .tbl tbody td {
-    height: 52px;
+    height: 60px;
     padding: 0 12px;
-    border-bottom: 1px solid var(--border-subtle);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     white-space: nowrap;
     vertical-align: middle;
   }
@@ -822,10 +809,10 @@ body {
     transition: background-color var(--dur-fast) ease;
   }
   .tbl tbody tr.selected {
-    background: rgba(215, 25, 47, 0.09);
+    background: rgba(255, 255, 255, 0.045);
   }
   .tbl tbody tr.selected td:first-child {
-    box-shadow: inset 3px 0 0 var(--brand-primary);
+    box-shadow: inset 1px 0 0 var(--text-primary);
   }
   .tbl tbody td.col-check {
     width: 42px;
@@ -850,12 +837,12 @@ body {
     }
     .tbl-responsive tbody tr {
       padding: 10px 12px;
-      border: 1px solid var(--border-default);
-      border-radius: 10px;
-      background: var(--bg-card);
+      border: 1px solid transparent;
+      border-radius: var(--r-card);
+      background: rgba(255, 255, 255, 0.022);
     }
     .tbl-responsive tbody tr.selected {
-      border-color: var(--brand-primary);
+      border-color: var(--text-tertiary);
     }
     .tbl-responsive tbody tr.selected td:first-child {
       box-shadow: none;
@@ -888,7 +875,7 @@ body {
     }
   }
 
-  /* ---------- 열지도 칸 ---------- */
+  /* ---------- 히트맵 칸 ---------- */
   .hm-cell {
     display: flex;
     flex-direction: column;
@@ -896,8 +883,8 @@ body {
     justify-content: center;
     gap: 2px;
     height: 60px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 8px;
+    border: 1px solid transparent;
+    border-radius: 2px;
     cursor: pointer;
     transition:
       transform var(--dur-fast) var(--ease-out),
@@ -908,7 +895,7 @@ body {
     transform: scale(0.97);
   }
   .hm-cell.hm-low-sample {
-    background: repeating-linear-gradient(135deg, #101018 0 6px, #161621 6px 12px);
+    background: repeating-linear-gradient(135deg, #0e0e10 0 6px, #131315 6px 12px);
     color: var(--text-tertiary);
     cursor: default;
   }
@@ -920,7 +907,7 @@ body {
     line-height: 20px;
     white-space: nowrap;
   }
-  /* 열지도 표: 첫 열 리그 이름 108px + 구간 5칸. 칸 사이 6px(시안 .hm-grid와 같은 배치)
+  /* 히트맵 표: 첫 열 리그 이름 108px + 구간 5칸. 칸 사이 6px(시안 .hm-grid와 같은 배치)
      바깥 여백(border-spacing)만큼 감싸개를 넓혀 칸 끝이 카드 내용 끝과 맞게 함 */
   .hm-wrap {
     margin: -6px;
@@ -946,23 +933,241 @@ body {
     grid-template-columns: 168px minmax(0, 1fr) 128px;
     align-items: center;
     gap: 14px;
-    padding: 12px 0;
-  }
-  .funnel-row + .funnel-row {
-    border-top: 1px solid var(--border-subtle);
+    padding: 20px 0;
   }
   .funnel-fill {
     position: absolute;
     inset: 0 auto 0 0;
-    border-radius: 6px;
     transition: width 320ms var(--ease-out);
   }
 
-  /* ---------- 모션 무대(3D 캔버스 바탕은 투명, 선수 뒤에 붉은 빛) ---------- */
+  /* ---------- 모션 무대(3D 캔버스 바탕은 투명). 테두리 없이 선수 뒤 빛만 가장자리로 사라짐 ---------- */
   .stage-shell {
     background:
-      radial-gradient(ellipse 70% 55% at 50% 42%, rgba(106, 139, 184, 0.14), transparent 72%),
-      linear-gradient(180deg, #0b0b11 0%, #07070b 100%);
+      radial-gradient(ellipse 58% 52% at 50% 46%, rgba(168, 184, 212, 0.13), transparent 74%),
+      var(--bg-canvas);
+  }
+
+  /* ---------- 접는 구역: 제목 · 한 줄 답 · 더하기 표시 ---------- */
+  .fold {
+    border-top: 1px solid var(--border-subtle);
+  }
+  .fold > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr) 14px;
+    align-items: baseline;
+    gap: 6px 32px;
+    padding: 26px 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .fold-answer {
+    color: var(--text-tertiary);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .fold-mark {
+    position: relative;
+    align-self: center;
+    width: 13px;
+    height: 13px;
+  }
+  .fold-mark::before,
+  .fold-mark::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 0;
+    width: 13px;
+    border-top: 1px solid var(--text-secondary);
+    transition: transform 260ms var(--ease-out);
+  }
+  .fold-mark::after {
+    transform: rotate(90deg);
+  }
+  .fold[open] > summary > .fold-mark::after {
+    transform: rotate(0deg);
+  }
+  .fold-body {
+    padding-bottom: 44px;
+  }
+  @media (max-width: 760px) {
+    .fold > summary {
+      grid-template-columns: minmax(0, 1fr) 14px;
+      padding: 20px 0;
+    }
+    .fold-answer {
+      grid-row: 2;
+      grid-column: 1;
+    }
+  }
+
+  /* ---------- 첫 화면 무대 ---------- */
+  /* 화면 네 개 높이를 내리는 동안 무대는 제자리, 동작만 진행 */
+  .home-throw {
+    height: 400vh;
+    margin-top: -58px;
+  }
+  .home-view {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(ellipse 46% 60% at 66% 48%, rgba(170, 186, 214, 0.1), transparent 72%);
+  }
+  /* 1120px 이하는 머리글이 두 줄(104px, 760px 이하 108px). 그 높이만큼 끌어올려야 무대가 화면에 꼭 맞음 */
+  @media (max-width: 1120px) {
+    .home-throw {
+      margin-top: -104px;
+    }
+  }
+  @media (max-width: 760px) {
+    .home-throw {
+      margin-top: -108px;
+    }
+  }
+  /* 선수를 오른쪽에 치우쳐 두고 왼쪽을 비움 */
+  .home-canvas {
+    position: absolute;
+    inset: 0 -14% 0 14%;
+    pointer-events: none;
+  }
+  .home-copy,
+  .home-order,
+  .home-end {
+    position: absolute;
+    left: max(24px, calc((100vw - 1320px) / 2));
+    /* 사라진 글의 링크가 키보드에 잡히지 않게 visibility도 함께 바꿈 */
+    transition:
+      opacity 700ms ease,
+      visibility 700ms,
+      transform 900ms var(--ease-out);
+  }
+  .home-copy {
+    bottom: 13vh;
+  }
+  .home-copy.is-away {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  .home-order {
+    right: max(24px, calc((100vw - 1320px) / 2));
+    bottom: 13vh;
+    left: auto;
+    width: 190px;
+  }
+  .home-part {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    position: relative;
+    padding: 9px 0 9px 18px;
+    color: var(--text-primary);
+    font-size: 17px;
+    transition: color 500ms ease;
+  }
+  .home-tick {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 2px;
+    height: 0;
+    transform: translateY(-50%);
+    transition: height 500ms var(--ease-out);
+  }
+  .home-part.is-on .home-tick {
+    height: 20px;
+  }
+  .home-end {
+    bottom: 13vh;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  .home-end.is-here {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+  .home-way {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px 40px;
+    padding: 30px 0;
+    border-top: 1px solid var(--border-subtle);
+    transition: padding-left 500ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .home-way:hover {
+      padding-left: 14px;
+    }
+  }
+  @media (max-width: 760px) {
+    .home-canvas {
+      inset: 28px 0 30% 0;
+    }
+    .home-view {
+      background: radial-gradient(ellipse 80% 42% at 56% 38%, rgba(170, 186, 214, 0.1), transparent 72%);
+    }
+    .home-copy,
+    .home-end {
+      right: 20px;
+      bottom: 8vh;
+      left: 20px;
+    }
+    .home-hint {
+      margin-top: 24px;
+    }
+    /* 글이 있는 동안은 순서를 감추고, 던지는 동안만 보여 줌 */
+    .home-order {
+      right: 20px;
+      bottom: 8vh;
+      left: 20px;
+      width: auto;
+    }
+    .home-copy:not(.is-away) ~ .home-order,
+    .home-order:has(~ .home-end.is-here) {
+      opacity: 0;
+    }
+    .home-part {
+      padding-block: 6px;
+    }
+    .home-way {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 24px 0;
+    }
+  }
+  /* 눕힌 휴대폰: 세로가 짧아 글을 왼쪽 38%에 모으고 간격을 줄여 선수와 겹치지 않게 함 */
+  @media (max-height: 500px) and (min-width: 761px) {
+    .home-canvas {
+      top: 88px;
+    }
+    .home-copy {
+      bottom: 6vh;
+      width: 38vw;
+    }
+    .home-order,
+    .home-end {
+      bottom: 6vh;
+    }
+    .home-part {
+      padding-block: 3px;
+      font-size: 15px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-throw {
+      height: auto;
+    }
+    .home-view {
+      position: relative;
+    }
   }
 
   /* ---------- 부위별 최고 속도 시점 행 ---------- */
@@ -986,7 +1191,7 @@ body {
   .skel {
     display: block;
     border-radius: 4px;
-    background: linear-gradient(90deg, #181824 25%, #232334 50%, #181824 75%);
+    background: linear-gradient(90deg, #141416 25%, #1e1e21 50%, #141416 75%);
     background-size: 200% 100%;
     animation: shimmer 1.4s ease-in-out infinite;
   }
@@ -1040,25 +1245,22 @@ body {
   }
   input[type="range"].scrub::-webkit-slider-runnable-track,
   .scrub-range::-webkit-slider-runnable-track {
-    height: 4px;
-    border-radius: 99px;
+    height: 2px;
     background: var(--border-strong);
   }
   input[type="range"].scrub::-moz-range-track,
   .scrub-range::-moz-range-track {
-    height: 4px;
-    border-radius: 99px;
+    height: 2px;
     background: var(--border-strong);
   }
   input[type="range"].scrub::-webkit-slider-thumb,
   .scrub-range::-webkit-slider-thumb {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     margin-top: -6px;
-    border: 2px solid var(--brand-primary);
+    border: 0;
     border-radius: 99px;
     background: #ffffff;
-    box-shadow: 0 0 0 4px rgba(215, 25, 47, 0.22);
     transition: transform var(--dur-fast) var(--ease-out);
     appearance: none;
   }
@@ -1068,9 +1270,9 @@ body {
   }
   input[type="range"].scrub::-moz-range-thumb,
   .scrub-range::-moz-range-thumb {
-    width: 16px;
-    height: 16px;
-    border: 2px solid var(--brand-primary);
+    width: 14px;
+    height: 14px;
+    border: 0;
     border-radius: 99px;
     background: #ffffff;
   }
@@ -1086,15 +1288,13 @@ body {
       color: #ffc2ba;
     }
     .nav-btn:hover:not([aria-current="page"]) {
-      background: rgba(255, 255, 255, 0.05);
       color: var(--text-primary);
     }
     .btn-p:hover:not(:disabled, [aria-disabled="true"]) {
       background: var(--brand-hover);
     }
     .btn-s:hover:not(:disabled, [aria-disabled="true"]) {
-      border-color: #484860;
-      background: #242433;
+      border-color: var(--text-tertiary);
     }
     .btn-g:hover:not(:disabled, [aria-disabled="true"]) {
       background: rgba(255, 255, 255, 0.06);
@@ -1107,8 +1307,6 @@ body {
       color: var(--text-primary);
     }
     .chip:hover:not([aria-pressed="true"], :disabled) {
-      border-color: #55556e;
-      background: rgba(255, 255, 255, 0.04);
       color: var(--text-primary);
     }
     .term-btn:hover {
@@ -1123,8 +1321,7 @@ body {
       background: rgba(255, 255, 255, 0.03);
     }
     .card-interactive:hover {
-      border-color: var(--border-strong);
-      background: var(--bg-card);
+      background: rgba(255, 255, 255, 0.05);
     }
     .hm-cell:hover:not(.hm-low-sample) {
       border-color: rgba(255, 255, 255, 0.45);
@@ -1152,7 +1349,6 @@ body {
       flex-basis: 100%;
       order: 3;
       padding-top: 6px;
-      border-top: 1px solid var(--border-subtle);
     }
   }
 

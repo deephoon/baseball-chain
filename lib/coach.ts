@@ -244,7 +244,7 @@ export function percentileFor(
   return Number.isFinite(p) ? p : null;
 }
 
-// 빠른 쪽 방향 기준 백분위. dir −1 지표는 작을수록 높은 백분위
+// 빠른 쪽 기준 백분위. dir −1 지표는 작을수록 높은 백분위
 const dirPercentile = (p: number, dir: 1 | -1) => (dir > 0 ? p : 100 - p);
 
 // ---------- 한국어 조사 (components/TrialViewer.tsx subjectParticle · hasBatchim 이전) ----------
@@ -391,7 +391,7 @@ export type CueItem = {
   name: string;
   unit: string;
   value: number;
-  // 빠른 쪽 방향 기준 백분위(0~100). 낮을수록 빠른 선수 경향과 멂
+  // 빠른 쪽 기준 백분위(0~100). 낮을수록 빠른 선수 경향과 멂
   percentile: number;
   // (값 − 중앙값) / SD × dir. 음수 = 빠른 선수 경향보다 낮음
   score: number;
@@ -421,7 +421,7 @@ export function cueCopy(item: CueBase, outcome: { name: string }, n: number): Cu
     trend:
       `${outcome.name}${subjectParticle(outcome.name)} 빠른 선수일수록 ${item.name}${subjectParticle(item.name)} ${size} 경향이 있었어요 ` +
       `(측정 선수 ${n}명, 연관 ${item.tier})`,
-    current: `지금 ${formatValue(item.value, item.unit)} · 측정 선수 중 빠른 쪽 방향 기준 ${rank}예요`,
+    current: `지금 ${formatValue(item.value, item.unit)} · 측정 선수 중 빠른 쪽 기준 ${rank}예요`,
     reference: `참고 기준은 측정 선수 중 빠른 쪽 상위 25% 선이에요 (${formatValue(item.target, item.unit)})`,
     within: item.withinSame ? "같은 선수 안에서도 같은 방향이었어요" : null,
     tail: TAIL,
@@ -534,7 +534,7 @@ export type StrengthWeakness = {
   reference: SwReference[];
 };
 
-// 강점 · 약점 판정. 통과 지표만, 빠른 쪽 방향 기준, 그 선수 시행을 모두 뺀 분포
+// 강점 · 약점 판정. 통과 지표만, 빠른 쪽 기준, 그 선수 시행을 모두 뺀 분포
 // 상위 · 하위 30% 안이어도 |값 − 중앙값| < MDC95면 중간(같은 선수 반복 기록 흔들림 안이라 시행마다 뒤집히는 라벨 차단)
 export function strengthWeakness(data: CoachData, trialId: string, cut: number = SW_CUT): StrengthWeakness {
   const t = data.trials[trialId];
@@ -731,7 +731,7 @@ export function videoCues(metrics: SessionMetrics, motion: MotionType, rows: Ref
       trend:
         `${o}${subjectParticle(o)} 빠른 선수일수록 이 시간이 ${vm.assoc.dir > 0 ? "긴" : "짧은"} 경향이 있었어요 ` +
         `(측정 선수 ${n}명, 연관 ${vm.assoc.tier})`,
-      current: `지금 ${formatValue(value, vm.unit)} · 측정 선수 중 빠른 쪽 방향 기준 ${rank}예요`,
+      current: `지금 ${formatValue(value, vm.unit)} · 측정 선수 중 빠른 쪽 기준 ${rank}예요`,
       tail: TAIL,
     };
     for (const s of Object.values(copy)) assertNoBannedWords(s);

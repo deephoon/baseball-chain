@@ -42,7 +42,7 @@ type ColGroup = { label: string; color: string };
 const COL_GROUPS: ColGroup[] = [
   { label: "시간", color: "#8d8da2" },
   { label: "관절 좌표 (실측)", color: "#38bdf8" },
-  { label: "분절 운동 에너지 (추정)", color: "#f59e0b" },
+  { label: "부위별 운동 에너지 (추정)", color: "#f59e0b" },
   { label: "지면 반력 (실측)", color: "#0ea5e9" },
   { label: "관절 에너지 흐름 (계산)", color: "#14b8a6" },
   { label: "관절 각도 · 각속도 · 배트 각도 (계산)", color: "#2dd4bf" },
@@ -67,59 +67,69 @@ type CellKind = "srv" | "brw" | "both" | "none";
 
 const MATRIX_COLS = ["동작 파일 (Storage)", "목록 (Postgres)", "chain-ref", "bat-ref", "코칭 자료", "3D · 영상 모델", "내 기록"];
 const MATRIX_ROWS: { screen: string; cells: CellKind[] }[] = [
-  { screen: "개요 /", cells: ["none", "none", "srv", "srv", "none", "none", "none"] },
-  { screen: "동작 탐색 /explore", cells: ["none", "srv", "srv", "srv", "none", "none", "none"] },
-  { screen: "동작 비교 · 3D /trial/[id]", cells: ["brw", "srv", "srv", "srv", "brw", "brw", "none"] },
-  { screen: "연쇄 패턴 /patterns", cells: ["none", "none", "srv", "srv", "none", "none", "none"] },
-  { screen: "영상 진단 /analyze", cells: ["none", "none", "both", "none", "brw", "brw", "brw"] },
+  { screen: "홈 /", cells: ["brw", "none", "srv", "srv", "none", "brw", "none"] },
+  { screen: "사용 안내 /guide", cells: ["none", "none", "srv", "srv", "none", "none", "none"] },
+  { screen: "기록 찾기 /explore", cells: ["none", "srv", "srv", "srv", "none", "none", "none"] },
+  { screen: "3D 동작 비교 /trial/[id]", cells: ["brw", "srv", "srv", "srv", "brw", "brw", "none"] },
+  { screen: "힘 전달 패턴 /patterns", cells: ["none", "none", "srv", "srv", "none", "none", "none"] },
+  { screen: "영상 분석 /analyze", cells: ["none", "none", "both", "none", "brw", "brw", "brw"] },
   { screen: "빠른 기록 /report", cells: ["none", "none", "none", "none", "none", "none", "brw"] },
 ];
 
 const SCREEN_CARDS: { title: string; route: string; rows: [string, string][] }[] = [
   {
-    title: "개요",
+    title: "홈",
     route: "/",
     rows: [
+      ["읽는 데이터", "chain-ref + bat-ref (서버 번들), 대표 투구 pitch-1031_2 동작 파일, 유니폼 모형"],
+      ["계산", "골반 · 몸통 · 팔 · 손의 최고 속도 시점, 투구 순서 어긋남 건수"],
+      ["표시", "스크롤한 만큼 진행되는 3D 투구, 최고 속도에 이른 순서, 구속, 갈 곳 세 가지"],
+    ],
+  },
+  {
+    title: "사용 안내",
+    route: "/guide",
+    rows: [
       ["읽는 데이터", "chain-ref + bat-ref (서버 번들)"],
-      ["계산", "투구 · 타격 퍼널, 대표 투구 pitch-1031_2 비교군과 착지 시 앞무릎 각도, 순서 역전 예시"],
+      ["계산", "투구 · 타격 단계별 통과, 대표 투구 pitch-1031_2 비교군과 착지 때 앞무릎 각도, 순서 어긋남 예시"],
       ["표시", "전체 기록 수 · 기준일, 사용 방법, 숫자 읽는 법, 화면 안내, 데이터와 화면"],
     ],
   },
   {
-    title: "동작 탐색",
+    title: "기록 찾기",
     route: "/explore",
     rows: [
       ["읽는 데이터", "기준표 줄 + Postgres 목록(선수 번호 · 리그)"],
-      ["계산", "리그 · 투타 · 속도 구간 · 순서 역전 필터, 선수별 대표 1건, 정렬(URL 쿼리 유지)"],
-      ["표시", "요약 카드 4개, 12줄 표, 2건 선택 시 /trial/A?vs=B&cmp=h2h 1:1 맞비교 이동"],
+      ["계산", "리그 · 투타 · 속도 구간 · 순서 어긋남 필터, 선수당 1건, 정렬(URL 쿼리 유지)"],
+      ["표시", "요약 4칸, 12줄 표, 2건을 고르면 /trial/A?vs=B&cmp=h2h 1:1 비교로 이동"],
     ],
   },
   {
-    title: "동작 비교 · 3D",
+    title: "3D 동작 비교",
     route: "/trial/[id]",
     rows: [
       ["서버", "비교군 요약 · 핵심 지표 7개 통계 · 1:1 후보 · 배트 지표 리그 분포"],
-      ["브라우저", "동작 파일(.bin) 3D 구동, 체인 재계산, 4개 모드(동작 · 힘 전달 · 운동 에너지 · 지면 반력)"],
-      ["옆 패널", "강점 · 약점, 회전 속도 파형, 에너지 흐름(투구) · 타구 과정(타격), 구간 곡선, 주요 지표"],
-      ["아래 패널", "전체 성적표, 낮은 항목 · 코스, 재현성, 비슷한 선수, 근거와 한계"],
+      ["브라우저", "동작 파일(.bin) 3D 재생, 앱에서 순서 다시 계산, 4개 모드(동작 · 힘 전달 · 운동 에너지 · 지면 반력)"],
+      ["옆 패널", "강점 · 약점, 회전 속도, 에너지 흐름(투구) · 타구 과정(타격), 구간 곡선, 핵심 지표"],
+      ["아래 패널", "전체 지표, 낮은 항목 · 코스, 일관성, 비슷한 선수, 근거와 한계"],
     ],
   },
   {
-    title: "연쇄 패턴 분석",
+    title: "힘 전달 패턴",
     route: "/patterns",
     rows: [
-      ["읽는 데이터", "기준표 전체 (서버 단일 집계)"],
-      ["계산", "단계별 퍼널, 리그 4 × 속도 구간 5 열지도(정상 연쇄 비율 · 골반 → 몸통 간격 · 최대 분리각 · 어택 앵글). 5건 미만 칸 숨김"],
-      ["표시", "칸 선택 시 동일 조건 탐색 목록 이동, CSV 내려받기(엑셀 수식 주입 방어)"],
+      ["읽는 데이터", "기준표 전체 (서버에서 한 번에 집계)"],
+      ["계산", "단계별 통과, 리그 4 × 속도 구간 5 히트맵(순서 일치율 · 골반 → 몸통 간격 · 최대 분리각 · 어택 앵글). 5건 미만 칸은 숨김"],
+      ["표시", "칸을 누르면 같은 조건의 기록 찾기 목록으로 이동, CSV 내려받기(엑셀 수식 실행 방지)"],
     ],
   },
   {
-    title: "영상 진단 (개발 중)",
+    title: "영상 분석 (시험 버전)",
     route: "/analyze",
     rows: [
-      ["입력", "스마트폰 측면 영상 1개 (브라우저 내부 처리, 외부 전송 없음)"],
-      ["계산", "MediaPipe Pose Lite(기본) · Full 관절 추정 → lib/chain.ts. 선택 시 MotionBERT 3D 보정 비교표 계산"],
-      ["비교", "chain-ref.json 분포 · 백분위, 유사 측정 선수 3명. 판정은 검증된 시간(앞발 착지 → 손 최고 속도, 타격만 앞발 착지 → 골반 45° 회전) 한정"],
+      ["입력", "스마트폰 측면 영상 1개 (브라우저 안에서 처리, 밖으로 보내지 않음)"],
+      ["계산", "MediaPipe Pose Lite(기본) · Full로 관절 추정 → lib/chain.ts. 원하면 MotionBERT 3D 보정 비교표 계산"],
+      ["비교", "chain-ref.json 분포 · 백분위, 비슷한 측정 선수 3명. 판정은 검증된 시간(앞발 착지 → 손 최고 속도, 타격만 앞발 착지 → 골반 45° 회전)에만 적용"],
       ["저장", "추정 지표와 입력 결과값을 IndexedDB → video_sessions에 저장"],
     ],
   },
@@ -128,22 +138,22 @@ const SCREEN_CARDS: { title: string; route: string; rows: [string, string][] }[]
     route: "/report",
     rows: [
       ["입력", "공마다 칸 → 결과(타자 스윙), 노린 칸 → 들어간 칸(투수 제구)"],
-      ["계산", "개인 기록 기반 칸별 헛스윙률 평균 축소 추정(κ = 20). 다른 선수 미비교"],
-      ["표시", "내 약점 · 강점 지도(코스 50 · 구종 100스윙, 헛스윙 · 맞힌 스윙 각 5개 이상) · 투수 제구 지도(칸당 10구 이상 색 표시)"],
+      ["계산", "개인 기록만으로 칸별 헛스윙률 평균 축소 추정(κ = 20). 다른 선수와는 비교하지 않음"],
+      ["표시", "내 약점 · 강점 지도(코스 50 · 구종 100스윙, 헛스윙 · 맞힌 스윙 각 5스윙 이상) · 투수 제구 지도(칸당 10구 이상 색 표시)"],
     ],
   },
 ];
 
 const GLOSSARY_ITEMS: { term: string; desc: string }[] = [
-  { term: "시행 (trial)", desc: "투구 1구 또는 스윙 1회의 측정 기록입니다. ID는 pitch-{세션} · swing-{세션} 형식입니다." },
+  { term: "기록 (trial)", desc: "투구 1구 또는 타격 1스윙의 측정 기록입니다. ID는 pitch-{세션} · swing-{세션} 형식입니다." },
   { term: "OBP", desc: "OpenBiomechanics Project. Driveline 공개 투구 · 타격 모션캡처와 힘판 데이터입니다. 비상업 용도만 허용합니다(CC BY-NC-SA 4.0)." },
-  { term: "POI", desc: "Point of Interest. OBP가 시행마다 사전 산출한 공식 요약 지표(구속, 최대 분리각, 배트 속도 등)입니다." },
-  { term: "운동 사슬", desc: "골반 → 몸통 → 팔 → 손 순으로 회전 속도가 최고점에 도달하는 패턴입니다." },
-  { term: "지면 반력 (GRF)", desc: "발이 지면을 밀고 버틸 때 지면이 되미는 반작용 힘입니다. 바닥 힘판 실측 값이며 체중 배수(BW)로 표기합니다." },
+  { term: "POI", desc: "Point of Interest. OBP가 기록마다 미리 계산해 둔 공식 요약 지표(구속, 최대 분리각, 배트 속도 등)입니다." },
+  { term: "운동 사슬", desc: "골반 → 몸통 → 팔 → 손 차례로 회전 속도가 최고점에 이르는 패턴입니다." },
+  { term: "지면 반력 (GRF)", desc: "발이 지면을 밀고 버틸 때 되돌아오는 반작용 힘입니다. 바닥 힘판 실측 값이며 체중의 몇 배인지(BW)로 표시합니다." },
   { term: "C3D", desc: "모션캡처 원시 마커 좌표 파일 형식입니다. 머리 · 손 · 발 방향 표현과 힘판 축 검증에 사용합니다." },
   { term: "RLS", desc: "Row Level Security. Postgres가 행 단위로 읽기 · 쓰기 권한을 검사하는 규칙입니다." },
-  { term: "BH-FDR", desc: "여러 지표를 동시 검정할 때 우연 통과 항목을 걸러 내는 다중 비교 보정 기법입니다." },
-  { term: "MDC95", desc: "동일 선수의 같은 날 반복 측정 흔들림(SEM)의 약 2.8배(1.96 × √2 × SEM)입니다. 이보다 작은 차이는 반복 오차와 구분하기 어렵습니다." },
+  { term: "BH-FDR", desc: "여러 지표를 함께 검정할 때 우연히 통과한 항목을 걸러 내는 다중 비교 보정 기법입니다." },
+  { term: "MDC95", desc: "같은 선수를 같은 날 여러 번 측정할 때 생기는 오차(SEM)의 약 2.8배(1.96 × √2 × SEM)입니다. 이보다 작은 차이는 반복 오차와 구분하기 어렵습니다." },
 ];
 
 export default function MethodPage() {
@@ -170,7 +180,7 @@ export default function MethodPage() {
       status: "ok",
       badge: "맞음",
       title: "기준표 행 수",
-      body: `chain-ref 투구 ${fmtCount(pitchCount)}건 · 타격 ${fmtCount(swingCount)}건 = 총 ${fmtCount(total)}건. 개요 화면과 동일 기준표 기반 집계입니다.`,
+      body: `chain-ref 투구 ${fmtCount(pitchCount)}구 · 타격 ${fmtCount(swingCount)}스윙 = 총 ${fmtCount(total)}건입니다. 홈 화면과 같은 기준표로 집계합니다.`,
     },
     {
       status: "ok",
@@ -193,26 +203,26 @@ export default function MethodPage() {
     {
       status: "diff",
       badge: "어긋남",
-      title: "미사용 DB 테이블 5개",
-      body: "초기 스키마의 metric_defs · trial_metrics · athlete_metric_stats · notes · share_links와 get_shared_notes 함수는 앱 코드에서 미참조 상태입니다. 지표는 정적 JSON 기준표가 대체합니다.",
+      title: "쓰지 않는 DB 테이블 5개",
+      body: "초기 스키마의 metric_defs · trial_metrics · athlete_metric_stats · notes · share_links와 get_shared_notes 함수는 앱 코드에서 쓰지 않습니다. 지표는 정적 JSON 기준표로 대신합니다.",
     },
     {
       status: "diff",
       badge: "어긋남",
-      title: "미사용 원본 · 입력 파일",
-      body: "투구 forces_moments.csv는 수집 후 전처리 스크립트에서 미사용 상태입니다. public/models/human.glb는 player.glb 제작 입력으로만 남고 웹 런타임에서는 로드하지 않습니다.",
+      title: "쓰지 않는 원본 · 입력 파일",
+      body: "투구 forces_moments.csv는 내려받은 뒤 전처리 스크립트에서 쓰지 않습니다. public/models/human.glb는 player.glb를 만드는 입력으로만 남고 웹 실행 때는 불러오지 않습니다.",
     },
     {
       status: "warn",
       badge: "주의",
-      title: "코칭 자료 제외 시행 43건",
-      body: "장면 순서 검사 제외 투구 9건 · 타격 34건은 3D 재생은 열리나 코칭 비교 자료가 비어 있습니다(기준값 안내 표시).",
+      title: "코칭 자료 제외 기록 43건",
+      body: "장면 순서 검사에서 빠진 투구 9구 · 타격 34스윙은 3D 재생은 열리지만 코칭 비교 자료가 비어 있습니다(기준값 안내 표시).",
     },
     {
       status: "warn",
       badge: "주의",
-      title: "전처리 수동 연계",
-      body: "동작 파일 재생성 시 upload.py → chain-ref.ts → coach/export.py 순차 실행이 필요합니다.",
+      title: "전처리 수동 실행",
+      body: "동작 파일을 다시 만들 때는 upload.py → chain-ref.ts → coach/export.py 순서로 실행해야 합니다.",
     },
   ];
 
@@ -236,15 +246,14 @@ export default function MethodPage() {
               데이터 구조와 계산 방법
             </h1>
             <p className="max-w-[72ch] text-[15px] leading-[1.65] text-ink-2">
-              공개 모션캡처 데이터(OpenBiomechanics) {fmtCount(total)}건을 로컬에서 사전 전처리해 Supabase와 앱 저장소에 보관합니다.
-              배포 환경에는 Python 서버가 없습니다. Next.js 서버는 기준표로 요약을 생성하고, 브라우저는 필요한 동작 파일만 수신해 3D와 코칭을 렌더링합니다.
+              공개 모션캡처 데이터(OpenBiomechanics) {fmtCount(total)}건을 로컬에서 전처리해 Supabase와 앱 저장소에 보관합니다. 배포 환경에는 Python 서버가 없습니다. Next.js 서버는 기준표로 요약을 만들고, 브라우저는 필요한 동작 파일만 불러와 3D와 코칭 화면을 표시합니다.
             </p>
             <div className="grid grid-cols-5 gap-2.5 max-desktop:grid-cols-3 max-tablet:grid-cols-2">
-              <KpiBox label="측정 시행" value={fmtCount(total)} sub={`투구 ${fmtCount(pitchCount)} · 타격 ${fmtCount(swingCount)}`} badge={<EvidenceBadge kind="실측" />} />
+              <KpiBox label="측정 기록" value={fmtCount(total)} sub={`투구 ${fmtCount(pitchCount)} · 타격 ${fmtCount(swingCount)}`} badge={<EvidenceBadge kind="실측" />} />
               <KpiBox label="측정 선수" value="198" sub="투구 100 · 타격 98" badge={<EvidenceBadge kind="실측" />} />
               <KpiBox label="동작 파일" value={fmtCount(total * 2)} sub="Storage .bin + .json" badge={<EvidenceBadge kind="계산" />} />
               <KpiBox label="기준 JSON" value="4" sub="chain · bat · coach 2" badge={<EvidenceBadge kind="계산" />} />
-              <KpiBox label="제공 화면" value="6" sub="개요 · 탐색 · 3D · 패턴 · 영상 · 기록" badge={<Badge>구성</Badge>} className="max-tablet:col-span-2" />
+              <KpiBox label="제공 화면" value="7" sub="홈 · 안내 · 기록 찾기 · 3D · 패턴 · 영상 · 기록" badge={<Badge>구성</Badge>} className="max-tablet:col-span-2" />
             </div>
           </div>
         </section>
@@ -272,7 +281,7 @@ export default function MethodPage() {
           <SectionTitle
             id="arch-title"
             title="전체 구조"
-            sub="좌측에서 우측으로 데이터가 흐릅니다. 화면 선택 시 해당 화면의 읽기 경로만 강조되며, 노란 테두리는 사용자 기록입니다."
+            sub="왼쪽에서 오른쪽으로 데이터가 흐릅니다. 화면을 고르면 그 화면의 읽기 경로만 강조되며, 노란 테두리는 사용자 기록입니다."
           />
           <TechArchDiagram total={total} />
         </section>
@@ -282,7 +291,7 @@ export default function MethodPage() {
           <SectionTitle
             id="layers-title"
             title="데이터 계층"
-            sub="용량과 역할에 따라 4개 계층으로 분리합니다. 대용량 파일은 브라우저가 건별 수신하고, 요약표는 서버가 집계합니다."
+            sub="용량과 역할에 따라 4개 계층으로 나눕니다. 용량이 큰 파일은 브라우저가 건별로 불러오고, 기준표는 서버가 집계합니다."
           />
           <div className="card overflow-hidden">
             <TableRegion label="데이터 4계층 비교표">
@@ -301,9 +310,9 @@ export default function MethodPage() {
                 <tbody>
                   {[
                     ["1 원천", "OBP 전체 신호 CSV, C3D, POI, metadata, HitTrax", "로컬 data/raw/ (git 제외)", "압축 약 300 MB + C3D 617 MB", "download.sh", "전처리 스크립트"],
-                    ["2 동작 파일", "시행 1건 = 헤더 JSON + Float32 표 1개", "Supabase Storage trials 버킷, 내장 샘플 2건", `${fmtCount(total)}건 약 221 MB (건당 0.3~0.5 MB)`, "build.py → upload.py", "브라우저(3D), chain-ref.ts"],
-                    ["3 기준표 · 코칭", "시행별 요약 지표와 코칭 선별 결과", "git public/data/", "chain-ref 318 KB, bat-ref 86 KB, coach 3.1 MB", "chain-ref.ts, poi_ref.py, coach/export.py", "서버(기준표), 브라우저(코칭 · 영상 기준)"],
-                    ["4 사용자 기록", "영상 추정 지표, 빠른 기록(9분할 존)", "IndexedDB → Postgres video_sessions", "1행 = 동작 1번, 지표 8 KB 미만", "사용자(영상 진단 · 빠른 기록)", "본인 브라우저 전용"],
+                    ["2 동작 파일", "기록 1건 = 헤더 JSON + Float32 표 1개", "Supabase Storage trials 버킷, 내장 샘플 2건", `${fmtCount(total)}건 약 221 MB (건당 0.3~0.5 MB)`, "build.py → upload.py", "브라우저(3D), chain-ref.ts"],
+                    ["3 기준표 · 코칭", "기록별 요약 지표와 코칭 결과", "git public/data/", "chain-ref 318 KB, bat-ref 86 KB, coach 3.1 MB", "chain-ref.ts, poi_ref.py, coach/export.py", "서버(기준표), 브라우저(코칭 · 영상 기준)"],
+                    ["4 사용자 기록", "영상 추정 지표, 빠른 기록(9분할 존)", "IndexedDB → Postgres video_sessions", "1행 = 동작 1건, 지표 8 KB 미만", "사용자(영상 분석 · 빠른 기록)", "본인 브라우저 전용"],
                   ].map(([tier, what, where, size, maker, reader]) => (
                     <tr key={tier}>
                       <td data-label="계층" className="h-auto! py-3! font-semibold text-ink">{tier}</td>
@@ -319,7 +328,7 @@ export default function MethodPage() {
             </TableRegion>
           </div>
           <p className="text-sup leading-relaxed text-ink-3">
-            목록 테이블(Postgres <code className="font-mono">athletes</code> · <code className="font-mono">trials</code>)은 업로드 시 생성되며 앱은 선수 번호와 리그만 조회합니다(<code className="font-mono">lib/catalog.ts</code>). 목록 조회 실패 시에도 기준표로 탐색 표를 구성하고 3D는 내장 샘플 2건을 사용합니다.
+            목록 테이블(Postgres <code className="font-mono">athletes</code> · <code className="font-mono">trials</code>)은 업로드할 때 만들어지며 앱은 선수 번호와 리그만 조회합니다(<code className="font-mono">lib/catalog.ts</code>). 목록을 불러오지 못해도 기준표로 기록 찾기 표를 만들고, 3D는 내장 샘플 2건을 사용합니다.
           </p>
         </section>
 
@@ -343,7 +352,7 @@ export default function MethodPage() {
                   {g.label}
                 </span>
               ))}
-              <span className="text-ink-3">타격 원본에는 관절 에너지 흐름 열 미포함</span>
+              <span className="text-ink-3">타격 원본에는 관절 에너지 흐름 열 없음</span>
             </div>
           </div>
 
@@ -359,7 +368,7 @@ export default function MethodPage() {
               <EventTimeline title={`투구 샘플 ${pitchSample.id} (${pitchSample.frames}프레임)`} events={pitchEvents} />
               <EventTimeline title={`타격 샘플 ${swingSample.id} (${swingSample.frames}프레임)`} events={swingEvents} />
               <p className="text-sup leading-relaxed text-ink-3">
-                주의: 기준표(<code className="font-mono">chain-ref.json</code>)는 <strong className="text-ink-2">손 속도 최고점 = 0 ms</strong> 기준입니다. 동작 비교 화면에서 두 시각을 병용할 때는 해당 기록의 손 최고 속도 시각만큼 오프셋을 보정합니다(<code className="font-mono">lib/compare.ts</code>).
+                주의: 기준표(<code className="font-mono">chain-ref.json</code>)는 <strong className="text-ink-2">손 속도 최고점 = 0 ms</strong> 기준입니다. 3D 동작 비교 화면에서 두 시각을 함께 쓸 때는 그 기록의 손 최고 속도 시각만큼 오프셋을 보정합니다(<code className="font-mono">lib/compare.ts</code>).
               </p>
             </article>
 
@@ -370,17 +379,17 @@ export default function MethodPage() {
                   원본 좌표 z-up(m) → 3D 화면(three.js) y-up 변환: <code className="font-mono">(x, y, z) → (x, z, −y)</code> (<code className="font-mono">lib/trial.ts</code>)
                 </li>
                 <li>
-                  <TermTip term="grf">지면 반력</TermTip> 단위 체중 배수(BW). 원본 CSV 반대 축 부호를 C3D 힘판 기준으로 <code className="font-mono">build.py</code>에서 보정 후 <code className="font-mono">force_signs_fixed: true</code> 기록
+                  <TermTip term="grf">지면 반력</TermTip> 단위는 체중 배수(BW)입니다. 원본 CSV의 반대 축 부호를 C3D 힘판 기준으로 <code className="font-mono">build.py</code>에서 보정한 뒤 <code className="font-mono">force_signs_fixed: true</code> 로 기록합니다.
                 </li>
                 <li>
-                  분절 운동 에너지 <code className="font-mono">ke_*</code>(J): de Leva 질량비와 관절 중점 속도 기반 병진 에너지 근사치
+                  부위별 운동 에너지 <code className="font-mono">ke_*</code>(J): de Leva 질량비와 관절 중점 속도로 구한 병진 에너지 근사값입니다.
                 </li>
-                <li>에너지 흐름 열: 원본 문서 단위 미기재로 헤더에 ‘W (원본 문서 미기재, 확인 필요)’ 표기</li>
+                <li>에너지 흐름 열은 원본 문서에 단위가 적혀 있지 않아 헤더에 ‘W (원본 문서 미기재, 확인 필요)’로 표시합니다.</li>
                 <li>
-                  앞발 최대 수직력 0.5 BW 미만 시 힘판 외 착지 시행으로 판정, 힘 값 비움(<code className="font-mono">quality_status = partial</code>)
+                  앞발 최대 수직력이 0.5 BW 미만이면 힘판 밖 착지 기록으로 판정하고 힘 값을 비워 둡니다(<code className="font-mono">quality_status = partial</code>)
                 </li>
                 <li>
-                  타격 원본 열 <code className="font-mono">lhjc</code> · <code className="font-mono">rhjc</code>는 손 좌표. 엉덩이는 <code className="font-mono">left_hip</code> · <code className="font-mono">right_hip</code>
+                  타격 원본 열 <code className="font-mono">lhjc</code> · <code className="font-mono">rhjc</code>는 손 좌표이고, 엉덩이는 <code className="font-mono">left_hip</code> · <code className="font-mono">right_hip</code>
                 </li>
               </ul>
             </article>
@@ -396,21 +405,21 @@ export default function MethodPage() {
                 <h3 className="text-h3 text-ink">실측</h3>
                 <EvidenceBadge kind="실측" />
               </div>
-              <p className="text-[13.5px] leading-relaxed text-ink-2">장비 측정 값입니다. 관절 좌표(모션캡처), 지면 반력(힘판), 구속, 타구 속도, Blast 배트 센서 속도가 포함됩니다.</p>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">장비로 직접 잰 값입니다. 관절 좌표(모션캡처), 지면 반력(힘판), 구속, 타구 속도, Blast 배트 센서 속도가 여기에 들어갑니다.</p>
             </article>
             <article className="card card-p flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-h3 text-ink">계산</h3>
                 <EvidenceBadge kind="계산" />
               </div>
-              <p className="text-[13.5px] leading-relaxed text-ink-2">실측 좌표에서 수식으로 산출한 값입니다. 관절 각도 · 각속도, 배트 각도, 어택 앵글, 회전 순서 · 간격, 분리각, 에너지 흐름, 코칭 지표 대부분이 포함됩니다.</p>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">실측 좌표에서 수식으로 계산한 값입니다. 관절 각도 · 각속도, 배트 각도, 어택 앵글, 회전 순서 · 간격, 분리각, 에너지 흐름, 코칭 지표 대부분이 여기에 들어갑니다.</p>
             </article>
             <article className="card card-p flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-h3 text-ink">추정</h3>
                 <EvidenceBadge kind="추정" />
               </div>
-              <p className="text-[13.5px] leading-relaxed text-ink-2">근사 · AI 모델 추론 값입니다. 분절 운동 에너지, 타격 관절 열, 스마트폰 영상 진단 결과 전체, MotionBERT 3D 보정 값이 포함됩니다.</p>
+              <p className="text-[13.5px] leading-relaxed text-ink-2">근사하거나 AI 모델로 추정한 값입니다. 부위별 운동 에너지, 타격 관절 열, 스마트폰 영상 분석 결과 전체, MotionBERT 3D 보정 값이 여기에 들어갑니다.</p>
             </article>
           </div>
         </section>
@@ -474,7 +483,7 @@ export default function MethodPage() {
 
         {/* 6. 계산 규칙 */}
         <section id="rules" className="flex scroll-mt-28 flex-col gap-4" aria-labelledby="rules-title">
-          <SectionTitle id="rules-title" title="계산 규칙" sub="화면 판정과 통계의 산출 규칙입니다. 퍼널 수치는 기준표 기반 실시간 집계입니다." />
+          <SectionTitle id="rules-title" title="계산 규칙" sub="화면 판정과 통계의 계산 규칙입니다. 단계별 통과 수치는 기준표로 실시간 집계합니다." />
 
           <div className="grid grid-cols-2 gap-4 max-desktop:grid-cols-1">
             <article className="card card-p flex flex-col gap-3">
@@ -483,12 +492,12 @@ export default function MethodPage() {
                 <code className="font-mono text-sup text-ink-3">lib/chain.ts</code>
               </div>
               <p className="text-[13.5px] leading-relaxed text-ink-2">
-                골반선 · 어깨선 수평 회전 속도, 팔 각속도(투구: 팔꿈치 신전, 타격: 앞팔 위팔), 골반 중심 기준 손 속도의 최고점 시각을 산출합니다. 스마트폰 영상과 모션캡처에 동일 코드를 적용합니다.
+                골반선 · 어깨선 수평 회전 속도, 팔 각속도(투구: 팔꿈치 신전, 타격: 앞팔 위팔), 골반 중심 기준 손 속도의 최고점 시각을 계산합니다. 스마트폰 영상과 모션캡처에 같은 코드를 씁니다.
               </p>
               <dl className="flex flex-col gap-2 text-[13.5px]">
                 <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2">
-                  <dt className="text-sup font-semibold text-ink-3">순서 정상</dt>
-                  <dd className="text-ink-2">골반 최고점 ≤ 몸통 최고점 ≤ 팔 최고점. 동일 프레임(0 ms 차이) 통과 처리</dd>
+                  <dt className="text-sup font-semibold text-ink-3">순서대로</dt>
+                  <dd className="text-ink-2">골반 최고점 ≤ 몸통 최고점 ≤ 팔 최고점입니다. 같은 프레임(0 ms 차이)도 통과로 봅니다.</dd>
                 </div>
                 <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2">
                   <dt className="text-sup font-semibold text-ink-3">부위 간격</dt>
@@ -505,15 +514,15 @@ export default function MethodPage() {
 
             <article className="card card-p flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-h3 text-ink">연쇄 퍼널</h3>
+                <h3 className="text-h3 text-ink">단계별 통과</h3>
                 <EvidenceBadge kind="계산" />
               </div>
-              <p className="text-[13.5px] text-ink-2">1단계 전체 → 2단계 골반 선행 → 3단계 몸통 선행</p>
+              <p className="text-[13.5px] text-ink-2">1단계 전체 → 2단계 골반 먼저 → 3단계 몸통 먼저</p>
               <FunnelGroup title="투구" unit="구" f={pitchFunnel} />
               <FunnelGroup title="타격" unit="스윙" f={swingFunnel} />
               {hsLevel && milbLevel && (
                 <p className="text-sup text-ink-3">
-                  타격은 상위 리그일수록 3단계 통과율이 낮습니다({levelLabel(hsLevel.level, true)} {pct(hsLevel.pass, hsLevel.n)}% → {levelLabel(milbLevel.level, true)} {pct(milbLevel.pass, milbLevel.n)}%). 배경은 본 데이터만으로 단정할 수 없습니다.
+                  타격은 상위 리그일수록 3단계 통과율이 낮습니다({levelLabel(hsLevel.level, true)} {pct(hsLevel.pass, hsLevel.n)}% → {levelLabel(milbLevel.level, true)} {pct(milbLevel.pass, milbLevel.n)}%). 이유는 이 데이터만으로 단정할 수 없습니다.
                 </p>
               )}
             </article>
@@ -526,7 +535,7 @@ export default function MethodPage() {
               <dl className="flex flex-col gap-2 text-[13.5px]">
                 <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
                   <dt className="text-sup font-semibold text-ink-3">비교군</dt>
-                  <dd className="text-ink-2">같은 리그 + 10 km/h 구간. 15건 미만 시 같은 리그 전체 확장. 본인 기록 제외</dd>
+                  <dd className="text-ink-2">같은 리그 + 10 km/h 구간으로 묶습니다. 15건 미만이면 같은 리그 전체로 넓히며 본인 기록은 뺍니다.</dd>
                 </div>
                 <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
                   <dt className="text-sup font-semibold text-ink-3">기준 범위</dt>
@@ -537,7 +546,7 @@ export default function MethodPage() {
                   <dd className="text-ink-2">비교군 10~25% 또는 75~90% 구간</dd>
                 </div>
                 <div className="grid grid-cols-[76px_minmax(0,1fr)] gap-2">
-                  <dt className="text-sup font-semibold text-ink-3">범위 이탈</dt>
+                  <dt className="text-sup font-semibold text-ink-3">범위 밖</dt>
                   <dd className="text-ink-2">10% 미만 또는 90% 초과</dd>
                 </div>
               </dl>
@@ -545,11 +554,11 @@ export default function MethodPage() {
 
             <article className="card card-p flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-h3 text-ink">코칭 선별 기준</h3>
+                <h3 className="text-h3 text-ink">코칭 지표를 추린 기준</h3>
                 <EvidenceBadge kind="계산" />
               </div>
               <p className="text-[13.5px] leading-relaxed text-ink-2">
-                분석 전 방법과 기준을 <code className="font-mono">PREREG.md</code>에 사전 고정했습니다. 체격 통제 선수 평균 상관, 선수 순열 p, 선수 단위 부트스트랩, BH-FDR q ≤ 0.10 충족 지표만 선별합니다.
+                분석 전 방법과 기준을 <code className="font-mono">PREREG.md</code>에 미리 고정했습니다. 체격 통제 선수 평균 상관, 선수 순열 p, 선수 단위 부트스트랩, BH-FDR q ≤ 0.10을 모두 통과한 지표만 추립니다.
               </p>
               <TableRegion label="코칭 자료 투구 · 타격 표본과 통과 수" className="rounded-el border border-line">
                 <table className="tbl">
@@ -562,7 +571,7 @@ export default function MethodPage() {
                   </thead>
                   <tbody>
                     <tr>
-                      <td className="text-ink-2">사용 시행 · 선수</td>
+                      <td className="text-ink-2">사용 기록 · 선수</td>
                       <td className="font-mono text-ink">402 · 100명</td>
                       <td className="font-mono text-ink">643 · 97명</td>
                     </tr>
@@ -590,7 +599,7 @@ export default function MethodPage() {
                 </table>
               </TableRegion>
               <p className="text-sup text-ink-3">
-                장면 순서 검사 제외 투구 9건 · 타격 34건을 뺀 1,045건 수록. 결과 직전 지표 각 1개는 설명용 분리.
+                장면 순서 검사에서 빠진 투구 9구 · 타격 34스윙을 뺀 1,045건을 실었습니다. 결과 직전 지표 각 1개는 설명용으로 따로 둡니다.
               </p>
             </article>
           </div>
@@ -598,11 +607,11 @@ export default function MethodPage() {
           <div className="grid grid-cols-3 gap-4 max-desktop:grid-cols-1">
             <article className="card card-p flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-h3 text-ink">힘 전달 열</h3>
+                <h3 className="text-h3 text-ink">힘 전달 색</h3>
                 <code className="font-mono text-sup text-ink-3">lib/flow.ts</code>
               </div>
               <p className="text-[13.5px] leading-relaxed text-ink-2">
-                분절의 운동 에너지가 늘어나는 속도(dKE/dt 양수)를 분절별 최고값으로 정규화해 0~1 열로 매핑하고 60 ms 시간 상수로 감쇠합니다. 투구 관절 빛점은 원본 에너지 전달량 |stp + jfp|(계산), 타격은 하단 분절 열(추정)을 사용합니다.
+                부위의 운동 에너지가 늘어나는 속도(dKE/dt 양수)를 부위별 최고값으로 정규화해 0~1 색 값으로 바꾸고 60 ms 시간 상수로 서서히 줄입니다. 투구 관절 빛점은 원본 에너지 전달량 |stp + jfp|(계산), 타격은 아래 부위의 힘 전달 색(추정)을 사용합니다.
               </p>
             </article>
             <article className="card card-p flex flex-col gap-2">
@@ -611,7 +620,7 @@ export default function MethodPage() {
                 <code className="font-mono text-sup text-ink-3">lib/grf.ts</code>
               </div>
               <p className="text-[13.5px] leading-relaxed text-ink-2">
-                원본 CSV의 투구 앞발 x, 좌투 앞발 y, 우타 양발 y 반대 부호를 C3D 힘판 전수 대조로 보정했습니다. 작용점은 원본 미수록으로 뒤꿈치 → 발끝 선 70% 지점으로 추정합니다(평균 오차 약 4~5 cm).
+                원본 CSV의 투구 앞발 x, 좌투 앞발 y, 우타 양발 y의 반대 부호를 C3D 힘판과 모두 대조해 보정했습니다. 작용점은 원본에 없어 뒤꿈치 → 발끝 선의 70% 지점으로 추정합니다(평균 오차 약 4~5 cm).
               </p>
             </article>
             <article className="card card-p flex flex-col gap-2">
@@ -620,7 +629,7 @@ export default function MethodPage() {
                 <code className="font-mono text-sup text-ink-3">lib/weakness.ts</code>
               </div>
               <p className="text-[13.5px] leading-relaxed text-ink-2">
-                개인 기록만 사용합니다. 칸별 헛스윙률을 개인 평균으로 축소 추정(κ = 20)해 평균 초과 확률 80% 이상은 ‘헛스윙이 많은 칸’, 20% 이하는 ‘적은 칸’으로 분류합니다. 코스 50 · 구종 100스윙, 헛스윙 · 맞힌 스윙 각 5개 이상부터 표시합니다.
+                개인 기록만 사용합니다. 칸별 헛스윙률을 개인 평균 쪽으로 축소 추정(κ = 20)해 평균보다 높을 확률이 80% 이상이면 ‘헛스윙이 많은 칸’, 20% 이하이면 ‘적은 칸’으로 나눕니다. 코스 50 · 구종 100스윙, 헛스윙 · 맞힌 스윙 각 5스윙 이상부터 표시합니다.
               </p>
             </article>
           </div>
@@ -631,7 +640,7 @@ export default function MethodPage() {
           <SectionTitle
             id="user-title"
             title="사용자 기록"
-            sub="영상 진단과 빠른 기록은 동일 형식(SessionRecord)을 사용합니다. 기기 우선 저장 후 클라우드 설정 활성 시 동기화합니다."
+            sub="영상 분석과 빠른 기록은 같은 형식(SessionRecord)을 씁니다. 기기에 먼저 저장하며, 클라우드 설정을 켜면 동기화합니다."
           />
           <figure className="card card-sm flex flex-col gap-2.5">
             <div className="card-inset overflow-x-auto p-3" role="region" aria-label="사용자 기록 저장과 동기화 흐름" tabIndex={0}>
@@ -639,7 +648,7 @@ export default function MethodPage() {
                 viewBox="0 0 1000 170"
                 className="block h-auto w-full min-w-[720px]"
                 role="img"
-                aria-label="영상 진단과 빠른 기록 입력이 SessionRecord 형식으로 IndexedDB에 우선 저장되고 익명 로그인 활성 시 Supabase video_sessions에 동기화되는 흐름"
+                aria-label="영상 분석과 빠른 기록 입력이 SessionRecord 형식으로 IndexedDB에 먼저 저장되고, 익명 로그인을 켜면 Supabase video_sessions에 동기화되는 흐름"
               >
                 <defs>
                   <marker id="user-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
@@ -647,7 +656,7 @@ export default function MethodPage() {
                   </marker>
                 </defs>
                 <rect x="10" y="18" width="196" height="48" rx="8" fill="var(--bg-surface)" stroke="var(--border-strong)" />
-                <text x="22" y="39" fill="var(--text-primary)" fontSize="12.5" fontWeight="700">영상 진단 /analyze</text>
+                <text x="22" y="39" fill="var(--text-primary)" fontSize="12.5" fontWeight="700">영상 분석 /analyze</text>
                 <text x="22" y="56" fill="var(--text-secondary)" fontSize="11.5">자세 추정 → 추정 지표</text>
 
                 <rect x="10" y="84" width="196" height="48" rx="8" fill="var(--bg-surface)" stroke="var(--border-strong)" />
@@ -658,13 +667,13 @@ export default function MethodPage() {
 
                 <rect x="266" y="48" width="166" height="54" rx="8" fill="var(--bg-surface)" stroke="var(--border-strong)" />
                 <text x="280" y="71" fill="var(--text-primary)" fontSize="12.5" fontWeight="700">SessionRecord</text>
-                <text x="280" y="89" fill="var(--text-secondary)" fontSize="11.5">동작 1번 = 1행</text>
+                <text x="280" y="89" fill="var(--text-secondary)" fontSize="11.5">동작 1건 = 1행</text>
 
                 <path d="M432,75 H476" stroke="var(--text-tertiary)" strokeWidth="1.4" markerEnd="url(#user-ah)" />
 
                 <rect x="480" y="48" width="184" height="54" rx="8" fill="var(--bg-surface)" stroke="var(--ev-estimated-fg)" />
                 <text x="494" y="71" fill="var(--text-primary)" fontSize="12.5" fontWeight="700">IndexedDB (기기)</text>
-                <text x="494" y="89" fill="var(--text-secondary)" fontSize="11.5">우선 저장 · 삭제 표시 유지</text>
+                <text x="494" y="89" fill="var(--text-secondary)" fontSize="11.5">먼저 저장 · 삭제 표시 유지</text>
 
                 <path d="M664,75 H732" stroke="var(--text-tertiary)" strokeWidth="1.4" markerEnd="url(#user-ah)" />
                 <text x="668" y="66" fill="var(--text-secondary)" fontSize="11">탭 간 잠금</text>
@@ -674,11 +683,11 @@ export default function MethodPage() {
                 <text x="750" y="89" fill="var(--text-secondary)" fontSize="11.5">익명 계정 · 본인 행 전용 (RLS)</text>
 
                 <path d="M572,102 V138 H420" stroke="var(--text-tertiary)" fill="none" strokeWidth="1.4" markerEnd="url(#user-ah)" />
-                <text x="428" y="156" fill="var(--text-secondary)" fontSize="11.5">약점 지도 · 내 기록 · 내 추세 · CSV 내보내기에서 기기 기록 조회</text>
+                <text x="428" y="156" fill="var(--text-secondary)" fontSize="11.5">약점 지도 · 내 기록 · 기록 추이 · CSV 내보내기에서 기기 기록 조회</text>
               </svg>
             </div>
             <figcaption className="text-sup text-ink-3">
-              영상 파일은 저장하지 않으며 추정 지표와 입력 결과(속도 · 칸 · 결과)만 보존합니다.
+              영상 파일은 저장하지 않으며 추정 지표와 입력 결과(속도 · 칸 · 결과)만 남깁니다.
             </figcaption>
           </figure>
 
@@ -686,13 +695,13 @@ export default function MethodPage() {
             <article className="card card-p flex flex-col gap-2">
               <h3 className="text-h3 text-ink">클라우드 동기화 조건</h3>
               <p className="text-[13.5px] leading-relaxed text-ink-2">
-                Supabase 익명 로그인 활성 시 클라우드에 저장합니다. 비활성 또는 연결 실패 시 기기 기록만 유지합니다. ‘내 기록’ 열람 시 미전송 기록을 재전송하고 동일 계정의 클라우드 기록을 동기화합니다.
+                Supabase 익명 로그인을 켜면 클라우드에 저장합니다. 꺼져 있거나 연결에 실패하면 기기 기록만 유지합니다. ‘내 기록’을 열면 아직 보내지 못한 기록을 다시 보내고 같은 계정의 클라우드 기록을 동기화합니다.
               </p>
             </article>
             <article className="card card-p flex flex-col gap-2">
               <h3 className="text-h3 text-ink">표 구조 변경</h3>
               <p className="text-[13.5px] leading-relaxed text-ink-2">
-                <code className="font-mono">0002_video_sessions.sql</code>로 영상 기록 테이블과 본인 전용 RLS를 생성했습니다. 이후 <code className="font-mono">0003_reps.sql</code>에서 출처(video · manual 등), 묶음 번호, 노린 칸을 확장해 빠른 기록까지 단일 테이블로 통합했습니다.
+                <code className="font-mono">0002_video_sessions.sql</code>로 영상 기록 테이블과 본인 전용 RLS를 만들었습니다. 이후 <code className="font-mono">0003_reps.sql</code>에서 출처(video · manual 등), 묶음 번호, 노린 칸을 더해 빠른 기록까지 테이블 하나로 합쳤습니다.
               </p>
             </article>
           </div>
@@ -740,12 +749,12 @@ export default function MethodPage() {
                 ← 서비스 안내
               </ButtonLink>
               <ButtonLink href="/explore" variant="primary">
-                동작 탐색 →
+                기록 찾기 →
               </ButtonLink>
             </div>
           </div>
           <p className="text-sup text-ink-3">
-            시행 수 · 퍼널 · 리그 통과율은 <code className="font-mono">public/data/</code> 기준표, 동작 파일 열 수 · 이벤트 시각은 <code className="font-mono">public/samples/</code> 헤더에서 계산합니다.
+            기록 수 · 단계별 통과 · 리그 통과율은 <code className="font-mono">public/data/</code> 기준표, 동작 파일 열 수 · 이벤트 시각은 <code className="font-mono">public/samples/</code> 헤더에서 계산합니다.
           </p>
         </section>
       </Container>
@@ -861,8 +870,8 @@ function RunPill({ kind }: { kind: CellKind }) {
 function FunnelGroup({ title, unit, f }: { title: string; unit: string; f: ReturnType<typeof chainFunnel> }) {
   const rows = [
     { label: "1 전체", value: f.total },
-    { label: "2 골반 선행", value: f.stage2 },
-    { label: "3 몸통 선행", value: f.stage3 },
+    { label: "2 골반 먼저", value: f.stage2 },
+    { label: "3 몸통 먼저", value: f.stage3 },
   ];
   return (
     <div className="flex flex-col gap-1.5">

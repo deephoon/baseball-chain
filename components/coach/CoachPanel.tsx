@@ -2,7 +2,7 @@
 
 // 코칭 패널 진입점(동작 재생 아래 "전체 보기 · 근거와 한계"). 코칭 자료(loadCoach)를 직접 읽고, 엔진(lib/coach.ts) 결과만으로 화면을 그림
 // 강점 · 약점 · 결과가 만들어지는 과정 · 구간 곡선은 3D 옆 데이터 패널(SidePanel)로 옮김. 여기는 나머지만:
-// 탭(전체 성적표 · 낮은 항목과 코스 · 재현성 · 비슷한 선수) · 근거와 한계
+// 탭(전체 지표 · 낮은 항목과 코스 · 일관성 · 비슷한 선수) · 근거와 한계
 // 재생 위치를 받지 않음(재생 중 다시 그리지 않음)
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -10,7 +10,7 @@ import { loadCoach, peersFor, rankCues, type CoachData } from "@/lib/coach";
 import { loadedFor, startLoad, type Loaded } from "@/lib/load";
 import type { Trial } from "@/lib/trial";
 import type { CameraView } from "../TrialScene";
-import { Badge, ErrorState, LoadingState } from "../ui";
+import { Badge, ErrorState, Fold, LoadingState } from "../ui";
 import { COPY } from "./copy";
 import { Limits, MissingTrial } from "./Limits";
 import { LowItems } from "./LowItems";
@@ -56,8 +56,8 @@ export function Body({ data, trial, motion, onSeek }: { data: CoachData; trial: 
   const idBase = "coach";
 
   return (
-    <section aria-label={COPY.tabsLabel} className="card flex flex-col">
-      <div className="px-3 pt-2">
+    <section aria-label={COPY.tabsLabel} className="flex flex-col">
+      <div>
         <Tabs
           label={COPY.tabsLabel}
           idBase={idBase}
@@ -83,7 +83,7 @@ export function Body({ data, trial, motion, onSeek }: { data: CoachData; trial: 
             aria-labelledby={`${idBase}-tab-${k}`}
             hidden={tab !== k}
             tabIndex={0}
-            className="p-5 focus-visible:outline-offset-[-2px] max-tablet:p-4"
+            className="pt-6 pb-2 focus-visible:outline-offset-[-2px]"
           >
             {k === "score" && <Scorecard groups={m.score} />}
             {k === "low" && <LowItems items={m.cuesAll} nPass={m.positions.length} trial={trial} motion={motion} batted={data.batted} onSeek={onSeek} />}
@@ -114,16 +114,9 @@ function CoachPanel({ trial, motion, onSeek }: CoachPanelProps) {
   const current = loadedFor(load, motion);
 
   return (
-    <section aria-labelledby="coach-panel-title" className="@container flex flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1.5">
-        <div>
-          <h2 id="coach-panel-title" className="text-h2 text-ink">
-            {COPY.panelTitle}
-          </h2>
-          {current?.ok && <p className="mt-0.5 text-sup text-ink-3">{COPY.panelHint(current.value.n_athletes)}</p>}
-        </div>
+    <Fold id="coach-panel-title" title={COPY.panelTitle} answer={current?.ok ? COPY.panelHint(current.value.n_athletes) : undefined}>
+      <div className="@container flex flex-col gap-4">
         <Badge tone="neutral">{COPY.assocBadge}</Badge>
-      </header>
 
       {!current && <LoadingState label={COPY.loading} />}
       {current && !current.ok && (
@@ -150,7 +143,8 @@ function CoachPanel({ trial, motion, onSeek }: CoachPanelProps) {
           <Limits data={current.value} motion={motion} />
         </>
       )}
-    </section>
+      </div>
+    </Fold>
   );
 }
 

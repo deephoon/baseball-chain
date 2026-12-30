@@ -30,7 +30,7 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
 
 type CardProps = {
   as?: "div" | "section" | "aside" | "article";
-  // default = 기본 면, inset = 안쪽 패널(입력칸 바탕), alert = 범위 이탈 · 경고
+  // default = 기본 면, inset = 안쪽 패널(입력칸 바탕), alert = 범위 밖 · 경고
   variant?: "default" | "inset" | "alert";
   // p = 20px, sm = 14px 16px, 없으면 호출 쪽에서 지정
   pad?: "p" | "sm";
@@ -116,9 +116,9 @@ export function evidenceOf(v: string | undefined): Evidence | null {
 
 // ---------- 판정 표시(색 + 모양 + 글자) ----------
 
-const STATUS_LABELS: Record<RangeStatus, string> = { in: "기준 범위", edge: "경계 구간", out: "범위 이탈" };
+const STATUS_LABELS: Record<RangeStatus, string> = { in: "기준 범위", edge: "경계 구간", out: "범위 밖" };
 // 연쇄 판정용 라벨
-export const ORDER_LABELS: Partial<Record<RangeStatus, string>> = { in: "순서 정상", out: "순서 역전" };
+export const ORDER_LABELS: Partial<Record<RangeStatus, string>> = { in: "순서대로", out: "순서 어긋남" };
 
 export function StatusMark({ status, labels, className }: { status: RangeStatus; labels?: Partial<Record<RangeStatus, string>>; className?: string }) {
   const text = labels?.[status] ?? STATUS_LABELS[status];
@@ -282,7 +282,7 @@ export function KpiTile({
   className?: string;
 }) {
   return (
-    <article className={cx("card card-p flex flex-col gap-3", className)}>
+    <article className={cx("flex flex-col gap-3", className)}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-lab text-ink-2">{label}</span>
         {badge}
@@ -296,6 +296,22 @@ export function KpiTile({
       </div>
       {foot && <p className="text-sup text-ink-3">{foot}</p>}
     </article>
+  );
+}
+
+// 접는 구역: 제목 + 한 줄 답만 먼저 보이고, 누르면 표 · 그래프가 열림
+export function Fold({ id, title, answer, children }: { id: string; title: ReactNode; answer?: ReactNode; children: ReactNode }) {
+  return (
+    <details className="fold">
+      <summary>
+        <h2 id={id} className="text-h2 text-ink">
+          {title}
+        </h2>
+        {answer && <span className="fold-answer">{answer}</span>}
+        <span className="fold-mark" aria-hidden="true" />
+      </summary>
+      <div className="fold-body">{children}</div>
+    </details>
   );
 }
 
@@ -339,7 +355,7 @@ export function EmptyState({ title, detail, action, className }: { title: ReactN
 // 오류: 무엇이 + 왜 + 다음 행동(다시 시도)
 export function ErrorState({ title, detail, action, className }: { title: ReactNode; detail?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div role="alert" className={cx("flex flex-col items-start gap-2 rounded-el border border-range-out-border bg-range-out-bg p-3.5", className)}>
+    <div role="alert" className={cx("flex flex-col items-start gap-2 border-l-2 border-range-out py-1 pl-4", className)}>
       <span className="text-h4 text-range-out">{title}</span>
       {detail && <span className="text-sup text-ink-3">{detail}</span>}
       {action}

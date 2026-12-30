@@ -1,4 +1,4 @@
-// 연쇄 패턴 분석 CSV 내려받기: /patterns/csv/pitch · /patterns/csv/swing
+// 힘 전달 패턴 CSV 내려받기: /patterns/csv/pitch · /patterns/csv/swing
 // 빌드 때 두 파일을 만들어 둠(OBP 기준표는 바뀌지 않는 정적 데이터). 다른 값은 404
 
 import { OBP } from "@/lib/obp-data";

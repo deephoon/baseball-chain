@@ -276,7 +276,7 @@ export const POST_EVENT_MS = { pitch: 40, swing: 150 } as const;
 
 export function computeChain(
   input: ChainInput,
-  // curveHz: 그래프 곡선 표본 간격(기본 120 Hz). 동작 비교 파형은 측정 속도 그대로(360 Hz) 씀
+  // curveHz: 그래프 곡선 표본 간격(기본 120 Hz). 동작 비교 회전 속도 그래프는 측정 속도 그대로(360 Hz) 씀
   opts: { cutoffHz?: number; eventHintIdx?: number; footHintIdx?: number | null; postEventMs?: number; curveHz?: number } = {},
 ): ChainResult {
   const { hz } = input;
@@ -478,7 +478,7 @@ export type ChainRef = {
   swing: RefRow[];
 };
 
-// 기준표 1회 로드 (기록 화면·영상 진단 공용). 성공한 Promise만 캐시, 실패하면 비워 다시 시도 가능
+// 기준표 1회 로드 (기록 화면·영상 분석 공용). 성공한 Promise만 캐시, 실패하면 비워 다시 시도 가능
 let refPromise: Promise<ChainRef> | null = null;
 export function loadChainRef(): Promise<ChainRef> {
   if (refPromise) return refPromise;
