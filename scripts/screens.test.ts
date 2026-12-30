@@ -187,3 +187,10 @@ test("Q6 소스 전수: 화면 부품의 비동기 로드(.then)는 공용 start
     assert.match(src, /loadedFor\(/, f);
   }
 });
+
+// ---------- 첫 화면: 감춘 글 상자가 링크를 덮지 않음 ----------
+
+test("휴대폰 첫 화면에서 감춘 순서 표는 visibility도 꺼서 「바로 3D로 보기」를 덮지 않음", () => {
+  const rule = /\.home-copy:not\(\.is-away\) ~ \.home-order,\s*\.home-order:has\(~ \.home-end\.is-here\) \{([^}]*)\}/.exec(read("app/globals.css"))?.[1] ?? "";
+  assert.match(rule, /visibility:\s*hidden/);
+});
