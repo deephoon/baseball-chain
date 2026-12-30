@@ -218,7 +218,7 @@ export const MetricTable = memo(function MetricTable({
     return `${p.num}${p.unit}`;
   };
   return (
-    <Fold id="metrics-title" title="핵심 지표 위치" answer={away.length ? `기준 범위를 벗어난 지표는 ${away.join(", ")}예요.` : "값이 있는 지표가 모두 기준 범위와 그 경계 안에 있어요."}>
+    <Fold id="metrics-title" title="핵심 지표 위치" answer={away.length ? `기준 범위를 벗어난 지표: ${away.join(", ")}. 나쁘다는 뜻이 아니라 먼저 살펴볼 곳이에요.` : "값이 있는 지표가 모두 기준 범위와 그 경계 안에 있어요."}>
       <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
         <div>
           <p className="max-w-[720px] text-sup text-ink-3">

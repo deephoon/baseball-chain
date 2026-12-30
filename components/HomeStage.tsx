@@ -47,9 +47,10 @@ export default function HomeStage({ id, kmh, total }: { id: string; kmh: number 
     const offset = t[chain.eventIdx] ?? 0;
     // 정해진 순서가 아니라 이 투구에서 실제로 먼저 이른 순서
     const peaks = KEYS4.map((k) => ({ k, ms: chain.peaks[k].ms + offset })).sort((a, b) => a.ms - b.ms);
+    const armHand = Math.abs(Math.round(chain.peaks.arm.ms - chain.peaks.hand.ms));
     const kick = Object.values(h.events_ms).filter(Number.isFinite);
     const marks: ThrowMarks = { start: Math.min(...kick), foot: footEvent(h.events_ms) ?? -160, zero: 0, end: t[t.length - 1] };
-    return { t, peaks, marks, axis: computeAxis(trial) };
+    return { t, peaks, armHand, marks, axis: computeAxis(trial) };
   }, [trial]);
 
   useEffect(() => {
@@ -77,9 +78,9 @@ export default function HomeStage({ id, kmh, total }: { id: string; kmh: number 
   }, [info, clock]);
 
   return (
-    <section ref={wrap} className="home-throw" aria-labelledby="home-title">
+    <section ref={wrap} className={cx("home-throw", failed && "is-failed")} aria-labelledby="home-title">
       <div className="home-view">
-        <div className="home-canvas" aria-hidden="true">
+        <div className="home-canvas">
           {trial && info && (
             <TrialScene trial={trial} frameRef={clock.ref} mode="plain" model="human" view="side" axis={info.axis} follow={narrow} hipLine={false} headPath={false} onPick={noop} night active={active} />
           )}
@@ -117,6 +118,7 @@ export default function HomeStage({ id, kmh, total }: { id: string; kmh: number 
                 </li>
               ))}
             </ol>
+            {info.armHand <= 10 && <p className="mt-3 text-[13px] text-ink-3">팔과 손은 {info.armHand} ms 차이로 거의 동시예요</p>}
           </div>
         )}
 

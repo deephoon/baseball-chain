@@ -2,6 +2,7 @@
 
 // 빠른 가이드 대화상자(헤더 버튼 · ? 키): 단축키 · 근거 라벨 읽는 법 · 야구 용어 사전 12개 · 데이터 출처
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { GLOSSARY, GLOSSARY_GROUPS, type GlossaryGroup } from "@/lib/glossary";
 import { Dialog } from "./overlays";
@@ -101,6 +102,10 @@ export default function GuideDialog({ open, onClose, counts }: { open: boolean; 
             ))}
           </dl>
         </section>
+
+        <Link href="/guide" className="link self-start font-semibold">
+          사용 안내 전체 보기
+        </Link>
 
         <section className="flex flex-col gap-2" aria-labelledby={`${titleId}-src`}>
           <h2 id={`${titleId}-src`} className="text-h4">

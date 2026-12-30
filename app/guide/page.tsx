@@ -1,6 +1,7 @@
 // 사용 안내(/guide): 목차 → 카드 · 그림 → 접기(<details>) · /method. 첫 화면(/)에는 투구 하나만 두고 설명은 여기 모음
 // OBP 기준표(chain-ref + bat-ref) 기반 수치는 서버에서 계산
 
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -18,6 +19,8 @@ import type { Evidence } from "@/lib/glossary";
 import { DEFAULT_TRIAL } from "@/lib/nav";
 import { calcStats, chainFunnel, getPeerCohort, judgeRange, shortId, type ObpRow } from "@/lib/obp";
 import { OBP } from "@/lib/obp-data";
+
+export const metadata: Metadata = { title: "사용 안내 · Baseball Chain" };
 
 const pct = (a: number, b: number) => Math.round((a / b) * 100);
 const fmtCount = (n: number) => n.toLocaleString("ko-KR");

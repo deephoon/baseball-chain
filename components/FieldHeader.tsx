@@ -24,7 +24,7 @@ export function FieldTabs({ current }: { current: FieldScreen }) {
             href={t.href}
             aria-current={on ? "page" : undefined}
             className={cx(
-              "inline-flex h-7 items-center border-b text-[14px] font-medium whitespace-nowrap transition-colors duration-150 ease-out max-tablet:min-h-10",
+              "mx-2 inline-flex h-7 items-center border-b text-[14px] font-medium whitespace-nowrap transition-colors duration-150 ease-out max-tablet:min-h-10",
               on ? "border-ink text-ink" : "border-transparent text-ink-3 hover:text-ink",
             )}
           >

@@ -658,7 +658,7 @@ function Player({ trial, meta, compare, bat }: { trial: Trial; meta: TrialMeta; 
               <span className="hide-mobile">
                 {" "}
                 (<Kbd>Space</Kbd> 재생 · <Kbd>←</Kbd>
-                <Kbd>→</Kbd> 1프레임 · <Kbd>Shift</Kbd> 10프레임)
+                <Kbd>→</Kbd> 1프레임 · <Kbd>Shift</Kbd> 10프레임 · <Kbd>Ctrl</Kbd>/<Kbd>⌘</Kbd>+휠 확대)
               </span>
             </p>
           </div>

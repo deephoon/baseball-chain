@@ -233,8 +233,8 @@ export default function MethodPage() {
         <section className="card relative overflow-hidden p-7 max-tablet:p-5" style={HERO_BG} aria-labelledby="method-title">
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Link href="/" className="link inline-flex min-h-9 items-center text-sup font-semibold">
-                ← 서비스 안내
+              <Link href="/guide" className="link inline-flex min-h-9 items-center text-sup font-semibold">
+                ← 사용 안내
               </Link>
               <span className="text-sup text-ink-3">기준일 {OBP.built}</span>
             </div>
@@ -745,8 +745,8 @@ export default function MethodPage() {
               기준표 기준일 {OBP.built} · 출처 OpenBiomechanics Project (Driveline Baseball), CC BY-NC-SA 4.0.
             </p>
             <div className="flex flex-wrap gap-2">
-              <ButtonLink href="/" variant="secondary">
-                ← 서비스 안내
+              <ButtonLink href="/guide" variant="secondary">
+                ← 사용 안내
               </ButtonLink>
               <ButtonLink href="/explore" variant="primary">
                 기록 찾기 →

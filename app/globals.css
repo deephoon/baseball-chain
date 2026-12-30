@@ -445,14 +445,16 @@ body {
   }
 
   /* ---------- 세그먼트 ---------- */
+  /* 글자 사이 16px을 단추 안쪽 여백으로 나눠 가져 누르는 폭을 넓힘. 바깥 줄은 글자 끝에 맞춤 */
   .seg {
     display: inline-flex;
     align-items: center;
-    gap: 16px;
+    margin: 0 -8px;
   }
   .seg > button {
     position: relative;
     height: 28px;
+    padding: 0 8px;
     color: var(--text-tertiary);
     font-size: 13px;
     font-weight: 500;
@@ -479,9 +481,9 @@ body {
   .chip[aria-pressed="true"]::after {
     content: "";
     position: absolute;
-    right: 0;
+    right: 8px;
     bottom: 2px;
-    left: 0;
+    left: 8px;
     border-bottom: 1px solid currentColor;
   }
 
@@ -492,7 +494,9 @@ body {
     gap: 5px;
     position: relative;
     height: 28px;
-    margin-right: 10px;
+    margin-right: 2px;
+    margin-left: -8px;
+    padding: 0 8px;
     color: var(--text-tertiary);
     font-size: 13px;
     font-weight: 500;
@@ -1035,6 +1039,14 @@ body {
     position: absolute;
     inset: 0 -14% 0 14%;
     pointer-events: none;
+  }
+  /* 3D가 꺼졌을 때 나오는 "다시 시도"만 누를 수 있게 함 */
+  .home-canvas button {
+    pointer-events: auto;
+  }
+  /* 동작 파일을 못 불러오면 내려도 바뀌는 것이 없으므로 긴 스크롤을 없앰 */
+  .home-throw.is-failed {
+    height: auto;
   }
   .home-copy,
   .home-order,
