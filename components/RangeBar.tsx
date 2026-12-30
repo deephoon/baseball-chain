@@ -1,5 +1,5 @@
 // 범위 막대: 비교군 10~90%(옅은 막대) · 25~75%(짙은 막대) · 중앙값(세로 눈금) 위에 이 동작(점)과 비교 대상 B(마름모)
-// 축 밖 값(A · B)은 끝에 고정하고 바깥쪽 화살표와 "축 밖 값(실제 N)" 툴팁으로 알림
+// 표시 범위 밖(A · B)은 끝에 고정하고 바깥쪽 화살표와 "표시 범위 밖(실제 N)" 툴팁으로 알림
 // 판정 글자는 옆 칸에 StatusMark로 따로 둠(색만으로 전달하지 않음)
 
 import { judgeRange, type Stats } from "@/lib/obp";
@@ -22,13 +22,13 @@ export default function RangeBar({
   if (value == null || !Number.isFinite(value) || !stats) return <span className="text-sup text-ink-3">데이터 없음</span>;
   const l = rangeBarLayout(value, stats, width, valueB);
   const status = judgeRange(value, stats) ?? "in";
-  // 축 밖 값: 점은 끝에 고정, 바깥쪽 화살표와 라벨로 실제 값을 알림
-  const out = l.clamped ? `축 밖 값(실제 ${format(value)})` : null;
-  const outB = l.clampedB && valueB != null ? `축 밖 값(실제 ${format(valueB)})` : null;
+  // 표시 범위 밖: 점은 끝에 고정, 바깥쪽 화살표와 라벨로 실제 값을 알림
+  const out = l.clamped ? `표시 범위 밖(실제 ${format(value)})` : null;
+  const outB = l.clampedB && valueB != null ? `표시 범위 밖(실제 ${format(valueB)})` : null;
   // 화살표 꼭짓점: 끝 쪽(side)과 안쪽 들여쓰기(inset). A와 B가 같은 끝이면 B를 한 칸 안쪽에
   const arrow = (side: "low" | "high", inset: number) =>
     side === "high" ? `${width - inset},14 ${width - inset - 5},9.5 ${width - inset - 5},18.5` : `${inset},14 ${inset + 5},9.5 ${inset + 5},18.5`;
-  const label = ["비교군 범위 대비 위치", out, outB && `비교 대상 B ${outB}`].filter(Boolean).join(". ");
+  const label = ["비교군 범위에서 본 위치", out, outB && `비교 대상 B ${outB}`].filter(Boolean).join(". ");
   return (
     <svg width={width} height={28} viewBox={`0 0 ${width} 28`} role="img" aria-label={label} className="block">
       <rect x={6} y={12} width={width - 12} height={4} rx={2} fill="#1b1b26" />

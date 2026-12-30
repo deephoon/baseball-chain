@@ -680,7 +680,7 @@ function panel(trial: Trial, refState: Parameters<typeof AxisPanelView>[0]["refS
 }
 const rowsOf = (html: string) => html.split("<li ").slice(1).map((s) => s.split("</li>")[0]);
 
-test("탭 · 정상: 곡선 2개, 지표마다 값 · 계산 라벨 · 범위 막대 · 판정 글자 · 반복 흔들림 · 장면 버튼", () => {
+test("탭 · 정상: 곡선 2개, 지표마다 값 · 계산 라벨 · 범위 막대 · 판정 글자 · 반복 오차 · 장면 버튼", () => {
   for (const { trial } of SAMPLES) {
     const m = trial.motionType;
     const html = panel(trial, OK);
@@ -689,20 +689,20 @@ test("탭 · 정상: 곡선 2개, 지표마다 값 · 계산 라벨 · 범위 �
     assert.equal(rows.length, m === "pitch" ? 6 : 8);
     // 기울기 곡선 아래 부호 설명은 모든 순간에 맞는 말
     assert.match(text(html.split("</figure>")[0]), /\+ = 앞발 쪽 골반이 높음/);
-    assert.match(text(html), /통과하지 못했거나 선별한 적이 없는 값/);
+    assert.match(text(html), /통과하지 못했거나 검사한 적이 없는 값/);
     const s = computeAxis(trial).summary!;
     axisMetrics(m).forEach((d, i) => {
       const t = text(rows[i]);
       assert.ok(t.includes(d.label(m)) && t.includes(axisValue(s[d.key]!, d)), t);
       assert.equal(rows[i].match(/ev-c">계산</g)?.length, 2, d.key);
-      assert.match(rows[i], /aria-label="비교군 범위 대비 위치/);
+      assert.match(rows[i], /aria-label="비교군 범위에서 본 위치/);
       assert.match(t, /가운데 절반|10~90% 안|10~90% 밖/);
-      assert.match(t, /반복 흔들림\([\d.]+(°| cm)\)/);
+      assert.match(t, /반복 오차\([\d.]+(°| cm)\)/);
       assert.match(t, /장면 보기/);
-      assert.ok(!t.includes("범위 이탈"), t);
+      assert.ok(!t.includes("범위 밖"), t);
     });
-    assert.match(text(html), m === "pitch" ? /측정 투수 99명의 값이고, 이 선수의 시행은 모두 뺐어요/ : /측정 타자 96명\(머리는 \d+명\)의 값이고/);
-    assert.match(text(html), /목표가 아니에요/);
+    assert.match(text(html), m === "pitch" ? /측정 투수 99명의 값이고, 이 선수의 기록은 모두 뺐어요/ : /측정 타자 96명\(머리는 \d+명\)의 값이고/);
+    assert.match(text(html), /목표는 아니에요/);
     assert.match(text(html), /참고/);
   }
 });
@@ -732,15 +732,15 @@ test("탭 · 장면 버튼: 지표마다 재는 순간의 시각과 카메라로
   }
 });
 
-test("탭 · 반복 흔들림 문장: 중앙값과의 차이가 MDC95보다 작으면 '안이에요', 크면 '보다 커요'", () => {
+test("탭 · 반복 오차 문장: 중앙값과의 차이가 MDC95보다 작으면 '안이에요', 크면 '보다 커요'", () => {
   for (const m of ["pitch", "swing"] as const) {
     const id = `${m}-0_1`;
     const { stats } = axisStats(REF, m, id);
     const mdc = REF.mdc95[m];
     const [foot, end] = [stats.tiltFoot!.med + mdc.tiltFoot! / 2, stats.tiltEnd!.med + mdc.tiltEnd! * 2];
     const [below, above] = rowsOf(panel(fake({ motion: m, tilt: (ms) => foot + (end - foot) * ramp(ms) }), OK)).map(text);
-    assert.match(below, /중앙값과의 차이 [\d.]+°, 반복 흔들림\([\d.]+°\) 안이에요\./);
-    assert.match(above, /중앙값과의 차이 [\d.]+°, 반복 흔들림\([\d.]+°\)보다 커요\./);
+    assert.match(below, /중앙값과의 차이 [\d.]+°, 반복 오차\([\d.]+°\) 안이에요\./);
+    assert.match(above, /중앙값과의 차이 [\d.]+°, 반복 오차\([\d.]+°\)보다 커요\./);
   }
 });
 
@@ -749,7 +749,7 @@ test("옆 패널에 '골반 · 머리' 탭이 있음(투구 · 타격)", () => {
     const noop = () => {};
     const html = renderToStaticMarkup(createElement(SidePanel, { trial, motion: trial.motionType, clock: createClock(0), t: computeAxis(trial).t, onSeek: noop, phaseAt: () => "", wave: null, axis: null, metrics: null }));
     const tabs = [...html.matchAll(/role="tab"[^>]*>([^<]+)</g)].map((x) => x[1]);
-    assert.deepEqual(tabs, ["강점 · 약점", "회전 속도 파형", "골반 · 머리", trial.motionType === "pitch" ? "에너지 흐름" : "타구 과정", "구간 곡선"]);
+    assert.deepEqual(tabs, ["강점 · 약점", "회전 속도", "골반 · 머리", trial.motionType === "pitch" ? "에너지 흐름" : "타구 과정", "구간 곡선"]);
   }
 });
 
@@ -762,7 +762,7 @@ test("탭 · 기준표 대기 · 실패: 곡선과 값은 그대로, 막대만 �
     assert.equal(html.match(/role="slider"/g)?.length, 2);
     assert.equal(rowsOf(html).length, 8);
     assert.ok(text(html).includes(value));
-    assert.ok(!html.includes("비교군 범위 대비 위치"));
+    assert.ok(!html.includes("비교군 범위에서 본 위치"));
   }
   assert.ok(text(wait).includes(AXIS.loading) && !wait.includes("다시 시도"));
   assert.ok(text(fail).includes(AXIS.errorTitle) && fail.includes("다시 시도"));

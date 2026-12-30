@@ -63,7 +63,7 @@ export default function VideoCoach({
       {state.kind === "error" && (
         <ErrorState
           title="코칭 자료를 불러오지 못했어요"
-          detail="네트워크 연결을 확인한 뒤 다시 시도해 주세요. 위 타이밍 진단은 그대로 볼 수 있어요."
+          detail="네트워크 연결을 확인한 뒤 다시 시도해 주세요. 위 타이밍 분석은 그대로 볼 수 있어요."
           action={
             <Button
               size="sm"
@@ -100,7 +100,7 @@ export default function VideoCoach({
             }
             action={
               <ButtonLink href={`/explore?m=${motion}`} size="sm">
-                모션캡처 {motion === "pitch" ? "투구" : "타격"} 기록 탐색하기 →
+                모션캡처 {motion === "pitch" ? "투구" : "타격"} 기록 찾기 →
               </ButtonLink>
             }
           />
@@ -127,7 +127,7 @@ function CueCard({ cue, onShowFoot }: { cue: VideoCue; onShowFoot: () => void })
           <p className="font-mono text-d3 tabular-nums text-ink">{fmt(cue.value, cue.unit)}</p>
           <Meter percentile={cue.percentile} />
           <p className="text-sup text-ink-3">
-            빠른 쪽 방향 기준 <span className="font-mono text-ink-2">{p < 50 ? `하위 ${Math.max(p, 1)}%` : `상위 ${Math.max(100 - p, 1)}%`}</span> · 측정 선수 중앙값{" "}
+            빠른 쪽 기준 <span className="font-mono text-ink-2">{p < 50 ? `하위 ${Math.max(p, 1)}%` : `상위 ${Math.max(100 - p, 1)}%`}</span> · 측정 선수 중앙값{" "}
             <span className="font-mono text-ink-2">{fmt(cue.median, cue.unit)}</span>
           </p>
         </div>

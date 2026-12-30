@@ -1,6 +1,6 @@
 "use client";
 
-// 동작 탐색: 필터 바 · KPI 4타일 · 비교 도크 · 결과 표(쪽당 12줄, 표 폭 760px 미만이면 카드 목록)
+// 기록 찾기: 필터 바 · KPI 4타일 · 비교 도크 · 결과 표(쪽당 12줄, 표 폭 760px 미만이면 카드 목록)
 // 화면 상태는 URL 쿼리 하나에 둠(lib/explore.ts). 읽기는 useSearchParams, 쓰기는 history.replaceState(서버 왕복 없음)
 // 핸들러는 누른 순간의 window.location을 다시 읽어 바꿈(빠르게 연달아 눌러도 앞 변경을 잃지 않게)
 
@@ -191,7 +191,7 @@ export default function Explore({
     />
   );
 
-  const handName = pitch ? "투구 손" : "타석";
+  const handName = pitch ? "던지는 손" : "타석";
   const speedName = pitch ? "구속" : "타구 속도";
   const u = unitLabel(unit);
 
@@ -200,11 +200,10 @@ export default function Explore({
       {/* 머리 */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-eyebrow text-ink-3">01 · 모션캡처 실측 기록</p>
-          <h1 className="mt-3 text-h1 text-ink">동작 탐색</h1>
-          <p className="mt-1 max-w-[680px] text-ink-2">
+          <h1 className="text-h1 text-ink">기록 찾기</h1>
+          <p className="mt-3 max-w-[640px] text-[15px] leading-[1.7] text-ink-3">
             {pitch
-              ? "리그와 투구 손으로 좁혀 보고, 궁금한 투구를 골라 같은 구속대 비교군이나 다른 선수와 견줘 보세요."
+              ? "리그와 던지는 손으로 좁혀 보고, 궁금한 투구를 골라 같은 구속대 비교군이나 다른 선수와 비교해 보세요."
               : "리그와 타석으로 좁혀 보고, 타구 속도 · 배트 속도 · 어택 앵글과 힘 전달 순서를 한눈에 살펴보세요."}
           </p>
         </div>
@@ -226,7 +225,7 @@ export default function Explore({
       {fallback && <FallbackNotice fallback={fallback} samplesOnly={!storage} />}
 
       {/* 필터 바 */}
-      <div className="card flex flex-wrap items-center gap-x-3.5 gap-y-2.5 px-3.5 py-3">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
         <div role="group" aria-label="리그 필터" className="flex flex-wrap items-center gap-1.5">
           <span className="mr-0.5 text-sup text-ink-3">리그</span>
           <Chip neutral pressed={!state.level} onClick={() => update((s) => withFilter(s, { level: null }))}>
@@ -239,7 +238,7 @@ export default function Explore({
           ))}
         </div>
         <Divider />
-        <div role="group" aria-label="투타 유형 필터" className="flex flex-wrap items-center gap-1.5">
+        <div role="group" aria-label="손 필터" className="flex flex-wrap items-center gap-1.5">
           <span className="mr-0.5 text-sup text-ink-3">{handName}</span>
           <Chip neutral pressed={!state.hand} onClick={() => update((s) => withFilter(s, { hand: null }))}>
             전체
@@ -251,7 +250,7 @@ export default function Explore({
           ))}
         </div>
         <Divider />
-        <div role="group" aria-label="구간 및 상태 필터" className="flex flex-wrap items-center gap-1.5">
+        <div role="group" aria-label="속도와 순서 필터" className="flex flex-wrap items-center gap-1.5">
           <select
             className="select h-7 text-xs"
             aria-label="속도 구간 필터"
@@ -266,7 +265,7 @@ export default function Explore({
             ))}
           </select>
           <Chip pressed={state.broken} onClick={() => update((s) => withFilter(s, { broken: !s.broken }))}>
-            순서 역전만
+            어긋난 기록만
           </Chip>
           {athletesKnown && (
             <Chip
@@ -275,7 +274,7 @@ export default function Explore({
               onClick={() => update((s) => withFilter(s, { unique: !s.unique }))}
               title={`같은 선수의 반복 ${pitch ? "투구" : "스윙"} 대신 선수별 최고 속도 1건만 보기`}
             >
-              선수별 대표 1건
+              선수당 1건
             </Chip>
           )}
         </div>
@@ -292,7 +291,7 @@ export default function Explore({
       <ExploreKpis k={kpis} mode={mode} unique={unique} total={byMode.length} />
 
       {/* 결과 표 + 비교 도크 */}
-      <section ref={tableRef} aria-label="동작 기록 목록" className="card scroll-mt-28 overflow-hidden">
+      <section ref={tableRef} aria-label="동작 기록 목록" className="scroll-mt-28 overflow-hidden">
         <CompareDock
           mode={mode}
           selected={selected}
@@ -329,7 +328,7 @@ export default function Explore({
                   {sortTh("tp", "골반 → 몸통", { right: true, text: <>골반 → 몸통 <EvidenceBadge kind={COL_EVIDENCE.tp} /></> })}
                   {sortTh("sepMax", "최대 분리각", { right: true, text: <>최대 분리각 <EvidenceBadge kind={COL_EVIDENCE.sepMax} /></> })}
                   {!pitch && sortTh("attackDeg", "어택 앵글", { right: true, text: <>어택 앵글 <EvidenceBadge kind={COL_EVIDENCE.attackDeg} /></> })}
-                  {sortTh("inOrder", "연쇄 판정")}
+                  {sortTh("inOrder", "순서")}
                   <th scope="col" className="ra">
                     <span className="sr-only">상세 보기</span>
                   </th>
@@ -409,7 +408,7 @@ export default function Explore({
                           </span>
                         </td>
                       )}
-                      <td data-label="연쇄 판정">
+                      <td data-label="순서">
                         <StatusMark status={r.inOrder ? "in" : "out"} labels={ORDER_LABELS} />
                       </td>
                       <td className="ra">
@@ -431,16 +430,16 @@ export default function Explore({
           </TableRegion>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-5">
           <ChainLegend />
-          <nav aria-label="쪽 이동" className="flex items-center gap-2">
+          <nav aria-label="페이지 이동" className="flex items-center gap-2">
             <span className="font-mono text-sup tabular-nums text-ink-3" aria-live="polite">
               {sorted.length ? `총 ${sorted.length.toLocaleString("ko-KR")}건 중 ${pg.start + 1}–${pg.start + pg.items.length}` : "0건"}
             </span>
-            <Button size="sm" disabled={pg.page <= 1} onClick={() => goPage(pg.page - 1)} aria-label="이전 쪽">
+            <Button size="sm" disabled={pg.page <= 1} onClick={() => goPage(pg.page - 1)} aria-label="이전 페이지">
               이전
             </Button>
-            <Button size="sm" disabled={pg.page >= pg.pages} onClick={() => goPage(pg.page + 1)} aria-label="다음 쪽">
+            <Button size="sm" disabled={pg.page >= pg.pages} onClick={() => goPage(pg.page + 1)} aria-label="다음 페이지">
               다음
             </Button>
           </nav>
@@ -499,22 +498,22 @@ function SpeedBar({ kmh, mode }: { kmh: number | null; mode: Mode }) {
   if (kmh == null) return <span className="hide-mobile inline-block w-[62px]" aria-hidden="true" />;
   const pct = Math.min(100, Math.max(8, ((kmh - BAR_FROM) / (BAR_REF[mode] - BAR_FROM)) * 100));
   return (
-    <span className="hide-mobile relative inline-block h-1 w-[62px] rounded-sm bg-raised" aria-hidden="true">
-      <span className="absolute inset-y-0 left-0 rounded-sm" style={{ width: `${pct}%`, background: pct > 82 ? "var(--brand-primary)" : "#8d8da2" }} />
+    <span className="hide-mobile relative inline-block h-px w-[62px] bg-line-strong" aria-hidden="true">
+      <span className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: "var(--text-tertiary)" }} />
     </span>
   );
 }
 
-// 비교 도크: 0건 안내 · 1건 비교군 분석 · 2건 1:1 맞비교
+// 비교 도크: 0건 안내 · 1건 비교군 분석 · 2건 1:1 비교
 function CompareDock({ mode, selected, onClear }: { mode: Mode; selected: string[]; onClear: () => void }) {
   const [a, b] = selected.map(shortId);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white/[0.025] px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
       {selected.length === 0 ? (
         <>
-          <p className="text-sup text-ink-3">비교할 동작을 최대 2건 체크하세요. 1건이면 같은 {mode === "pitch" ? "구속대" : "타구 속도대"} 비교군과, 2건이면 1:1 맞비교로 이어져요.</p>
+          <p className="text-sup text-ink-3">비교할 동작을 최대 2건 고르세요. 1건이면 같은 {mode === "pitch" ? "구속대" : "타구 속도대"} 비교군과 비교하고, 2건이면 1:1로 비교해요.</p>
           <Button size="md" disabled>
-            2건을 고르면 1:1 맞비교
+            2건을 고르면 1:1 비교
           </Button>
         </>
       ) : (
@@ -530,7 +529,7 @@ function CompareDock({ mode, selected, onClear }: { mode: Mode; selected: string
                 </>
               )}
             </span>
-            {!b && <span className="text-sup text-ink-3">한 건 더 체크하면 1:1 맞비교가 열려요.</span>}
+            {!b && <span className="text-sup text-ink-3">한 건 더 고르면 1:1 비교가 열려요.</span>}
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="md" onClick={onClear}>
@@ -538,11 +537,11 @@ function CompareDock({ mode, selected, onClear }: { mode: Mode; selected: string
             </Button>
             {b ? (
               <ButtonLink variant="primary" size="md" href={`/trial/${selected[0]}?vs=${encodeURIComponent(selected[1])}&cmp=h2h`}>
-                1:1 맞비교 열기 →
+                1:1 비교 열기 →
               </ButtonLink>
             ) : (
               <ButtonLink variant="primary" size="md" href={`/trial/${selected[0]}`}>
-                비교군 분석 열기 →
+                비교군과 비교하기 →
               </ButtonLink>
             )}
           </div>
@@ -560,7 +559,7 @@ function FallbackNotice({ fallback, samplesOnly }: { fallback: ExploreFallback; 
       title="선수 목록을 불러오지 못했어요"
       detail={
         <>
-          {fallback.reason} 대신 OBP 기준표로 목록을 보여 드려요. 선수 번호가 없어 ‘선수별 대표 1건’은 쓸 수 없어요.
+          {fallback.reason} 대신 OBP 기준표로 목록을 보여 드려요. 선수 번호가 없어 ‘선수당 1건’은 쓸 수 없어요.
           {samplesOnly && ` 3D 동작은 앱에 든 샘플 ${fallback.samples.length}건만 열려요.`}
         </>
       }

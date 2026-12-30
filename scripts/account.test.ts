@@ -236,7 +236,7 @@ function rec(id: string, patch: Partial<SessionRecord> = {}): SessionRecord {
 }
 
 const RETURN = "https://app.example/analyze";
-const NOT_THIS_DEVICE = "이 브라우저에서 요청한 메일 링크가 아니라 연결하지 않았습니다. 이 기기에서 메일을 다시 받으세요.";
+const NOT_THIS_DEVICE = "이 브라우저에서 요청한 메일 링크가 아니라 연결하지 않았습니다. 이 기기에서 메일을 다시 받아 주세요.";
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
 // 기기 A: 익명으로 a1 · a2 저장 · 동기화 → 이메일 연결 확인까지
@@ -366,16 +366,16 @@ test("요청 실패 경로: 잘못된 이메일 · 네트워크 끊김 · 메일
   const A = await device(srv);
   await A.m.upsertLocal(rec("a-01"));
   await A.m.syncCloud();
-  assert.deepEqual(await A.m.requestLink("not-an-email", RETURN), { ok: false, reason: "이메일 주소를 확인하세요." });
+  assert.deepEqual(await A.m.requestLink("not-an-email", RETURN), { ok: false, reason: "이메일 주소를 확인해 주세요." });
   srv.fail.updateUser = true;
   assert.deepEqual(await A.m.requestLink("me@example.com", RETURN), { ok: false, reason: "네트워크 문제로 메일을 보내지 못했습니다." });
   srv.fail.updateUser = false;
   // 이미 쓰는 이메일 + 로그인 메일 제한
   srv.newUser({ email: "taken@example.com", anon: false });
   srv.fail.otp = true;
-  assert.deepEqual(await A.m.requestLink("taken@example.com", RETURN), { ok: false, reason: "메일을 너무 자주 요청했습니다. 잠시 뒤 다시 시도하세요." });
+  assert.deepEqual(await A.m.requestLink("taken@example.com", RETURN), { ok: false, reason: "메일을 너무 자주 요청했습니다. 잠시 뒤 다시 시도해 주세요." });
   srv.fail.otp = false;
-  const expired = { ok: false, reason: "메일 링크가 만료됐거나 이미 쓰였습니다. 메일을 다시 받으세요." };
+  const expired = { ok: false, reason: "만료됐거나 이미 사용한 메일 링크라 쓸 수 없습니다. 메일을 다시 받아 주세요." };
   assert.deepEqual(await A.m.finishLink(`${RETURN}#error=access_denied&error_code=otp_expired&error_description=x`), expired);
   assert.deepEqual(await A.m.finishLink(`${RETURN}?error=access_denied&error_code=otp_expired&error_description=x`), expired);
   assert.equal(A.m.finishLink(`${RETURN}#records`), null);
@@ -510,7 +510,7 @@ test("A3 재현: 링크 처리 중 getSession이 오류를 돌려주면 실패�
   const url = srv.open(srv.mail.at(-1)!);
   B.inject.getSessionError = 1;
   const done = await B.m.finishLink(url)!;
-  assert.deepEqual(done, { ok: false, reason: "로그인 상태를 확인하지 못했습니다(잠시 뒤 다시 시도)." });
+  assert.deepEqual(done, { ok: false, reason: "로그인 상태를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요." });
   assert.equal(B.uid(), bAnon);
   assert.deepEqual(srv.owned(bAnon), ["b-03"]);
   assert.equal((await B.m.finishLink(url)!).ok, "ask");
@@ -525,7 +525,7 @@ test("A3: 저장 · 동기화 중 getSession 오류는 세션 없음으로 읽�
   const users = srv.users.size;
   const s = await A.m.upsertLocal(rec("a-02"));
   A.inject.getSessionError = 1;
-  assert.deepEqual(await A.m.saveCloud(s), { ok: false, reason: "로그인 상태를 확인하지 못했습니다(잠시 뒤 다시 시도)." });
+  assert.deepEqual(await A.m.saveCloud(s), { ok: false, reason: "로그인 상태를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요." });
   A.inject.getSessionError = 1;
   assert.equal((await A.m.syncCloud()).ok, false);
   assert.equal(srv.users.size, users);

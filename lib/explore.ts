@@ -1,6 +1,6 @@
-// 동작 탐색(/explore) 상태 · 목록 계산(순수 함수). 서버 · 브라우저 · 시험 공용
+// 기록 찾기(/explore) 상태 · 목록 계산(순수 함수). 서버 · 브라우저 · 시험 공용
 // - 화면 상태(필터 · 정렬 · 쪽 · 선택)는 전부 URL 쿼리에 둠. 새로 고침 · 링크 공유 뒤에도 같은 화면
-// - 쿼리 키: m 동작 · lv 리그 · h 투타 · b 속도 구간 · br 순서 역전만 · u 선수별 대표 1건(기본 켬, 끄면 u=0)
+// - 쿼리 키: m 동작 · lv 리그 · h 투타 · b 속도 구간 · br 어긋난 기록만 · u 선수별 대표 1건(기본 켬, 끄면 u=0)
 //   q 검색 · s 정렬 열 · d 정렬 방향 · p 쪽(1부터) · sel 비교 선택(전체 id, 키 반복, 동작마다 최대 2건)
 // - 기본값은 쿼리에 쓰지 않음(짧은 주소)
 
@@ -186,7 +186,7 @@ export function serializeExploreState(s: ExploreState): string {
   return q.toString();
 }
 
-// 다른 화면에서 탐색으로 보내는 주소(열지도 드릴다운 등)
+// 다른 화면에서 탐색으로 보내는 주소(히트맵 드릴다운 등)
 export function exploreHref(patch: Partial<ExploreState>): string {
   const qs = serializeExploreState({ ...DEFAULT_STATE, ...patch });
   return qs ? `/explore?${qs}` : "/explore";
@@ -247,7 +247,7 @@ export const selectedIn = (s: ExploreState, ids: ReadonlySet<string>) => s.sel.f
 
 // ---------- 목록 계산 ----------
 
-// 필터 순서: 동작 → 리그 → 투타 → 구간(min ≤ v < max) → 순서 역전만 → 검색 → 선수별 대표 1건
+// 필터 순서: 동작 → 리그 → 투타 → 구간(min ≤ v < max) → 어긋난 기록만 → 검색 → 선수별 대표 1건
 // athletesKnown이 거짓(선수 번호 없음)이면 대표 1건 묶음을 하지 않음
 export function filterRows(rows: readonly ExploreRow[], s: ExploreState, athletesKnown: boolean): ExploreRow[] {
   const bucket = s.bucket ? SPEED_BUCKETS[s.mode].find((b) => b.id === s.bucket) : null;
@@ -377,13 +377,13 @@ export function bucketWithUnit(mode: Mode, id: string, unit: SpeedUnit): string 
   return label.endsWith(" 미만") ? `${label.slice(0, -3)} ${unitLabel(unit)} 미만` : `${label} ${unitLabel(unit)}`;
 }
 
-// 빈 결과 안내용 현재 조건 요약. 예: "좌투 · 마이너 · 130 km/h 미만 · 순서 역전만 · ‘1031’ 검색"
+// 빈 결과 안내용 현재 조건 요약. 예: "좌투 · 마이너 · 130 km/h 미만 · 어긋난 기록만 · ‘1031’ 검색"
 export function filterSummary(s: ExploreState, unit: SpeedUnit): string {
   const parts: string[] = [];
   if (s.hand) parts.push(handLabel(s.hand, s.mode));
   if (s.level) parts.push(levelLabel(s.level, true));
   if (s.bucket) parts.push(bucketWithUnit(s.mode, s.bucket, unit));
-  if (s.broken) parts.push("순서 역전만");
+  if (s.broken) parts.push("어긋난 기록만");
   if (normalizeQuery(s.q)) parts.push(`‘${normalizeQuery(s.q)}’ 검색`);
   return parts.join(" · ");
 }

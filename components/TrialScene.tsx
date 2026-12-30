@@ -66,7 +66,7 @@ function useMannequinGeometry(): Geometry {
   return (shape: Shape): THREE.BufferGeometry => {
     if (shape === "joint") return jointGeometry;
     const mesh = nodes[shape];
-    if (!(mesh instanceof THREE.Mesh)) throw new Error(`모델에 ${shape} 부위가 없습니다.`);
+    if (!(mesh instanceof THREE.Mesh)) throw new Error(`모델에 ${shape} 부위가 없어요.`);
     return mesh.geometry;
   };
 }
@@ -387,7 +387,8 @@ function StageAlert({ text, onRetry }: { text: string; onRetry?: () => void }) {
 }
 
 // 선수 중심을 겨냥하는 그림자 키 라이트 구성함
-function StudioLights({ center }: { center: V3 }) {
+// night = 첫 화면용. 옆에서 오는 빛 하나와 윤곽 빛만 두어 반대쪽 몸이 어둠에 잠기게 함
+function StudioLights({ center, night }: { center: V3; night: boolean }) {
   const keyRef = useRef<THREE.DirectionalLight | null>(null);
   const targetObj = useMemo(() => new THREE.Object3D(), []);
   useEffect(() => {
@@ -399,11 +400,11 @@ function StudioLights({ center }: { center: V3 }) {
   return (
     <>
       <primitive object={targetObj} />
-      <hemisphereLight args={["#ffffff", "#1f2937", 0.55]} />
+      <hemisphereLight args={["#ffffff", "#1f2937", night ? 0.05 : 0.55]} />
       <directionalLight
         ref={keyRef}
-        position={[center[0] + 3.2, 5.4, center[2] + 3.6]}
-        intensity={2.0}
+        position={night ? [center[0] + 4.6, 4.2, center[2] + 0.6] : [center[0] + 3.2, 5.4, center[2] + 3.6]}
+        intensity={night ? 2.6 : 2.0}
         color="#ffffff"
         castShadow
         shadow-mapSize={[2048, 2048]}
@@ -417,11 +418,11 @@ function StudioLights({ center }: { center: V3 }) {
         shadow-normalBias={0.018}
       />
       {/* 보조 필 라이트: 무채색 라이트 그레이로 그림자 쪽 윤곽 보강함 */}
-      <directionalLight position={[center[0] - 3.6, 2.6, center[2] + 2.8]} intensity={0.72} color="#e4e4e7" />
+      <directionalLight position={[center[0] - 3.6, 2.6, center[2] + 2.8]} intensity={night ? 0.04 : 0.72} color="#e4e4e7" />
       {/* 뒤쪽 림 라이트: 푸른 보라 톤으로 어두운 배경에서 실루엣 분리함 */}
-      <directionalLight position={[center[0] - 2.4, 3.4, center[2] - 3.8]} intensity={1.15} color="#a5b4fc" />
+      <directionalLight position={[center[0] - 2.4, 3.4, center[2] - 3.8]} intensity={night ? 1.5 : 1.15} color={night ? "#dfe6f5" : "#a5b4fc"} />
       {/* 절차적 스튜디오 환경광 */}
-      <Environment resolution={256} frames={1}>
+      <Environment resolution={256} frames={1} environmentIntensity={night ? 0.14 : 1}>
         <Lightformer form="rect" intensity={2.1} color="#ffffff" position={[0, 4.5, 2]} scale={[6, 2.5, 1]} />
         <Lightformer form="rect" intensity={1.1} color="#f4f4f5" position={[4, 2.0, 2]} rotation-y={-Math.PI / 3} scale={[4, 2.5, 1]} />
         <Lightformer form="rect" intensity={0.85} color="#93c5fd" position={[-4, 1.8, 0]} rotation-y={Math.PI / 2} scale={[4, 2.2, 1]} />
@@ -505,7 +506,9 @@ export default function TrialScene({
   axis,
   hipLine,
   headPath,
-}: Props & { axis: AxisResult; hipLine: boolean; headPath: boolean; onPick: (segment: string) => void; reference?: PoseReference | null; model: BodyModel; view?: CameraView; viewNonce?: number; follow?: boolean }) {
+  night = false,
+  active = true,
+}: Props & { night?: boolean; active?: boolean; axis: AxisResult; hipLine: boolean; headPath: boolean; onPick: (segment: string) => void; reference?: PoseReference | null; model: BodyModel; view?: CameraView; viewNonce?: number; follow?: boolean }) {
   // 3D 장면 전용 복사본(시각화용 보정). 에너지 흐름 · 지표는 원본 trial로 계산
   const vis = useMemo(() => visualTrial(trial), [trial]);
   const center = useMemo(() => sceneCenter(vis), [vis]);
@@ -575,7 +578,7 @@ export default function TrialScene({
           ? "모형을 불러오는 중이에요…"
           : null;
 
-  if (!webgl) return <StageAlert text="이 브라우저에서는 3D를 그릴 수 없어요. 재생 막대와 그래프는 그대로 쓸 수 있어요." />;
+  if (!webgl) return <StageAlert text={`이 브라우저에서는 3D를 그릴 수 없어요. ${night ? "아래 메뉴는" : "재생 막대와 그래프는"} 그대로 쓸 수 있어요.`} />;
   if (gaveUp) return <StageAlert text="3D 화면이 계속 꺼져서 멈췄어요." onRetry={retry} />;
 
   return (
@@ -584,13 +587,19 @@ export default function TrialScene({
         {/* 바탕은 투명: 무대 틀(TrialViewer)의 그라디언트가 선수 뒤에 보이게 함 */}
         <Canvas
           key={canvasKey}
+          // 화면 밖이면 그리기를 멈춤(첫 화면)
+          frameloop={active ? "always" : "never"}
+          // Canvas가 안쪽 틀에 pointer-events: auto를 직접 넣어 바깥 CSS로는 못 막음. 첫 화면에서 휠 · 터치가 확대 대신 페이지를 내리게 함
+          style={night ? { pointerEvents: "none" } : undefined}
+          // 그냥 굴린 휠은 페이지를 내리고, Ctrl · ⌘를 누른 휠(트랙패드 벌리기 포함)만 확대에 씀
+          onWheelCapture={(e) => { if (!e.ctrlKey && !e.metaKey) e.stopPropagation(); }}
           shadows="percentage"
           gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
           camera={{ position: [center[0] - 1.35, 1.35, center[2] + 4.15], fov: 38 }}
           dpr={[1, 2]}
           onCreated={onCreated}
         >
-          <StudioLights center={center} />
+          <StudioLights center={center} night={night} />
           {model === "mannequin" ? simple : (
             <>
               {/* 지면 반력 화살표만 그림(몸은 유니폼 모형) */}
@@ -623,17 +632,17 @@ export default function TrialScene({
           </mesh>
           <ContactShadows position={[center[0], 0.001, center[2]]} resolution={256} scale={8} blur={2.4} opacity={0.45} far={2.5} />
           {/* 격자를 그림자 바닥보다 먼저 그림. 카메라가 정확히 수평이면 거리가 같아져 순서가 뒤집히고 격자가 가려짐 */}
-          <Grid
+          {!night && <Grid
             renderOrder={-1}
             position={[center[0], 0, center[2]]}
             args={[10, 10]}
             cellSize={0.5}
             sectionSize={1}
-            cellColor="#27272a"
-            sectionColor="#3f3f46"
-            fadeDistance={6}
+            cellColor="#1b1b1e"
+            sectionColor="#2a2a2e"
+            fadeDistance={5}
             infiniteGrid
-          />
+          />}
           <OrbitControls target={center} enableDamping makeDefault minDistance={1.2} maxDistance={14} maxPolarAngle={maxPolar(view)} />
           <CameraRig trial={vis} frameRef={frameRef} view={view} nonce={viewNonce} follow={follow} center={center} />
         </Canvas>

@@ -55,11 +55,11 @@ test("H1 BattedBall: 렌더 결과에 '+숫자'(증가량 표기) 없음", () =>
 });
 
 // N1(R-10): 타구 기울기는 PREREG D "기술만". 사전 등록에 없는 연관 등급 대신 표본(측정 선수 수 · 스윙 수)과 성격(설명용)만
-test("N1 BattedBall: 연관 등급 없이 '설명용 · 측정 선수 N명 · 스윙 M개'(N = ev_slope.n_athletes), 방향 문장은 자료 부호대로", () => {
+test("N1 BattedBall: 연관 등급 없이 '설명용 · 측정 선수 N명 · 타격 기록 M건'(N = ev_slope.n_athletes), 방향 문장은 자료 부호대로", () => {
   const ev = DATA.swing.batted!.ev_slope;
   const t = text(renderBatted(Object.keys(DATA.swing.trials)[0]));
   assert.ok(!/연관\s*(강|중|약)/.test(t), t);
-  assert.ok(t.includes(`설명용 · 측정 선수 ${ev.n_athletes}명 · 스윙 ${ev.n}개`), t);
+  assert.ok(t.includes(`설명용 · 측정 선수 ${ev.n_athletes}명 · 타격 기록 ${ev.n}건`), t);
   assert.equal(ev.n_athletes, 86);
   // 스윙 단위 기울기 95% 범위가 0보다 큼 → 스윙 전체 방향 문장. 같은 선수 안 관계는 근거와 한계 주의 문장에만(질문 결정)
   assert.ok(ev.ci[0] > 0);
@@ -118,9 +118,9 @@ test("(b) BattedBall: 접촉 깊이는 '키의 N.N%'(엔진 formatValue), '키 �
   assert.ok(!t.includes("(키 대비 비율)"), t);
 });
 
-// ---------- H2: 재현성 수치(ICC · 같은 날 · MDC95 · 빠른−느린) 묶음마다 근거 라벨 ----------
+// ---------- H2: 일관성 수치(ICC · 같은 날 · MDC95 · 빠른−느린) 묶음마다 근거 라벨 ----------
 
-// 행마다 두 칸: 지표(이름 · 값 · 지표 근거) | 재현성 수치. 둘째 칸 HTML
+// 행마다 두 칸: 지표(이름 · 값 · 지표 근거) | 일관성 수치. 둘째 칸 HTML
 function repeatCells(html: string): { metric: string; stats: string }[] {
   return html
     .split("<li ")
@@ -132,7 +132,7 @@ function repeatCells(html: string): { metric: string; stats: string }[] {
     });
 }
 
-test("H2 Repeatability: 재현성 수치 칸마다 '계산' 라벨, 지표 값 옆 지표 근거 라벨 유지(투구 · 타격 각 시행)", () => {
+test("H2 Repeatability: 일관성 수치 칸마다 '계산' 라벨, 지표 값 옆 지표 근거 라벨 유지(투구 · 타격 각 시행)", () => {
   let rows = 0;
   for (const motion of ["pitch", "swing"] as const) {
     const d = DATA[motion];
@@ -152,7 +152,7 @@ test("H2 Repeatability: 재현성 수치 칸마다 '계산' 라벨, 지표 값 �
   assert.ok(rows > 100, String(rows));
 });
 
-// ---------- (c) 재현성 숫자: 같은 단위는 같은 소수 자리 ----------
+// ---------- (c) 일관성 숫자: 같은 단위는 같은 소수 자리 ----------
 
 test("(c) Repeatability: 한 화면 안 같은 단위 숫자는 소수 자리 수가 같음", () => {
   for (const motion of ["pitch", "swing"] as const) {
@@ -170,32 +170,32 @@ test("(c) Repeatability: 한 화면 안 같은 단위 숫자는 소수 자리 �
   }
 });
 
-// ---------- 질문 결정 2: 축 밖 값 표시 ----------
+// ---------- 질문 결정 2: 표시 범위 밖 표시 ----------
 
-test("Q2 RangeBar: 축 밖 값이면 끝에 화살표 + '축 밖 값(실제 N)' 라벨, 축 안이면 없음", () => {
+test("Q2 RangeBar: 표시 범위 밖이면 끝에 화살표 + '표시 범위 밖(실제 N)' 라벨, 축 안이면 없음", () => {
   const st = { n: 95, min: 107.4, p10: 118.7, p25: 122.5, med: 133.4, p75: 144.9, p90: 150.9, max: 159 };
   const fmt = (v: number) => v.toFixed(1);
   const hi = renderToStaticMarkup(createElement(RangeBar, { value: 400, stats: st, format: fmt }));
-  assert.match(hi, /축 밖 값\(실제 400\.0\)/);
+  assert.match(hi, /표시 범위 밖\(실제 400\.0\)/);
   assert.match(hi, /data-clamped="high"/);
   const lo = renderToStaticMarkup(createElement(RangeBar, { value: -100, stats: st, format: fmt }));
-  assert.match(lo, /축 밖 값\(실제 -100\.0\)/);
+  assert.match(lo, /표시 범위 밖\(실제 -100\.0\)/);
   assert.match(lo, /data-clamped="low"/);
   const inside = renderToStaticMarkup(createElement(RangeBar, { value: 130, stats: st, format: fmt }));
-  assert.ok(!inside.includes("축 밖 값") && !inside.includes("data-clamped"));
+  assert.ok(!inside.includes("표시 범위 밖") && !inside.includes("data-clamped"));
 });
 
 // N6: 비교 대상 B가 축 밖이면 B도 끝에 고정된 사실을 화살표 · 툴팁으로 알림(A와 같은 방식)
-test("N6 RangeBar: B가 축 밖이면 B 화살표(data-clamped-b) + '축 밖 값(실제 N)' 툴팁, 축 안이면 없음", () => {
+test("N6 RangeBar: B가 축 밖이면 B 화살표(data-clamped-b) + '표시 범위 밖(실제 N)' 툴팁, 축 안이면 없음", () => {
   const st = { n: 95, min: 107.4, p10: 118.7, p25: 122.5, med: 133.4, p75: 144.9, p90: 150.9, max: 159 };
   const fmt = (v: number) => v.toFixed(1);
   const hi = renderToStaticMarkup(createElement(RangeBar, { value: 130, valueB: 400, stats: st, format: fmt }));
   assert.match(hi, /data-clamped-b="high"/);
-  assert.match(hi, /비교 대상 B: 400\.0 · 축 밖 값\(실제 400\.0\)/);
+  assert.match(hi, /비교 대상 B: 400\.0 · 표시 범위 밖\(실제 400\.0\)/);
   const lo = renderToStaticMarkup(createElement(RangeBar, { value: 130, valueB: -100, stats: st, format: fmt }));
   assert.match(lo, /data-clamped-b="low"/);
   const inside = renderToStaticMarkup(createElement(RangeBar, { value: 130, valueB: 140, stats: st, format: fmt }));
-  assert.ok(!inside.includes("data-clamped-b") && !inside.includes("축 밖 값"));
+  assert.ok(!inside.includes("data-clamped-b") && !inside.includes("표시 범위 밖"));
 });
 
 // ---------- P1(R-10) 전수: 코칭 패널 모든 부품 · 투구 · 타격 모든 시행 렌더에 회귀 계수 · 절편 · 기울기 숫자 없음 ----------
@@ -225,13 +225,13 @@ function stubTrial(id: string, motion: "pitch" | "swing") {
   };
 }
 
-// 코칭 패널의 모든 부품을 이 시행으로 그림: 아래 패널 본문(탭 머리 · 전체 성적표) + 탭 4개 + 근거와 한계
+// 코칭 패널의 모든 부품을 이 시행으로 그림: 아래 패널 본문(탭 머리 · 전체 지표) + 탭 4개 + 근거와 한계
 // + 3D 옆 데이터 패널 부품(강점 · 약점 · 에너지 흐름 또는 타구 과정 · 구간 곡선). 옆 패널로 옮긴 부품도 같은 전수 시험을 받게 함
 async function renderPanel(d: CoachData, id: string, motion: "pitch" | "swing"): Promise<string> {
   return (await renderPanelHtml(d, id, motion)).map(text).join(" ");
 }
 
-// 부품별 HTML. 전체 성적표는 화면처럼 탭 카드(section.card) 안에 그림
+// 부품별 HTML. 전체 지표는 화면처럼 탭 카드(section.card) 안에 그림
 async function renderPanelHtml(d: CoachData, id: string, motion: "pitch" | "swing"): Promise<string[]> {
   const parts = await panelParts(d, id, motion);
   return [...parts.bottom, ...parts.side].map((p) => renderToStaticMarkup(p));
@@ -363,10 +363,10 @@ test("P1 문구 소스: 분해 문구(기본값 · 몫 · 추정 발사각)와 �
   for (const w of ["몫", "기본값", "추정 발사각", "laParts", "intercept"]) assert.ok(!code.includes(w), w);
 });
 
-// ---------- Q1(R-10): '설명용' 배지가 붙는 모든 카드 · 표 행 옆에 표본 문구(측정 선수 N명 · 투구/스윙 M개) ----------
+// ---------- Q1(R-10): '설명용' 배지가 붙는 모든 카드 · 표 행 옆에 표본 문구(측정 선수 N명 · 투구/타격 기록 M건) ----------
 
 const VOID = new Set(["br", "img", "input", "col", "hr", "meta", "link", "source", "wbr", "area", "base", "embed", "param", "track"]);
-const SAMPLE = /측정 선수 \d+명 · (?:투구|스윙) \d+개/;
+const SAMPLE = /측정 선수 \d+명 · (?:투구|타격) 기록 \d+건/;
 // '설명용' 배지(<span class="badge …">설명용</span>)마다 가장 가까운 카드(class card · card-inset) 또는 표 행(tr)의 글자
 // 그 안에 든 다른 카드 · 표 행의 글자는 뺌(안쪽 행의 표본 문구로 바깥 카드 배지를 통과시키지 않게)
 function explainContainers(html: string): (string | null)[] {
@@ -408,7 +408,7 @@ function explainContainers(html: string): (string | null)[] {
   return out;
 }
 
-test("Q1 전수: 코칭 패널 모든 부품 · 투구 · 타격 모든 시행에서 '설명용' 배지가 붙은 카드 · 표 행마다 표본 문구(측정 선수 N명 · 투구/스윙 M개)", async () => {
+test("Q1 전수: 코칭 패널 모든 부품 · 투구 · 타격 모든 시행에서 '설명용' 배지가 붙은 카드 · 표 행마다 표본 문구(측정 선수 N명 · 투구/타격 기록 M건)", async () => {
   const seen = { pitch: 0, swing: 0 };
   for (const motion of ["pitch", "swing"] as const) {
     const d = DATA[motion];
@@ -423,12 +423,12 @@ test("Q1 전수: 코칭 패널 모든 부품 · 투구 · 타격 모든 시행�
     }
     assert.deepEqual(bad.slice(0, 5), [], `${motion} ${bad.length}건`);
   }
-  // 투구: 에너지 카드 · 에너지 표 설명용 관절 행 · 전체 성적표 설명용 행, 타격: 타구 카드 2개 · 전체 성적표 설명용 행
+  // 투구: 에너지 카드 · 에너지 표 설명용 관절 행 · 전체 지표 설명용 행, 타격: 타구 카드 2개 · 전체 지표 설명용 행
   assert.ok(seen.pitch > Object.keys(DATA.pitch.trials).length * 3, JSON.stringify(seen));
   assert.ok(seen.swing >= Object.keys(DATA.swing.trials).length * 2, JSON.stringify(seen));
 });
 
-test("Q1 타구 '어택 앵글과 발사각' 카드: 설명용 · 측정 선수 N명 · 스윙 M개 = 카드가 쓰는 발사각 모델의 표본(n_athletes · n)", () => {
+test("Q1 타구 '어택 앵글과 발사각' 카드: 설명용 · 측정 선수 N명 · 타격 기록 M건 = 카드가 쓰는 발사각 모델의 표본(n_athletes · n)", () => {
   const d = DATA.swing;
   let checked = 0;
   for (const id of Object.keys(d.trials)) {
@@ -439,12 +439,12 @@ test("Q1 타구 '어택 앵글과 발사각' 카드: 설명용 · 측정 선수 
     const la = text(cards[1]);
     if (!inputs) continue;
     checked++;
-    assert.ok(la.includes(`설명용 · 측정 선수 ${inputs.sample.n_athletes}명 · 스윙 ${inputs.sample.n}개`), `${id}: ${la}`);
+    assert.ok(la.includes(`설명용 · 측정 선수 ${inputs.sample.n_athletes}명 · 타격 기록 ${inputs.sample.n}건`), `${id}: ${la}`);
   }
   assert.ok(checked > 500);
   // 실제 자료: 시행 값엔 HitTrax 인치가 없어 모션캡처 모델 표본(85명 · 490스윙)
   const id = Object.keys(d.trials).find((k) => Number.isFinite(d.trials[k].v.contact_depth))!;
-  assert.match(text(renderBatted(id)), /어택 앵글과 발사각.*설명용 · 측정 선수 85명 · 스윙 490개/);
+  assert.match(text(renderBatted(id)), /어택 앵글과 발사각.*설명용 · 측정 선수 85명 · 타격 기록 490건/);
 });
 
 // ---------- Q3: 투구 · 타격 모든 시행 코칭 패널에서 자료상 0이 아닌 값이 "0.00" · "0.0"으로 안 보임 ----------
@@ -568,9 +568,9 @@ test("S10 R-01 강점 · 약점 패널: 백분위 · 요약 비율('상위 N%' �
         if (label !== "계산") bad.push(`${id} '${t.slice(Math.max(0, m.index! - 40), m.index! + 8)}' 앞 라벨 ${label}`);
       }
       // 카드: 값 근거 라벨 바로 뒤에 백분위 글자가 붙지 않음(계산 라벨 + 백분위가 따로 한 칸)
-      const rest = html.replace(/<span class="badge[^"]*">계산<\/span><span[^>]*>빠른 쪽 방향 기준/g, "");
-      if (/badge[^"]*">(실측|추정|계산)<\/span><span[^>]*>빠른 쪽 방향 기준/.test(rest)) bad.push(`${id} 값 라벨 옆 백분위`);
-      if (/빠른 쪽 방향 기준/.test(rest)) bad.push(`${id} 백분위 앞에 계산 라벨 없음`);
+      const rest = html.replace(/<span class="badge[^"]*">계산<\/span><span[^>]*>빠른 쪽 기준/g, "");
+      if (/badge[^"]*">(실측|추정|계산)<\/span><span[^>]*>빠른 쪽 기준/.test(rest)) bad.push(`${id} 값 라벨 옆 백분위`);
+      if (/빠른 쪽 기준/.test(rest)) bad.push(`${id} 백분위 앞에 계산 라벨 없음`);
     }
     assert.deepEqual(bad.slice(0, 5), [], `${motion} ${bad.length}건`);
   }
@@ -627,9 +627,9 @@ test("사소 강점 · 약점 패널: 차이와 MDC95가 같은 자릿수로 같
     const d = DATA[motion];
     for (const id of Object.keys(d.trials)) {
       const t = text(await renderSw(d, id, motion));
-      for (const m of t.matchAll(/차이\(([^)]+)\)가 같은 선수 반복 기록의 흔들림\(MDC95 ([^)]+)\)(보다 커요|과 같은 수준)/g)) {
+      for (const m of t.matchAll(/차이\(([^)]+)\)가 같은 선수의 반복 오차\(MDC95 ([^)]+)\)(보다 커요|와 같은 수준)/g)) {
         if (m[1] === m[2]) same++;
-        assert.equal(m[3], m[1] === m[2] ? "과 같은 수준" : "보다 커요", `${id} ${m[0]}`);
+        assert.equal(m[3], m[1] === m[2] ? "와 같은 수준" : "보다 커요", `${id} ${m[0]}`);
       }
     }
   }

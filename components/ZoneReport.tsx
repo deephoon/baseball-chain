@@ -24,8 +24,8 @@ const FLAG_STYLE: Record<"weak" | "strong", CSSProperties> = {
   weak: { background: "rgba(215, 25, 47, 0.30)", boxShadow: "inset 0 0 0 2px var(--range-out)" },
   strong: { background: "rgba(34, 197, 94, 0.16)", boxShadow: "inset 0 0 0 2px rgba(134, 239, 172, 0.55)" },
 };
-// 표본 부족 칸(열지도 .hm-low-sample과 같은 빗금)
-const LOW_SAMPLE: CSSProperties = { background: "repeating-linear-gradient(135deg, #101018 0 6px, #161621 6px 12px)" };
+// 표본 부족 칸(히트맵 .hm-low-sample과 같은 빗금)
+const LOW_SAMPLE: CSSProperties = { background: "repeating-linear-gradient(135deg, #0e0e10 0 6px, #131315 6px 12px)" };
 const CELL = "flex flex-col items-center justify-center gap-0.5 rounded-el border border-white/[0.06] px-1 text-center";
 
 export default function ZoneReport() {
@@ -120,7 +120,7 @@ function WhiffView({ map, source }: { map: WhiffMap; source: string | null }) {
         )}
         {!zone && (
           <p className="text-[11px] leading-relaxed text-ink-3">
-            존 안 공에 휘두른 스윙만 세요. 구종을 ‘모름’으로 적은 공과 영상 진단 기록은 구종 지도에서 빠져서, 코스 지도보다 스윙 수가 적을 수 있어요.
+            존 안 공에 휘두른 스윙만 세요. 구종을 ‘모름’으로 적은 공과 영상 분석 기록은 구종 지도에서 빠져서, 코스 지도보다 스윙 수가 적을 수 있어요.
           </p>
         )}
       </div>
@@ -153,7 +153,7 @@ function WhiffView({ map, source }: { map: WhiffMap; source: string | null }) {
             <Flags label="헛스윙이 많은 칸" tone="out" cells={weak} name={name} empty="뚜렷하게 많은 칸 없음" />
             <Flags label="헛스윙이 적은 칸" tone="ok" cells={strong} name={name} empty="뚜렷하게 적은 칸 없음" />
             <p className="text-[11px] leading-relaxed text-ink-3">
-              표시 기준: 그 칸 헛스윙률이 내 평균보다 높을(낮을) 확률 80% 이상. MLB 기록으로 검증한 규칙이고, 표시한 칸이 다음 기록에서도 같은 방향일 비율은 칸을 정확히 누르면 약 80%, 기록의 20%를 잘못된 칸으로 누르면 약 75~80%예요(코스 50스윙 기준).
+              그 칸 헛스윙률이 내 평균보다 높을(낮을) 확률이 80% 이상일 때 표시해요. MLB 기록으로 검증한 규칙이에요. 표시한 칸이 다음 기록에서도 같은 방향일 비율은 칸을 정확히 누르면 약 80%, 기록의 20%를 잘못된 칸으로 누르면 약 75~80%예요(코스 50스윙 기준).
             </p>
           </div>
         )}
@@ -164,7 +164,7 @@ function WhiffView({ map, source }: { map: WhiffMap; source: string | null }) {
 
 function WhiffCell({ c, ready, name, showName = false }: { c: MapCell; ready: boolean; name: string; showName?: boolean }) {
   const { rate, flag } = whiffCellView(c, ready);
-  const label = `${name}: 스윙 ${c.swings}개${rate !== null ? `, 헛스윙률 ${pct(rate)}` : ready ? ", 스윙 기록 없음" : ""}${flag === "weak" ? ", 헛스윙이 많은 칸" : flag === "strong" ? ", 헛스윙이 적은 칸" : ""}`;
+  const label = `${name}: ${c.swings}스윙${rate !== null ? `, 헛스윙률 ${pct(rate)}` : ready ? ", 스윙 기록 없음" : ""}${flag === "weak" ? ", 헛스윙이 많은 칸" : flag === "strong" ? ", 헛스윙이 적은 칸" : ""}`;
   return (
     <div role="img" aria-label={label} className={cx(CELL, "min-h-[64px] py-2", !flag && "bg-card")} style={flag ? FLAG_STYLE[flag] : undefined}>
       {showName && <span className="text-[11px] text-ink-2">{name}</span>}
@@ -208,7 +208,7 @@ function Progress({ map }: { map: WhiffMap }) {
   const { now, max, tooFew } = progressOf(map);
   const contacts = map.swings - map.whiffs;
   const zone = map.dim === "zone";
-  const valueText = map.ready ? "지도 열림" : tooFew ? `${map.whiffs < MIN_EACH ? "헛스윙" : "맞힌 스윙"} ${now}/${max}개` : `존 안 스윙 ${now}/${max}개`;
+  const valueText = map.ready ? "지도 열림" : tooFew ? `${map.whiffs < MIN_EACH ? "헛스윙" : "맞힌 스윙"} ${now}/${max}개` : `존 안 ${now}/${max}스윙`;
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2 text-sup text-ink-3">
@@ -237,13 +237,13 @@ function Progress({ map }: { map: WhiffMap }) {
           ? "기록이 충분해 약점 판정을 시작했어요."
           : tooFew
             ? `${map.whiffs < MIN_EACH ? `헛스윙이 ${map.whiffs}개` : `맞힌 스윙(파울 · 인플레이)이 ${contacts}개`}라서 칸 사이 차이를 말할 수 없어요. 헛스윙과 맞힌 스윙이 각각 ${MIN_EACH}개 이상 쌓이면 지도가 열려요.`
-            : `앞으로 존 안 스윙 ${map.need - map.swings}개를 더 기록하면 지도가 열려요.`}
+            : `앞으로 존 안 ${map.need - map.swings}스윙을 더 기록하면 지도가 열려요.`}
       </p>
       {!map.ready && (
         <p className="text-[11px] leading-relaxed text-ink-3">
           {zone
-            ? `코스 지도는 존 안 스윙 ${map.need}개부터 열려요. 그보다 적으면 우연과 구분되지 않아요.`
-            : `구종 지도는 존 안 스윙 ${map.need}개부터 열려요.`}
+            ? `코스 지도는 존 안 ${map.need}스윙부터 열려요. 그보다 적으면 우연과 구분되지 않아요.`
+            : `구종 지도는 존 안 ${map.need}스윙부터 열려요.`}
         </p>
       )}
     </div>
@@ -264,7 +264,7 @@ function goQuickLog() {
 
 function CommandView({ cells, aimedOut, source }: { cells: CommandCell[]; aimedOut: number; source: string | null }) {
   const s = commandSummary(cells);
-  const aimedOutNote = aimedOut > 0 && <p className="text-[11px] text-ink-3">노린 칸을 존 밖으로 적은 예전 기록 {aimedOut}개는 이 지도에서 뺐어요.</p>;
+  const aimedOutNote = aimedOut > 0 && <p className="text-[11px] text-ink-3">노린 칸을 존 밖으로 적은 예전 기록 {aimedOut}건은 이 지도에서 뺐어요.</p>;
   // 기록이 모두 예전 '존 밖 노림'이면 "기록 없음" 대신 그 사실만 알림
   if (s.total === 0)
     return (
@@ -272,7 +272,7 @@ function CommandView({ cells, aimedOut, source }: { cells: CommandCell[]; aimedO
         title="아직 투구 기록이 없어요"
         detail={
           aimedOut > 0
-            ? `노린 칸이 존 밖인 예전 기록 ${aimedOut}개만 있어 지도가 비어 있어요. 빠른 기록에서 노린 칸과 들어간 칸을 새로 남겨 주세요.`
+            ? `노린 칸이 존 밖인 예전 기록 ${aimedOut}건만 있어 지도가 비어 있어요. 빠른 기록에서 노린 칸과 들어간 칸을 새로 남겨 주세요.`
             : "빠른 기록에서 노린 칸과 실제로 들어간 칸을 남기면 칸별 제구 지도가 쌓여요."
         }
         action={
@@ -324,7 +324,7 @@ function CommandView({ cells, aimedOut, source }: { cells: CommandCell[]; aimedO
             <span>
               노린 칸 적중 <span className="font-mono text-ink">{s.hits}/{s.total}</span>
               {s.hitRate !== null && <span className="font-mono font-semibold text-ink"> ({pct(s.hitRate)})</span>} · 존 밖{" "}
-              <span className="font-mono text-ink">{s.outs}</span>개
+              <span className="font-mono text-ink">{s.outs}</span>구
             </span>
             <EvidenceBadge kind="계산" />
           </p>
@@ -340,7 +340,7 @@ function CommandView({ cells, aimedOut, source }: { cells: CommandCell[]; aimedO
               <p className="text-h4 text-ink">
                 {zoneName(s.lowest.key as (typeof ZONE_GRID)[number])} (적중 {s.lowest.hits}/{s.lowest.pitches}, {pct(s.lowest.hits / s.lowest.pitches)})
               </p>
-              <p className="text-sup text-ink-3">노린 칸에서 벗어난 비율이 가장 높은 칸이에요. 불펜에서 이 칸을 노린 공을 몇 개 더 남겨 확인해 보세요.</p>
+              <p className="text-sup text-ink-3">노린 칸에서 벗어난 비율이 가장 높은 칸이에요. 불펜에서 이 칸을 노린 투구를 몇 구 더 남겨 확인해 보세요.</p>
             </>
           ) : (
             <p className="text-sup text-ink-3">한 칸에 {COMMAND_MIN}구 이상 쌓이면 칸끼리 비교할 수 있어요.</p>
@@ -348,7 +348,7 @@ function CommandView({ cells, aimedOut, source }: { cells: CommandCell[]; aimedO
         </div>
 
         <p className="text-[11px] leading-relaxed text-ink-3">
-          적중률은 노린 칸에 그대로 들어간 비율이에요. 빗나감은 존 안에 들어간 공만 평균한 거리라서, 존 밖 공은 칸마다 개수로 따로 봐요.
+          적중률은 노린 칸에 그대로 들어간 비율이에요. 빗나감은 존 안에 들어간 공만 평균한 거리라서, 존 밖 공은 칸마다 투구 수로 따로 봐요.
         </p>
         {aimedOutNote}
       </div>

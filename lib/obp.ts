@@ -152,7 +152,7 @@ export function calcStats(values: readonly (number | null | undefined)[]): Stats
 
 export type RangeStatus = "in" | "edge" | "out";
 
-// 비교군 분포 안 위치 판정. p10/p90 밖 = 범위 이탈, p25/p75 밖 = 경계 구간, 나머지 기준 범위(경계값은 안쪽)
+// 비교군 분포 안 위치 판정. p10/p90 밖 = 범위 밖, p25/p75 밖 = 경계 구간, 나머지 기준 범위(경계값은 안쪽)
 // 값이나 통계가 없으면 null(시안은 "in"으로 두지만, 없는 값을 기준 범위로 보이지 않게 함)
 export function judgeRange(v: number | null | undefined, st: Stats | null): RangeStatus | null {
   if (v == null || !Number.isFinite(v) || !st) return null;

@@ -108,7 +108,7 @@ function ImportCard() {
     setError(null);
     if (!picked) return;
     if (picked.size > MAX_BYTES) {
-      setError("파일이 너무 커요. 20MB까지 받아요.");
+      setError("파일이 너무 커요. 20MB까지 가져올 수 있어요.");
       return;
     }
     let text: string;
@@ -155,7 +155,7 @@ function ImportCard() {
     }
     // 클라우드는 기존 동기화 경로(못 올린 기기 기록을 묶음으로 올림). 실패해도 기기 기록은 그대로
     const sync = await syncCloud().catch(() => ({ ok: false as const, reason: "클라우드 작업 중 오류가 생겼어요." }));
-    const cloud = sync.ok ? "클라우드에도 맞췄어요." : cloudLines(sync.reason, null)[0];
+    const cloud = sync.ok ? "클라우드와도 맞췄어요." : cloudLines(sync.reason, null)[0];
     setStatus(`${saved}건을 이 기기에 저장했어요. ${cloud}`);
     setBusy(false);
   };
@@ -168,7 +168,7 @@ function ImportCard() {
             장비 기록 가져오기
           </h2>
           <p className="mt-1 text-sup text-ink-3">
-            TrackMan · Yakkertech에서 내보낸 CSV를 공 1개 = 기록 1건으로 가져와요. 이 기기에서 같은 파일을 다시 가져오면 같은 기록을 덮어써서 두 번 쌓이지 않아요.
+            TrackMan · Yakkertech에서 내보낸 CSV를 공 하나당 기록 1건으로 가져와요. 이 기기에서 같은 파일을 다시 가져와도 기존 기록에 덮어써서 두 번 쌓이지 않아요.
           </p>
         </div>
         <Badge tone="neutral">시험 중</Badge>
@@ -186,7 +186,7 @@ function ImportCard() {
           onChange={(e) => void onPick(e.target.files?.[0] ?? null)}
           className="block w-full min-w-0 text-sup text-ink-2 file:mr-3 file:h-9 file:cursor-pointer file:rounded-el file:border file:border-line file:bg-raised file:px-3 file:text-ink"
         />
-        <p className="text-[11px] text-ink-3">파일은 이 기기 안에서만 읽어요. 저장한 기록만 클라우드에도 저장돼요. 파일 속 선수 이름은 고르는 데만 쓰고 저장하지 않아요.</p>
+        <p className="text-[11px] text-ink-3">파일은 이 기기 안에서만 읽고, 저장한 기록만 클라우드에도 보내요. 파일 속 선수 이름은 고르는 데만 쓰고 저장하지 않아요.</p>
       </div>
 
       {error && <ErrorState title={error} />}
@@ -213,7 +213,7 @@ function ImportCard() {
               </ul>
             )}
             {!installKept && (
-              <p className="text-sup text-ink-2">이 브라우저가 기기 저장소를 막아 가져오기 표시를 이번 방문 동안만 기억해요. 다음 방문에 같은 파일을 다시 가져오면 기록이 두 번 쌓일 수 있어요.</p>
+              <p className="text-sup text-ink-2">이 브라우저에서는 기기 저장소가 막혀 있어 가져온 이력을 이번 방문 동안만 기억해요. 다음에 같은 파일을 다시 가져오면 기록이 두 번 쌓일 수 있어요.</p>
             )}
           </div>
 
@@ -226,7 +226,7 @@ function ImportCard() {
                 <option value="">선수를 골라 주세요</option>
                 {ok.people.map((p) => (
                   <option key={p.key} value={p.key}>
-                    {p.role === "pitch" ? "투수" : "타자"} · {p.name ?? "이름 없음"} ({p.count}개)
+                    {p.role === "pitch" ? "투수" : "타자"} · {p.name ?? "이름 없음"} ({p.count}건)
                   </option>
                 ))}
               </select>
@@ -349,7 +349,7 @@ function Preview({ recs }: { recs: SessionRecord[] }) {
       <p className="flex flex-wrap items-center gap-2 text-sup text-ink-2">
         앞 {head.length}건 미리보기 · 앱에 저장될 값
         <EvidenceBadge kind="실측" />
-        <span className="text-ink-3">장비가 잰 값을 단위만 바꿨어요</span>
+        <span className="text-ink-3">장비가 잰 값을 단위만 바꿨어요.</span>
       </p>
       <TableRegion label="가져올 기록 미리보기" className="rounded-el border border-line">
         <table className="tbl tbl-responsive">

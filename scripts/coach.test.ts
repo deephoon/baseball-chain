@@ -428,7 +428,7 @@ const ALLOWED_EXAMPLES = [
   "오른발",
   "배트가 올라가는 각도예요",
   "배트가 올라가는(+) 각도",
-  "임팩트 시 배트가 공을 맞히며 올라가는 수직 각도 (°)",
+  "임팩트 때 배트가 공을 맞히며 올라가는 수직 각도(°)입니다.",
   "올라간 배트 끝",
   "클라우드에 올라가지 않아요",
   "공이 떠요",
@@ -439,9 +439,9 @@ const ALLOWED_EXAMPLES = [
   // P3 허용: 화면에 실제로 있는 몸 움직임 · 측정 정의 문구
   "앞발이 닿은 뒤 손이 가장 빨라지기까지 걸린 시간이에요.",
   "앞발 착지 뒤 손이 가장 빨라지는 장면까지",
-  "힘 전달 열화상 · 운동 에너지가 늘어나는 속도 기준",
+  "힘 전달 색 · 운동 에너지가 늘어나는 속도 기준",
   "새 기록이 늘 같은 자리에",
-  "같은 선수의 빠른 시행에서 5.2°/s 컸어요",
+  "같은 선수의 빠른 기록에서 5.2°/s 컸어요",
   "커서를 올리면",
 ];
 
@@ -496,7 +496,7 @@ test("문구: 해요체 · 예시 형식", () => {
   const [c] = rankCues(DATA.pitch, { max_torso_rotational_velo: 500 });
   assert.equal(c.copy.title, "몸통 최고 회전 속도");
   assert.equal(c.copy.trend, "구속이 빠른 선수일수록 몸통 최고 회전 속도가 큰 경향이 있었어요 (측정 선수 100명, 연관 강)");
-  assert.match(c.copy.current, /^지금 500°\/s · 측정 선수 중 빠른 쪽 방향 기준 하위 \d+%예요$/);
+  assert.match(c.copy.current, /^지금 500°\/s · 측정 선수 중 빠른 쪽 기준 하위 \d+%예요$/);
   assert.equal(c.copy.within, "같은 선수 안에서도 같은 방향이었어요");
   assert.equal(c.copy.tail, "선수 사이 비교예요. 바꾸면 얼마나 달라지는지는 알 수 없어요.");
   const [s] = rankCues(DATA.swing, { pelvis_angular_velocity_swing_max_x: 100 });

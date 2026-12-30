@@ -1,8 +1,8 @@
 "use client";
 
-// 연쇄 패턴 분석: 단계별 통과 · 이탈(퍼널) · 인사이트 · 투구 vs 타격 띠 · 리그 × 속도 구간 열지도 · CSV
+// 힘 전달 패턴: 단계별 통과 · 이탈(퍼널) · 인사이트 · 투구 vs 타격 띠 · 리그 × 속도 구간 히트맵 · CSV
 // 집계는 서버에서 한 번(lib/patterns.ts patternsSummary). 동작 · 지표 전환은 주소(m · hm)만 바꿔 바로 다시 그림(서버 왕복 없음)
-// 열지도 칸 · 이탈 버튼은 같은 조건의 동작 탐색 목록으로 이동(드릴다운)
+// 히트맵 칸 · 이탈 버튼은 같은 조건의 기록 찾기 목록으로 이동(드릴다운)
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -36,7 +36,7 @@ const NOUN: Record<Mode, { name: string; unit: string; band: string }> = {
   swing: { name: "타격", unit: "스윙", band: "타구 속도대" },
 };
 // 퍼널 단계 막대 색(1단계 회색 · 2단계 몸통 빨강 · 3단계 팔 주황)
-const STAGE_COLOR = ["#787890", "#d7192f", "#f47b2a"];
+const STAGE_COLOR = ["#8f8f96", "#d7192f", "#f47b2a"];
 
 // 칸 값 표시: tp는 정수 ms(양수 +), 분리각 · 어택 앵글은 소수 1자리 °, 비율은 정수 %
 function formatValue(v: number, metric: HeatMetric): { num: string; unit: string } {
@@ -73,10 +73,9 @@ export default function Patterns({ data }: { data: PatternsSummary }) {
       {/* 머리 */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-eyebrow text-ink-3">03 · 전체 기록 연쇄 이탈 분석</p>
-          <h1 className="mt-3 text-h1 text-ink">연쇄 패턴 분석</h1>
-          <p className="mt-1 max-w-[680px] text-ink-2">
-            힘 전달 순서가 어느 단계, 어느 리그 · {noun.band}에서 끊기는지 보고 그 동작으로 바로 이동해요.
+          <h1 className="text-h1 text-ink">힘 전달 패턴</h1>
+          <p className="mt-3 max-w-[640px] text-[15px] leading-[1.7] text-ink-3">
+            힘 전달 순서가 어느 단계, 어느 리그 · {noun.band}에서 어긋나는지 보고 그 동작으로 바로 이동해요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -102,7 +101,7 @@ export default function Patterns({ data }: { data: PatternsSummary }) {
         <EmptyState title={`${noun.name} 기록이 없어요`} detail="OBP 기준표(public/data/chain-ref.json)에 이 동작의 기록이 없어요. 다른 동작으로 바꿔 보세요." />
       ) : (
         <>
-          <div className="grid grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] items-start gap-4 max-desktop:grid-cols-1">
+          <div className="grid grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] items-start gap-x-16 gap-y-12 pt-6 max-desktop:grid-cols-1">
             <FunnelCard mode={mode} S={S} />
             <InsightCard mode={mode} S={S} other={data[mode === "pitch" ? "swing" : "pitch"]} unit={unit} />
           </div>
@@ -128,13 +127,13 @@ function FunnelCard({ mode, S }: { mode: Mode; S: ModeSummary }) {
   ];
   const broken = f.total - f.stage3;
   return (
-    <section className="card card-p flex flex-col gap-3" aria-labelledby="funnel-title">
+    <section className="flex flex-col gap-3" aria-labelledby="funnel-title">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 id="funnel-title" className="text-h3 text-ink">
-            {noun.name} · 연쇄 단계별 통과 현황
+            {noun.name} · 단계별 통과 현황
           </h2>
-          <p className="mt-1 text-sup text-ink-3">앞 단계 순서를 지킨 동작만 다음 단계로 넘어가요. 두 부위가 같은 프레임(0 ms 차이)에 최고 속도에 닿아도 통과로 봐요.</p>
+          <p className="mt-1 text-sup text-ink-3">앞 단계 순서를 지킨 동작만 다음 단계로 넘어가요. 두 부위가 같은 프레임(0 ms 차이)에 최고 속도에 닿아도 통과로 봐요.</p>
         </div>
         <EvidenceBadge kind="계산" />
       </div>
@@ -147,16 +146,16 @@ function FunnelCard({ mode, S }: { mode: Mode; S: ModeSummary }) {
                 <span className="text-sup text-ink-3">{s.step}</span>
                 <p className="text-h4 text-ink">{s.title}</p>
               </div>
-              <div className="funnel-bar-cell relative h-9 overflow-hidden rounded-el border border-line bg-inset" aria-hidden="true">
+              <div className="funnel-bar-cell relative h-0.5 bg-raised" aria-hidden="true">
                 <span className="funnel-fill" style={{ width: `${p}%`, background: STAGE_COLOR[i] }} />
               </div>
               <div className="text-right">
-                <p className="font-mono text-[17px] leading-6 font-bold tabular-nums text-ink">
+                <p className="font-mono text-[24px] leading-8 tracking-[-0.02em] tabular-nums text-ink">
                   {s.n.toLocaleString("ko-KR")}
                   <span className="ml-1.5 text-sup font-medium text-ink-3">{p}%</span>
                 </p>
                 <p className={cx("text-sup tabular-nums", s.drop ? "text-range-out" : "text-ink-3")}>
-                  {s.drop == null ? "기준" : s.drop ? `−${s.drop.toLocaleString("ko-KR")}건 이탈` : "이탈 없음"}
+                  {s.drop == null ? "기준" : s.drop ? `−${s.drop.toLocaleString("ko-KR")}건 어긋남` : "어긋남 없음"}
                 </p>
               </div>
             </li>
@@ -164,14 +163,14 @@ function FunnelCard({ mode, S }: { mode: Mode; S: ModeSummary }) {
         })}
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-        <p className="text-sup text-ink-3">순서가 역전된 동작만 골라 탐색 화면에서 견줘 볼 수 있어요.</p>
+        <p className="text-sup text-ink-3">순서가 어긋난 동작만 골라 기록 찾기에서 비교해 볼 수 있어요.</p>
         {broken > 0 && (
           <ButtonLink
             size="sm"
             href={exploreHref({ mode, broken: true, unique: false })}
-            onClick={() => toast(`${noun.name} 순서 역전 동작만 추려 열었어요.`)}
+            onClick={() => toast(`순서가 어긋난 ${noun.name} 동작만 추려 열었어요.`)}
           >
-            이탈 동작 {broken.toLocaleString("ko-KR")}건 탐색하기 →
+            어긋난 동작 {broken.toLocaleString("ko-KR")}건 보기 →
           </ButtonLink>
         )}
       </div>
@@ -196,26 +195,24 @@ function InsightCard({ mode, S, other, unit }: { mode: Mode; S: ModeSummary; oth
   let title: string;
   const lines: ReactNode[] = [];
   if (pitch) {
-    title = big.n === 0 ? "모든 기록이 순서 정상" : `${big.stage}단계 이탈 ${big.n.toLocaleString("ko-KR")}건${only ? " 집중" : ""}`;
+    title = big.n === 0 ? "모든 기록이 순서대로 이어졌어요" : `${big.stage}단계에서 어긋난 기록 ${big.n.toLocaleString("ko-KR")}건${only ? " (전부)" : ""}`;
     if (f.drop2 > 0 && f.drop3 === 0) {
       lines.push(
         <>
-          {total} 중 순서 역전({f.drop2}건)은 <strong className="font-semibold text-ink">모두 2단계(골반 → 몸통)</strong>에서 나왔어요. 골반이 먼저 돈 뒤에는 몸통 →
-          팔 구간 이탈이 0건이에요.
+          {total} 중 순서가 어긋난 기록({f.drop2}건)은 <strong className="font-semibold text-ink">모두 2단계(골반 → 몸통)</strong>에서 나왔어요. 골반이 먼저 돈 뒤 몸통 → 팔 순서가 어긋난 기록은 0건이에요.
         </>,
       );
     } else if (f.drop2 + f.drop3 > 0) {
       lines.push(
         <>
-          {total} 중 순서 역전 {f.drop2 + f.drop3}건은 2단계(골반 → 몸통)에서 {f.drop2}건, 3단계(몸통 → 팔)에서 {f.drop3}건 나왔어요.
+          {total} 중 순서가 어긋난 {f.drop2 + f.drop3}건은 2단계(골반 → 몸통)에서 {f.drop2}건, 3단계(몸통 → 팔)에서 {f.drop3}건 나왔어요.
         </>,
       );
     }
     if (low && low.value != null) {
       lines.push(
         <>
-          {levelLabel(low.level, true)} {bucketWithUnit(mode, low.bucket, unit)} 구간의 정상 연쇄 비율이 {low.value}%({low.n}건)로 가장 낮아요. 아래 열지도나 이 링크로 바로
-          그 동작을 열어 볼 수 있어요.{" "}
+          {levelLabel(low.level, true)} {bucketWithUnit(mode, low.bucket, unit)} 구간의 순서 일치율이 {low.value}%({low.n}건)로 가장 낮아요. 아래 히트맵이나 이 링크로 바로 그 동작을 열어 볼 수 있어요.{" "}
           <Link href={exploreHref({ mode, level: low.level, bucket: low.bucket, unique: false })} className="link font-medium whitespace-nowrap">
             이 구간 동작 보기 →
           </Link>
@@ -223,7 +220,7 @@ function InsightCard({ mode, S, other, unit }: { mode: Mode; S: ModeSummary; oth
       );
     }
   } else {
-    title = `3단계 이탈 ${f.drop3.toLocaleString("ko-KR")}건`;
+    title = `3단계 어긋남 ${f.drop3.toLocaleString("ko-KR")}건`;
     lines.push(
       <>
         {total} 중 몸통 다음 팔이 최고 속도에 닿은 기록은 {f.stage3.toLocaleString("ko-KR")}건({pct(f.stage3, f.total)}%)이에요. 같은 기준으로 투구는{" "}
@@ -234,7 +231,7 @@ function InsightCard({ mode, S, other, unit }: { mode: Mode; S: ModeSummary; oth
   }
 
   return (
-    <aside className="card card-p flex flex-col gap-3" aria-labelledby="insight-title">
+    <aside className="flex flex-col gap-3" aria-labelledby="insight-title">
       <div className="flex items-start justify-between gap-2">
         <h2 id="insight-title" className="text-h3 text-ink">
           {title}
@@ -242,12 +239,11 @@ function InsightCard({ mode, S, other, unit }: { mode: Mode; S: ModeSummary; oth
         {pitch ? <EvidenceBadge kind="계산" /> : <Badge tone="estimated">해석은 추정</Badge>}
       </div>
       {lines.map((l, i) => (
-        <p key={i} className="text-[13px] leading-5 text-ink-2">
+        <p key={i} className="text-[14px] leading-[1.75] text-ink-2">
           {l}
         </p>
       ))}
-      <div className="h-px bg-line" />
-      <div className="flex items-center justify-between gap-2">
+      <div className="mt-4 flex items-center justify-between gap-2">
         <p className="text-lab text-ink-2">
           {pitch ? "리그별 3단계 최종 통과율" : `리그별 3단계 통과율${falls ? " (상위 리그일수록 낮아요)" : ""}`}
         </p>
@@ -259,8 +255,8 @@ function InsightCard({ mode, S, other, unit }: { mode: Mode; S: ModeSummary; oth
           return (
             <li key={l.level} className="grid grid-cols-[68px_minmax(0,1fr)_44px] items-center gap-2.5" title={`${levelLabel(l.level)} ${l.n}${noun.unit} 중 ${l.pass}건 통과`}>
               <span className="text-[13px] text-ink-2">{levelLabel(l.level, true)}</span>
-              <span className="h-2 overflow-hidden rounded bg-raised" aria-hidden="true">
-                <span className="block h-full rounded" style={{ width: `${p ?? 0}%`, background: pitch ? "var(--brand-primary)" : "var(--seg-forearm)" }} />
+              <span className="h-0.5 bg-raised" aria-hidden="true">
+                <span className="block h-full bg-ink-2" style={{ width: `${p ?? 0}%` }} />
               </span>
               <span className="text-right font-mono text-[13px] font-semibold tabular-nums text-ink">{p == null ? "—" : `${p}%`}</span>
             </li>
@@ -283,7 +279,7 @@ function CompareStrip({ data, mode, onFlip }: { data: PatternsSummary; mode: Mod
     const f = data[m].funnel;
     return (
       <>
-        {NOUN[m].name} 정상 연쇄 <strong className="font-mono font-bold text-ink">{pct(f.stage3, f.total)}%</strong>{" "}
+        {NOUN[m].name} 순서 일치율 <strong className="font-mono font-bold text-ink">{pct(f.stage3, f.total)}%</strong>{" "}
         <span className="font-mono tabular-nums text-ink-3">
           ({f.stage3}/{f.total})
         </span>
@@ -291,7 +287,7 @@ function CompareStrip({ data, mode, onFlip }: { data: PatternsSummary; mode: Mod
     );
   };
   return (
-    <section className="card card-sm flex flex-wrap items-center justify-between gap-3" aria-label="투구와 타격 정상 연쇄 비율 비교">
+    <section className="flex flex-wrap items-center justify-between gap-3 border-y border-line py-4" aria-label="투구와 타격 순서 일치율 비교">
       <div className="flex flex-wrap items-center gap-3">
         <Badge>투구 vs 타격 요약</Badge>
         <EvidenceBadge kind="계산" />
@@ -300,13 +296,13 @@ function CompareStrip({ data, mode, onFlip }: { data: PatternsSummary; mode: Mod
         </span>
       </div>
       <button type="button" className={buttonClass({ variant: "ghost", size: "sm" })} onClick={onFlip}>
-        {mode === "pitch" ? "타격 패턴으로 전환 →" : "투구 패턴으로 전환 →"}
+        {mode === "pitch" ? "타격 패턴 보기 →" : "투구 패턴 보기 →"}
       </button>
     </section>
   );
 }
 
-// ---------- 열지도 ----------
+// ---------- 히트맵 ----------
 
 function HeatmapCard({
   mode,
@@ -333,7 +329,7 @@ function HeatmapCard({
     const bk = bucketWithUnit(mode, c.bucket, unit);
     if (c.value == null) {
       // 값이 없는 칸은 표본 5건 미만(lib/patterns.ts metricValue) → HeatCell이 "표본 부족"으로 비활성
-      return <HeatCell value="" n={c.n} ramp={0} title={`${lv} · ${bk}: ${c.n}건 (5건 미만 표본 부족)`} href="" />;
+      return <HeatCell value="" n={c.n} ramp={0} title={`${lv} · ${bk}: ${c.n}건 (5건 미만 기록 부족)`} href="" />;
     }
     const f = formatValue(c.value, metric);
     return (
@@ -356,7 +352,7 @@ function HeatmapCard({
   };
 
   return (
-    <section className="card card-p flex flex-col gap-4" aria-labelledby={titleId}>
+    <section className="flex flex-col gap-6 pt-6" aria-labelledby={titleId}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -369,7 +365,7 @@ function HeatmapCard({
           <p className="mt-1 text-sup text-ink-3">기록이 5건 미만인 칸은 값을 숨겼어요. 칸을 누르면 그 구간의 동작 목록으로 이동해요.</p>
         </div>
         <Segmented
-          label="열지도 지표 선택"
+          label="히트맵 지표 선택"
           value={metric}
           onChange={onMetric}
           className="max-w-full flex-wrap"
@@ -428,10 +424,10 @@ function HeatmapCard({
           <span className="inline-flex items-center gap-1.5 text-sup text-ink-3">
             <span
               className="inline-block size-[13px] rounded-[3px] border border-white/[0.06]"
-              style={{ background: "repeating-linear-gradient(135deg, #101018 0 3px, #161621 3px 6px)" }}
+              style={{ background: "repeating-linear-gradient(135deg, #0e0e10 0 3px, #1a1a1d 3px 6px)" }}
               aria-hidden="true"
             />
-            표본 부족(5건 미만)
+            기록 부족(5건 미만)
           </span>
         </div>
         <span className="text-sup text-ink-3">

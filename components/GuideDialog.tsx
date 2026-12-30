@@ -2,13 +2,14 @@
 
 // 빠른 가이드 대화상자(헤더 버튼 · ? 키): 단축키 · 근거 라벨 읽는 법 · 야구 용어 사전 12개 · 데이터 출처
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { GLOSSARY, GLOSSARY_GROUPS, type GlossaryGroup } from "@/lib/glossary";
 import { Dialog } from "./overlays";
 import { Chip, EvidenceBadge, Kbd } from "./ui";
 
 const SHORTCUTS: { label: string; keys: string[] }[] = [
-  { label: "모션 재생 / 일시정지", keys: ["Space"] },
+  { label: "동작 재생 / 일시정지", keys: ["Space"] },
   { label: "한 프레임씩 앞뒤로 이동", keys: ["←", "→"] },
   { label: "번호 검색 바로가기", keys: ["/"] },
   { label: "속도 단위 전환", keys: ["U"] },
@@ -60,7 +61,7 @@ export default function GuideDialog({ open, onClose, counts }: { open: boolean; 
               </div>
             ))}
           </div>
-          <p className="text-sup text-ink-3">Space와 ← →는 동작 비교 화면에서 써요. 입력칸에 글을 쓰는 동안에는 단축키가 꺼져요.</p>
+          <p className="text-sup text-ink-3">Space와 ← →는 3D 동작 비교 화면에서 써요. 입력칸에 글을 쓰는 동안에는 단축키가 꺼져요.</p>
         </section>
 
         <section className="flex flex-col gap-2" aria-labelledby={`${titleId}-ev`}>
@@ -101,6 +102,10 @@ export default function GuideDialog({ open, onClose, counts }: { open: boolean; 
             ))}
           </dl>
         </section>
+
+        <Link href="/guide" className="link self-start font-semibold">
+          사용 안내 전체 보기
+        </Link>
 
         <section className="flex flex-col gap-2" aria-labelledby={`${titleId}-src`}>
           <h2 id={`${titleId}-src`} className="text-h4">

@@ -1,4 +1,4 @@
-// lib/patterns.ts 시험: 퍼널 실데이터(351/411 · 122/677), 열지도 집계(5건 미만 비활성 · 주의 칸 · 칸 합계), 드릴다운 주소 → 탐색 목록 건수 일치, CSV 수식 주입 방어
+// lib/patterns.ts 시험: 퍼널 실데이터(351/411 · 122/677), 히트맵 집계(5건 미만 비활성 · 주의 칸 · 칸 합계), 드릴다운 주소 → 탐색 목록 건수 일치, CSV 수식 주입 방어
 // 실행: node --import ./scripts/ts-resolve.mjs --test --experimental-strip-types --no-warnings scripts/patterns.test.ts
 
 import { test } from "node:test";
@@ -49,9 +49,9 @@ test("리그별 3단계 통과: 합이 전체와 같고, 타격 마이너는 47�
   assert.equal(fallsWithLevel([{ level: "a", n: 10, pass: 5 }, { level: "b", n: 10, pass: 5 }]), false);
 });
 
-// ---------- 열지도 ----------
+// ---------- 히트맵 ----------
 
-test(`열지도: 표본 ${MIN_HEAT_SAMPLE}건 미만 칸은 값이 없음(비활성), 이상이면 값이 있음`, () => {
+test(`히트맵: 표본 ${MIN_HEAT_SAMPLE}건 미만 칸은 값이 없음(비활성), 이상이면 값이 있음`, () => {
   for (const m of ["pitch", "swing"] as const) {
     for (const metric of metricsFor(m)) {
       const g = SUM[m].grids[metric]!;
@@ -69,13 +69,13 @@ test(`열지도: 표본 ${MIN_HEAT_SAMPLE}건 미만 칸은 값이 없음(비활
   assert.ok(cell("college", "2").value != null);
 });
 
-test("열지도: 칸 합계 = 리그 · 속도가 있는 기록 수(타격은 타구 속도 없는 5건 제외)", () => {
+test("히트맵: 칸 합계 = 리그 · 속도가 있는 기록 수(타격은 타구 속도 없는 5건 제외)", () => {
   const sum = (m: "pitch" | "swing") => SUM[m].grids.inOrder!.rows.flatMap((r) => r.cells).reduce((a, c) => a + c.n, 0);
   assert.equal(sum("pitch"), 411);
   assert.equal(sum("swing"), 677 - 5);
 });
 
-test(`열지도: 주의 칸은 투구 · 정상 연쇄 비율 ${WARN_IN_ORDER_PCT}% 미만만, 최소 · 최대는 값 있는 칸 기준`, () => {
+test(`히트맵: 주의 칸은 투구 · 순서 일치율 ${WARN_IN_ORDER_PCT}% 미만만, 최소 · 최대는 값 있는 칸 기준`, () => {
   const g = SUM.pitch.grids.inOrder!;
   const cells = g.rows.flatMap((r) => r.cells);
   for (const c of cells) assert.equal(c.warn, c.value != null && c.value < WARN_IN_ORDER_PCT);
@@ -87,7 +87,7 @@ test(`열지도: 주의 칸은 투구 · 정상 연쇄 비율 ${WARN_IN_ORDER_PC
   assert.ok(SUM.swing.grids.inOrder!.rows.flatMap((r) => r.cells).every((c) => !c.warn));
 });
 
-test("열지도: 값 형식(비율 정수 %, tp 정수 ms, 분리각 소수 1자리), 지표 판별", () => {
+test("히트맵: 값 형식(비율 정수 %, tp 정수 ms, 분리각 소수 1자리), 지표 판별", () => {
   const rows: ObpRow[] = [10, 11, 12, 13, 14].map((tp, i) => ({
     id: `pitch-${i}`, mode: "pitch", level: "college", hand: "R", kmh: 137, pelvis: -80, torso: -60, arm: 0,
     tp: tp + 0.4, at: 50, ha: 0, inOrder: i !== 0, sepMax: 50.04 + i, sepFoot: null, kneeFoot: null, footMs: null, batSpeedKmh: null, attackDeg: null,

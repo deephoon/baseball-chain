@@ -16,7 +16,7 @@ const RULES: { title: string; body: string; must?: boolean }[] = [
   },
   {
     title: "카메라 고정",
-    body: "삼각대나 벽에 기대어 허리 높이에서 찍어요. 줌과 손떨림은 정확도를 낮춰요.",
+    body: "삼각대에 고정하거나 벽에 기대어 허리 높이에서 찍어요. 줌과 손떨림은 정확도를 낮춰요.",
     must: true,
   },
   {
@@ -100,7 +100,7 @@ function PhoneSetup() {
     <details className="group card-inset">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-el px-3.5 text-h4 text-ink">
         휴대폰 슬로모션 설정
-        <span className="text-sup font-normal text-ink-3 group-open:hidden">열기 +</span>
+        <span className="text-sup font-normal text-ink-3 group-open:hidden">펼치기 +</span>
         <span className="hidden text-sup font-normal text-ink-3 group-open:inline">접기 −</span>
       </summary>
       <div className="flex flex-col gap-3 border-t border-line p-3.5">

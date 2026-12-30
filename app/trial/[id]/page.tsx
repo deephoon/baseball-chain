@@ -12,7 +12,7 @@ import { SAMPLE_TRIALS, motionOf } from "@/lib/trial";
 async function Viewer({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const id = decodeURIComponent((await params).id);
   const mode = motionOf(id);
-  // 1:1 맞비교 대상(?vs=<id>&cmp=h2h, 동작 탐색 비교 도크). 같은 동작 기록이 아니면 화면에서 안내 후 무시
+  // 1:1 비교 대상(?vs=<id>&cmp=h2h, 기록 찾기 비교 도크). 같은 동작 기록이 아니면 화면에서 안내 후 무시
   const vsParam = (await searchParams).vs;
   const vs = normalizeTrialId(typeof vsParam === "string" ? vsParam : null, mode);
   const c = await getCatalog();

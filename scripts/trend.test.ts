@@ -127,11 +127,11 @@ test("judgeTrend: 차이가 MDC보다 크면 변화, 작으면 오차 범위 안
   const big = judgeTrend([base, ses("2026-12-08", [110, 112, 114])], EXIT);
   assert.equal(big.status, "change");
   assert.ok(big.status !== "short" && Math.abs(big.mdc! - mdc95(2)) < 1e-12);
-  assert.match(big.text, /10\.0 km\/h 크고, 같은 날 반복 흔들림\(MDC 5\.5 km\/h\)보다 커요/);
+  assert.match(big.text, /10\.0 km\/h 빠르고, 그 차이가 같은 날 반복 오차\(MDC 5\.5 km\/h\)보다 커요/);
 
   const small = judgeTrend([base, ses("2026-12-08", [97, 99, 101])], EXIT);
   assert.equal(small.status, "same");
-  assert.match(small.text, /3\.0 km\/h 작지만, 같은 날 반복 흔들림\(MDC 5\.5 km\/h\) 안이라 변화라고 말할 수 없어요/);
+  assert.match(small.text, /3\.0 km\/h 느리지만, 차이가 같은 날 반복 오차\(MDC 5\.5 km\/h\) 안이라 변화라고 말할 수 없어요/);
 
   // 경계: 두 세션 SD가 같아(2) SEM = 2 고정. 차이를 MDC 바로 아래 · 위로
   const m = mdc95(2);
@@ -193,13 +193,13 @@ test("wilson · newcombe: 문헌 값(Newcombe 1998 예: 56/70 vs 48/80 → 0.052
 test("judgeTrend 비율: 95% 범위가 0을 포함하지 않을 때만 변화, 세션마다 MIN_TRIALS개 미만이면 보류", () => {
   const change = judgeTrend([rate("2026-12-01", 5, 40), rate("2026-12-08", 20, 40)], WHIFF);
   assert.equal(change.status, "change");
-  assert.match(change.text, /헛스윙률 50%\(20\/40\)가 바로 앞 세션\(12\.01, 40개\) 13%\(5\/40\)보다 38%p 높고, 차이의 95% 범위 \d+~\d+%p가 0을 포함하지 않아요/);
+  assert.match(change.text, /헛스윙률 50%\(20\/40\)가 바로 앞 세션\(12\.01, 40건\) 13%\(5\/40\)보다 38%p 높고, 차이의 95% 범위 \d+~\d+%p가 0을 포함하지 않아요/);
   const same = judgeTrend([rate("2026-12-01", 8, 40), rate("2026-12-08", 11, 40)], WHIFF);
   assert.equal(same.status, "same");
   assert.ok(same.status !== "short" && same.ci![0] < 0 && same.ci![1] > 0);
   const short = judgeTrend([rate("2026-12-01", 8, MIN_TRIALS), rate("2026-12-08", 11, MIN_TRIALS - 1)], WHIFF);
   assert.equal(short.status, "short");
-  assert.match(short.text, new RegExp(`${MIN_TRIALS}개 이상`));
+  assert.match(short.text, new RegExp(`${MIN_TRIALS}건 이상`));
   assert.equal(judgeTrend([rate("2026-12-01", 8, MIN_TRIALS), rate("2026-12-08", 11, MIN_TRIALS)], WHIFF).status, "same");
 });
 
@@ -279,7 +279,7 @@ test("A6 재현: 계산 버전 · 자세 모델 · 선수 · 스윙 종류가 �
   assert.equal(s.length, 2);
   const v = judgeTrend(s, HAND);
   assert.equal(v.status, "short");
-  assert.equal(v.text, `${SHORT_TEXT} 앞 세션과 조건(계산 버전 · 자세 모델 · 스윙 종류)이 달라 비교하지 않아요. 같은 조건의 날짜가 다른 세션이 2개 이상 있어야 비교해요.`);
+  assert.equal(v.text, `${SHORT_TEXT} 앞 세션과 조건(계산 버전 · 자세 모델 · 스윙 종류)이 달라 비교하지 않아요. 같은 조건으로 날짜가 다른 세션이 2개 이상 있어야 비교할 수 있어요.`);
   // 선수(label)가 다른 직접 기록
   const k = [100, 102, 104].map((x, i) => rec(30 + i, { source: "manual", recordedOn: day("01"), exitVeloKmh: x, label: "김타자" }));
   const p = [140, 142, 144].map((x, i) => rec(40 + i, { source: "manual", recordedOn: day("08"), exitVeloKmh: x, label: "박타자", side: "L" }));

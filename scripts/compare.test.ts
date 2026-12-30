@@ -33,8 +33,8 @@ test("phaseName: 시안 구간 규칙(기록 시각, 0 ms = 릴리스)", () => {
   assert.equal(phaseName(-300, p), "준비 · 스트라이드");
   assert.equal(phaseName(-172, p), "앞발 착지 · 지지 시작");
   assert.equal(phaseName(-144, p), "앞발 착지 · 지지 시작");
-  assert.equal(phaseName(-143, p), "상·하체 분리 · 하체 리드");
-  assert.equal(phaseName(-93, p), "상·하체 분리 · 하체 리드");
+  assert.equal(phaseName(-143, p), "상·하체 분리 · 골반이 먼저");
+  assert.equal(phaseName(-93, p), "상·하체 분리 · 골반이 먼저");
   assert.equal(phaseName(-92, p), "몸통 → 팔 가속 전달");
   assert.equal(phaseName(-8, p), "릴리스 (0 ms)");
   assert.equal(phaseName(8, p), "릴리스 (0 ms)");
@@ -98,11 +98,11 @@ test("Q2 zeroShiftNote: 두 기준의 차이를 이 기록 값으로 한 줄 안
   // pitch-1031_2 샘플: 손 최고 속도가 기록 시각 −19.5 ms(릴리스 전)
   assert.equal(
     zeroShiftNote!(-19.5, "릴리스"),
-    "위 파형 · 장면 칩은 릴리스 = 0 ms 기준이에요. 이 기록은 손 최고 속도가 릴리스보다 20 ms 먼저라서, 같은 순간이 여기서는 20 ms 크게 보여요.",
+    "위 그래프 · 장면 칩은 릴리스 = 0 ms 기준이에요. 이 기록은 손 최고 속도가 릴리스보다 20 ms 먼저라서, 같은 순간이 여기서는 20 ms 크게 보여요.",
   );
   assert.equal(
     zeroShiftNote!(12, "임팩트"),
-    "위 파형 · 장면 칩은 임팩트 = 0 ms 기준이에요. 이 기록은 손 최고 속도가 임팩트보다 12 ms 늦어서, 같은 순간이 여기서는 12 ms 작게 보여요.",
+    "위 그래프 · 장면 칩은 임팩트 = 0 ms 기준이에요. 이 기록은 손 최고 속도가 임팩트보다 12 ms 늦어서, 같은 순간이 여기서는 12 ms 작게 보여요.",
   );
   assert.match(zeroShiftNote!(0.3, "릴리스"), /거의 같은 순간이라 두 기준이 같아요\.$/);
 });
@@ -117,7 +117,7 @@ test("Q2 축 · 표 · 용어 사전: 0 ms 기준을 손 최고 속도로 정확
   assert.match(sections, /손 최고 속도 = 0 ms/);
   const { GLOSSARY } = (await import("../lib/glossary.ts")) as unknown as { GLOSSARY: { term: string; body: string }[] };
   const rel = GLOSSARY.find((g) => g.term === "릴리스")!;
-  assert.match(rel.body, /재생 · 회전 속도 파형의 0 ms/);
+  assert.match(rel.body, /재생과 회전 속도 그래프의 0 ms/);
   assert.match(rel.body, /손 최고 속도/);
 });
 
@@ -133,7 +133,7 @@ test("buildCompare: pitch-1031_2 = 대학 140~150 km/h 비교군, 지표 7개 �
   assert.equal(Object.keys(c.stats).length, 7);
   assert.ok(c.peerMedian && c.peerMedian.pelvis < 0);
   assert.ok(c.peerInOrderPct! >= 0 && c.peerInOrderPct! <= 100);
-  // 기본 B: A(순서 정상)와 판정이 다른 첫 후보
+  // 기본 B: A(순서대로)와 판정이 다른 첫 후보
   const b = c.candidates.find((r) => r.id === c.defaultB)!;
   assert.equal(b.inOrder, !c.row.inOrder);
 });

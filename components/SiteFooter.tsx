@@ -12,12 +12,12 @@ export default function SiteFooter() {
             Baseball Chain
           </p>
           <p className="mt-2 max-w-sm text-ink-2">
-            투구 · 타격 동작에서 힘의 생성과 전달 경로를 시각화하는 비상업 포트폴리오 프로젝트입니다.
+            투구 · 타격 동작에서 힘이 만들어지고 전해지는 흐름을 보여 주는 비상업 포트폴리오 프로젝트예요.
           </p>
         </div>
         <div className="md:col-span-4">
           <p className="mb-2 text-lab text-ink">데이터와 모델</p>
-          <p>OpenBiomechanics Project (Driveline Baseball), CC BY-NC-SA 4.0. 원본 이용 조건상 프로 구단 직원은 사용할 수 없습니다.</p>
+          <p>OpenBiomechanics Project (Driveline Baseball), CC BY-NC-SA 4.0. 원본 이용 조건상 프로 구단 직원은 사용할 수 없어요.</p>
           <p className="mt-1.5">3D 사람 모델: MakeHuman (CC0).</p>
           <p className="mt-1.5">영상 3D 보정: MotionBERT (Apache-2.0), Human3.6M 학습 가중치 · 비상업 연구용.</p>
         </div>
@@ -35,11 +35,11 @@ export default function SiteFooter() {
             </li>
           </ul>
           <div className="mt-3 flex flex-wrap gap-3">
-            <Link href="/explore" className="link inline-flex min-h-10 items-center tablet:min-h-8">
-              동작 탐색 →
+            <Link href="/guide" className="link inline-flex min-h-10 items-center tablet:min-h-8">
+              사용 안내
             </Link>
-            <Link href="/analyze" className="link inline-flex min-h-10 items-center tablet:min-h-8">
-              영상 진단 →
+            <Link href="/method" className="link inline-flex min-h-10 items-center tablet:min-h-8">
+              계산 방법
             </Link>
           </div>
         </div>

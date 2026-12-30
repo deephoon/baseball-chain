@@ -45,12 +45,12 @@ const footToPelvis = (r: SessionRecord) => {
 export const TREND_METRICS: readonly TrendMetric[] = [
   { key: "footToHand", label: "앞발 착지 → 손 최고 속도", motion: "swing", evidence: "추정", kind: "value", unit: "ms", digits: 0, more: "길고", less: "짧고", get: footToHand },
   { key: "footToPelvis", label: "앞발 착지 → 골반 45° 회전", motion: "swing", evidence: "추정", kind: "value", unit: "ms", digits: 0, more: "길고", less: "짧고", get: footToPelvis },
-  { key: "exitVelo", label: "타구 속도", motion: "swing", evidence: "실측", kind: "value", unit: "km/h", digits: 1, more: "크고", less: "작고", get: (r) => num(r.exitVeloKmh) },
-  { key: "batSpeed", label: "배트 속도", motion: "swing", evidence: "실측", kind: "value", unit: "km/h", digits: 1, more: "크고", less: "작고", get: (r) => num(r.batSpeedKmh) },
-  { key: "launchAngle", label: "발사각", motion: "swing", evidence: "실측", kind: "value", unit: "°", digits: 1, more: "크고", less: "작고", get: (r) => num(r.launchAngleDeg) },
+  { key: "exitVelo", label: "타구 속도", motion: "swing", evidence: "실측", kind: "value", unit: "km/h", digits: 1, more: "빠르고", less: "느리고", get: (r) => num(r.exitVeloKmh) },
+  { key: "batSpeed", label: "배트 속도", motion: "swing", evidence: "실측", kind: "value", unit: "km/h", digits: 1, more: "빠르고", less: "느리고", get: (r) => num(r.batSpeedKmh) },
+  { key: "launchAngle", label: "발사각", motion: "swing", evidence: "실측", kind: "value", unit: "°", digits: 1, more: "높고", less: "낮고", get: (r) => num(r.launchAngleDeg) },
   { key: "whiffRate", label: "헛스윙률", motion: "swing", evidence: "계산", kind: "rate", what: "헛스윙률", hit: (r) => (r.context?.swingResult && SWINGS.has(r.context.swingResult) ? r.context.swingResult === "whiff" : null) },
   { key: "footToHand", label: "앞발 착지 → 손 최고 속도", motion: "pitch", evidence: "추정", kind: "value", unit: "ms", digits: 0, more: "길고", less: "짧고", get: footToHand },
-  { key: "pitchSpeed", label: "구속", motion: "pitch", evidence: "실측", kind: "value", unit: "km/h", digits: 1, more: "크고", less: "작고", get: (r) => num(r.pitchSpeedKmh) },
+  { key: "pitchSpeed", label: "구속", motion: "pitch", evidence: "실측", kind: "value", unit: "km/h", digits: 1, more: "빠르고", less: "느리고", get: (r) => num(r.pitchSpeedKmh) },
   {
     key: "commandRate",
     label: "노린 칸 적중률",
@@ -201,18 +201,18 @@ export function judgeTrend(sessions: readonly TrendSession[], metric: TrendMetri
     return {
       status: "short",
       text: diff.length
-        ? `${SHORT_TEXT} 앞 세션과 조건(${diff.join(" · ")})이 달라 비교하지 않아요. 같은 조건의 날짜가 다른 세션이 2개 이상 있어야 비교해요.`
-        : `${SHORT_TEXT} 같은 조건의 날짜가 다른 세션이 2개 이상 있어야 비교해요.`,
+        ? `${SHORT_TEXT} 앞 세션과 조건(${diff.join(" · ")})이 달라 비교하지 않아요. 같은 조건으로 날짜가 다른 세션이 2개 이상 있어야 비교할 수 있어요.`
+        : `${SHORT_TEXT} 같은 조건으로 날짜가 다른 세션이 2개 이상 있어야 비교할 수 있어요.`,
     };
   }
   // 횟수 단위: 연속 지표는 반복(회), 비율 지표는 스윙 · 투구 개수(개)
-  const unit = metric.kind === "rate" ? "개" : "회";
+  const unit = metric.kind === "rate" ? "건" : "회";
   const head = `최근 세션(${md(latest.date)}, ${latest.n}${unit})`;
   const prev = `${BASE_NAME[mode]}(${md(base.date)}, ${base.n}${unit})`;
 
   if (metric.kind === "rate") {
     if (latest.n < MIN_TRIALS || base.n < MIN_TRIALS)
-      return { status: "short", text: `${SHORT_TEXT} 비교할 두 세션에 각각 ${MIN_TRIALS}개 이상 있어야 해요(지금 ${latest.n}개 · ${base.n}개).` };
+      return { status: "short", text: `${SHORT_TEXT} 비교할 두 세션에 각각 ${MIN_TRIALS}건 이상 있어야 해요(지금 ${latest.n}건 · ${base.n}건).` };
     const h1 = latest.values.reduce((a, b) => a + b, 0);
     const h0 = base.values.reduce((a, b) => a + b, 0);
     const diff = latest.mean - base.mean;
@@ -231,10 +231,10 @@ export function judgeTrend(sessions: readonly TrendSession[], metric: TrendMetri
   }
 
   if (latest.n < MIN_REPS || base.n < MIN_REPS)
-    return { status: "short", text: `${SHORT_TEXT} 비교할 두 세션에 각각 ${MIN_REPS}회 이상 반복이 있어야 해요(지금 ${latest.n}회 · ${base.n}회).` };
+    return { status: "short", text: `${SHORT_TEXT} 비교할 두 세션에 각각 ${MIN_REPS}회 이상 기록이 있어야 해요(지금 ${latest.n}회 · ${base.n}회).` };
   const pooled = pooledSem(same);
   // 반복 값이 모두 같으면 흔들림을 잴 수 없음(값을 반올림해 저장해 생길 수 있음)
-  if (!pooled || pooled.sem === 0) return { status: "short", text: `${SHORT_TEXT} 같은 날 반복 값이 모두 같아 흔들림을 잴 수 없어요.` };
+  if (!pooled || pooled.sem === 0) return { status: "short", text: `${SHORT_TEXT} 같은 날 반복 값이 모두 같아 반복 오차를 계산할 수 없어요.` };
   const mdc = mdc95(pooled.sem);
   const diff = latest.mean - base.mean;
   const changed = Math.abs(diff) > mdc;
@@ -242,12 +242,12 @@ export function judgeTrend(sessions: readonly TrendSession[], metric: TrendMetri
   // 반올림하면 0이 되는 작은 값은 한 자리 더 보여 줌(기준과 차이가 둘 다 0으로 보이지 않게)
   const show = (v: number) => (Number(fix(v, metric.digits)) === 0 && v !== 0 ? fix(v, metric.digits + 1) : fix(v, metric.digits));
   const gap = `${show(diff)}${u}`;
-  const band = `같은 날 반복 흔들림(MDC ${show(mdc)}${u})`;
+  const band = `같은 날 반복 오차(MDC ${show(mdc)}${u})`;
   const dir = diff > 0 ? metric.more : metric.less;
   const text = changed
-    ? `${head} 평균이 ${prev}보다 ${gap} ${dir}, ${band}보다 커요.`
+    ? `${head} 평균이 ${prev}보다 ${gap} ${dir}, 그 차이가 ${band}보다 커요.`
     : Number(fix(diff, metric.digits)) === 0
-      ? `${head} 평균이 ${prev}와 같아요.`
-      : `${head} 평균이 ${prev}보다 ${gap} ${dir.slice(0, -1)}지만, ${band} 안이라 변화라고 말할 수 없어요.`;
+      ? `${head} 평균이 ${prev} 평균과 같아요.`
+      : `${head} 평균이 ${prev}보다 ${gap} ${dir.slice(0, -1)}지만, 차이가 ${band} 안이라 변화라고 말할 수 없어요.`;
   return { status: changed ? "change" : "same", text, latest, base, diff, mdc, sem: pooled.sem };
 }

@@ -21,8 +21,8 @@ type Ask = { email: string | null; count: number };
 
 const doneNote = (done: LinkDone): Note =>
   done.syncReason
-    ? { tone: "error", text: `계정에 연결했지만 기록 맞추기는 끝내지 못했어요 · ${politeReason(done.syncReason)} 기기 기록은 그대로 있고 다음에 다시 맞춰요.` }
-    : { tone: "ok", text: `계정에 연결했어요. 이 기기 기록 ${done.merged}개를 올리고, 계정 기록 ${done.pulled}개를 맞췄어요.` };
+    ? { tone: "error", text: `계정에 연결했지만 기록은 아직 맞추지 못했어요. ${politeReason(done.syncReason)} 기기 기록은 그대로 있고 다음에 다시 맞춰요.` }
+    : { tone: "ok", text: `계정에 연결했어요. 이 기기 기록 ${done.merged}건을 올리고, 계정 기록 ${done.pulled}건과 맞췄어요.` };
 
 export default function AccountLink() {
   const [shown, setShown] = useState(ACCOUNT_LINK_PUBLIC);
@@ -67,7 +67,7 @@ export default function AccountLink() {
     if (!r.ok) return setNote({ tone: "error", text: politeReason(r.reason) });
     // 처음 연결 · 이미 있는 계정 모두 같은 안내(가입 여부를 화면에 드러내지 않음)
     setSent(true);
-    setNote({ tone: "ok", text: `${email.trim()}로 확인 메일을 보냈어요. 메일의 링크를 이 브라우저에서 열어 주세요.` });
+    setNote({ tone: "ok", text: `${email.trim()} 주소로 확인 메일을 보냈어요. 메일에 있는 링크를 이 브라우저에서 열어 주세요.` });
   };
 
   const merge = async () => {
@@ -98,7 +98,7 @@ export default function AccountLink() {
         <p className="mt-1 text-sup text-ink-3">
           {linked
             ? `${state.email ?? "이메일"} 계정에 연결돼 있어요. 다른 기기에서 같은 이메일로 연결하면 그 기기 기록도 이 계정에 합쳐져요.`
-            : "기록은 기기마다 따로 저장돼요. 이메일을 연결하면 같은 이메일로 연결한 기기끼리 기록을 합쳐요. 이 기기 기록은 지우지 않아요."}
+            : "기록은 기기마다 따로 저장돼요. 이메일을 연결하면 같은 이메일을 쓰는 기기끼리 기록을 합쳐요. 이 기기 기록은 지우지 않아요."}
         </p>
       </div>
       {ask && (

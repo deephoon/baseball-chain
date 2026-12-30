@@ -10,8 +10,8 @@ export default function SiteHeader() {
   const total = (counts.pitch + counts.swing).toLocaleString("ko-KR");
   return (
     <header className="app-header">
-      <div className="header-inner mx-auto w-full max-w-[1320px] px-6 max-tablet:px-4">
-        <Link href="/" className="brand-link">
+      <div className="header-inner mx-auto w-full max-w-[1368px] px-6 max-tablet:px-4">
+        <Link href="/" className="brand-link -ml-1">
           <BrandMark />
           <span>Baseball Chain</span>
           <span className="brand-pill">베타</span>

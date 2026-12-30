@@ -1,4 +1,4 @@
-// 현장 화면(영상 진단 /analyze · 빠른 기록 /report) 표시용 순수 함수와 문구
+// 현장 화면(영상 분석 /analyze · 빠른 기록 /report) 표시용 순수 함수와 문구
 // - 판정은 평가 대신 기준: 측정 선수 기록 10~90%(judgeRange) 안팎만 말함
 // - 문구는 해요체, 인과 · 처방 낱말 금지(lib/coach.ts BANNED_WORDS). scripts/field.test.ts가 모든 분기를 검사
 // - 기록 저장 · 약점 판정 규칙은 바꾸지 않음(lib/session.ts · lib/weakness.ts 그대로). 여기는 보여 주는 값만 계산
@@ -86,8 +86,8 @@ export function tempoVerdict(t: TempoInput): TempoVerdict {
         : `골반이 앞발 착지 뒤 ${ms(v)}에 45° 돌았어요`,
       detail: `측정 선수 기록 80%는 앞발 착지 뒤 ${band(t.pelvis)}에 골반이 45° 돌았어요. 이 영상은 그보다 ${early ? "일러요" : "늦어요"}.`,
       guide: early
-        ? "앞발이 땅을 잡은 뒤에 골반이 도는지 장면 확인에서 확인해 보세요."
-        : "앞발이 닿은 뒤 골반이 바로 이어서 도는지 장면 확인에서 확인해 보세요.",
+        ? "앞발이 땅에 닿은 뒤에 골반이 도는지 장면 확인에서 살펴보세요."
+        : "앞발이 닿은 뒤 골반이 바로 이어서 도는지 장면 확인에서 살펴보세요.",
     };
   }
   // 2. 앞발 착지 → 손 최고 속도(릴리스)가 80% 범위 밖
@@ -128,14 +128,14 @@ export function tempoVerdict(t: TempoInput): TempoVerdict {
 
 export const COACH_COPY = {
   title: "영상 코칭 포인트",
-  hint: "영상으로 잴 수 있는 지표 가운데, 측정 선수 기록에서 결과와 함께 움직인다는 검사를 통과한 지표만 보여 줘요.",
+  hint: "영상으로 잴 수 있는 지표 가운데, 측정 선수 기록에서 결과와의 연관 검사를 통과한 지표만 보여 줘요.",
   // 통과 지표는 있는데 이 영상에서 값을 못 구함(앞발 착지 · 골반 회전 없음)
   missingTitle: "앞발 착지를 찾지 못해 코칭 지표를 계산하지 못했어요",
   missingDetail: "장면 확인에서 앞발 착지를 지정하면 바로 다시 계산해요.",
   noneTitle: "영상으로 확인된 코칭 지표가 아직 없어요",
   exploreHint: "모션캡처로 잰 측정 선수 기록에서는 더 많은 지표를 비교할 수 있어요.",
-  phoneLimit: "실제 휴대폰 촬영 영상의 오차는 아직 검증 전이에요.",
-  jumpGuide: "장면 확인에서 앞발 착지와 골반 45° 장면을 넘겨 보며 확인해 보세요.",
+  phoneLimit: "실제 휴대폰 촬영 영상의 오차는 아직 검증하지 않았어요.",
+  jumpGuide: "장면 확인에서 앞발 착지와 골반 45° 장면을 넘겨 보며 살펴보세요.",
 } as const;
 
 // 코칭 지표가 없는 동작의 설명. 검사한 지표 이름과 결과 이름은 코칭 자료(video.metrics, outcome)에서 가져옴
@@ -202,7 +202,7 @@ export function sourceBadge(counts: readonly { source: RecordSource; n: number }
 
 // ---------- 투수 제구 지도 ----------
 
-// 칸 비교 최소 투구 수. 이보다 적은 칸은 색 없이 빗금(열지도 표본 부족 칸과 같은 모양)
+// 칸 비교 최소 투구 수. 이보다 적은 칸은 색 없이 빗금(히트맵 표본 부족 칸과 같은 모양)
 export const COMMAND_MIN = 10;
 
 export type CommandSummary = {

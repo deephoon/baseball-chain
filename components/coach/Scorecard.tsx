@@ -1,6 +1,6 @@
 "use client";
 
-// 전체 성적표: 이 시행에 값이 있는 모든 지표를 국면별로. 값 · 측정 선수 중 위치(범위 막대) · 백분위 · 근거 · 연관
+// 전체 지표: 이 시행에 값이 있는 모든 지표를 국면별로. 값 · 측정 선수 중 위치(범위 막대) · 백분위 · 근거 · 연관
 // 표 폭 760px 미만이면 .tbl-responsive가 카드 목록으로 바꿈
 
 import { memo, useState } from "react";
@@ -49,11 +49,10 @@ export const Scorecard = memo(function Scorecard({ groups }: { groups: ScoreGrou
       {shown.map((g) => (
         <section key={g.phase} aria-label={g.phase} className="flex flex-col gap-2">
           <h4 className="flex items-center gap-2 text-h4 text-ink">
-            <span className="inline-block h-3.5 w-1 rounded-full bg-brand" aria-hidden="true" />
             {g.phase}
             <span className="font-mono text-sup font-normal text-ink-3">{g.rows.length}</span>
           </h4>
-          <TableRegion label={`${COPY.scoreTitle} · ${g.phase}`} className="rounded-card border border-line">
+          <TableRegion label={`${COPY.scoreTitle} · ${g.phase}`} className="border-t border-line">
             <table className="tbl tbl-responsive table-fixed">
               {/* 국면마다 표가 나뉘어도 열 폭이 같게 고정 */}
               <colgroup>
@@ -77,7 +76,7 @@ export const Scorecard = memo(function Scorecard({ groups }: { groups: ScoreGrou
                 {g.rows.map((r) => (
                   <tr key={r.m.code} className={cx(r.pass && !r.explainOnly && "selected")}>
                     <td data-label={COPY.scoreCols[0]} className="py-2.5 whitespace-normal">
-                      <span className="block max-w-[26ch] text-[13px] font-semibold text-ink">{r.m.name}</span>
+                      <span className="block max-w-[26ch] text-[14px] font-medium text-ink">{r.m.name}</span>
                       <span className="text-[11px] text-ink-3">{r.m.part}</span>
                     </td>
                     <td data-label={COPY.scoreCols[1]} className="ra font-mono text-[14px] font-semibold tabular-nums text-ink">

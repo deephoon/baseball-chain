@@ -203,7 +203,7 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
     if (ref && len(dir) > 1e-6) basisInv.set(b.name, basisQuat(dir, ref).invert());
   }
 
-  // 피부·의류 메시에 열지도 혼합 셰이더 패치 적용함 (소품·눈 제외)
+  // 피부·의류 메시에 히트맵 혼합 셰이더 패치 적용함 (소품·눈 제외)
   const uHeatMix = { value: 0 };
   const uGlow = { value: 0 };
   const uBaseKeep = { value: 0 };
@@ -211,7 +211,7 @@ function getRest(scene: THREE.Object3D, tails: Record<string, number[]>): Rest {
   const seenMats = new Set<THREE.Material>();
   const heatMats: HeatMatEntry[] = [];
 
-  // 작은 의복 디테일은 열지도에서도 경계가 보이도록 원래 재질을 유지한다.
+  // 작은 의복 디테일은 히트맵에서도 경계가 보이도록 원래 재질을 유지한다.
   const surfaces: Surface[] = [];
   const details = new Set([
     "mat_belt", "mat_buckle", "mat_button", "mat_jersey_trim", "mat_pants_stripe",

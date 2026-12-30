@@ -352,7 +352,7 @@ function ensureLoaded(): Promise<void> {
     .then(refresh)
     .catch(() => {
       loading = null;
-      loadError = "이 기기 저장소를 열지 못했습니다(브라우저 설정 확인).";
+      loadError = "이 기기 저장소를 열지 못했습니다. 브라우저 설정을 확인해 주세요.";
       emit();
     });
   return loading;
@@ -564,7 +564,7 @@ async function client(): Promise<Cloud | null> {
 type Tokens = { access_token: string; refresh_token: string };
 type Sess = Tokens & { user: AuthUser };
 class AuthUnknown extends Error {}
-const AUTH_UNKNOWN_REASON = "로그인 상태를 확인하지 못했습니다(잠시 뒤 다시 시도).";
+const AUTH_UNKNOWN_REASON = "로그인 상태를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
 async function currentSession(sb: Cloud): Promise<Sess | null> {
   const { data, error } = await timed(() => sb.auth.getSession());
   if (error) throw new AuthUnknown();
@@ -620,7 +620,7 @@ export function setCloudTimeoutForTest(ms?: number): void {
   cloudTimeoutMs = ms ?? CLOUD_TIMEOUT_MS;
 }
 class CloudTimeout extends Error {}
-const TIMEOUT_REASON = "클라우드 응답이 없어 작업을 중단했습니다(다음에 다시 시도).";
+const TIMEOUT_REASON = "클라우드 응답이 없어 작업을 중단했습니다. 다음에 다시 시도해 주세요.";
 // 잠금 안 작업의 예외 → 사유. 시간 초과 · 로그인 상태 모름은 각 사유, 나머지는 fallback
 const failReason = (e: unknown, fallback: string) => (e instanceof CloudTimeout ? TIMEOUT_REASON : e instanceof AuthUnknown ? AUTH_UNKNOWN_REASON : fallback);
 
@@ -651,7 +651,7 @@ function cloudReason(e: { code?: string; message: string }, fallback: string): s
   if (code === "PGRST204") return "클라우드 표가 최신이 아닙니다(0003 마이그레이션 필요).";
   if (code === "42P01" || code === "PGRST205") return "클라우드 저장소가 아직 준비되지 않았습니다.";
   if (code.startsWith("22") || code.startsWith("23")) return "클라우드가 받지 않는 값이 있어 그 기록은 올리지 못했습니다(값 확인 필요).";
-  if (code === "42501" || code.startsWith("PGRST3")) return "클라우드 권한이 없어 올리지 못했습니다(로그인 상태 확인).";
+  if (code === "42501" || code.startsWith("PGRST3")) return "클라우드 권한이 없어 올리지 못했습니다. 로그인 상태를 확인해 주세요.";
   return fallback;
 }
 
@@ -832,17 +832,17 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // 인증 오류 code → 사유. message 글자는 보지 않음
 function authReason(e: { code?: string }, fallback: string): string {
   const code = e.code ?? "";
-  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit") return "메일을 너무 자주 요청했습니다. 잠시 뒤 다시 시도하세요.";
-  if (code === "email_address_invalid" || code === "validation_failed") return "이메일 주소를 확인하세요.";
+  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit") return "메일을 너무 자주 요청했습니다. 잠시 뒤 다시 시도해 주세요.";
+  if (code === "email_address_invalid" || code === "validation_failed") return "이메일 주소를 확인해 주세요.";
   if (code === "otp_expired" || code === "flow_state_expired" || code === "flow_state_not_found" || code === "bad_code_verifier")
-    return "메일 링크가 만료됐거나 이미 쓰였습니다. 메일을 다시 받으세요.";
+    return "만료됐거나 이미 사용한 메일 링크라 쓸 수 없습니다. 메일을 다시 받아 주세요.";
   if (code === "pkce_code_verifier_not_found") return NOT_THIS_DEVICE;
   if (code === "email_provider_disabled" || code === "signup_disabled" || code === "anonymous_provider_disabled" || code === "otp_disabled")
     return "클라우드 계정 기능이 아직 켜지지 않았습니다.";
   return fallback;
 }
 const isTaken = (e: { code?: string } | null) => e?.code === "email_exists" || e?.code === "user_already_exists";
-const NOT_THIS_DEVICE = "이 브라우저에서 요청한 메일 링크가 아니라 연결하지 않았습니다. 이 기기에서 메일을 다시 받으세요.";
+const NOT_THIS_DEVICE = "이 브라우저에서 요청한 메일 링크가 아니라 연결하지 않았습니다. 이 기기에서 메일을 다시 받아 주세요.";
 const SWITCH_BLOCKED = "이 기기는 이미 다른 이메일 계정에 연결돼 있어 계정을 바꾸지 않았습니다.";
 
 // 이 기기의 계정 상태. 서버의 최신 사용자 값(getUser)을 먼저 보고, 실패하면 저장된 세션 값
@@ -869,7 +869,7 @@ export function accountState(): Promise<AccountState> {
 export function requestLink(email: string, redirectTo: string): Promise<LinkResult> {
   const fail = "네트워크 문제로 메일을 보내지 못했습니다.";
   const addr = email.trim().toLowerCase();
-  if (addr.length > 254 || !EMAIL_RE.test(addr)) return Promise.resolve({ ok: false, reason: "이메일 주소를 확인하세요." });
+  if (addr.length > 254 || !EMAIL_RE.test(addr)) return Promise.resolve({ ok: false, reason: "이메일 주소를 확인해 주세요." });
   return cloudQueue(async (): Promise<LinkResult> => {
     try {
       const sb = await client();
@@ -936,9 +936,9 @@ export function finishLink(href: string): Promise<FinishResult> | null {
       if (!back) {
         // 되돌리지 못하면 새 계정 세션을 이 기기에서 지움(확인 없이 그 계정에 올리지 않게)
         await timed(() => sb.auth.signOut({ scope: "local" })).catch(() => null);
-        return { ok: false, reason: "로그인을 마치지 못했습니다. 기기 기록은 그대로 있습니다. 메일을 다시 받으세요." };
+        return { ok: false, reason: "로그인을 마치지 못했습니다. 기기 기록은 그대로 있습니다. 메일을 다시 받아 주세요." };
       }
-      if (user.is_anonymous) return { ok: false, reason: "익명 계정에는 합치지 않았습니다. 이메일 계정 메일 링크를 쓰세요." };
+      if (user.is_anonymous) return { ok: false, reason: "익명 계정에는 합치지 않았습니다. 이메일 계정으로 받은 링크를 열어 주세요." };
       if (!back.user.is_anonymous) return { ok: false, reason: SWITCH_BLOCKED };
       pendingLink = { next, uid: user.id, email: user.email ?? null, from: back.user.id };
       return { ok: "ask", email: pendingLink.email, count: await countToMerge(user.id) };
@@ -955,13 +955,13 @@ export function confirmLink(): Promise<LinkDone | { ok: false; reason: string }>
   return cloudQueue(async (): Promise<LinkDone | { ok: false; reason: string }> => {
     try {
       const p = pendingLink;
-      if (!p) return { ok: false, reason: "합칠 계정 정보가 없습니다. 메일을 다시 받으세요." };
+      if (!p) return { ok: false, reason: "합칠 계정 정보가 없습니다. 메일을 다시 받아 주세요." };
       const sb = await client();
       if (!sb) return { ok: false, reason: "클라우드 설정이 없습니다." };
       const cur = await currentSession(sb);
       if (cur?.user.id !== p.from) {
         pendingLink = null;
-        return { ok: false, reason: "그 사이 이 기기 계정이 바뀌어 합치지 않았습니다. 메일을 다시 받으세요." };
+        return { ok: false, reason: "그 사이 이 기기 계정이 바뀌어 합치지 않았습니다. 메일을 다시 받아 주세요." };
       }
       const stop = await adopt(sb, p.uid);
       if (stop) return { ok: false, reason: stop };

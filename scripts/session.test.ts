@@ -925,7 +925,7 @@ test("R1: 모든 행이 권한(42501 · RLS)으로 거부되면 한 행씩 재�
   const after = await state(c);
   console.log("R1", JSON.stringify(s), "upsert calls", c.calls.upsert);
   assert.ok(c.calls.upsert <= 3 + 1, `upsert ${c.calls.upsert}번(묶음 3개)`);
-  assert.deepEqual(s, { ok: false, reason: "클라우드 권한이 없어 올리지 못했습니다(로그인 상태 확인)." });
+  assert.deepEqual(s, { ok: false, reason: "클라우드 권한이 없어 올리지 못했습니다. 로그인 상태를 확인해 주세요." });
   assert.equal(after.local.filter((r) => r.cloud === "local").length, 450);
 });
 
@@ -960,8 +960,8 @@ test("A4 cloudReason: 사유는 오류 code로 판단(메시지에 표 이름이
     ["PGRST205", "클라우드 저장소가 아직 준비되지 않았습니다."],
     ["PGRST204", "클라우드 표가 최신이 아닙니다(0003 마이그레이션 필요)."],
     ["23514", CHECK_REASON],
-    ["42501", "클라우드 권한이 없어 올리지 못했습니다(로그인 상태 확인)."],
-    ["PGRST301", "클라우드 권한이 없어 올리지 못했습니다(로그인 상태 확인)."],
+    ["42501", "클라우드 권한이 없어 올리지 못했습니다. 로그인 상태를 확인해 주세요."],
+    ["PGRST301", "클라우드 권한이 없어 올리지 못했습니다. 로그인 상태를 확인해 주세요."],
     ["57014", "클라우드 저장에 실패했습니다."],
   ];
   const got: [string, string][] = [];
@@ -976,7 +976,7 @@ test("A4 cloudReason: 사유는 오류 code로 판단(메시지에 표 이름이
 
 // ---------- 6차수 A3: 잠금 안 클라우드 요청의 시간 제한 ----------
 
-const TIMEOUT = { ok: false, reason: "클라우드 응답이 없어 작업을 중단했습니다(다음에 다시 시도)." };
+const TIMEOUT = { ok: false, reason: "클라우드 응답이 없어 작업을 중단했습니다. 다음에 다시 시도해 주세요." };
 
 test("A3 재현: 앞선 클라우드 요청(동기화 select)이 응답하지 않아도 시간 제한 뒤 잠금이 풀려 saveCloud가 끝나고, 요청은 취소 신호를 받음", async () => {
   device();

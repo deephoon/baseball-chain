@@ -175,7 +175,7 @@ export async function extractPoses(
   video.pause();
 
   const detectAt = async (fileIdx: number, dtMs: number): Promise<PoseFrame> => {
-    if (opts.signal?.aborted) throw new DOMException("취소했습니다.", "AbortError");
+    if (opts.signal?.aborted) throw new DOMException("취소했어요.", "AbortError");
     // 프레임 가운데 시각으로 이동해야 경계에서 앞 프레임이 잡히지 않습니다.
     await seek(video, Math.min(opts.startS + (fileIdx + 0.5) * fileStep, video.duration - 1e-3));
     ts += dtMs;

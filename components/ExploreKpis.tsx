@@ -1,6 +1,6 @@
 "use client";
 
-// 동작 탐색 상단 KPI 4타일: 조회 수(리그 누적 막대) · 속도 중앙값(분포 16칸) · 정상 연쇄 비율(리그별 막대) · 최대 분리각 중앙값(범위 막대)
+// 기록 찾기 상단 KPI 4타일: 조회 수(리그 누적 막대) · 속도 중앙값(분포 16칸) · 정상 연쇄 비율(리그별 막대) · 최대 분리각 중앙값(범위 막대)
 // 값은 모두 지금 필터 결과(lib/explore.ts exploreKpis)에서 계산. 미니 그래프의 정확한 값은 각주 글자와 <title>로도 보여 줌
 
 import { LEVEL_ORDER } from "@/lib/levels";
@@ -14,7 +14,7 @@ import { Badge, EvidenceBadge, KpiTile } from "./ui";
 
 const LEVEL_FILL = LEVEL_ORDER.map((_, i) => `var(--league-${i + 1})`);
 const LEVEL_NAMES = LEVEL_ORDER.map((lv) => levelLabel(lv, true));
-// 리그 정상 연쇄 비율이 이 값(%) 이상이면 막대를 브랜드색으로
+// 리그 정상 연쇄 비율이 이 값(%) 이상이면 막대를 밝게
 const HIGH_RATE = 80;
 
 export default function ExploreKpis({ k, mode, unique, total }: { k: Kpis; mode: Mode; unique: boolean; total: number }) {
@@ -22,9 +22,9 @@ export default function ExploreKpis({ k, mode, unique, total }: { k: Kpis; mode:
   const pitch = mode === "pitch";
   const u = unitLabel(unit);
   return (
-    <section aria-label="현재 필터 요약 지표" className="grid grid-cols-4 gap-4 max-desktop:grid-cols-2 max-tablet:grid-cols-1">
+    <section aria-label="지금 조건 요약" className="grid grid-cols-4 gap-x-14 gap-y-9 py-6 max-desktop:grid-cols-2 max-tablet:grid-cols-1">
       <KpiTile
-        label={unique ? `${pitch ? "투수" : "타자"} 수 (선수별 대표 1건)` : `${pitch ? "투구" : "스윙"} 수 (반복 포함)`}
+        label={unique ? `${pitch ? "투수" : "타자"} 수 (선수당 1건)` : `${pitch ? "투구" : "스윙"} 수 (반복 포함)`}
         badge={<Badge>{unique ? `전체 ${total.toLocaleString("ko-KR")}건 중` : "전체 기록"}</Badge>}
         value={k.n.toLocaleString("ko-KR")}
         unit={unique ? "명" : pitch ? "구" : "스윙"}
@@ -49,7 +49,7 @@ export default function ExploreKpis({ k, mode, unique, total }: { k: Kpis; mode:
         foot={k.speed ? `범위 ${formatSpeed(k.speed.min, unit, false)}~${formatSpeed(k.speed.max, unit)}` : "조건에 맞는 기록 없음"}
       />
       <KpiTile
-        label="정상 연쇄 비율"
+        label="순서 일치율"
         badge={<EvidenceBadge kind="계산" />}
         value={k.n ? `${k.inOrder.pct}%` : "—"}
         unit={k.n ? `${k.inOrder.count.toLocaleString("ko-KR")}건` : undefined}
@@ -75,7 +75,7 @@ function LevelStack({ counts }: { counts: number[] }) {
   return (
     <svg width={116} height={8} viewBox="0 0 116 8" aria-hidden="true" className="mb-2.5 shrink-0">
       {n === 0 ? (
-        <rect width={116} height={8} rx={2} fill="#1b1b26" />
+        <rect width={116} height={8} rx={2} fill="#1a1a1d" />
       ) : (
         counts.map((c, i) => {
           if (!c) return null;
@@ -105,7 +105,7 @@ function Histogram({ s }: { s: NonNullable<Kpis["speed"]> }) {
         const lo = s.min + (span * i) / HIST_BINS;
         const hi = s.min + (span * (i + 1)) / HIST_BINS;
         return (
-          <rect key={i} x={i * 7.3 + 1} y={32 - h} width={5.5} height={h} rx={1.2} fill={i === s.medBin ? "#f0f0f5" : "#64647e"}>
+          <rect key={i} x={i * 7.3 + 1} y={32 - h} width={5.5} height={h} fill={i === s.medBin ? "#f0f0f5" : "#4a4a50"}>
             <title>{`${formatSpeed(lo, unit, false)}~${formatSpeed(hi, unit)}: ${c}건`}</title>
           </rect>
         );
@@ -114,15 +114,15 @@ function Histogram({ s }: { s: NonNullable<Kpis["speed"]> }) {
   );
 }
 
-// 리그별 정상 연쇄 비율 막대 112×32. 80% 이상 브랜드색, 기록 없는 리그는 바닥 눈금만
+// 리그별 정상 연쇄 비율 막대 112×32. 80% 이상 밝게, 기록 없는 리그는 바닥 눈금만
 function LevelRates({ rates }: { rates: (number | null)[] }) {
   return (
     <svg width={112} height={32} viewBox="0 0 112 32" aria-hidden="true" className="shrink-0">
       {rates.map((p, i) => {
         const h = p == null ? 2 : Math.max(2, (p / 100) * 30);
         return (
-          <rect key={i} x={i * 28 + 2} y={32 - h} width={22} height={h} rx={3} fill={p == null ? "#2c2c3d" : p >= HIGH_RATE ? "#d7192f" : "#64647e"}>
-            <title>{p == null ? `${LEVEL_NAMES[i]} 기록 없음` : `${LEVEL_NAMES[i]} 정상 연쇄 ${p}%`}</title>
+          <rect key={i} x={i * 28 + 2} y={32 - h} width={22} height={h} fill={p == null ? "#2a2a2e" : p >= HIGH_RATE ? "#8f8f96" : "#4a4a50"}>
+            <title>{p == null ? `${LEVEL_NAMES[i]} 기록 없음` : `${LEVEL_NAMES[i]} 순서 일치율 ${p}%`}</title>
           </rect>
         );
       })}

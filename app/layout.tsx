@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { GeistMono } from "geist/font/mono";
 // 본문 글꼴 Pretendard: 동적 서브셋(유니코드 범위별 woff2 92개). 화면에 나온 글자가 든 조각만 내려받음
 // 단일 가변 글꼴(약 2 MB) 대신 씀. Next가 CSS의 woff2를 _next/static/media로 복사해 같은 출처에서 제공(외부 CDN 없음)
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
@@ -11,14 +10,14 @@ import { Toaster } from "@/components/overlays";
 
 export const metadata: Metadata = {
   title: "Baseball Chain · 힘의 흐름을 보는 야구 동작 분석",
-  description: "모션캡처와 힘판 측정 데이터로 투구 · 타격 동작에서 힘의 생성과 전달 경로를 3D로 시각화합니다.",
+  description: "모션캡처와 힘판 측정 데이터로 투구 · 타격 동작에서 힘이 만들어지고 전해지는 흐름을 3D로 보여 줍니다.",
 };
 
-export const viewport: Viewport = { themeColor: "#07070b", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#060607", colorScheme: "dark" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${GeistMono.variable} h-full`}>
+    <html lang="ko" className="h-full">
       <body className="flex min-h-full flex-col">
         <SiteHeader />
         <div className="flex flex-1 flex-col">{children}</div>

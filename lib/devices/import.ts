@@ -280,7 +280,7 @@ export function trackmanUnits(rows: DeviceRow[]): Units & { why: string } {
   const lengths = new Set(votes.map((v) => v.unit));
   if (lengths.size === 1) {
     const length = votes[0].unit;
-    if (kmh && length === "ft") return { length, speed: "kmh", guessed: true, why: `높이 칸은 ft(${list})인데 구속 중앙값 ${speed}는 km/h로 보여요` };
+    if (kmh && length === "ft") return { length, speed: "kmh", guessed: true, why: `높이 칸은 ft(${list})인데 구속 중앙값(${speed})은 km/h로 보여요` };
     return { length, speed: length === "ft" ? "mph" : "kmh", guessed: false, why: `${list}. 구속은 같은 설정의 단위` };
   }
   // 엇갈림: 우선순위가 가장 높은 칸을 따름
@@ -519,7 +519,7 @@ export async function toRecords(file: OkFile, choice: ImportChoice, now: Date = 
     // 던지는 손 = 사용자가 고른 손. 화면 기본값은 rapsodoSide 추정값, 다르면 경고만
     const inferred = rapsodoSide(file);
     if (inferred === null) warnings.push("파일에 릴리스 위치가 없어 던지는 손은 고른 값으로 저장해요.");
-    else if (inferred !== choice.side) warnings.push(`고른 던지는 손(${HAND[choice.side]})이 릴리스 위치로 추정한 손(${HAND[inferred]})과 달라요. 고른 손으로 저장해요.`);
+    else if (inferred !== choice.side) warnings.push(`던지는 손(${HAND[choice.side]})이 릴리스 위치로 추정한 손(${HAND[inferred]})과 달라요. 직접 고른 손으로 저장해요.`);
     for (const r of file.rows) {
       const zs = num(r.get("Strike Zone Side"));
       const zh = num(r.get("Strike Zone Height"));
@@ -569,7 +569,7 @@ export async function toRecords(file: OkFile, choice: ImportChoice, now: Date = 
       });
     }
   }
-  if (fallbackSide) warnings.push(`손 · 타석 정보가 없는 ${fallbackSide}건은 고른 손으로 저장해요.`);
+  if (fallbackSide) warnings.push(`손 · 타석 정보가 없는 ${fallbackSide}건은 직접 고른 값으로 저장해요.`);
 
   // 순서: 시각이 모두 있으면 시각 순, 아니면 파일 순번
   const allTimed = drafts.every((d) => d.dt);
@@ -642,7 +642,7 @@ export async function toRecords(file: OkFile, choice: ImportChoice, now: Date = 
   if (records.length < drafts.length) warnings.push(`같은 고유 번호가 겹친 ${drafts.length - records.length}건은 한 번만 가져와요.`);
   if (undated)
     warnings.push(fallback ? `날짜를 읽지 못한 ${undated}건은 입력한 날짜(${fallback.date})로 저장해요.` : `날짜를 읽지 못한 ${undated}건이 있어요. 저장하려면 날짜를 넣어 주세요.`);
-  for (const [k, n] of dropped) warnings.push(`${RANGE_LABEL[k]} ${n}건은 앱이 받는 범위 밖이라 비웠어요.`);
+  for (const [k, n] of dropped) warnings.push(`${RANGE_LABEL[k]} ${n}건은 입력 범위 밖이라 비웠어요.`);
   return { records, warnings, undated, fallbackSide };
 }
 

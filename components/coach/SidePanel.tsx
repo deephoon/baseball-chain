@@ -1,9 +1,9 @@
 "use client";
 
-// 3D 옆 데이터 패널(동작 재생 카드 오른쪽 칸). 탭: 강점 · 약점(기본) · 회전 속도 파형 · 골반 · 머리 · 에너지 흐름/타구 과정 · 구간 곡선 · 주요 지표
+// 3D 옆 데이터 패널(동작 재생 카드 오른쪽 칸). 탭: 강점 · 약점(기본) · 회전 속도 · 골반 · 머리 · 에너지 흐름/타구 과정 · 구간 곡선 · 핵심 지표
 // 3D와 같은 시계(lib/clock.ts)를 씀. 지금 시각 줄 · 구간 곡선 · 항목 "지금 장면"만 시계를 구독하고, 패널 몸체는 재생 중 다시 그리지 않음
 // 항목 · 곡선 · 표의 장면 버튼은 onSeek(시각, 카메라 보기)로 3D를 그 장면으로 옮김
-// 파형 · 골반 · 머리 · 주요 지표 칸은 화면(TrialViewer)이 만든 요소를 받음(코칭 자료 없이도 보임)
+// 회전 속도 · 골반 · 머리 · 핵심 지표 칸은 화면(TrialViewer)이 만든 요소를 받음(코칭 자료 없이도 보임)
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "@/lib/clock";
@@ -28,7 +28,7 @@ const NOW_MS = 66;
 function NowBar({ clock, t, motion, phaseAt }: { clock: Clock; t: Float32Array; motion: "pitch" | "swing"; phaseAt: (ms: number) => string }) {
   const ms = t[useThrottledFrame(clock, NOW_MS)] ?? 0;
   return (
-    <p className="flex min-w-0 items-center gap-2 border-b border-line px-3 py-1.5 text-sup text-ink-3" aria-live="off">
+    <p className="flex min-w-0 items-center gap-2 py-2.5 text-sup text-ink-3" aria-live="off">
       <span className="dot bg-brand" aria-hidden="true" />
       <span className="font-mono tabular-nums text-ink-2">{relTime(ms, motion)}</span>
       <span className="truncate">· {phaseAt(ms)}</span>
@@ -137,8 +137,8 @@ function SidePanel({ trial, motion, clock, t, onSeek, phaseAt, wave, axis, metri
   };
 
   return (
-    <section aria-label={SIDE.label} className="card-inset @container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-      <div className="px-2 pt-1">
+    <section aria-label={SIDE.label} className="@container flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+      <div>
         <Tabs
           label={SIDE.label}
           idBase={idBase}
@@ -149,7 +149,7 @@ function SidePanel({ trial, motion, clock, t, onSeek, phaseAt, wave, axis, metri
       </div>
       <NowBar clock={clock} t={t} motion={motion} phaseAt={phaseAt} />
       {/* 높이 500px 미만(눕힌 휴대폰 등)은 본문이 화면을 채우므로, 끝까지 밀면 페이지가 이어서 스크롤되게 둠(TrialViewer 무대를 붙이는 높이와 같은 값) */}
-      <div className="min-h-0 flex-1 overflow-y-auto [@media(min-height:500px)]:overscroll-contain">
+      <div className="min-h-0 flex-1 overflow-y-auto [@media(min-height:500px)]:overscroll-contain [mask-image:linear-gradient(#000_calc(100%-36px),transparent)]">
         {keys.map((k) =>
           opened.has(k) ? (
             <div
@@ -159,7 +159,7 @@ function SidePanel({ trial, motion, clock, t, onSeek, phaseAt, wave, axis, metri
               aria-labelledby={`${idBase}-tab-${k}`}
               hidden={tab !== k}
               tabIndex={0}
-              className="flex min-h-full flex-col p-3.5 focus-visible:outline-offset-[-2px] [&[hidden]]:hidden"
+              className="flex min-h-full flex-col pt-3 pr-4 pb-9 focus-visible:outline-offset-[-2px] [&[hidden]]:hidden"
             >
               {body(k)}
             </div>

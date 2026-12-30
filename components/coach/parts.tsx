@@ -86,7 +86,7 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="-mx-1 flex flex-wrap gap-0.5 border-b border-line px-1"
+      className="flex flex-wrap gap-x-4 border-b border-line"
     >
       {tabs.map((t) => {
         const on = t.value === value;
@@ -101,11 +101,11 @@ export function Tabs<T extends string>({
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.value)}
             className={cx(
-              "relative inline-flex h-10 flex-none items-center gap-1.5 rounded-t-el px-3 text-[13px] font-medium whitespace-nowrap text-ink-2",
+              "relative inline-flex h-10 flex-none items-center gap-1.5 text-[13px] font-medium whitespace-nowrap text-ink-3",
               "transition-[color,background-color] duration-150 ease-out",
-              "after:absolute after:inset-x-2.5 after:-bottom-px after:h-0.5 after:rounded-full after:bg-transparent",
-              "aria-selected:font-semibold aria-selected:text-ink aria-selected:after:bg-brand",
-              "hover:bg-white/[0.04] hover:text-ink",
+              "after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-transparent",
+              "aria-selected:text-ink aria-selected:after:bg-ink",
+              "hover:text-ink",
             )}
           >
             {t.label}

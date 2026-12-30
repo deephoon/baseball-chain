@@ -11,9 +11,9 @@ export type NavItem = {
 };
 
 export const NAV: NavItem[] = [
-  { key: "home", label: "개요", href: "/", match: (p) => p === "/" },
-  { key: "explore", label: "동작 탐색", href: "/explore", match: (p) => p.startsWith("/explore") },
-  { key: "trial", label: "동작 비교 · 3D", href: null, match: (p) => p.startsWith("/trial/") },
-  { key: "patterns", label: "연쇄 패턴 분석", href: "/patterns", match: (p) => p.startsWith("/patterns") },
-  { key: "field", label: "영상 진단 · 기록", href: "/analyze", match: (p) => p.startsWith("/analyze") || p.startsWith("/report") },
+  { key: "home", label: "홈", href: "/", match: (p) => p === "/" },
+  { key: "explore", label: "기록 찾기", href: "/explore", match: (p) => p.startsWith("/explore") },
+  { key: "trial", label: "3D 동작 비교", href: null, match: (p) => p.startsWith("/trial/") },
+  { key: "patterns", label: "힘 전달 패턴", href: "/patterns", match: (p) => p.startsWith("/patterns") },
+  { key: "field", label: "영상 분석 · 기록", href: "/analyze", match: (p) => p.startsWith("/analyze") || p.startsWith("/report") },
 ];

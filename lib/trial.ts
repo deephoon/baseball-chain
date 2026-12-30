@@ -47,7 +47,7 @@ export const SAMPLE_TRIALS: { id: string; label: string; mph: number; level: str
 export const hasTrialStorage = () => !!process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 // 3D 파일(관절 · 힘판)을 열 수 있는 기록인지. Storage가 있으면 전부, 없으면(샘플 전용) 앱 내장 샘플만
-// /explore 표 · 비슷한 선수 · 영상 진단의 비슷한 측정 선수 링크가 이 판별 하나를 씀
+// /explore 표 · 비슷한 선수 · 영상 분석의 비슷한 측정 선수 링크가 이 판별 하나를 씀
 export function canOpenTrial(id: string, storage: boolean = hasTrialStorage()): boolean {
   return storage || SAMPLE_TRIALS.some((s) => s.id === id);
 }
@@ -67,7 +67,7 @@ async function fetchPair(base: string, motion: MotionType, id: string) {
     fetch(`${base}/${motion}/${id}.json`, { signal }),
     fetch(`${base}/${motion}/${id}.bin`, { signal }),
   ]);
-  if (!h.ok || !b.ok) throw new Error(`기록 파일을 찾지 못했어요: ${id}`);
+  if (!h.ok || !b.ok) throw new Error(`동작 파일을 찾지 못했어요: ${id}`);
   const header = (await h.json()) as TrialHeader;
   const data = new Float32Array(await b.arrayBuffer());
   if (header.id !== id || !Number.isInteger(header.frames) || header.frames < 1 ||

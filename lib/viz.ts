@@ -1,4 +1,4 @@
-// 작은 시각 부품(범위 막대 · 체인 스트립 · 타이밍 트랙 · 열지도 칸)의 색과 좌표 계산. 순수 함수
+// 작은 시각 부품(범위 막대 · 체인 스트립 · 타이밍 트랙 · 히트맵 칸)의 색과 좌표 계산. 순수 함수
 // 그리기는 components/RangeBar.tsx · ChainStrip.tsx · TimingTrack.tsx · HeatCell.tsx
 // 색 값은 시안 JS(docs/DESIGN_V3_SPEC.md 2.2)와 같음. SVG · 캔버스 · three.js가 같이 쓰도록 hex로 둠
 
@@ -23,7 +23,7 @@ export const STATUS_COLOR: Record<RangeStatus, string> = { in: "#f0f0f5", edge: 
 
 export type ChainTimes = { pelvis: number; torso: number; arm: number; tp: number; at: number };
 
-// 축 밖 판정. 축 밖 값은 끝에 고정하고 그 쪽(low · high)을 돌려줌(그리는 쪽이 끝 화살표 · "축 밖 값(실제 N ms)")
+// 축 밖 판정. 표시 범위 밖은 끝에 고정하고 그 쪽(low · high)을 돌려줌(그리는 쪽이 끝 화살표 · "표시 범위 밖(실제 N ms)")
 export type Clamped = "low" | "high" | null;
 // group: 겹쳐 합쳐 보이는 점 묶음 번호(같으면 한 묶음). arrow: 같은 끝 축 밖 점 순번(화살표를 끝에서 안쪽으로 띄움)
 export type ChainDot = { key: Chain4Key; t: number; x: number; y: number; clamped: Clamped; group: number; arrow: number };
@@ -82,7 +82,7 @@ function arrowOrder(clamped: Clamped[]): number[] {
 
 // ---------- 체인 스트립(손 = 0 ms) ----------
 
-// 시간 축은 동작별(CHAIN_AXIS). 축 밖 값은 끝에 고정하고 점마다 clamped · arrow(같은 끝 순번)로 알림
+// 시간 축은 동작별(CHAIN_AXIS). 표시 범위 밖은 끝에 고정하고 점마다 clamped · arrow(같은 끝 순번)로 알림
 // 가까운 점(가로 8.5px 안)은 모든 쌍을 보고 위 · 아래 줄(가운데 ±4.2px)로 가름. 세 점 이상 몰려 두 줄이 모자라면 가장 가까운 점과 묶음(group, 툴팁에 함께 표시)
 // 역전 연결선: tp < 0이면 골반 → 몸통, at < 0이면 몸통 → 팔
 export function chainStripLayout(c: ChainTimes, motion: ChainMotion, width = 168, height = 24) {
@@ -132,7 +132,7 @@ export type TimingLabel = { keys: Chain4Key[]; x: number; y: number; text: strin
 
 // 숫자 라벨 줄 배정: 모든 점 쌍을 보고 34px(긴 라벨은 폭만큼)보다 가까우면 다음 줄(위 → 아래)
 // 두 줄이 모자라거나 합친 라벨이 같은 줄 라벨과 겹치면 라벨을 묶어 한 줄로 합침("골반 · 팔 +14" · "골반 -45 · 팔 -43")
-// 축 밖 값은 끝에 고정하고 점마다 clamped · arrow(같은 끝 순번)로 알림
+// 표시 범위 밖은 끝에 고정하고 점마다 clamped · arrow(같은 끝 순번)로 알림
 export function timingLayout(c: Omit<ChainTimes, "tp" | "at">, motion: ChainMotion) {
   const { min, max } = CHAIN_AXIS[motion];
   const times = [c.pelvis, c.torso, c.arm, 0];
@@ -199,7 +199,7 @@ export function timingLayout(c: Omit<ChainTimes, "tp" | "at">, motion: ChainMoti
 // 분포 범위는 최소~최대를 10~90% 폭만큼 바깥까지로 자름. 꼬리 끝 한두 값이 축을 늘려 막대가 좁아지는 것 막기(막대는 최소 · 최대를 그리지 않음)
 // 값 A · B도 같은 거리(10~90% 폭)까지만 축을 늘리고, 더 먼 값은 축 끝에 고정(정확한 값은 툴팁 · 숫자로)
 // 분포 폭이 0이면 여유는 중앙값 크기의 10%, 그것도 0이면 1
-// clamped · clampedB: 값 A · B가 축 밖이라 끝에 고정됐는지(low · high). 막대가 끝 화살표 · "축 밖 값(실제 N)"으로 알림
+// clamped · clampedB: 값 A · B가 축 밖이라 끝에 고정됐는지(low · high). 막대가 끝 화살표 · "표시 범위 밖(실제 N)"으로 알림
 export function rangeBarLayout(val: number, st: Stats, width = 230, valB: number | null = null) {
   const mid80 = st.p90 - st.p10;
   const a = Math.max(st.min, st.p10 - mid80);
@@ -224,18 +224,18 @@ export function rangeBarLayout(val: number, st: Stats, width = 230, valB: number
   };
 }
 
-// ---------- 열지도 6단 램프(딥 크림슨 → 레드 → 엠버 골드) ----------
+// ---------- 히트맵 6단 램프(어두움 → 밝음, 무채색. 색은 주의 구간 테두리에만) ----------
 
-// 열지도 칸 최소 표본. 이보다 적으면 값을 숨기고 "표본 부족"으로 비활성
+// 히트맵 칸 최소 표본. 이보다 적으면 값을 숨기고 "표본 부족"으로 비활성
 export const MIN_HEAT_SAMPLE = 5;
 
 export const HM_RAMP = [
-  { bg: "#230d12", fg: "#f0f0f5" },
-  { bg: "#4b121c", fg: "#f0f0f5" },
-  { bg: "#7f1625", fg: "#f0f0f5" },
-  { bg: "#b81c2e", fg: "#ffffff" },
-  { bg: "#dd5226", fg: "#ffffff" },
-  { bg: "#e8a229", fg: "#09090e" },
+  { bg: "#141416", fg: "#f0f0f5" },
+  { bg: "#222225", fg: "#f0f0f5" },
+  { bg: "#343438", fg: "#f0f0f5" },
+  { bg: "#4d4d53", fg: "#ffffff" },
+  { bg: "#a0a0a6", fg: "#060607" },
+  { bg: "#dcdce0", fg: "#060607" },
 ] as const;
 
 // 최소~최대를 6칸으로 나눈 단계. 최소 = 최대면 가운데(0.5)
