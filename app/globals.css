@@ -1136,7 +1136,7 @@ body {
     .home-hint {
       margin-top: 24px;
     }
-    /* 글이 있는 동안은 순서를 감추고, 던지는 동안만 보여 줌 */
+    /* 글이 있는 동안은 순서를 감추고, 던지는 동안만 보여 줌. 투명하기만 하면 아래 링크를 덮어 눌리지 않으므로 visibility도 함께 끔 */
     .home-order {
       right: 20px;
       bottom: 8vh;
@@ -1145,6 +1145,7 @@ body {
     }
     .home-copy:not(.is-away) ~ .home-order,
     .home-order:has(~ .home-end.is-here) {
+      visibility: hidden;
       opacity: 0;
     }
     .home-part {
